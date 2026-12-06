@@ -1,0 +1,20 @@
+# dependencies
+/node_modules
+
+# build output
+/dist
+/.astro
+
+# screenshots are regenerated, never committed
+/design/shots
+
+# env and logs
+.env*
+npm-debug.log*
+
+# os
+.DS_Store
+Thumbs.db
+
+# Frame exploration: font copies from node_modules
+/design/frames/fonts

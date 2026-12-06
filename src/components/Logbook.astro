@@ -1,0 +1,143 @@
+---
+// 02 · Logbook. Text only, after the image-heavy missions: a ruled log, newest first. Each row is a stamp
+// (entry number and date), a title and a short summary, in the same table language as the contents list.
+import { entries } from '../data/logbook';
+
+const no = (n: number) => String(n).padStart(3, '0');
+---
+
+<section class="grid logbook" id="logbook" aria-labelledby="logbook-title">
+  <div class="rail">
+    <h2 id="logbook-title" class="label">02 · Logbook</h2>
+    <p class="label">[PLACEHOLDER] entries</p>
+  </div>
+  <p class="intro">Short notes on what I’m building and learning.</p>
+  <ol class="log">
+    {
+      entries.map((e) => (
+        <li class="entry">
+          <p class="stamp label">
+            <span>No. {no(e.no)}</span>
+            <span>{e.date}</span>
+          </p>
+          <h3 class="title">{e.href ? <a href={e.href}>{e.title}</a> : e.title}</h3>
+          <p class="summary">{e.summary}</p>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .logbook {
+    row-gap: var(--space-6);
+    padding-block: var(--space-9);
+  }
+  .rail,
+  .intro,
+  .log {
+    grid-column: 1 / -1;
+  }
+  .rail {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .intro {
+    font-family: var(--font-serif);
+    font-size: var(--lede-serif);
+    line-height: var(--lh-head);
+    max-inline-size: 34ch;
+  }
+  .log {
+    list-style: none;
+    padding: 0;
+    border-block-start: var(--border-strong);
+  }
+  .entry {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-5);
+    border-block-end: var(--border);
+  }
+  .stamp {
+    display: flex;
+    gap: var(--space-4);
+  }
+  .title {
+    font-size: var(--step-1);
+    font-weight: 500;
+  }
+  .summary {
+    max-inline-size: var(--measure);
+    color: var(--c-muted);
+  }
+
+  /* Rows rise in as they scroll into view, where scroll-driven animations exist. Nothing hides without it. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .entry {
+        animation: entry-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 80%;
+      }
+      @keyframes entry-in {
+        from {
+          opacity: 0;
+          transform: translateY(var(--space-3));
+        }
+      }
+    }
+  }
+
+  /* 768 up: the stamp takes its own columns so titles start on one edge; the summary sits under the title,
+     and beside it from 1280 where the columns are wide enough. */
+  @media (min-width: 48rem) {
+    .intro {
+      grid-column: 1 / span 7;
+    }
+    .log,
+    .entry {
+      display: grid;
+      grid-template-columns: subgrid;
+    }
+    .entry {
+      grid-column: 1 / -1;
+      column-gap: normal; /* subgrid: normal takes the page gutter */
+      align-items: baseline;
+    }
+    .stamp {
+      grid-column: 1 / span 3;
+    }
+    .title,
+    .summary {
+      grid-column: 4 / span 9;
+    }
+  }
+  @media (min-width: 80rem) {
+    .rail {
+      grid-column: 1 / span 3;
+      grid-row: 1 / span 2;
+      flex-direction: column;
+      justify-content: start;
+      gap: var(--space-2);
+    }
+    .intro {
+      grid-column: 4 / span 5;
+    }
+    .log {
+      grid-column: 4 / span 9;
+    }
+    .stamp {
+      grid-column: 1 / span 2;
+      flex-direction: column;
+      gap: var(--space-1);
+    }
+    .title {
+      grid-column: 3 / span 4;
+    }
+    .summary {
+      grid-column: 7 / span 3;
+    }
+  }
+</style>

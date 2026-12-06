@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame 1 · Event Horizon · Ron Araneta</title>
+<link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --ground: #07080c; --text: #efe9de; --muted: #9c988f; --accent: #e8b66a; }
+  .stage { display: grid; place-items: center; padding-inline: clamp(1rem, 4vw, 4rem); }
+  .name { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: clamp(5.5rem, 17.5vw, 16.5rem); line-height: 0.86; letter-spacing: -0.015em; text-align: center; margin-top: -4vh; }
+  .name em { font-style: italic; }
+  .gl-on .name { color: transparent; }
+  .foot { position: absolute; inset: auto 0 0 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 1.5rem; padding: 0 clamp(1rem, 4vw, 4rem) 2rem; }
+  .lede { font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(1.375rem, 1.1rem + 0.7vw, 1.75rem); line-height: 1.15; max-width: 30ch; text-wrap: balance; }
+  .readout { justify-self: end; text-align: right; line-height: 1.7; }
+  .hint { position: absolute; z-index: 3; left: 50%; top: 5.75rem; transform: translateX(-50%); }
+  @media (max-width: 47.99rem) {
+    .name { font-size: 24vw; line-height: 0.84; }
+    .name span, .name em { display: block; }
+    .foot { grid-template-columns: 1fr; gap: 1rem; padding-bottom: 1.5rem; }
+    .readout { justify-self: start; text-align: left; }
+    .hint { top: 4.75rem; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<main class="hero" id="hero">
+  <canvas id="gl" class="layer" aria-hidden="true"></canvas>
+  <header class="bar">
+    <a class="ident" href="#"><span class="mark" aria-hidden="true"></span>Ron Araneta</a>
+    <ol class="nav mono"><li><a href="#">Missions</a></li><li><a href="#">Logbook</a></li><li><a href="#">Experiments</a></li><li><a href="#">Profile</a></li><li><a href="#">Transmit</a></li></ol>
+    <a class="menu mono" href="#">Menu</a>
+  </header>
+  <p class="hint mono muted" aria-hidden="true">Move to steer the lens</p>
+  <div class="stage layer"><h1 class="name" id="name"><span>Ron</span> <em>Araneta</em></h1></div>
+  <div class="foot">
+    <p class="lede">A high-school builder making software for space science.</p>
+    <p class="mono"><span class="dot"></span>Now building: Thwip</p>
+    <p class="mono muted readout" id="readout" aria-hidden="true">Point-mass lens<br>θE 0.000 · x 0.00 y 0.00</p>
+  </div>
+</main>
+<script>
+(() => {
+  const hero = document.getElementById('hero');
+  const canvas = document.getElementById('gl');
+  const nameEl = document.getElementById('name');
+  const readout = document.getElementById('readout');
+  const gl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  if (!gl) return; // DOM text stays visible as the fallback
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const vs = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }';
+  const fs = `
+  precision highp float;
+  uniform sampler2D uTex; uniform vec2 uRes; uniform vec2 uLens; uniform float uRe; uniform float uRs; uniform float uDpr;
+  uniform vec3 uGround; uniform vec3 uText; uniform vec3 uAccent;
+  float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+  float stars(vec2 q){
+    float cell = 7.0 * uDpr; vec2 c = floor(q / cell); float h = hash(c);
+    if (h < 0.982) return 0.0;
+    vec2 o = (vec2(hash(c + 3.1), hash(c + 7.7)) * 0.6 + 0.2) * cell;
+    float d = length(q - (c * cell + o)) / uDpr;
+    float b = pow((h - 0.982) / 0.018, 3.0);
+    return exp(-d * d * 1.6) * (0.25 + 0.75 * b);
+  }
+  void main(){
+    vec2 p = gl_FragCoord.xy; vec2 d = p - uLens; float r2 = max(dot(d, d), 1.0); float r = sqrt(r2);
+    vec2 src = p - d * (uRe * uRe / r2);                 // thin point lens: beta = theta - thetaE^2 / theta
+    float u = r / uRe; float mu = min(abs(1.0 / (1.0 - pow(max(u, 0.001), -4.0))), 6.0);
+    float t = 0.0;
+    vec2 uv = src / uRes;
+    if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) t = texture2D(uTex, uv).r;
+    vec3 col = uGround + uText * t + vec3(0.92, 0.94, 1.0) * stars(src) * mu * 0.55;   // surface brightness conserved; point sources brighten
+    float ring = exp(-pow((r - uRs * 1.06) / (1.4 * uDpr), 2.0));
+    float halo = exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.10;
+    col += uAccent * (ring * 0.85 + halo);
+    col *= smoothstep(uRs - 1.2 * uDpr, uRs + 1.2 * uDpr, r);  // shadow
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog); gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const U = {}; for (const n of ['uTex', 'uRes', 'uLens', 'uRe', 'uRs', 'uDpr', 'uGround', 'uText', 'uAccent']) U[n] = gl.getUniformLocation(prog, n);
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const css = getComputedStyle(document.documentElement);
+  gl.uniform3fv(U.uGround, rgb(css.getPropertyValue('--ground').trim()));
+  gl.uniform3fv(U.uText, rgb(css.getPropertyValue('--text').trim()).map((v, i) => v - rgb(css.getPropertyValue('--ground').trim())[i]));
+  gl.uniform3fv(U.uAccent, rgb(css.getPropertyValue('--accent').trim()));
+
+  const tex = gl.createTexture();
+  const text = document.createElement('canvas');
+  let W = 0, H = 0, dpr = 1;
+
+  function paintText() {
+    const ctx = text.getContext('2d');
+    text.width = W; text.height = H;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#fff';
+    const box = hero.getBoundingClientRect();
+    for (const el of nameEl.children) {
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} 400 ${parseFloat(cs.fontSize) * dpr}px "Instrument Serif"`;
+      const m = ctx.measureText(el.textContent);
+      const range = document.createRange(); range.selectNodeContents(el);
+      const r = range.getBoundingClientRect();                 // the glyphs' own box, not the (block) element's
+      const lineH = r.height * dpr; const contentH = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
+      const baseline = (r.top - box.top) * dpr + (lineH - contentH) / 2 + m.fontBoundingBoxAscent;
+      ctx.fillText(el.textContent, (r.left - box.left) * dpr, baseline);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, text);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const b = hero.getBoundingClientRect();
+    W = Math.round(b.width * dpr); H = Math.round(b.height * dpr);
+    canvas.width = W; canvas.height = H; gl.viewport(0, 0, W, H);
+    gl.uniform2f(U.uRes, W, H); gl.uniform1f(U.uDpr, dpr);
+    const re = Math.min(b.width, b.height) * (b.width < 768 ? 0.19 : 0.12) * dpr;
+    gl.uniform1f(U.uRe, re); gl.uniform1f(U.uRs, re * 0.42);
+    paintText();
+    return re;
+  }
+
+  let re = 0, lens = null, target = null, lastPointer = -1e9;
+  // Idle path skims the tops of the letters so the name stays readable until the visitor steers the lens onto it.
+  const idle = (t) => [W * (0.5 + 0.3 * Math.sin(t * 0.00011 - 0.35)), H * (0.6 + 0.03 * Math.sin(t * 0.00023))];
+  addEventListener('pointermove', (e) => { const b = hero.getBoundingClientRect(); target = [(e.clientX - b.left) * dpr, H - (e.clientY - b.top) * dpr]; lastPointer = performance.now(); });
+  addEventListener('resize', () => { re = resize(); });
+
+  let prev = performance.now(), lastText = 0;
+  function frame(now) {
+    const dt = Math.min(now - prev, 50) / 1000; prev = now;
+    const goal = now - lastPointer < 4000 && target ? target : idle(now);
+    if (!lens) lens = goal.slice();
+    const k = 1 - Math.exp(-dt * 3);
+    lens[0] += (goal[0] - lens[0]) * k; lens[1] += (goal[1] - lens[1]) * k;
+    gl.uniform2f(U.uLens, lens[0], lens[1]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (now - lastText > 100) {
+      lastText = now;
+      readout.innerHTML = `Point-mass lens<br>θE ${(re / Math.max(W, H)).toFixed(3)} · x ${(lens[0] / W).toFixed(2)} y ${(1 - lens[1] / H).toFixed(2)}`;
+    }
+    if (!still) requestAnimationFrame(frame);
+  }
+  document.fonts.ready.then(() => {
+    re = resize();
+    hero.classList.add('gl-on');
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# PROGRESS
+
+Working brief: see DESIGN.md "Process". Phases are gated; nothing advances without approval.
+
+## Current phase
+Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
+
+## Done
+- 2026-12-06 First deploy: public repository on GitHub Pages; deploy job gated on the checks; history starts at one clean commit (the full working history is kept on a local branch).
+- 2026-12-06 Phase 4: `npm run audit` (axe, pixel contrast over the hero, keyboard) and `npm run perf` (budgets, no-WebGL and reduced-motion fallbacks) pass. Skip link, 404, base-path-safe links, share meta and og.jpg, robots.txt, README, CI workflow. Privacy pass over the docs and code comments.
+- 2026-12-06 05 Transmit: form disabled while forwarding is on hold, RBF tag pinned to the button, Elsewhere channels, colophon. RbfTag.astro retired.
+- 2026-12-06 04 Profile: tilted crew card (portrait placeholder, role, callsign, now building) beside the profile sheet. Data in src/data/profile.ts.
+- 2026-12-06 03 Experiments: three trays (posts 4:5, games 16:10, skills as SKILL.md frontmatter), shared .fig plate class, h4 reset. Placeholders in src/data/experiments.ts.
+- 2026-12-06 Hazard tape on Missions (in palette, removes itself when no placeholders remain). 02 Logbook, three placeholder entries in src/data/logbook.ts.
+- 2026-12-06 Phase 2 approved. Phase 3: Missions (lead plus pair, plate role, corner ticks, hero status links to Thwip). Content in src/data/missions.ts. Two critique rounds.
+- 2026-12-06 Phase 0 audit and intake (DESIGN.md "Phase 0 audit", "Phase 0 answers").
+- 2026-12-06 Phase 1 briefs; owner picked A, Flight Manual. Placeholder image removed (not the owner's).
+- 2026-12-06 Owner rejected the light Flight Manual (too basic, wants dark). Three live dark hero frames built in design/frames/.
+- 2026-12-06 Phase 2: Astro 7 rebuild, tokens.css, contrast check, refit SVG mark and favicon, /specimen, cover hero, shoot script with overflow check. Two critique rounds.
+- 2026-12-06 Direction picked: Night = Event Horizon, Day = Cyanotype, Low data = Live Orbit. Owner approved the three fixes.
+- 2026-12-06 Day display face: serif (A). Sans variant and `?face=` switch removed.
+- 2026-12-06 Owner: modes felt like three websites, switching not smooth. Rebuilt as one composition and one WebGL scene that morphs lens to orbit; Live Orbit and the Low data button removed; registered colour roles transition; switch thumb, hovers, entrance and scroll details added.
+- 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
+
+## Next
+1. Owner reviews the live site and Phase 3.
+2. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+
+## Open decisions
+- Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.
+- Missions order: Thwip leads because the hero names it. Owner may prefer best finished work first.
+- Experiments: pieces for each tray (posts, games with play links, skill names and descriptions), Instagram and skills repository links.
+- Profile: learning, skills, awards, CV; keep or drop the callsign Romeo Alpha.
+- Logbook: no entries yet (owner: use placeholders). First real entry turns it into an MDX collection.
+- Portrait: on hold until a professional photo exists. The plate shows [PORTRAIT].
+- Message forwarding: on hold (owner). Pick a free form service; the owner creates the account; then set `endpoint` in src/data/transmit.ts.
+- Channels: GitHub and Instagram links; LinkedIn only if the owner has one.
+- Cyanotype dark mode: test in Phase 3 or drop.
+- Domain: romeoalpha.dev (+ ronaraneta.dev redirect) shortlisted, not registered (a domain costs money each year). If added, set it in the repository's Pages settings; the build follows.
+- License: none yet, so all rights are reserved by default. Owner may pick one for the code.

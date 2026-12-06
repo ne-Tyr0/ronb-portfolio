@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame 3 · Cyanotype · Ron Araneta</title>
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="shared.css">
+<style>
+  :root { --ground: #13335f; --text: #f1efe7; --muted: #b3c2d9; --accent: #f1efe7; --paper: #e9e4d6; }
+  body { background: var(--paper); }
+  .print { position: absolute; inset: 10px; background: var(--ground); filter: url(#rough); }
+  .grain { position: absolute; inset: 10px; pointer-events: none; mix-blend-mode: soft-light; opacity: 0.55; }
+  .develop { position: absolute; inset: 0; z-index: 4; background: var(--paper); pointer-events: none; animation: develop 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s forwards; }
+  @keyframes develop { to { opacity: 0; } }
+  canvas { pointer-events: none; }
+  .bar { inset: 10px 10px auto 10px; }
+  .name { position: absolute; z-index: 2; left: clamp(1.5rem, 4vw, 4rem); right: clamp(1.5rem, 4vw, 4rem); bottom: 7.5rem; font-weight: 700; font-stretch: 125%; text-transform: uppercase; font-size: clamp(3.4rem, 8.9vw, 8.6rem); line-height: 0.9; letter-spacing: -0.035em; text-shadow: 0 0 1px #f1efe7cc, 0 0 18px #f1efe733; }
+  .foot { position: absolute; z-index: 2; left: clamp(1.5rem, 4vw, 4rem); right: clamp(1.5rem, 4vw, 4rem); bottom: 2.5rem; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 1.5rem; }
+  .lede { font-size: 1.125rem; line-height: 1.5; max-width: 34ch; text-wrap: balance; }
+  .hint { justify-self: end; text-align: right; }
+  .plate { position: absolute; z-index: 2; left: clamp(1.5rem, 4vw, 4rem); top: 6rem; line-height: 1.7; }
+  .tag { position: absolute; z-index: 2; right: clamp(3rem, 7vw, 7rem); top: 6.5rem; width: 3.25rem; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 0 6px #f1efe740); transform: rotate(-4deg); transform-origin: 50% 0; }
+  .cord { width: 2px; height: 3.5rem; background: var(--text); opacity: 0.92; }
+  .tagbody { position: relative; width: 100%; height: 14rem; margin-top: -2px; background: var(--text); border-radius: 2px; display: grid; place-items: center; padding-top: 1.5rem; }
+  .tagbody::before { content: ''; position: absolute; top: 0.6rem; width: 0.9rem; height: 0.9rem; border-radius: 50%; background: var(--ground); }
+  .tagbody span { writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-stretch: 75%; letter-spacing: 0.09em; text-transform: uppercase; font-size: 0.95rem; color: var(--ground); white-space: nowrap; }
+  @media (max-width: 47.99rem) {
+    .print, .grain { inset: 6px; }
+    .bar { inset: 6px 6px auto 6px; }
+    .name { font-size: 12.4vw; bottom: 9.5rem; }
+    .foot { grid-template-columns: 1fr; gap: 0.75rem; bottom: 1.5rem; }
+    .hint { justify-self: start; text-align: left; }
+    .plate { top: 4.75rem; }
+    .tag { right: 1.25rem; top: 4rem; width: 2.5rem; }
+    .cord { height: 2rem; }
+    .tagbody { height: 10.5rem; }
+    .tagbody span { font-size: 0.75rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .develop { animation: none; opacity: 0; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <filter id="mottle" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.006" numOctaves="4" seed="3" result="big"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="11" result="fine"/>
+    <feBlend in="big" in2="fine" mode="multiply"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+</svg>
+<main class="hero" id="hero">
+  <div class="print"></div>
+  <svg class="grain" width="100%" height="100%" aria-hidden="true"><rect width="100%" height="100%" filter="url(#mottle)"/></svg>
+  <canvas id="cv" class="layer" aria-hidden="true"></canvas>
+  <header class="bar">
+    <a class="ident" href="#"><span class="mark" aria-hidden="true"></span>Ron Araneta</a>
+    <ol class="nav mono"><li><a href="#">Missions</a></li><li><a href="#">Logbook</a></li><li><a href="#">Experiments</a></li><li><a href="#">Profile</a></li><li><a href="#">Transmit</a></li></ol>
+    <a class="menu mono" href="#">Menu</a>
+  </header>
+  <p class="plate mono muted">Plate 01 · Sun print<br>Orbit, drawn to scale</p>
+  <a class="tag" href="#" aria-label="Remove before flight: open the contact sheet"><span class="cord"></span><span class="tagbody"><span>Remove before flight</span></span></a>
+  <h1 class="name">Ron Araneta</h1>
+  <div class="foot">
+    <p class="lede">A high-school builder making software for space science.</p>
+    <p class="mono"><span class="dot"></span>Now building: Thwip</p>
+    <p class="mono muted hint">Move the lamp to expose the drawing</p>
+  </div>
+  <div class="develop"></div>
+</main>
+<script>
+(() => {
+  const hero = document.getElementById('hero'), cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--text').trim();
+  const art = document.createElement('canvas'), mask = document.createElement('canvas');
+  let W = 0, H = 0, dpr = 1;
+
+  // The hidden plate: an orbit drafted to scale, with the real orbit equation.
+  function drawArt() {
+    const g = art.getContext('2d'); art.width = mask.width = W * dpr; art.height = mask.height = H * dpr;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const mobile = W < 768, e = 0.55;
+    const a = mobile ? W * 0.33 : Math.min(W * 0.2, H * 0.3), b = a * Math.sqrt(1 - e * e), c = a * e;
+    const ox = mobile ? W * 0.46 : W * 0.56, oy = mobile ? H * 0.4 : H * 0.42;
+    g.translate(ox, oy); g.rotate(-0.2);
+    g.strokeStyle = g.fillStyle = ink; g.lineWidth = 1.25;
+    g.font = `${mobile ? 10 : 12}px "Fragment Mono", monospace`;
+    g.beginPath(); g.ellipse(0, 0, a, b, 0, 0, Math.PI * 2); g.stroke();
+    g.setLineDash([2, 4]); g.lineWidth = 1;
+    g.beginPath(); g.arc(0, 0, a, 0, Math.PI * 2); g.stroke();                   // auxiliary circle
+    g.beginPath(); g.moveTo(-a - 30, 0); g.lineTo(a + 30, 0); g.stroke();        // line of apsides
+    g.beginPath(); g.moveTo(0, -b - 20); g.lineTo(0, b + 20); g.stroke();
+    g.setLineDash([]);
+    const fx = c;                                                                 // occupied focus
+    g.beginPath(); g.arc(fx, 0, mobile ? 9 : 14, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(-fx, 0, 2, 0, Math.PI * 2); g.fill();
+    const nu = 2.05, p = a * (1 - e * e), r = p / (1 + e * Math.cos(nu));      // r = a(1 - e^2) / (1 + e cos nu)
+    const sx = fx + r * Math.cos(nu), sy = -r * Math.sin(nu);
+    g.beginPath(); g.moveTo(fx, 0); g.lineTo(sx, sy); g.stroke();
+    g.fillRect(sx - 4, sy - 4, 8, 8);
+    g.beginPath(); g.arc(fx, 0, 46, 0, -nu, true); g.stroke();
+    const tick = (x, y, label, dx, dy) => { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); g.fillText(label, x + dx, y + dy); };
+    tick(a, 0, 'PERIAPSIS', 8, -10); tick(-a, 0, 'APOAPSIS', -78, -10);
+    g.fillText('ν', fx + 30 * Math.cos(nu / 2) + 4, -30 * Math.sin(nu / 2) - 4);
+    g.fillText('r', fx + r * 0.5 * Math.cos(nu) + 8, -r * 0.5 * Math.sin(nu));
+    g.fillText('a', a * 0.5, 16); g.fillText('b', 6, -b * 0.55);
+    g.fillText('F₁', fx + 18, 18); g.fillText('F₂', -fx - 10, 18);
+    g.fillText('e = 0.55', -a * 0.95, b + 34);
+    g.fillText('r = a(1 − e²) / (1 + e cos ν)', -a * 0.95, b + 54);
+  }
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    const box = hero.getBoundingClientRect(); W = box.width; H = box.height;
+    cv.width = W * dpr; cv.height = H * dpr; drawArt();
+  }
+
+  let lamp = null, target = null, lastPointer = -1e9;
+  addEventListener('pointermove', (e) => { target = [e.clientX, e.clientY]; lastPointer = performance.now(); });
+  addEventListener('resize', resize);
+  const idle = (t) => [W * (0.6 + 0.22 * Math.sin(t * 0.00035)), H * (0.38 + 0.16 * Math.sin(t * 0.00051 + 0.8))];
+
+  function frame(now) {
+    const goal = now - lastPointer < 3000 && target ? target : idle(now);
+    if (!lamp) lamp = goal.slice();
+    lamp[0] += (goal[0] - lamp[0]) * 0.12; lamp[1] += (goal[1] - lamp[1]) * 0.12;
+    const m = mask.getContext('2d');
+    m.globalCompositeOperation = 'destination-out'; m.fillStyle = 'rgba(0,0,0,0.012)'; m.fillRect(0, 0, mask.width, mask.height);
+    m.globalCompositeOperation = 'source-over';
+    const R = Math.min(W, H) * 0.2 * dpr, x = lamp[0] * dpr, y = lamp[1] * dpr;
+    const grad = m.createRadialGradient(x, y, 0, x, y, R);
+    grad.addColorStop(0, 'rgba(0,0,0,0.22)'); grad.addColorStop(1, 'rgba(0,0,0,0)');
+    m.fillStyle = grad; m.fillRect(x - R, y - R, R * 2, R * 2);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(art, 0, 0);
+    ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(mask, 0, 0);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.07; ctx.drawImage(art, 0, 0);  // a ghost is always there
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'screen';
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, R * 1.2);
+    glow.addColorStop(0, 'rgba(120,160,215,0.10)'); glow.addColorStop(1, 'rgba(120,160,215,0)');
+    ctx.fillStyle = glow; ctx.fillRect(x - R * 1.2, y - R * 1.2, R * 2.4, R * 2.4);
+    ctx.globalCompositeOperation = 'source-over';
+    if (!still) requestAnimationFrame(frame);
+  }
+  document.fonts.ready.then(() => {
+    resize();
+    if (still) { const m = mask.getContext('2d'); m.fillStyle = 'rgba(0,0,0,0.55)'; m.fillRect(0, 0, mask.width, mask.height); }
+    requestAnimationFrame(frame);
+  });
+})();
+</script>
+</body>
+</html>

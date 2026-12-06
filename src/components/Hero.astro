@@ -1,0 +1,288 @@
+---
+// The hero: one composition in both modes. The name, lede, status and labels never move; the WebGL scene
+// above them morphs between the night lens and the day orbit drawing, and the colours cross over with it.
+// Labels that differ by mode sit in the same grid cell and cross-fade (.swap).
+---
+
+<section class="hero" data-hero aria-labelledby="hero-name">
+  <div class="print" aria-hidden="true"></div>
+  <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#mottle)"></rect></svg>
+  <svg class="defs" width="0" height="0" aria-hidden="true">
+    <!-- Paper edge and sun-print mottling. Texture parameters live here with the texture. -->
+    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n"></feTurbulence>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
+    </filter>
+    <filter id="mottle" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.006" numOctaves="4" seed="3" result="big"></feTurbulence>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="11" result="fine"></feTurbulence>
+      <feBlend in="big" in2="fine" mode="multiply"></feBlend>
+      <feColorMatrix type="saturate" values="0"></feColorMatrix>
+    </filter>
+  </svg>
+  <div class="fx" data-hero-fx aria-hidden="true"></div>
+
+  <div class="stage">
+    <p class="plate label swap enter">
+      <span data-for="night">Plate 01 · Night exposure<br />Point-mass lens</span>
+      <span data-for="day">Plate 01 · Day exposure<br />Orbit, drawn to scale</span>
+    </p>
+    <h1 class="name" id="hero-name" data-hero-name><span class="n1">Ron</span> <span class="n2">Araneta</span></h1>
+    <p class="lede enter">A high-school builder making software for space science.</p>
+    <p class="status label enter"><a href="#m-thwip"><span class="live" aria-hidden="true"></span>Now building: Thwip</a></p>
+    <p class="aux label swap enter" aria-hidden="true">
+      <span data-for="night">Move to steer the lens<br /><span data-readout>θE · settling</span></span>
+      <span data-for="day">Move the lamp to expose the drawing<br />e 0.55 · ν 117°</span>
+    </p>
+  </div>
+</section>
+
+<script>
+  import '../scripts/hero/index';
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    block-size: 100svh;
+    min-block-size: 40rem;
+    overflow: hidden;
+    background: var(--c-ground);
+    color: var(--c-hero-text);
+  }
+  .hero .label {
+    color: var(--c-hero-muted);
+  }
+  .defs {
+    position: absolute;
+  }
+
+  /* The print exists in both modes, always inset by the paper margin. At night print and page are the same
+     black, so the edge is invisible; as the page turns to paper, the torn edge appears on its own. */
+  .print {
+    position: absolute;
+    inset: var(--paper-edge-sm);
+    background: var(--c-hero-ground);
+    filter: url(#rough);
+  }
+  .grain {
+    position: absolute;
+    inset-block-start: var(--paper-edge-sm);
+    inset-inline-start: var(--paper-edge-sm);
+    inline-size: calc(100% - var(--paper-edge-sm) * 2);
+    block-size: calc(100% - var(--paper-edge-sm) * 2);
+    mix-blend-mode: soft-light;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :global([data-mode='day']) .grain {
+    opacity: var(--grain-opacity);
+  }
+  :global([data-ready]) .grain {
+    transition: opacity var(--dur-mode) var(--ease-in-out);
+  }
+
+  .fx {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  .fx :global(canvas) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    display: block;
+    opacity: 0;
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+  .fx :global(canvas.on) {
+    opacity: 1;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    max-inline-size: var(--max);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    grid-template-areas: 'plate . .' '. . .' 'name name name' 'lede status aux';
+    gap: var(--space-4) var(--space-5);
+    padding: var(--space-9) calc(var(--margin) + var(--paper-edge-sm)) var(--space-6);
+    pointer-events: none;
+  }
+  .plate {
+    grid-area: plate;
+  }
+  .name {
+    grid-area: name;
+    justify-self: center;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--name-serif);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-serif);
+    text-wrap: nowrap;
+    text-shadow: var(--glow-none);
+  }
+  .n2 {
+    font-style: italic;
+  }
+  /* Day: the photogram glow. With the scene running the DOM text is transparent and only this glow shows. */
+  :global([data-mode='day']) .name {
+    text-shadow: var(--glow-print);
+  }
+  /* The glow traces the straight letters, so it must not show while the lens still bends them: into Day it
+     waits for the lens to let go (half the morph); back to Night it clears fast, before the lens forms. */
+  :global([data-ready][data-mode='day']) .name {
+    transition: text-shadow var(--dur-mode) var(--ease-in-out) calc(var(--dur-morph) / 2);
+  }
+  :global([data-ready][data-mode='night']) .name {
+    transition: text-shadow var(--dur-swap) ease;
+  }
+  .hero:global(.gl-on) .name {
+    color: transparent;
+  }
+  .lede {
+    grid-area: lede;
+    align-self: end;
+    font-family: var(--font-serif);
+    font-size: var(--lede-serif);
+    line-height: var(--lh-head);
+    max-inline-size: 30ch;
+    text-wrap: balance;
+  }
+  .hero .status {
+    grid-area: status;
+    align-self: end;
+    white-space: nowrap;
+    color: var(--c-hero-text);
+  }
+  /* The status jumps to the mission it names. The padding only grows the target; the negative margin keeps
+     the foot row's baseline where it was. */
+  .status a {
+    display: inline-block;
+    padding-block: var(--space-3);
+    margin-block: calc(var(--space-3) * -1);
+    pointer-events: auto;
+    text-decoration-line: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .status a:hover {
+      text-decoration-line: underline;
+      text-decoration-color: var(--c-hero-muted);
+    }
+  }
+  .hero .live {
+    background: var(--c-hero-accent);
+  }
+  .aux {
+    grid-area: aux;
+    align-self: end;
+    justify-self: end;
+    text-align: end;
+    line-height: var(--lh-body);
+  }
+
+  /* Per-mode labels: both in one cell. The old one fades out, then the new one fades in, so they never
+     overlap as mush. visibility follows opacity so screen readers only meet the current one. */
+  .swap {
+    display: grid;
+  }
+  .swap > * {
+    grid-area: 1 / 1;
+  }
+  :global([data-mode='night']) .swap > [data-for='day'],
+  :global([data-mode='day']) .swap > [data-for='night'] {
+    opacity: 0;
+    visibility: hidden;
+  }
+  :global([data-ready]) .swap > * {
+    transition:
+      opacity var(--dur-swap) ease,
+      visibility 0s linear var(--dur-swap);
+  }
+  :global([data-ready][data-mode='night']) .swap > [data-for='night'],
+  :global([data-ready][data-mode='day']) .swap > [data-for='day'] {
+    transition:
+      opacity var(--dur-swap) ease var(--dur-swap),
+      visibility 0s linear var(--dur-swap);
+  }
+
+  /* One-time entrance for the small text. The name does not animate: it is the largest paint. */
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+  .enter {
+    animation: enter var(--dur-slow) var(--ease-out) both;
+  }
+  .plate {
+    animation-delay: calc(var(--stagger) * 2);
+  }
+  .lede {
+    animation-delay: calc(var(--stagger) * 3);
+  }
+  .status {
+    animation-delay: calc(var(--stagger) * 4);
+  }
+  .aux {
+    animation-delay: calc(var(--stagger) * 5);
+  }
+  /* The hint names an interaction that only exists once the scene runs. Without WebGL or JS it stays
+     hidden (its space kept, so nothing shifts), and its entrance waits for the scene's hand-over. */
+  .hero:not(.gl-on) .aux {
+    visibility: hidden;
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    @keyframes enter {
+      from {
+        opacity: 0;
+      }
+    }
+    .enter {
+      animation-duration: var(--dur-mode);
+    }
+  }
+
+  @media (max-width: 47.99rem) {
+    .stage {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto auto auto auto;
+      grid-template-areas: 'plate' '.' 'name' 'lede' 'status' 'aux';
+    }
+    .n1,
+    .n2 {
+      display: block;
+    }
+    .name {
+      font-size: var(--name-serif-sm);
+    }
+    .hero .status,
+    .aux {
+      justify-self: start;
+      text-align: start;
+    }
+  }
+  @media (min-width: 48rem) {
+    .print {
+      inset: var(--paper-edge);
+    }
+    .grain {
+      inset-block-start: var(--paper-edge);
+      inset-inline-start: var(--paper-edge);
+      inline-size: calc(100% - var(--paper-edge) * 2);
+      block-size: calc(100% - var(--paper-edge) * 2);
+    }
+    .stage {
+      padding-inline: calc(var(--margin) + var(--paper-edge));
+    }
+  }
+</style>

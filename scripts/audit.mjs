@@ -1,0 +1,188 @@
+// Accessibility audit of the built site: axe-core (WCAG 2.2 A and AA, plus best practice) on every page in
+// both modes at 1440 and 390, then a keyboard pass on the home page: the skip link comes first and lands in
+// main, every Tab stop is visible and shows a focus ring, and focus never gets stuck.
+// Usage: npm run build && npm run audit        Exits 1 on any violation, so CI can run it.
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
+import { serve, channel } from './serve.mjs';
+
+const axeSource = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+const SETTLE_MS = 2600; // the hero effects start after idle; audit the page they leave behind
+const pages = [
+  { name: 'home', path: '' },
+  { name: 'specimen', path: 'specimen/' },
+  { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
+].filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)));
+
+const site = await serve({ base: process.env.BASE ?? '/' });
+const browser = await chromium.launch({ channel });
+let problems = 0;
+const fail = (msg) => {
+  problems++;
+  console.log(`  FAIL ${msg}`);
+};
+
+const open = async (path, width, mode) => {
+  const page = await browser.newPage({ viewport: { width, height: width < 768 ? 844 : 900 } });
+  await page.goto(`${site.url}${path}?mode=${mode}`, { waitUntil: 'networkidle' });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(SETTLE_MS);
+  return page;
+};
+
+// Pixel contrast for text whose background is an image: hide the text, screenshot the box behind it, and
+// compare the text colour with the background pixels. Judged on the 5th percentile, so one bright star or
+// the live dot under a word cannot fail it alone, but a ring or glow behind real text will.
+async function measureContrast(page, selectors) {
+  const out = [];
+  for (const sel of selectors) {
+    const info = await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const s = getComputedStyle(el);
+      // Computed colours stay in OKLCH, so let a canvas convert to sRGB.
+      const g = new OffscreenCanvas(1, 1).getContext('2d');
+      g.fillStyle = s.color;
+      g.fillRect(0, 0, 1, 1);
+      const rgba = [...g.getImageData(0, 0, 1, 1).data];
+      if (rgba[3] === 0 || s.visibility === 'hidden') return null; // drawn by the canvas, not as text
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) return null;
+      const size = parseFloat(s.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
+      el.dataset.auditHide = '';
+      return { rgb: rgba.slice(0, 3), min: large ? 3 : 4.5, clip: { x: r.x, y: r.y + scrollY, width: r.width, height: r.height } };
+    }, sel);
+    if (!info) continue;
+    await page.addStyleTag({ content: '[data-audit-hide],[data-audit-hide] *{color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important;transition:none!important}' });
+    await page.waitForTimeout(50);
+    const png = (await page.screenshot({ clip: info.clip, fullPage: true })).toString('base64');
+    const ratio = await page.evaluate(
+      async ({ png, rgb, sel }) => {
+        document.querySelector(sel)?.removeAttribute('data-audit-hide');
+        const img = new Image();
+        img.src = `data:image/png;base64,${png}`;
+        await img.decode();
+        const c = new OffscreenCanvas(img.width, img.height);
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0);
+        const px = g.getImageData(0, 0, img.width, img.height).data;
+        const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+        const lum = (r, g2, b) => 0.2126 * lin(r) + 0.7152 * lin(g2) + 0.0722 * lin(b);
+        const t = lum(...rgb);
+        const ratios = [];
+        for (let i = 0; i < px.length; i += 4) {
+          const b = lum(px[i], px[i + 1], px[i + 2]);
+          ratios.push((Math.max(t, b) + 0.05) / (Math.min(t, b) + 0.05));
+        }
+        ratios.sort((a, b) => a - b);
+        return ratios[Math.floor(ratios.length * 0.05)];
+      },
+      { png, rgb: info.rgb, sel },
+    );
+    out.push({ sel, ratio, min: info.min });
+  }
+  return out;
+}
+
+try {
+  for (const p of pages) {
+    for (const mode of ['night', 'day']) {
+      for (const width of [1440, 390]) {
+        const page = await open(p.path, width, mode);
+        await page.addScriptTag({ content: axeSource });
+        const result = await page.evaluate((values) => window.axe.run(document, { runOnly: { type: 'tag', values } }), tags);
+        const label = `${p.name} ${mode} ${width}`;
+        // Text over the hero's canvas or a gradient scrim: axe cannot see that background, so measure it.
+        const overImagery = result.incomplete
+          .filter((i) => i.id === 'color-contrast')
+          .flatMap((i) => i.nodes)
+          .filter((n) => /image node|gradient/.test(n.any[0]?.message ?? ''))
+          .map((n) => n.target.join(' '));
+        const measured = await measureContrast(page, overImagery);
+        const unsure = result.incomplete
+          .map((i) => `${i.id} ${i.nodes.length - (i.id === 'color-contrast' ? overImagery.length : 0)}x`)
+          .filter((s) => !s.endsWith(' 0x'))
+          .join(', ');
+        console.log(
+          `axe ${label}: ${result.violations.length} violations; ${measured.length} text-over-imagery measured` +
+            (unsure ? `; left to check by eye: ${unsure}` : ''),
+        );
+        if (process.env.AUDIT_VERBOSE) {
+          for (const m of measured) console.log(`  ${m.ratio.toFixed(2)}:1 (min ${m.min}) ${m.sel}`);
+          const why = {};
+          for (const i of result.incomplete) for (const n of i.nodes) {
+            if (overImagery.includes(n.target.join(' '))) continue;
+            const k = `${i.id}: ${(n.any[0]?.message ?? '').replace(/[\d.]+:1|#[0-9a-f]{6}/gi, '…').slice(0, 90)}`;
+            why[k] = (why[k] ?? 0) + 1;
+          }
+          for (const [k, n] of Object.entries(why)) console.log(`  by eye ${n}x ${k}`);
+        }
+        for (const v of result.violations) {
+          fail(`${v.id} (${v.impact}): ${v.help}. ${v.nodes.length}x, e.g. ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
+        }
+        for (const m of measured.filter((m) => m.ratio < m.min)) {
+          fail(`contrast ${m.sel}: ${m.ratio.toFixed(2)}:1 over its background (needs ${m.min}:1)`);
+        }
+        await page.close();
+      }
+    }
+  }
+
+  // Keyboard pass, home page, both widths.
+  for (const width of [1440, 390]) {
+    const page = await open('', width, 'night');
+    console.log(`keyboard home ${width}`);
+    const stop = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        if (!el || el === document.body) return null;
+        const host = el.getBoundingClientRect().width > 1 ? el : el.closest('label') ?? el;
+        const r = host.getBoundingClientRect();
+        const ring = (e) => {
+          const s = getComputedStyle(e);
+          return (s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0) || s.boxShadow !== 'none';
+        };
+        return {
+          id: `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''}`,
+          text: (el.textContent || el.getAttribute('aria-label') || el.value || '').replace(/\s+/g, ' ').trim().slice(0, 32),
+          sized: r.width >= 1 && r.height >= 1,
+          shown: getComputedStyle(host).visibility !== 'hidden' && getComputedStyle(host).opacity !== '0',
+          ring: ring(el) || ring(host),
+          inMain: Boolean(el.closest('main')),
+        };
+      });
+
+    // The skip link is the first stop, and following it puts the next stop inside main.
+    await page.keyboard.press('Tab');
+    const first = await stop();
+    if (first?.id !== 'a.skip') fail(`first Tab stop is ${first?.id ?? 'nothing'}, not the skip link`);
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    const after = await stop();
+    if (!after?.inMain) fail(`after the skip link, focus went to ${after?.id ?? 'nothing'}, outside main`);
+
+    // Walk every stop from the top until focus wraps.
+    await page.goto(`${site.url}?mode=night`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(SETTLE_MS);
+    const seen = [];
+    for (let i = 0; i < 120; i++) {
+      await page.keyboard.press('Tab');
+      const s = await stop();
+      if (!s || (seen.length && s.id === seen[0].id && s.text === seen[0].text)) break;
+      seen.push(s);
+      if (!s.sized || !s.shown) fail(`stop ${seen.length} ${s.id} "${s.text}" is not visible`);
+      if (!s.ring) fail(`stop ${seen.length} ${s.id} "${s.text}" has no focus ring`);
+    }
+    console.log(`  ${seen.length} stops: ${seen.map((s) => s.text || s.id).join(' / ')}`);
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await site.close();
+}
+console.log(problems ? `\n${problems} accessibility problem(s)` : '\nNo accessibility problems found.');
+process.exit(problems ? 1 : 0);

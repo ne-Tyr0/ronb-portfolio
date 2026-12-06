@@ -1,0 +1,572 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Mark from '../components/Mark.astro';
+import tokensCss from '../styles/tokens.css?raw';
+import { parsePrimitives, parseRoles, hex, contrast } from '../lib/oklch.mjs';
+
+// The colour table is generated from tokens.css, so it cannot drift from what ships.
+const prim = parsePrimitives(tokensCss);
+const roles = parseRoles(tokensCss);
+const modes = [
+  { id: 'night', name: 'Night', idea: 'Event Horizon' },
+  { id: 'day', name: 'Day', idea: 'Cyanotype' },
+] as const;
+// role, label, and the role it is read against (for the contrast figure).
+const rows = [
+  ['ground', 'Ground', null],
+  ['surface', 'Surface', null],
+  ['text', 'Text', 'ground'],
+  ['muted', 'Muted', 'ground'],
+  ['rule', 'Rule', null],
+  ['rule-strong', 'Rule strong', 'ground'],
+  ['accent', 'Accent', null],
+  ['on-accent', 'On accent', 'accent'],
+  ['hero-ground', 'Hero ground', null],
+  ['hero-text', 'Hero text', 'hero-ground'],
+  ['hero-muted', 'Hero muted', 'hero-ground'],
+] as const;
+const cell = (mode: string, role: string, against: string | null) => {
+  const name: string | undefined = roles[mode]?.[role];
+  const t = name ? prim[name] : undefined;
+  if (!name || !t) return null;
+  const base = against ? roles[mode]?.[against] : undefined;
+  const bg = base ? prim[base] : undefined;
+  return {
+    token: `--${name}`,
+    oklch: `${t.L} ${t.C} ${t.H}`,
+    hex: hex(t),
+    ratio: bg ? contrast(t, bg).toFixed(2) : null,
+  };
+};
+
+const steps = [
+  { t: '--step-5', px: '41 to 65', sample: 'Missions' },
+  { t: '--step-4', px: '33 to 41', sample: 'Thwip, in development' },
+  { t: '--step-3', px: '27 to 33', sample: 'Logbook' },
+  { t: '--step-2', px: '27', sample: 'What the mission is for' },
+  { t: '--step-1', px: '21', sample: 'The long mission is research software for space science.' },
+  {
+    t: '--step-0',
+    px: '17',
+    sample:
+      'Body text sits at 17px with a 1.6 line height and a 66 character measure, the same in every mode. Modes change colour, display type, texture and the hero, never the reading text.',
+  },
+];
+const names = [
+  { cls: 'nm-serif', label: 'Night and Day · Instrument Serif, italic surname, one size' },
+];
+---
+
+<Base title="Specimen · Ron Araneta" description="Design system specimen." noindex>
+  <Masthead />
+  <main id="main" class="spec" tabindex="-1">
+    <header class="grid head">
+      <p class="label">Specimen · One scene, two lights</p>
+      <h1>System sheet</h1>
+      <p class="intro">
+        Every value on this page comes from <code>tokens.css</code>. Night and Day share everything but light: the same
+        layout, type and figure, with the colours crossing over when you switch. Use the switch above to see it.
+      </p>
+    </header>
+
+    <section class="grid block" aria-labelledby="s-colour">
+      <h2 id="s-colour" class="label sec">01 · Colour</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Colour roles table">
+        <table class="tokens">
+          <thead>
+            <tr>
+              <th class="label" scope="col">Role</th>
+              {modes.map((m) => <th class="label" scope="col">{m.name}<br /><span class="idea">{m.idea}</span></th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {
+              rows.map(([role, label, against]) => (
+                <tr>
+                  <th scope="row" class="role">{label}<br /><code class="tok">--c-{role}</code></th>
+                  {modes.map((m) => {
+                    const c = cell(m.id, role, against);
+                    return c ? (
+                      <td>
+                        <span class="swatch">
+                          <span class="chip" style={`background:var(${c.token})`} />
+                          <span>
+                            <code>{c.hex}</code>
+                            <br />
+                            <code class="dim">{c.oklch}</code>
+                            {c.ratio && <><br /><code class="dim">{c.ratio}:1</code></>}
+                          </span>
+                        </span>
+                      </td>
+                    ) : (
+                      <td>
+                        <code class="dim">none</code>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="note">Ratios are WCAG 2 contrast against the role named in DESIGN.md. Day is monochrome: its accent is the ink.</p>
+
+      <article class="doc">
+        <p class="label">In context · Missions</p>
+        <h3>Thwip</h3>
+        <p>
+          [PLACEHOLDER] One line on the problem it solves and who it is for. Body copy on the mode's ground, with a
+          <a href="#s-colour">link in the text colour</a> and a hairline underline.
+        </p>
+        <div class="doc-panel">
+          <p class="label">Status</p>
+          <p class="status"><span class="live" aria-hidden="true"></span>In development</p>
+          <p class="label">Stack</p>
+          <p>[PLACEHOLDER]</p>
+        </div>
+        <p class="caption">Fig. 1 · Muted caption text sits under plates and in the margin rail.</p>
+      </article>
+    </section>
+
+    <section class="grid block" aria-labelledby="s-type">
+      <h2 id="s-type" class="label sec">02 · Type</h2>
+      <div class="faces">
+        <div>
+          <p class="label">Archivo Variable · body and headings, all modes</p>
+          <p class="widths">
+            <span style="font-stretch:var(--wdth-condensed)">Mission</span>
+            <span style="font-stretch:var(--wdth-body)">Mission</span>
+            <span style="font-stretch:var(--wdth-display)">Mission</span>
+          </p>
+        </div>
+        <div>
+          <p class="label">Fragment Mono · labels and numbers, all modes</p>
+          <p class="mono-sample">T-00:00:00 · CH 01<br />Status nominal</p>
+        </div>
+        <div>
+          <p class="label">Instrument Serif · display, both modes</p>
+          <p class="serif-sample">Ron <em>Araneta</em></p>
+        </div>
+      </div>
+      <ol class="names">
+        {
+          names.map((n) => (
+            <li>
+              <span class="label">{n.label}</span>
+              <span class:list={['nm', n.cls]}>
+                <span>Ron</span> <span class="n2">Araneta</span>
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+      <ol class="scale">
+        {
+          steps.map((s) => (
+            <li>
+              <span class="label">
+                <code class="tok">{s.t}</code>
+                <br />
+                {s.px}px
+              </span>
+              <span class="sample" style={`font-size:var(${s.t})`}>
+                {s.sample}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="grid block" aria-labelledby="s-grid">
+      <h2 id="s-grid" class="label sec">03 · Grid</h2>
+      <div class="cols" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => <span>{String(i + 1).padStart(2, '0')}</span>)}
+      </div>
+      <p class="note">12 columns from 768px, 4 below. 90rem maximum. The same grid in every mode.</p>
+    </section>
+
+    <section class="grid block" aria-labelledby="s-elements">
+      <h2 id="s-elements" class="label sec">04 · Elements</h2>
+      <div class="elements">
+        <div class="el">
+          <p class="label">Actions</p>
+          <div class="row">
+            <a class="btn primary" href="#s-elements">See missions</a>
+            <a class="btn" href="#s-elements">Transmit</a>
+          </div>
+        </div>
+        <div class="el">
+          <label class="field">
+            <span class="label">Callsign</span>
+            <input type="text" placeholder="Your name" />
+          </label>
+        </div>
+        <figure class="plate">
+          <div class="frame">
+            <span class="crop tl" aria-hidden="true"></span><span class="crop br" aria-hidden="true"></span>
+            <span class="label">[PORTRAIT]</span>
+          </div>
+          <figcaption class="caption">Fig. 2 · Plates are 4:3, captioned, never full bleed.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="grid block" aria-labelledby="s-mark">
+      <h2 id="s-mark" class="label sec">05 · Mark</h2>
+      <div class="marks">
+        <Mark size="var(--space-4)" /><Mark size="var(--space-6)" /><Mark size="var(--space-8)" /><Mark
+          size="var(--space-10)"
+          label="TA monogram"
+        />
+      </div>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .spec {
+    padding-block: var(--space-8) var(--space-10);
+  }
+  .head {
+    row-gap: var(--space-4);
+    padding-block-end: var(--space-8);
+  }
+  .head > * {
+    grid-column: 1 / -1;
+  }
+  .head h1 {
+    font-size: var(--step-5);
+    font-stretch: var(--wdth-display);
+    text-transform: uppercase;
+    letter-spacing: var(--track-display);
+    line-height: var(--lh-tight);
+  }
+  .intro {
+    max-inline-size: var(--measure);
+    color: var(--c-muted);
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: var(--code-size);
+  }
+
+  .block {
+    row-gap: var(--space-6);
+    padding-block: var(--space-8);
+    border-block-start: var(--border);
+  }
+  .sec,
+  .table-wrap,
+  .note,
+  .doc,
+  .faces,
+  .names,
+  .scale,
+  .cols,
+  .elements,
+  .marks {
+    grid-column: 1 / -1;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .tokens {
+    border-collapse: collapse;
+    inline-size: 100%;
+    min-inline-size: 36rem;
+    font-size: var(--step--1);
+  }
+  .tokens th,
+  .tokens td {
+    text-align: start;
+    vertical-align: top;
+    padding: var(--space-3);
+    border-block-end: var(--border);
+  }
+  .tokens thead th {
+    padding-block: var(--space-2);
+    border-block-end: var(--border-strong);
+  }
+  .idea {
+    color: var(--c-text);
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .role {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .swatch {
+    display: flex;
+    gap: var(--space-3);
+    align-items: flex-start;
+  }
+  .chip {
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border: var(--border);
+    border-radius: var(--radius);
+    flex: none;
+  }
+  .dim,
+  .tok {
+    color: var(--c-muted);
+  }
+  .tok {
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .note {
+    max-inline-size: var(--measure);
+    font-size: var(--step--1);
+    color: var(--c-muted);
+  }
+
+  .doc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-inline-size: var(--measure);
+    margin-block-start: var(--space-6);
+  }
+  .doc h3 {
+    font-size: var(--step-4);
+    font-stretch: var(--wdth-display);
+    text-transform: uppercase;
+    letter-spacing: var(--track-display);
+  }
+  .doc-panel {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2) var(--space-5);
+    align-items: baseline;
+    padding: var(--space-4) var(--space-5);
+    background: var(--c-surface);
+    border: var(--border);
+    border-radius: var(--radius);
+  }
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .caption {
+    font-size: var(--step--1);
+    color: var(--c-muted);
+  }
+
+  .faces {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .widths span {
+    display: block;
+  }
+  .widths {
+    font-size: var(--step-3);
+    font-weight: 600;
+    text-transform: uppercase;
+    line-height: var(--lh-head);
+    margin-block-start: var(--space-3);
+  }
+  .mono-sample {
+    font-family: var(--font-mono);
+    font-size: var(--step-1);
+    text-transform: uppercase;
+    margin-block-start: var(--space-3);
+  }
+  .serif-sample {
+    font-family: var(--font-serif);
+    font-size: var(--step-4);
+    line-height: var(--lh-head);
+    margin-block-start: var(--space-3);
+  }
+
+  .names,
+  .scale {
+    list-style: none;
+    padding: 0;
+    border-block-start: var(--border-strong);
+  }
+  .names li,
+  .scale li {
+    display: grid;
+    gap: var(--space-2);
+    align-items: baseline;
+    padding-block: var(--space-4);
+    border-block-end: var(--border);
+  }
+  .nm {
+    font-size: var(--step-5);
+    line-height: var(--lh-display);
+  }
+  .nm-serif {
+    font-family: var(--font-serif);
+    letter-spacing: var(--track-serif);
+    font-size: calc(var(--step-5) * var(--serif-optical));
+  }
+  .nm-serif .n2 {
+    font-style: italic;
+  }
+  .sample {
+    line-height: var(--lh-head);
+    max-inline-size: var(--measure);
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: var(--gutter);
+  }
+  .cols span {
+    block-size: var(--space-9);
+    background: var(--c-surface);
+    border: var(--border);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    color: var(--c-muted);
+    padding: var(--space-2);
+  }
+  .cols span:nth-child(n + 5) {
+    display: none;
+  }
+
+  .elements {
+    display: grid;
+    gap: var(--space-7);
+    align-items: start;
+  }
+  .el {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--space-7);
+    padding-inline: var(--space-5);
+    border: var(--border-strong);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .btn:hover {
+    background: var(--c-surface);
+  }
+  .btn.primary {
+    background: var(--c-text);
+    color: var(--c-ground);
+  }
+  .btn.primary:hover {
+    background: var(--c-ground);
+    color: var(--c-text);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .field input {
+    font: inherit;
+    color: var(--c-text);
+    background: var(--c-ground);
+    min-block-size: var(--space-7);
+    padding-inline: var(--space-3);
+    border: var(--hair) solid var(--c-rule-strong);
+    border-radius: var(--radius);
+  }
+  .field input::placeholder {
+    color: var(--c-muted);
+  }
+  .field input:focus-visible {
+    border-color: var(--c-text);
+  }
+  .plate {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: var(--c-surface);
+    border: var(--border);
+    display: grid;
+    place-items: center;
+  }
+  .crop {
+    position: absolute;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    border: 0 solid var(--c-rule-strong);
+  }
+  .crop.tl {
+    inset: var(--space-2) auto auto var(--space-2);
+    border-block-start-width: var(--hair);
+    border-inline-start-width: var(--hair);
+  }
+  .crop.br {
+    inset: auto var(--space-2) var(--space-2) auto;
+    border-block-end-width: var(--hair);
+    border-inline-end-width: var(--hair);
+  }
+  .marks {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-7);
+    flex-wrap: wrap;
+  }
+
+  @media (min-width: 48rem) {
+    .sec {
+      grid-column: 1 / span 3;
+    }
+    .table-wrap,
+    .note,
+    .doc,
+    .faces,
+    .names,
+    .scale,
+    .elements,
+    .marks {
+      grid-column: 4 / span 9;
+    }
+    .cols span:nth-child(n + 5) {
+      display: block;
+    }
+    .elements {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 80rem) {
+    .scale li {
+      grid-template-columns: var(--space-10) 1fr;
+      gap: var(--space-5);
+    }
+    .faces {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

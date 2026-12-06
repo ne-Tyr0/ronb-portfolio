@@ -1,0 +1,194 @@
+/* Element defaults and shared utilities (grid, label, mode visibility). Values come from tokens.css only. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-stretch: var(--wdth-body);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--c-ground);
+  color: var(--c-text);
+  font-size: var(--step-0);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: var(--lh-head);
+  letter-spacing: var(--track-head);
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: var(--hair);
+  text-underline-offset: var(--underline-offset);
+  text-decoration-color: var(--c-rule-strong);
+  transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+a:hover {
+  text-decoration-color: var(--c-text);
+}
+
+:focus-visible {
+  outline: var(--focus-width) solid currentColor;
+  outline-offset: var(--focus-offset);
+  border-radius: var(--radius);
+}
+
+::selection {
+  background: var(--c-text);
+  color: var(--c-ground);
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gutter);
+  width: 100%;
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--margin);
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: var(--lh-head);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+
+/* Live state ("now building", "in development"): a dot with a slow breath. Still mode keeps it lit. */
+.live {
+  display: inline-block;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  margin-inline-end: var(--space-2);
+  border-radius: 50%;
+  background: var(--c-accent);
+  vertical-align: middle;
+}
+:root:not([data-motion='still']) .live {
+  animation: breathe calc(var(--dur-morph) * 2) ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Figure plates (missions, experiments): one ratio on the plate colour, with corner ticks inside like the frame
+   of a contact print. Until an image exists the plate names what belongs in it (.ph). Sections place them.
+   align-self: start, or a stretched grid row would drive the width through the ratio. */
+.fig {
+  position: relative;
+  align-self: start;
+  aspect-ratio: var(--plate-ratio);
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: var(--c-plate);
+}
+.fig-post {
+  aspect-ratio: var(--post-ratio);
+}
+.fig::before {
+  --i: var(--tick-inset);
+  --t: var(--tick-len);
+  --m: var(--c-plate-muted);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--m) 0 0) var(--i) var(--i) / var(--t) var(--hair) no-repeat,
+    linear-gradient(var(--m) 0 0) var(--i) var(--i) / var(--hair) var(--t) no-repeat,
+    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) var(--i) / var(--t) var(--hair) no-repeat,
+    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) var(--i) / var(--hair) var(--t) no-repeat,
+    linear-gradient(var(--m) 0 0) var(--i) calc(100% - var(--i)) / var(--t) var(--hair) no-repeat,
+    linear-gradient(var(--m) 0 0) var(--i) calc(100% - var(--i)) / var(--hair) var(--t) no-repeat,
+    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) calc(100% - var(--i)) / var(--t) var(--hair) no-repeat,
+    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) calc(100% - var(--i)) / var(--hair) var(--t) no-repeat;
+}
+.fig .ph {
+  text-align: center;
+  color: var(--c-plate-muted);
+}
+
+/* Skip link: the first Tab stop on every page, out of sight until focused. */
+.skip {
+  position: absolute;
+  inset-block-start: var(--space-3);
+  inset-inline-start: var(--space-3);
+  z-index: 10;
+  padding: var(--space-3) var(--space-4);
+  color: var(--c-text);
+  background: var(--c-ground);
+  border: var(--border-strong);
+  text-decoration-line: none;
+  translate: 0 calc(-100% - var(--space-6));
+}
+.skip:focus {
+  translate: 0 0;
+}
+/* The skip target takes focus without drawing a ring around the whole page. */
+main:focus {
+  outline: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pieces that exist in one mode only carry data-only="night" or "day". Prefer a cross-fade (Hero .swap)
+   for anything visible on switch; this hard rule is for content that should not exist in the other mode. */
+[data-mode='night'] [data-only]:not([data-only~='night']),
+[data-mode='day'] [data-only]:not([data-only~='day']) {
+  display: none !important;
+}

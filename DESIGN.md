@@ -1,0 +1,404 @@
+# DESIGN
+
+Decision log for the portfolio of Ron Araneta. Every decision gets a one-line reason. Provisional items are marked.
+
+## Process
+- Gated phases: 0 audit, 1 direction, 2 system and art direction, 3 build with critique loop, 4 polish and ship.
+- Free static hosting only. No paid fonts, APIs or services.
+- Budgets: LCP < 2.5s, CLS < 0.1, INP < 200ms, landing JS < ~170KB gz, 60fps interaction.
+- Content rule: only owner-supplied facts. Missing content is [PLACEHOLDER].
+
+## Carried over from earlier discussion (provisional)
+| Decision | Reason |
+|---|---|
+| Brand name "Ron Araneta" | The name the owner goes by; a name outlasts a handle like "Ron-dev". |
+| TA monogram kept as mark | Owner's own mark (T + A). Needs a vector source; current file is a 4096px PNG. |
+| Domain shortlist: romeoalpha.dev, redirect from ronaraneta.dev | "Romeo Alpha" is R.A. in the radio alphabet; memorable, ties to a comms idea. Not registered. |
+| Owner is in high school | Keep location vague, no school name, contact via form not raw email. |
+
+## Phase 0 audit (2026-12-06)
+- Stack: Next.js 16.2.6 App Router, React 19.2.4, TypeScript strict, Tailwind v4 (CSS-first), ESLint 9 flat config. No static export configured.
+- Structure: one route (app/page.tsx), root layout, globals.css. public/ holds 5 unused template SVGs and the TA favicon. No components, content, tokens, tests or CI.
+- Generic: Geist (create-next-app default) loaded, then overridden by Arial in globals.css. Default light/dark variables conflict with hardcoded #141414 page. Centered "My Portfolio" heading. Metadata description "Built with Next.js". Template README.
+- Asset gap: no vector mark. Favicon is 1.4MB, light grey on transparent, invisible on light tabs.
+- Worth keeping: the mark, strict TS, Tailwind v4 token approach. Framework choice reopens in Phase 1.
+
+## Phase 0 answers (2026-12-06)
+Owner accepted all defaults except content:
+- Remember: "A high-school builder making software for space science." Action: see work, then contact. No resume yet.
+- Audience: space-tech founders and researchers, then internship recruiters, then freelance clients.
+- Mood: modern, clean, stylish, NASA-inspired, terminal-like. Never sci-fi or gamer, never cute.
+- NASA flavour: 1975 NASA Graphics Standards Manual as the system, mission-control terminal as the voice.
+- Blue is a candidate, not required. One fast site plus one optional heavy moment (no two-mode split).
+- Content: mark supplied as two SVGs (design/source/). Photo on hold. The placeholder image (black-hole figure) turned out not to be the owner's work: deleted in Phase 2, never ships. Project details still [PLACEHOLDER].
+- Owner likes Kenza's swinging ID card but wants a less common alternative.
+
+Mark files: both are VTracer auto-traces of the PNG. Light: 545 paths, 340KB, includes anti-alias halo shades. Dark: 2 paths, 170KB, staircase edges. Neither is shippable. Plan: refit a clean SVG (target under 4KB) from the 4096px source in Phase 2 and show an overlay for approval.
+
+## Phase 1 proposals (A picked 2026-12-06)
+
+### A. Flight Manual (refined Ground Station, recommended)
+- Vision: the site reads like the flight manual of a mission that has not launched yet. A visitor should feel precision and seriousness, think "this person documents their work like a space program", and remember the red tag they pulled. Everything serves one idea: early work, documented with flight-grade care.
+- Palette (whiteprint, from diazo engineering prints): paper ground oklch(0.975 0.006 255); surface oklch(0.952 0.01 255); ink is deep prussian blue, not black, oklch(0.27 0.09 262); muted oklch(0.50 0.05 262); rules oklch(0.85 0.03 260); one accent, Remove-Before-Flight red oklch(0.58 0.20 27), used only for the tag and live states. Blue carries 30 percent as ink, red 10 percent.
+- Atmosphere: flat print. No gradients, glow or grain. Hairline rules, registration marks, sheet numbers, title blocks. Imagery as captioned plates (Fig. n) with a fixed 4:3 crop.
+- Type: Archivo variable (wdth 62 to 125) for display and body, expanded widths for headings like aerospace labelling; Fragment Mono (a monospaced Helvetica) for the terminal voice, so mono and grotesque share Swiss DNA.
+- Grid: 12 columns. Columns 1 to 3 are a margin rail (sheet code, section number, margin notes); content spans 4 to 11, spanned unevenly per section. Mobile: 4 columns, rail notes move inline above content.
+- Motion: mechanical, 150 to 250ms ease-out, no bounce. Page changes via View Transitions. Reduced motion: transitions off, tag static.
+- Signature: a Remove Before Flight tag hanging from the header on a cord, simulated with a small verlet rope (vanilla TS, about 3KB). Drag to swing. Pull past a threshold and it detaches, opening the Transmit sheet. Back of the tag is the crew card. Fallback: a static tag that is a plain link.
+- Optional dark: cyanotype inversion (prussian ground, paper-white lines), only if it survives Phase 2 testing.
+
+### B. Event Horizon
+- Vision: built from the owner's own black-hole painting. The visitor feels pulled in, thinks "this person is serious about astrophysics", remembers light bending around the name.
+- Palette (sampled from the painting): ground oklch(0.13 0.015 262); surface oklch(0.19 0.03 262); text accretion cream oklch(0.93 0.03 80); muted oklch(0.66 0.025 250); accent nebula blue oklch(0.62 0.09 258). Dark only.
+- Type: Instrument Serif display against Martian Mono (variable width) for data.
+- Grid: full-bleed hero, then a narrow reading column with a fixed terminal command bar (missions, log, transmit).
+- Motion: slow and gravitational, 300 to 400ms ease-out.
+- Signature: real-time Schwarzschild lensing in one WebGL2 fragment shader over a pre-rendered starfield texture (no particles), loaded after first paint. Fallback: static AVIF render.
+- Risk: space-black-and-stars is the most common space portfolio look. Only restraint saves it.
+
+### Stack (both)
+- Rebuild on Astro with TypeScript strict, static output. Reason: content site, zero JS by default, islands only where the signature needs it, MDX for the logbook, built-in image pipeline. Next.js static export still ships the React runtime for no benefit here.
+- Fonts via Fontsource, self-hosted and subset. Host on Cloudflare Pages free tier (GitHub Pages as fallback).
+- Versions pinned and APIs checked against current docs at setup.
+- Migration: the repo is a scaffold, so nothing to port except the mark, docs and AGENTS.md (rewrite its Next.js warning for Astro).
+
+### ID card alternatives (for the profile object)
+1. Remove Before Flight tag (recommended, used in A): swings like a lanyard, but it is an aerospace object with meaning; pulling it means "ready".
+2. Crew patch: an embroidered-style SVG patch (crews design their own), drag to rotate, flip for details.
+3. Hollerith punch card: the owner's details literally encoded as holes, flip to decode. Nerdy, accurate, quiet.
+4. The communicator, redrawn as flat machined hardware. Strong but heavy: it tries to be menu, profile and contact at once.
+
+## Phase 1 decision (2026-12-06)
+- Direction A, Flight Manual. B is dropped.
+- The placeholder portrait was not the owner's image. Removed; it never ships and stays out of the published history.
+- Profile object was not picked explicitly, so A's default stands: the Remove Before Flight tag.
+
+## Phase 2: system and art direction (2026-12-06)
+
+### Stack
+| Decision | Reason |
+|---|---|
+| Astro 7.4.13, static output | Content site with zero JS by default. The only island planned is the tag physics in Phase 3. |
+| TypeScript 6.0.3, not 7.0.2 | @astrojs/check 0.9.12 declares typescript ^5 or ^6. 7 is outside the peer range. |
+| Plain CSS: tokens.css, base.css, scoped component styles. No Tailwind. | The brief wants every value traceable to one file. Utility classes would scatter values into markup. |
+| Fontsource, self-hosted: Archivo Variable 5.3.0 (wdth axis), Fragment Mono 5.3.0 | Free, no third-party request, pinned. The Latin Archivo woff2 is preloaded because the hero name is the LCP element. |
+| playwright-core driving the installed Edge for screenshots | No browser download. `npm run shoot` also lists any element that overflows the viewport. |
+
+### Colour
+Values live in tokens.css. Every neutral is tinted to hue 255 to 262 (prussian blue). No pure grey, black or white.
+
+| Token | OKLCH | Reason |
+|---|---|---|
+| paper | 0.975 0.006 255 | Cool print paper. The ground, about 60% of any screen. |
+| sheet | 0.952 0.010 255 | A second sheet laid on the first. Enough step to read as a surface without a border. |
+| ink | 0.27 0.09 262 | Prussian blue in place of black: the whiteprint idea. 14.18:1 on paper. |
+| muted | 0.47 0.05 262 | The brief said 0.50 (5.59:1). Muted text is mostly 13px labels, so it was darkened for margin: 6.36:1 on paper, 5.95:1 on sheet. |
+| rule | 0.86 0.025 258 | Hairlines. Decorative, so no contrast requirement. |
+| rule-strong | 0.62 0.045 260 | Form borders and leaders. 3.39:1, above the 3:1 non-text minimum. |
+| rbf | 0.55 0.20 27 | The brief said 0.58, which fails as text (4.40:1 on paper). 0.56 passed paper but failed sheet (4.48:1), caught in the round 2 critique. 0.55 passes all: 5.00 paper, 4.67 sheet, 5.14 under tag text. |
+| on-rbf | 0.985 0.004 27 | Tag lettering. Warm white so it reads as printed on the red. |
+
+- `npm run contrast` checks every pair the design uses and exits non-zero on any miss.
+- favicon.svg and the theme-color meta repeat #0c2352 and #f4f7fb as hex because neither can read CSS variables. Change them with ink or paper.
+
+### Type
+- Archivo for everything human, Fragment Mono for everything machine. Both come from the grotesque tradition, so the pair reads as one Swiss system.
+- Widths: 125% display (like stencilled flight hardware labels), 112% labels and nav, 100% body, 75% only on the tag. Real RBF streamers use condensed lettering, and 125% did not fit the tag.
+- Scale: ratio 1.25 from a 17px base. A small ratio keeps body, lede and headings close, the way a technical manual's hierarchy stays quiet. The one big jump is the hero name, a separate fluid display step from 52 to 126px. Its floor went from 42 to 52px after the first 390px shot read too small against the lede.
+- Leading: 0.95 display caps, 1.15 headings, 1.45 lede, 1.6 body. Measure 66ch.
+
+### Space, grid, shape, motion
+- Space: 4px base, ten steps from 4 to 128px. Every margin and gap uses a step.
+- Grid: 4 columns under 48rem, 12 from 48rem. Max width 90rem (1440).
+- Breakpoints: 48rem (12 columns) and 80rem (margin rail in columns 1 to 3). Between them the rail runs as a row above the content. Below 1280 the rail's three columns left the contents list too narrow: notes wrapped at 768 and would at 1024. Media queries cannot read custom properties, so these two literals are the only ones allowed outside tokens.css.
+- Radius 2px everywhere. Machined, not soft (the rounded radio was rejected as toy UI).
+- One hairline border, one strong ink border. One shadow, only on physical objects (the tag), never on panels.
+- Motion: 150, 250 and 400ms on one ease-out curve, no bounce. Reduced motion sets all three to 0.
+- Optical tokens (code size, underline offset, leader rise, focus ring) and object sizes (mark, tag) also live in tokens.css. Audit by grep for literal sizes, colours and durations outside tokens.css: only geometry (100%, 50%), the sr-only utility and the specimen's data table remain.
+
+### Mark
+- Refit from the 4096px PNG with design/tools/refit_mark.py: alpha mask, contours, Douglas-Peucker, Catmull-Rom cubics, corners over 55 degrees kept sharp.
+- Tested tolerance 1.5 to 10. Chosen 8: 4,360 bytes (2,016 gzipped), 126 segments, IoU 0.9965, max deviation 6.4px of 4096 (0.16%). At 10 the deviation jumps to 17.4px, so 8 is the knee.
+- Inline SVG on currentColor, so it takes ink or paper from context. Overlay proof on /specimen: source in red under the refit.
+- The VTracer files stay in design/source/ as reference only.
+
+### Hero (cover sheet)
+- The cover is sheet 00 of the manual: masthead (mark and name), margin rail (sheet code, live status), the name, lede, a contents list with dotted leaders, and an engineering title block (Doc, Title, Rev, Status, Sheet).
+- The RBF tag hangs from the masthead rule at the right margin. Static in Phase 2 and a plain link to #transmit. The rope physics island is Phase 3.
+- Red appears twice on the cover: the tag and the live dot.
+
+### Critique log
+- Round 1: tag text clipped under the grommet; cover crop marks read as glitches beside the title block; masthead meta repeated the title block; rail and eyebrow misaligned; mobile title block had empty cells; mobile name too small; specimen table borders broken by a flex cell; width demo wrapped; token names forced to uppercase.
+- Round 2: at 768 the tag touched ARANETA, contents notes and the rail status wrapped, "RA-01" broke across two lines; the specimen overflowed (461px wide at 390, 828px at 768) from the type ladder; stale "42 to 126" label; primary button label wrapped; red on sheet at 4.48:1; rail items off baseline by 3px; literal sizes in component files.
+- All fixed. Overflow is now checked on every shoot.
+
+## Dark direction frames (2026-12-06)
+Three directions in a row missed when described in words, so these are rendered, live hero frames in design/frames/ (open index.html via the "frames" preview, or `node design/tools/shoot-frames.mjs` for shots). Colours are hex here; the picked frame's values move into tokens.css as OKLCH with a contrast check. Content is only owner-supplied facts.
+
+| Frame | Idea | Palette | Type | Signature, and why it is honest |
+|---|---|---|---|---|
+| 1 Event Horizon | Light bending around the name | near-black #07080c, warm white #efe9de, one amber ring #e8b66a | Instrument Serif (roman + italic), Fragment Mono | WebGL point-mass lens on the name and a starfield: real thin-lens equation; text keeps surface brightness, stars brighten by magnification. Idles across the letter tops, follows the pointer. Fallback: plain DOM name. |
+| 2 Live Orbit | Mission control at night; shows the owner builds space software | graphite #121417, white lines, cyan #62d2ea | Archivo 66% width 800, Fragment Mono | Wireframe Earth at the real sidereal rate, real Sun terminator, ISS-like orbit (51.6°, 420 km, two-body, labelled illustrative; the build would use a live TLE). Drag to rotate, time warp ×1/×60/×600. |
+| 3 Cyanotype | A sun print: artful, editorial, keeps the Flight Manual DNA in dark form | prussian #13335f, paper #e9e4d6, monochrome | Archivo 125% width, Fragment Mono | Paper edge and mottling from SVG noise, page develops on load, pointer is a UV lamp that exposes a hidden orbit drawing with the real orbit equation. RBF tag as a photogram silhouette. |
+
+Critique fixes before showing: frame 1 lens swallowed the name on load (idle path now skims letter tops), mobile name drawn off-centre (texture now measures glyph boxes), lede widows; frame 2 orbit seen nearly edge-on (camera moved to longitude −20° from the orbit normal), footnote widow, label could leave the screen; frame 3 drawing ran under the nav, tag cord crossed the nav, ARANETA hit the paper edge on mobile.
+
+## Direction decision (2026-12-06)
+Owner's pick: three modes.
+- Night (dark mode): Event Horizon.
+- Day (light mode): Cyanotype.
+- Low-bandwidth: Live Orbit.
+
+This reverses the Phase 0 call of one site with no mode split. It is the owner's decision; the cost is managed by one shared skeleton (below), so modes change the look, not the structure.
+
+Rules (owner approved the three fixes on 2026-12-06: shared skeleton, Day reading sections on paper, minimal Low data):
+- Shared in every mode: layout grid, content, nav, TA mark, Archivo for body text, Fragment Mono for every label and number (the terminal voice that makes three looks one brand).
+- Per mode: palette, display treatment, hero signature, texture.
+- One mode selector in the masthead (Night / Day / Low-bandwidth). Default from the system colour scheme; Low-bandwidth suggested when the browser reports Save-Data or a slow connection. Choice remembered and applied before first paint, so no flash.
+- Day is dark blue in the hero, so on its own it is not a true light mode. Proposal: the hero stays a blue sun print, reading sections sit on paper with blue ink.
+- Low-bandwidth: no WebGL, no serif download, globe redrawn about once a second instead of every frame.
+- Display face: Instrument Serif in Night and Day (owner picked A, serif, over Archivo expanded on 2026-12-06). One display face across the two full modes keeps the identity when switching; only Low data drops it.
+
+## Phase 2 redo: three modes in the build (2026-12-06)
+### Architecture
+| Decision | Why |
+|---|---|
+| `<html data-mode="night\|day\|low">`, set by an inline head script before paint | No flash of the wrong mode. Order: `?mode=` link, saved choice, Save-Data or 2g (low), system light scheme (day), else night. |
+| Primitives per mode (`--night-*`, `--day-*`, `--low-*`), components use only semantic roles (`--c-ground`, `--c-text`, `--c-hero-*` ...) | One component stylesheet serves three looks. A mode is a remap of about 12 roles. |
+| Separate hero roles (`--c-hero-ground/text/muted/accent`) | Day's hero is a blue print while its reading sections are paper; Night and Low map hero roles to the page roles. |
+| `data-only="night day low"` on mode-specific layers, hidden by one rule in base.css | Shared DOM: name, lede, status and nav exist once. Mode layers (print, grain, tag, telemetry) are opt-in. |
+| Hero effects are dynamic imports (`night.ts`, `day.ts`, `low.ts`), loaded on idle after first paint and swapped on `modechange` | Each mode only downloads its own effect (about 3.5 to 5 KB each). First paint is static HTML with the real name, so no effect is load-bearing. |
+| Every effect pauses off screen and returns a cleanup function | Switching modes or scrolling away leaves no running loops or WebGL contexts. |
+| Mode switch: radio group in the masthead, icons always, labels from 768px, 44px targets | A real form control, keyboard and screen-reader native. "Low data" has a full accessible name: "no effects, minimal motion". |
+| Serif woff2 preloaded only for Night and Day | Low data never downloads Instrument Serif. |
+| Astro scoping: selectors on `<html>` attributes are wrapped in `:global()` | Astro adds its scope attribute to every compound selector, so `[data-mode='day'] .name` would never match without it. |
+| `src/lib/oklch.mjs` shared by the contrast script and the specimen | The specimen colour table and ratios are generated from tokens.css, so they cannot drift. |
+
+### Per mode
+| Mode | Display | Hero | Motion |
+|---|---|---|---|
+| Night, Event Horizon | Instrument Serif, italic surname, centred | WebGL point-mass lens bends the name and a starfield. Einstein radius is 0.43 em of the name at 768px and up, so the bend reads the same at every width; phones use 0.15 of the short side and ride higher, in the empty sky above two short lines. Idle path is measured from the drawn glyph tops. | Continuous while visible; follows the pointer for 4 s, then returns to idle. Reduced motion: lens holds still. |
+| Day, Cyanotype | Instrument Serif, italic surname, set left above the foot row | Paper edge (SVG displacement) around a blue print, mottled grain, a lamp that exposes an orbit drafted with r = a(1 − e²)/(1 + e cos ν). The print arrives half exposed with the develop animation, then fades to a 14% ghost. Plate notes sit inside the orbit, clear of the name and the tag. | Develop on load (1.8 s), lamp idles. Reduced motion: plate half exposed and static. |
+| Low data, Live Orbit | Archivo 66% width 800, uppercase, two lines | Wireframe Earth at the real rotation, real Sun day side as brighter graticule, illustrative ISS-like orbit (two-body, 51.6°, 420 km), 45-minute ground track, telemetry table. | Redrawn once a second (the station moves about 0.06° a second, so nothing visibly animates); immediate redraw only while dragging. No WebGL, no shading pass, no time warp, no serif. On phones the globe is fitted between the status line and the name. |
+
+Reading sections follow the mode's page roles: Night is starlight on near-black, Day is prussian ink on warm paper, Low is white on graphite. The contents intro is serif in Night and Day, sans in Low.
+
+### Contrast (npm run contrast, all pass)
+Text on ground: Night 16.58, Day ink on paper 10.21, Day on-print 10.94, Low 16.30. Labels: Night 6.95, Day 5.41 (4.93 on surface, the tightest text pair), Day print-muted 6.99, Low 7.13. Borders: 3.33, 3.23, 3.22.
+
+### Critique log
+Round 1, from shots at 1440/768/390 in all four variants:
+- Phones, Night: the lens sat on "Ron" and erased it. Fixed: lens rides above the name on phones, radius tied to name size elsewhere.
+- Tablet, Night: radius tied to the viewport made the bend twice as strong as desktop. Fixed by scaling with the name (0.43 em).
+- Phones, all: ident wrapped to two lines beside the switch. Fixed: nowrap, 16px gaps below 768.
+- Phones, Low: name ran over the globe. Fixed: globe fitted to the free band.
+- Tablet, Low: footnote forced the grid 1px past the viewport and clipped. Fixed: footnote wraps at 30ch between 768 and 1280.
+- Day: drawing too faint to read before the lamp passed (ghost 7%). Fixed: 14% ghost, half exposed on arrival.
+- Day serif: name filled only 55% of the print width at 1440. Raised to 16.5vw. Hero lede now serif with it, matching Night.
+- Day: formula notes ran behind "Araneta". Moved inside the orbit.
+- Specimen: width samples ran together (compressed whitespace between inline spans); name labels squeezed into a 128px column. Fixed.
+- Shoot script: overflow inside a scroll container (the colour table on phones) is no longer reported; clipped overflow still is.
+
+Known and left for Phase 3: the hero lede and the contents intro repeat "high-school" and "space science"; the contents intro needs the owner's final wording.
+
+## Rebuild: one scene, two lights (2026-12-06)
+Owner, after seeing the three modes: the switches "don't feel smooth", it reads as three separate websites, and motion and details feel lacking. Diagnosis: the hero changed everything at once (name position and face, ground, accent, effect), and the switch hard-cut, tore down one effect and loaded another, and replayed Day's develop overlay. Shared labels could not hold that together.
+
+Owner's answers: drop Live Orbit; Night keeps the lens, Day keeps the orbit drawing, and switching must flow from one to the other; two buttons, Low data automatic; Day keeps the blue print hero (owner loves the blue); polish motion and details.
+
+Rules:
+- One composition in both modes: centred serif name low in the hero, the figure above it, the same foot row (lede, status, note) and the same top-left plate label. Nothing moves or relayouts on switch.
+- One WebGL scene draws both modes. A single value (0 night, 1 day) morphs it: the lens relaxes, the photon ring stretches into the orbit ellipse and rises into place, the shadow disk shrinks into the occupied focus, stars fade, then the drafting develops outward from the orbit. The reverse collapses the orbit back into the ring.
+- The scene draws on a transparent canvas; the ground is CSS (the print and the page). Colour roles are registered with @property and transition together, so every border, label and section shifts in step with the scene.
+- The print exists in both modes: full bleed and black at night, inset by the paper margin and prussian by day, so the paper edge grows in rather than appearing.
+- Low data is not a look. Save-Data, a 2G connection or reduced motion give `data-motion="still"`: the same scene, rendered on demand only (pointer, resize, switch), no idle loop.
+- Reduced motion: colours still cross over (they aid comprehension), geometry does not travel; the canvas cross-fades between the two still states.
+- The RBF tag leaves the hero (it was Day only, so it broke the one-composition rule). It returns in Transmit in Phase 3.
+
+Motion (built to Emil Kowalski's rules via the animate skill; all timing in tokens.css, the scene reads it):
+| Piece | Purpose | Ingredients |
+|---|---|---|
+| Scene morph | Spatial consistency: the ring becomes the orbit | WebGL, one uniform, 1500ms, strong ease-in-out (0.77, 0, 0.175, 1). Phases: lens relaxes 0 to 50%, ring to orbit 12 to 82%, disk collapses 0 to 35% of that, drafting develops 60 to 100%. Interruptible: a second click retargets from the current value. |
+| Colour cross-over | Prevent a jarring change | 12 registered colour roles, CSS transition 900ms, same curve. Turned on only after first paint. |
+| Day glow on the name | Photogram edge | Waits half the morph going to Day (it traces the straight letters, so it would ghost over the bent ones); clears in 200ms going to Night. |
+| Per-mode labels | State indication | Same grid cell, old fades out 200ms, new fades in after it; visibility follows for screen readers. |
+| Switch thumb | Feedback | transform, 250ms, strong ease-in-out. |
+| Nav and contents hovers | Feedback | 150ms ease; underline grows from the left, entry steps 4px, leader inks solid. Fine pointers only. |
+| Hero labels on load | First impression | Once, 400ms strong ease-out, 8px rise, 60ms stagger. The name never animates (largest paint). |
+| Contents rows on scroll | Reveal | CSS scroll-driven, where supported; nothing hides without it. |
+| Live dot | State: now building | 3s breath on opacity; off in still mode. |
+
+Critique log (from shots at 1440/768/390 and filmstrips of the switch, `node scripts/film.mjs`):
+- The lens chased the pointer to the switch, so the morph flew to the top right and the reverse collapsed onto the button. Fixed: steering ignores the masthead and controls, and a switch drops steering.
+- The shadow disk shrank with the morph and read as a grey eye mid-way. Fixed: it collapses in the first third and only turns to ink once small.
+- A ghost of the straight name showed behind the bent one going to Day: the glow faded in while the lens still bent the letters. Fixed by the glow timing above.
+- Phones: PERIAPSIS collided with the focus. Short forms PERI and APO outside the tick.
+- The strong in-out put most of the travel in the middle third; morph lengthened from 1300 to 1500ms. Needs a real-screen feel check: headless screenshots arrive every 50 to 500ms.
+
+## Phase 3: build (2026-12-06)
+Owner approved Phase 2 (one scene, two lights). Sections in order: Missions, Logbook, Experiments, Profile, Transmit. Each is built from tokens, shot at 1440, 768 and 390 in both modes, critiqued, fixed and shot again.
+
+### 01 · Missions
+Facts on file: three projects, Thwip (in development), Abante Minds, and ORBIT (repository CS5E-Project). Everything else is [PLACEHOLDER] in `src/data/missions.ts`, the one file to edit when details arrive.
+
+| Decision | Reason |
+|---|---|
+| Lead plus pair: the first mission gets a large plate with its file beside it; the others pair below at equal width with a compact two by two file | One dominant element. Equal widths because the owner has not ranked Abante Minds against ORBIT. |
+| Thwip leads, and the hero's "Now building" links to it | The hero already names it. Provisional: the owner may want their best finished work first. |
+| Figure plates: one ratio (16:10) on a new plate role, night surface at night, prussian print by day | Day figures read as small sun prints on the paper, like the hero. One ratio everywhere. |
+| Corner ticks inside the plate | Crop marks outside crowded the 24px gutters and touched the file column. |
+| Mission titles in the display serif (lead 48 to 84px, others 36 to 51px) | The projects are what the page is for; they share the name's face. |
+| File rows between hairlines, like the contents list; the link is a label in the text colour | One table language across sections. |
+| Motion: missions rise in on scroll (CSS scroll-driven, where supported; nothing hides without it); the link arrow steps 4px on hover, fine pointers only; no hover on anything that is not a link | Same reveal as the contents. Feedback only where something is clickable. |
+| The live dot moved to base.css | Hero, missions and specimen share it. |
+
+Critique log:
+- 768: the lead plate stretched over its file and hid the title (the stretched row height drove the width through the aspect ratio). Plates now align to the top.
+- "Plate 02 · Thwip" beside "M-01 Thwip" gave two numbers and two names for one thing. Captions are out until there are images to describe.
+- The staggered, unequal pair missed alignment by 26px and implied a ranking. Now equal widths, tops aligned.
+- The side files as full tables weighed as much as the lead. Now two by two.
+- The lead link sat 12px under the plate's bottom edge, and at 768 "In development" wrapped. The lead file gap is now 16px so the link lands on the edge; 768 splits 7 and 5 columns.
+- Open: real screenshots need a Day treatment (true colour, or a cyanotype duotone that clears on hover). Decide when images exist. The link-on-edge alignment depends on content length: recheck when the one-liners arrive.
+
+### Hazard tape on placeholder sections
+Owner asked for under-construction tape around Missions while it holds placeholders.
+
+| Decision | Reason |
+|---|---|
+| Tape in the palette: accent ground with on-accent stripes and lettering (amber and black at night, prussian and paper by day) | Literal yellow and black would add two colours outside the system and read as a 1990s "under construction" GIF. At night the accent already is hazard amber. |
+| Two strips, tilted -1.5 and +0.9 degrees, in the section's top and bottom padding, running off both edges | Cordons the area like tape across a doorway without covering the work. |
+| Shows only while a mission field contains [PLACEHOLDER]; the section gets a step more padding while taped | It removes itself when the owner's details land; no second edit to forget. |
+| Lettering alternates IN DEVELOPMENT and DETAILS PENDING, with a block of stripes before each | Says what is true, in the label voice. |
+| `--shadow-object`, the one shadow, for objects laid on the page | Tape and the RBF tag are physical; panels never get it. |
+| Overflow check: `data-bleed` elements may run past the edge; the page's scroll width is now checked as well | The tape is meant to bleed. A bleed that causes real sideways scrolling still fails. |
+
+### 02 · Logbook
+No entries yet; three placeholder rows in `src/data/logbook.ts` (becomes an MDX collection with a page per entry when writing starts).
+
+| Decision | Reason |
+|---|---|
+| Text only, a ruled log, newest first: stamp (No. 003, date), title, summary | Changes the density after the image-heavy missions. Same table language as contents and the mission files. |
+| Serif intro, "Short notes on what I'm building and learning." | The section's purpose as the owner accepted it in Phase 0. |
+| 1280 up: stamp, title and summary side by side. 768 to 1280: summary under the title | At 768 a four column title wrapped every title. |
+| Rows rise in on scroll; no hover until entries link somewhere | Feedback only where something is clickable. |
+
+Critique log:
+- Tape: at 1440 its low end came within about 15px of the Missions label. Taped sections get 128px padding instead of 96.
+- Logbook 768: titles wrapped in a narrow column. Summary moved under the title there.
+
+### 03 · Experiments
+Facts on file: three kinds of experiment, creative posts (Instagram), web games, and Claude skills the owner plans to build and open source. No pieces supplied; placeholders in `src/data/experiments.ts`.
+
+| Decision | Reason |
+|---|---|
+| A shelf of three trays, each a row: label block (Tray A, title, note, link), then its contents | Labelled like specimen trays; one structure, so the eye learns it once. |
+| Each tray's contents take the shape of what they hold: posts as 4:5 portrait prints, games as 16:10 screen plates, skills as SKILL.md frontmatter cards | Variety comes from the content itself, not from decoration, so the section never reads as a card grid. The frontmatter is how a skill actually begins, and the audience will know it. |
+| Plates are one shared class (`.fig` in base.css) for missions and experiments; a 4:5 ratio token for posts | One plate language across sections; Instagram's portrait post. |
+| Skill cards on the surface colour with the radius, not on the plate colour | They are text documents, not prints, and Day already has enough blue blocks. |
+| 1280 up: label left (3 columns), contents in the 6 beside it. 768 to 1280: label on top, contents snap to all 12 columns (posts 4 each, games and skills 6) | A 4 column label at 768 left the posts 97px wide beside two empty columns. |
+| Trays rise in on scroll; no hover until items link somewhere | Same reveal as the other sections. |
+
+Critique log:
+- 768: label block beside the contents starved them (97px posts, skill cards wrapping a word per line, game titles wrapping). Label moved on top below 1280.
+- Phones: a game's play link sat nearer the next game's plate than its own title. Root cause: base.css did not reset h4 margins. h4 now shares the heading reset; title and link group tight under the plate, rows 48px apart.
+
+### 04 · Profile
+Facts on file: the name, "high-school builder making software for space science", the long mission (research software for space science), now building Thwip. Privacy: education reads "High school" only, with no school name, location or formal name. The rest is [PLACEHOLDER] in `src/data/profile.ts`.
+
+| Decision | Reason |
+|---|---|
+| A crew card beside a profile sheet | The card is the one physical object in the section: the person at a glance. The sheet holds the facts a recruiter scans for. |
+| Card: surface colour, hairline edge, the object shadow, tilted -2 degrees, 352px at most | Laid on the page like a badge. The edge carries it at night, where a shadow cannot show. |
+| Portrait window on the hero's ground (darker than the card at night, prussian by day) with the plate ticks; [PORTRAIT] until a professional photo exists | Reads as a window in the card in both modes; same plate language as the figures. |
+| Card fields: Role (Builder), Callsign (Romeo Alpha), Now (Building Thwip, linking to the mission) | Callsign is R.A. in the radio alphabet, from the domain shortlist: provisional, the owner may drop it. |
+| Sheet rows: Education, Long mission, Learning, Skills, Awards, CV; the same label and value rows as the mission files | One table language. No skill bars. |
+| Rail note "Crew of one" | True, and says solo builder without a claim. |
+| Motion: the card rises and settles into its tilt as it scrolls in (CSS scroll-driven, where supported) | It is placed on the page. Static tilt for reduced motion. |
+
+Critique log:
+- Hierarchy holds: card, sheet, rail. At 1440 the sheet is short and leaves space under it; left alone, since real learning, skills and awards will fill it, and padding it with invented copy would break the content rule.
+- The card's "Building Thwip" now links to the mission, like the hero's status.
+
+### 05 · Transmit
+Owner: build it, put message forwarding on hold. Channels on file: GitHub (the repositories) and Instagram (creative posts). No raw email anywhere, for privacy: contact goes through the form.
+
+| Decision | Reason |
+|---|---|
+| The Remove Before Flight tag is pinned to the Transmit button while forwarding is off; the fieldset is disabled | On real hardware the tag means "not armed yet", which is the honest state. The tag earns its place by meaning something, not as decoration. |
+| An "Offline" notice (the live dot's outline, unlit) comes before the form, in plain words | Nobody writes a message they cannot send. |
+| "Elsewhere" lists the channels that work today, in the table rows | The working path, while the form is down. LinkedIn left out: the owner has not said they have one. |
+| Going live is one value: `endpoint` in `src/data/transmit.ts`. It enables the form, sets the action and removes the tag; the service's own hidden fields and spam trap get added then | No dead code for a service not yet chosen. |
+| Paper-form fields: label above, a strong rule under each; the message field is ruled like a log sheet (lines at 1lh, scrolling with the text) | Same rules language as the rest of the page. |
+| Tag in accent and on-accent, condensed bold, sized to its lettering, the object shadow, tilted from its pin | Warning objects share one look with the hazard tape. Real streamer lettering is tight and condensed. |
+| Hovering the unarmed button tugs the tag (fine pointers) | Feedback that says what is holding the button. |
+| A colophon row ends the page: name and year, Back to top | The page is long; a quiet end and a way back up. |
+| RbfTag.astro retired | It was drawn for the hero (vertical, photogram white). Transmit draws its own pinned tag. |
+
+Critique log:
+- 768: the form overflowed its columns: as a grid item its minimum width was the tag's text width. `min-inline-size: 0` on the form.
+- The tag clipped its own text at every width (a fixed length shorter than the lettering). Now sized to the lettering, tracking removed, the larger size only from 1280.
+- The footer's arrow lost its space (whitespace between flex items collapses). Flex gap.
+
+## Phase 4: polish and ship (2026-12-06)
+### Checks
+| Check | How | Result |
+| --- | --- | --- |
+| Accessibility | `npm run audit`: axe-core 4.14.1, WCAG 2.2 A and AA plus best practice, every page, both modes, 1440 and 390 | 0 violations |
+| Contrast over imagery | Hide the text, screenshot its box, compare the text colour with the 5th-percentile background pixel | Hero 5.85 to 16.09:1; lowest anywhere 5.41:1 (specimen Day nav) |
+| Keyboard | Skip link first and into main; every stop visible with a ring; no trap | 16 stops at 1440, 12 at 390, all pass |
+| Phone, throttled | `npm run perf`: 4x CPU, 150 ms RTT, 1.6 Mbps | LCP 1.2 to 1.6 s, CLS 0, switch 104 to 184 ms, JS 7.1 KB gzipped |
+| Desktop | Unthrottled | LCP about 135 ms, 60 fps, 95th-percentile frame 16.9 ms |
+| WebGL off | `--disable-webgl` | No errors, no canvas, static hero |
+| Reduced motion | Emulated | `data-motion="still"`, nothing animating |
+
+### Decisions
+| Decision | Reason |
+| --- | --- |
+| Own static server for the checks (scripts/serve.mjs) | `astro preview` left listeners behind on Windows. This one also serves under a base path and returns 404.html, as the hosts do. |
+| Measure text over the canvas in pixels | axe cannot see behind a canvas or a gradient: 24 hero items came back "needs review". Now each one has a number. |
+| 5th percentile, not the darkest pixel | One star or the live dot under a word should not fail it alone; a ring or glow behind real text still does. |
+| Timing budgets warn in CI, gate locally | A shared runner's speed changes from run to run. Layout shift, JS weight, accessibility and the fallbacks are deterministic and always gate. |
+| SITE and BASE from the build environment, `url()` for links | One build serves from a domain root or a GitHub Pages project path, and the 404 page works at any depth. |
+| Hero hint waits for the scene | "Move to steer the lens" with no lens on screen was a false promise in the no-WebGL fallback. |
+| Share image is the Night hero | The site's own first frame, no invented artwork. Masthead and hint hidden. Regenerate with `npm run og`. |
+| 404 "Off course" | The mission voice, one line of help, one way home. |
+| Curly apostrophes in copy | Straight ticks read as typewriter marks in Instrument Serif at display size. |
+| Skip link on the page ground | Reads on both hero grounds; the accent would sink into the Day print. |
+
+### Critique log
+- No-WebGL hero: a clean typographic poster, fine for the few visitors without WebGL, but its hint lied. Fixed.
+- Skip link: covers the ident while focused. Accepted: it exists only for that moment.
+- Specimen at 390: the sideways-scrolling colour table could not be reached by keyboard. Now a focusable, named region.
+- Watch: the Night to Day tap takes 168 to 184 ms on the throttled phone, the closest metric to its budget. Likely the page-wide style recalculation of the registered colour roles. Look again if it grows.
+
+### Deploy
+| Decision | Reason |
+| --- | --- |
+| Public repository | For a builder the code is part of the portfolio: README, checks and this log are visible to anyone who looks. |
+| GitHub Pages | Free with a public repository, and no new account: the owner's GitHub account already exists. Cloudflare's account terms appear to require 18 or older. |
+| Checks gate the deploy | One workflow: the deploy job needs the check job, so a failing audit or budget never goes live. |
+| SITE and BASE from configure-pages | The workflow reads the origin and path from Pages itself, so a custom domain later is a settings change only. |
+| History starts at one clean commit | Visitors read the site and the README, not the working history. The step-by-step history stays on a local branch. |
+
+## Rejected
+| What | Why |
+|---|---|
+| Rev 01 palette: near-black + international orange | Owner: "not my tempo". Picked by feel, not derived. |
+| Rev 02 palette: navy + cobalt #2F5BFF | Owner: vibe-coded. It is the default "tech blue", close to the generic blue-purple failure mode. |
+| Heavily rounded radio (44px shell, pill keys) | Reads as toy/app UI. Aerospace hardware is machined: small radii, chamfers, panel lines. |
+| Geist as primary face | It is the create-next-app default. |
+| Direction B, Event Horizon | Not picked. Its source image was not the owner's painting. |
+| TypeScript 7.0.2 | Outside @astrojs/check's peer range. |
+| Tailwind | Values would live in markup. One tokens file is easier to audit. |
+| Crop marks on the cover | Beside the title block they read as rendering glitches. Kept on image plates only. |
+| Masthead meta line (Doc, Rev) | Repeated the title block a screen lower. |
+| 125% width on tag lettering | Did not fit a narrow tag. Condensed is what real streamers use. |
+| Red at L 0.58, then 0.56 | Failed 4.5:1 as text on paper (0.58), then on sheet (0.56). |
+| Day name in Archivo 125, uppercase (option B) | Owner picked the serif. B was louder on phones but read as a generic tech hero, left the print empty at 768, and broke the shared display face with Night. |
+| Three modes, three compositions (Night lens, Day print, Low data orbit) | Owner: switching felt like three websites. Name face and position, ground, accent and effect all changed at once, and the switch hard-cut and reloaded the effect. Replaced by one scene, two lights. |
+| Live Orbit and a Low data look | Owner dropped it. Low data is now the same design drawn on demand, not a third style. |
+| RBF tag in the Day hero | Day only, so it broke one composition. Moves to Transmit. |
+| Yellow and black construction tape | Two colours outside the palette and a dated web cliche. Built in accent and ground instead. |
+| Crop marks outside figure plates | Two plates side by side put both sets of marks in one 24px gutter; they read as clutter and touched the text beside them. |
+| Staggered, unequal mission pair | Missed alignment by 26px instead of reading as a stagger, and the unequal widths ranked projects the owner never ranked. |
+| Direction A as built (light whiteprint) | Owner, after Phase 2: doesn't match their vibe, too basic, not creative enough. Prefers a dark site. Flat print with no imagery, depth or motion read as a tidy document, not a creative portfolio. |

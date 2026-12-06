@@ -1,0 +1,283 @@
+---
+// 05 · Transmit. The contact form, and the channels that work without it.
+// While forwarding is on hold the form is shown but disabled, and a Remove Before Flight tag is pinned to its
+// button: on real hardware the tag means "not armed yet", which is exactly the state. The notice comes before
+// the form, so nobody writes a message they cannot send. Setting the endpoint arms it and the tag is gone.
+import { endpoint, channels } from '../data/transmit';
+
+const live = Boolean(endpoint);
+---
+
+<section class="grid transmit" id="transmit" aria-labelledby="transmit-title">
+  <div class="rail">
+    <h2 id="transmit-title" class="label">05 · Transmit</h2>
+    <p class="label">{live ? 'Channel open' : 'Offline'}</p>
+  </div>
+
+  <div class="about">
+    <p class="intro">Send a message.</p>
+    {
+      !live && (
+        <p class="status" id="tx-status">
+          <span class="label">
+            <span class="off" aria-hidden="true" />
+            Offline
+          </span>
+          Message forwarding isn’t set up yet, so this form can’t send.
+        </p>
+      )
+    }
+    <div class="elsewhere">
+      <h3 class="label">Elsewhere</h3>
+      <ul class="rows">
+        {
+          channels.map((c) => (
+            <li>
+              <span class="label">{c.name}</span>
+              {c.href ? <a href={c.href}>{c.href.replace(/^https?:\/\//, '')}</a> : <span>[PLACEHOLDER] Link</span>}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+
+  <form class="form" method="post" action={endpoint} aria-describedby={live ? undefined : 'tx-status'}>
+    <fieldset disabled={!live}>
+      <legend class="sr-only">Message</legend>
+      <div class="field">
+        <label class="label" for="tx-name">Name</label>
+        <input id="tx-name" name="name" autocomplete="name" required />
+      </div>
+      <div class="field">
+        <label class="label" for="tx-email">Email, for the reply</label>
+        <input id="tx-email" name="email" type="email" autocomplete="email" required />
+      </div>
+      <div class="field">
+        <label class="label" for="tx-message">Message</label>
+        <textarea id="tx-message" name="message" rows="6" required></textarea>
+      </div>
+      <div class="send">
+        <button type="submit">Transmit</button>
+        {
+          !live && (
+            <span class="pin" aria-hidden="true">
+              <span class="tag">Remove before flight</span>
+            </span>
+          )
+        }
+      </div>
+    </fieldset>
+  </form>
+</section>
+
+<style>
+  .transmit {
+    row-gap: var(--space-7);
+    padding-block: var(--space-9);
+  }
+  .rail,
+  .about,
+  .form {
+    grid-column: 1 / -1;
+  }
+  .form {
+    min-inline-size: 0; /* a grid item may otherwise grow to the tag's width and push past its columns */
+  }
+  .rail {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .about {
+    display: grid;
+    align-content: start;
+    gap: var(--space-6);
+  }
+  .intro {
+    font-family: var(--font-serif);
+    font-size: var(--lede-serif);
+    line-height: var(--lh-head);
+  }
+  .status {
+    max-inline-size: var(--measure);
+  }
+  .status .label {
+    display: block;
+    margin-block-end: var(--space-1);
+  }
+  /* Off: the live dot's outline, unlit. */
+  .off {
+    display: inline-block;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    margin-inline-end: var(--space-2);
+    border: var(--hair) solid currentColor;
+    border-radius: 50%;
+    vertical-align: middle;
+  }
+  .elsewhere {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .rows {
+    list-style: none;
+    padding: 0;
+    border-block-start: var(--border-strong);
+  }
+  .rows li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding-block: var(--space-2);
+    border-block-end: var(--border);
+  }
+
+  /* The form: paper-form fields, a strong rule under each; the message field is ruled like the logbook. */
+  fieldset {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .field {
+    display: grid;
+    gap: var(--space-1);
+  }
+  input,
+  textarea {
+    inline-size: 100%;
+    min-block-size: var(--touch);
+    padding: var(--space-2) 0;
+    font: inherit;
+    line-height: var(--lh-body);
+    color: var(--c-text);
+    background-color: transparent;
+    border: 0;
+    border-block-end: var(--border-strong);
+    border-radius: 0;
+  }
+  textarea {
+    padding-block: 0;
+    resize: vertical;
+    background-image: repeating-linear-gradient(transparent 0 calc(1lh - var(--hair)), var(--c-rule) 0 1lh);
+    background-attachment: local;
+  }
+  fieldset:disabled input,
+  fieldset:disabled textarea {
+    border-block-end-color: var(--c-rule-strong);
+    cursor: not-allowed;
+  }
+
+  .send {
+    display: flex;
+    align-items: center;
+    margin-block-start: var(--space-3);
+  }
+  button {
+    flex: none;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-ground);
+    background: var(--c-text);
+    border: var(--border-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  button:disabled {
+    color: var(--c-muted);
+    background: transparent;
+    border-color: var(--c-rule-strong);
+    cursor: not-allowed;
+  }
+
+  /* The tag: a cord from the button to its grommet, then the streamer, lying a little loose. */
+  .pin {
+    flex: none;
+    display: flex;
+    align-items: center;
+  }
+  .pin::before {
+    content: '';
+    flex: none;
+    inline-size: var(--space-5);
+    block-size: calc(var(--hair) * 2);
+    background: var(--c-text);
+  }
+  /* Sized to its lettering, set tight like a real streamer's, so it never clips. */
+  .tag {
+    position: relative;
+    block-size: var(--rbf-w);
+    display: flex;
+    align-items: center;
+    padding-inline: var(--rbf-w) var(--space-4);
+    font-weight: 700;
+    font-stretch: var(--wdth-condensed);
+    font-size: var(--step--1);
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--c-on-accent);
+    background: var(--c-accent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-object);
+    transform: rotate(var(--rbf-tilt));
+    transform-origin: 0 50%;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  /* The grommet: a hole through the tag, showing the page beneath. */
+  .tag::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc((var(--rbf-w) - var(--space-4)) / 2);
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    border-radius: 50%;
+    background: var(--c-ground);
+  }
+  /* Feedback: pointing at the unarmed button tugs the tag, which is what holds it. */
+  @media (hover: hover) and (pointer: fine) {
+    .send:hover .tag {
+      transform: rotate(calc(var(--rbf-tilt) * -0.5));
+    }
+  }
+
+  @media (min-width: 48rem) {
+    .about {
+      grid-column: 1 / span 5;
+    }
+    .form {
+      grid-column: 7 / span 6;
+    }
+  }
+  @media (min-width: 80rem) {
+    .rail {
+      grid-column: 1 / span 3;
+      flex-direction: column;
+      justify-content: start;
+      gap: var(--space-2);
+    }
+    .about {
+      grid-column: 4 / span 4;
+    }
+    .form {
+      grid-column: 9 / span 4;
+    }
+    .tag {
+      font-size: var(--step-0);
+    }
+    .rail,
+    .about,
+    .form {
+      grid-row: 1;
+    }
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/fragment-mono/400.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import serifLatin from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
+import { url } from '../lib/url';
+import serifItalicLatin from '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url';
+
+interface Props {
+  title: string;
+  description: string;
+  noindex?: boolean;
+}
+const { title, description, noindex = false } = Astro.props;
+// theme-color cannot read CSS variables, so the two hero grounds are repeated here as hex (DESIGN.md).
+const themes = { night: '#07080c', day: '#13335f' };
+// Absolute URLs need the public origin, so canonical and the share image appear once SITE is set.
+const canonical = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="en" data-mode="night">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <meta name="theme-color" content={themes.night} />
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonical && <meta property="og:url" content={canonical} />}
+    {
+      shareImage && (
+        <>
+          <meta property="og:image" content={shareImage} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content="Ron Araneta, set in serif and bent by a gravitational lens on a black starfield." />
+        </>
+      )
+    }
+    <meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />
+    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
+    <!-- The serif name is the largest paint in both modes. -->
+    <link rel="preload" href={serifLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={serifItalicLatin} as="font" type="font/woff2" crossorigin />
+    <!--
+      Before first paint: the mode (?mode= review link, then the saved choice, then the system colour scheme)
+      and the motion level. Save-Data, a 2G connection or reduced motion give data-motion="still": the same
+      scene, drawn on demand only. data-ready, two frames later, turns on the colour transitions.
+    -->
+    <script is:inline define:vars={{ themes }}>
+      const root = document.documentElement;
+      const query = new URLSearchParams(location.search);
+      const modes = ['night', 'day'];
+      let mode = query.get('mode');
+      if (!modes.includes(mode)) {
+        try { mode = localStorage.getItem('mode'); } catch {}
+      }
+      if (!modes.includes(mode)) mode = matchMedia('(prefers-color-scheme: light)').matches ? 'day' : 'night';
+      root.dataset.mode = mode;
+      const net = navigator.connection;
+      const lowData = net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''));
+      if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        root.dataset.motion = 'still';
+      }
+      document.querySelector('meta[name="theme-color"]').content = themes[mode];
+      requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
+    </script>
+  </head>
+  <body>
+    <a class="skip label" href="#main">Skip to content</a>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,56 @@
+---
+// Not found. Every free static host serves dist/404.html for unknown paths; asset URLs are absolute (with
+// the base), so it renders the same at any depth.
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import { url } from '../lib/url';
+---
+
+<Base title="Off course · Ron Araneta" description="This page is not on the chart." noindex>
+  <Masthead />
+  <main id="main" class="grid lost" tabindex="-1">
+    <p class="label rail">404 · Off course</p>
+    <div class="body">
+      <h1 class="title">This page isn’t on the chart.</h1>
+      <p>The link may be old, or the address mistyped.</p>
+      <a class="go label" href={url()}>Back to the home page <span aria-hidden="true">→</span></a>
+    </div>
+  </main>
+</Base>
+
+<style>
+  .lost {
+    row-gap: var(--space-6);
+    padding-block: var(--space-10);
+  }
+  .rail,
+  .body {
+    grid-column: 1 / -1;
+  }
+  .body {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-5);
+  }
+  .title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--mission-serif);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--track-serif);
+    max-inline-size: 14ch;
+  }
+  .go {
+    padding-block: var(--space-3);
+    color: var(--c-text);
+    text-decoration-line: none;
+  }
+  @media (min-width: 80rem) {
+    .rail {
+      grid-column: 1 / span 3;
+    }
+    .body {
+      grid-column: 4 / span 8;
+    }
+  }
+</style>

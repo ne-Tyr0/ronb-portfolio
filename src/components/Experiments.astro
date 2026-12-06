@@ -1,0 +1,220 @@
+---
+// 03 · Experiments. A shelf of three trays. Each tray holds a different kind of thing, so each looks
+// different: creative posts as small portrait prints, web games as screen plates, Claude skills as the
+// frontmatter of a SKILL.md, which is how a skill actually begins.
+import { posts, games, skills, instagram, skillsRepo } from '../data/experiments';
+---
+
+<section class="grid experiments" id="experiments" aria-labelledby="experiments-title">
+  <div class="rail">
+    <h2 id="experiments-title" class="label">03 · Experiments</h2>
+    <p class="label">3 trays</p>
+  </div>
+
+  <div class="tray">
+    <div class="head">
+      <p class="label">Tray A</p>
+      <h3 class="title" id="tray-posts">Creative posts</h3>
+      <p class="label">Instagram</p>
+      {instagram ? <a class="go label" href={instagram}>Profile <span aria-hidden="true">→</span></a> : <p class="go label">[PLACEHOLDER] Profile link</p>}
+    </div>
+    <ul class="items posts">
+      {
+        posts.map(() => (
+          <li>
+            <figure class="fig fig-post">
+              <p class="ph label">
+                [POST]
+                <br />
+                4:5
+              </p>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="tray">
+    <div class="head">
+      <p class="label">Tray B</p>
+      <h3 class="title" id="tray-games">Web games</h3>
+    </div>
+    <ul class="items games">
+      {
+        games.map((g) => (
+          <li class="game">
+            <figure class="fig">
+              <p class="ph label">
+                [SCREENSHOT]
+                <br />
+                16:10
+              </p>
+            </figure>
+            <div class="cap">
+              <h4 class="game-title">{g.title}</h4>
+              {g.href ? <a class="go label" href={g.href}>Play <span aria-hidden="true">→</span></a> : <p class="go label">[PLACEHOLDER] Play link</p>}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="tray">
+    <div class="head">
+      <p class="label">Tray C</p>
+      <h3 class="title" id="tray-skills">Claude skills</h3>
+      <p class="label">Soon, open source</p>
+      {skillsRepo ? <a class="go label" href={skillsRepo}>Repository <span aria-hidden="true">→</span></a> : <p class="go label">[PLACEHOLDER] Repository link</p>}
+    </div>
+    <ul class="items skills">
+      {
+        skills.map((s) => (
+          <li class="skill">
+            <p class="fence" aria-hidden="true">---</p>
+            <p><span class="key">name:</span> {s.name}</p>
+            <p><span class="key">description:</span> {s.description}</p>
+            <p class="fence" aria-hidden="true">---</p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .experiments {
+    row-gap: var(--space-7);
+    padding-block: var(--space-9);
+  }
+  .rail {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .tray {
+    grid-column: 1 / -1;
+    display: grid;
+    row-gap: var(--space-5);
+    padding-block-start: var(--space-5);
+    border-block-start: var(--border-strong);
+  }
+  .head {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+  .title {
+    font-size: var(--step-2);
+    font-weight: 500;
+  }
+  .go {
+    justify-self: start;
+  }
+  a.go {
+    padding-block: var(--space-3);
+    margin-block: calc(var(--space-3) * -1);
+    color: var(--c-text);
+    text-decoration-line: none;
+  }
+
+  .items {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-7) var(--gutter); /* rows of stacked games and skills stay well apart from each other */
+  }
+  .posts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  /* Title and link sit tight under their plate, so a link never reads as the next game's. */
+  .game {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .cap {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .game-title {
+    font-size: var(--step-0);
+    font-weight: 500;
+  }
+
+  /* A skill is a folder whose SKILL.md opens with this frontmatter: the card is that, in the terminal voice. */
+  .skill {
+    padding: var(--space-4) var(--space-5);
+    background: var(--c-surface);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--code-size);
+    overflow-wrap: anywhere;
+  }
+  .fence,
+  .key {
+    color: var(--c-muted);
+  }
+
+  /* Trays rise in as they scroll into view, where scroll-driven animations exist. Nothing hides without it. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .tray {
+        animation: tray-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+      @keyframes tray-in {
+        from {
+          opacity: 0;
+          transform: translateY(var(--space-5));
+        }
+      }
+    }
+  }
+
+  /* 768 up: contents snap to the 12 columns under the tray's label (posts 4 each, games and skills 6).
+     From 1280 the label moves left and the contents take the six columns beside it. */
+  @media (min-width: 48rem) {
+    .tray,
+    .items {
+      grid-template-columns: subgrid;
+    }
+    .head,
+    .items {
+      grid-column: 1 / -1;
+    }
+    .posts > li {
+      grid-column: span 4;
+    }
+    .games > li,
+    .skills > li {
+      grid-column: span 6;
+    }
+  }
+  @media (min-width: 80rem) {
+    .rail {
+      grid-column: 1 / span 3;
+      flex-direction: column;
+      justify-content: start;
+      gap: var(--space-2);
+    }
+    .tray {
+      grid-column: 4 / span 9;
+    }
+    .head {
+      grid-column: 1 / span 3;
+    }
+    .items {
+      grid-column: 4 / span 6;
+    }
+    .posts > li {
+      grid-column: span 2;
+    }
+    .games > li,
+    .skills > li {
+      grid-column: span 3;
+    }
+  }
+</style>

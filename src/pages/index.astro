@@ -1,0 +1,196 @@
+---
+import Base from '../layouts/Base.astro';
+import Masthead from '../components/Masthead.astro';
+import Hero from '../components/Hero.astro';
+import Missions from '../components/Missions.astro';
+import Logbook from '../components/Logbook.astro';
+import Experiments from '../components/Experiments.astro';
+import Profile from '../components/Profile.astro';
+import Transmit from '../components/Transmit.astro';
+
+const contents = [
+  { n: '01', title: 'Missions', note: '3 on file', href: '#missions' },
+  { n: '02', title: 'Logbook', note: '[PLACEHOLDER] entries', href: '#logbook' },
+  { n: '03', title: 'Experiments', note: '3 trays', href: '#experiments' },
+  { n: '04', title: 'Profile', note: 'Crew card', href: '#profile' },
+  { n: '05', title: 'Transmit', note: 'Contact', href: '#transmit' },
+];
+---
+
+<Base
+  title="Ron Araneta"
+  description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools."
+>
+  <Masthead overlay />
+  <main id="main" tabindex="-1">
+    <Hero />
+
+    <!-- The first reading section: every mode is judged on body text too (Day: ink on paper). -->
+    <section class="grid contents-sec" id="contents" aria-labelledby="contents-title">
+      <h2 id="contents-title" class="label rail">00 · Contents</h2>
+      <p class="intro">
+        I’m a high-school student who builds software on the side: web games, creative experiments, and soon
+        open-source Claude skills. The long mission is research software for space science.
+      </p>
+      <nav class="toc" aria-label="Contents">
+        <ol>
+          {
+            contents.map((c) => (
+              <li>
+                <a href={c.href}>
+                  <span class="num">{c.n}</span>
+                  <span class="entry">{c.title}</span>
+                  <span class="leader" aria-hidden="true" />
+                  <span class="note">{c.note}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </nav>
+    </section>
+
+    <Missions />
+    <Logbook />
+    <Experiments />
+    <Profile />
+    <Transmit />
+  </main>
+  <footer class="grid colophon">
+    <div class="foot">
+      <p class="label">Ron Araneta · {new Date().getFullYear()}</p>
+      <a class="label" href="#">Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </footer>
+</Base>
+
+<style>
+  /* Colophon: one quiet row to end the page. */
+  .foot {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-4);
+    padding-block: var(--space-5);
+    border-block-start: var(--border);
+  }
+  .foot a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    text-decoration-line: none;
+  }
+  .contents-sec {
+    row-gap: var(--space-6);
+    padding-block: var(--space-9);
+  }
+  .rail,
+  .intro,
+  .toc {
+    grid-column: 1 / -1;
+  }
+  .intro {
+    font-family: var(--font-serif);
+    font-size: var(--lede-serif);
+    line-height: var(--lh-head);
+    max-inline-size: 34ch;
+  }
+  .toc ol {
+    list-style: none;
+    padding: 0;
+    border-block-start: var(--border-strong);
+  }
+  .toc a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-block-size: var(--touch);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+    text-decoration: none;
+  }
+  .num,
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-muted);
+    white-space: nowrap;
+  }
+  .entry {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    white-space: nowrap;
+    transition: transform var(--dur-fast) ease;
+  }
+  .num {
+    transition: color var(--dur-fast) ease;
+  }
+  .leader {
+    flex: 1;
+    min-inline-size: var(--space-4);
+    border-block-end: var(--hair) dotted var(--c-rule-strong);
+    transform: translateY(calc(var(--leader-rise) * -1));
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  /* Hover: the entry steps in, the leader inks solid, the number takes the accent. Fine pointers only. */
+  @media (hover: hover) and (pointer: fine) {
+    .toc a:hover .leader {
+      border-block-end-style: solid;
+      border-color: var(--c-text);
+    }
+    .toc a:hover .num {
+      color: var(--c-accent);
+    }
+    .toc a:hover .entry {
+      transform: translateX(var(--space-1));
+    }
+  }
+  .toc a:focus-visible .leader {
+    border-block-end-style: solid;
+    border-color: var(--c-text);
+  }
+  /* Rows rise in as they scroll into view, where scroll-driven animations exist. Nothing hides without it. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .toc li {
+        animation: row-in linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 80%;
+      }
+      @keyframes row-in {
+        from {
+          opacity: 0;
+          transform: translateY(var(--space-3));
+        }
+      }
+    }
+  }
+  @media (min-width: 48rem) {
+    .intro {
+      grid-column: 1 / span 6;
+    }
+    .toc {
+      grid-column: 7 / span 6;
+    }
+  }
+  @media (min-width: 80rem) {
+    .rail {
+      grid-column: 1 / span 3;
+    }
+    .intro {
+      grid-column: 4 / span 5;
+    }
+    .toc {
+      grid-column: 9 / span 4;
+    }
+    .rail,
+    .intro,
+    .toc {
+      grid-row: 1;
+    }
+  }
+</style>
