@@ -378,6 +378,7 @@ Critique log:
 | Public repository | For a builder the code is part of the portfolio: README, checks and this log are visible to anyone who looks. |
 | GitHub Pages | Free with a public repository, and no new account: the owner's GitHub account already exists. Cloudflare's account terms appear to require 18 or older. |
 | Checks gate the deploy | One workflow: the deploy job needs the check job, so a failing audit or budget never goes live. |
+| Deploy retries once | GitHub's Pages service rejected both push-triggered deploys on the first day with no reason given, while manual re-runs of the same commits went through. One retry after a minute, from the same artifact. |
 | SITE and BASE from configure-pages | The workflow reads the origin and path from Pages itself, so a custom domain later is a settings change only. |
 | History starts at one clean commit | Visitors read the site and the README, not the working history. The step-by-step history stays on a local branch. |
 

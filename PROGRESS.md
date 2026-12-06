@@ -6,6 +6,7 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
+- 2026-12-07 Deploy job retries once after a minute when GitHub's Pages service rejects a deployment.
 - 2026-12-06 Hero declines software-only WebGL (no usable GPU): static hero instead of an 11 fps scene. `npm run perf` checks it with the GPU disabled.
 - 2026-12-06 First deploy: public repository on GitHub Pages; deploy job gated on the checks; history starts at one clean commit (the full working history is kept on a local branch).
 - 2026-12-06 Phase 4: `npm run audit` (axe, pixel contrast over the hero, keyboard) and `npm run perf` (budgets, no-WebGL and reduced-motion fallbacks) pass. Skip link, 404, base-path-safe links, share meta and og.jpg, robots.txt, README, CI workflow. Privacy pass over the docs and code comments.
