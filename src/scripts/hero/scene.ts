@@ -118,7 +118,10 @@ export function start(hero: HTMLElement): () => void {
   const readout = hero.querySelector<HTMLElement>('[data-readout]');
   const plate = hero.querySelector<HTMLElement>('.plate');
   const canvas = document.createElement('canvas');
-  const maybeGl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: true });
+  // failIfMajorPerformanceCaveat: no context when WebGL would run in software (no usable GPU: blocklisted
+  // drivers, virtual machines, remote desktops). There the scene drew at 11 fps and the switch lagged, so
+  // those devices keep the static hero instead.
+  const maybeGl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
   if (!fx || !maybeName || !maybeGl) return () => {};
   // Consts of the narrowed types, so the hoisted functions below keep the narrowing.
   const gl: WebGLRenderingContext = maybeGl;

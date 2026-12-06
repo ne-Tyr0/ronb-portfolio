@@ -360,6 +360,7 @@ Critique log:
 | Timing budgets warn in CI, gate locally | A shared runner's speed changes from run to run. Layout shift, JS weight, accessibility and the fallbacks are deterministic and always gate. |
 | SITE and BASE from the build environment, `url()` for links | One build serves from a domain root or a GitHub Pages project path, and the 404 page works at any depth. |
 | Hero hint waits for the scene | "Move to steer the lens" with no lens on screen was a false promise in the no-WebGL fallback. |
+| No scene on software WebGL | On CI's GPU-less runner the scene drew at 11 fps and the switch took 600 to 776 ms. The context asks for failIfMajorPerformanceCaveat, so devices without a usable GPU keep the static hero. Checked in `npm run perf` with the GPU disabled. |
 | Share image is the Night hero | The site's own first frame, no invented artwork. Masthead and hint hidden. Regenerate with `npm run og`. |
 | 404 "Off course" | The mission voice, one line of help, one way home. |
 | Curly apostrophes in copy | Straight ticks read as typewriter marks in Instrument Serif at display size. |

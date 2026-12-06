@@ -2,8 +2,9 @@
 //   phone, throttled like Lighthouse mobile (4x CPU, 150ms RTT, 1.6 Mbps): LCP <= 2.5s, CLS <= 0.1,
 //   interaction latency of the Night / Day switch <= 200ms (an INP proxy), landing JS <= 170 KB gzipped;
 //   desktop 1440, unthrottled: LCP, CLS, and the hero's frame rate (reported; not a CI gate, runners have
-//   no GPU). Then the fallbacks: WebGL disabled (no errors, static hero) and reduced motion (still mode,
-//   nothing animating), each screenshotted to design/shots for a look.
+//   no GPU, so there the hero stays static and the number is the page's). Then the fallbacks: WebGL disabled
+//   and WebGL in software only (no errors, static hero) and reduced motion (still mode, nothing animating),
+//   each screenshotted to design/shots for a look.
 // Usage: npm run build && npm run perf         Exits 1 if a budget is missed (timing only warns when CI is set).
 import { gzipSync } from 'node:zlib';
 import { mkdirSync } from 'node:fs';
@@ -118,32 +119,42 @@ try {
           requestAnimationFrame(tick);
         }),
     );
-    console.log(`  info frame rate ${fps.avg.toFixed(0)} fps, 95th percentile frame ${fps.p95.toFixed(1)}ms`);
+    const scene = await d.page.evaluate(() => (document.querySelector('.hero canvas') ? 'scene running' : 'static hero, no hardware WebGL'));
+    console.log(`  info frame rate ${fps.avg.toFixed(0)} fps, 95th percentile frame ${fps.p95.toFixed(1)}ms (${scene})`);
     await d.context.close();
   }
 } finally {
   await browser.close();
 }
 
-// Fallbacks.
-const noGl = await chromium.launch({ channel, args: ['--disable-webgl', '--disable-3d-apis'] });
-try {
-  for (const mode of ['night', 'day']) {
-    console.log(`WebGL disabled, ${mode}`);
-    const page = await noGl.newPage({ viewport: { width: 1440, height: 900 } });
-    const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
-    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-    await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(2600);
-    const state = await page.evaluate(() => ({ canvas: Boolean(document.querySelector('.hero canvas')), name: getComputedStyle(document.querySelector('[data-hero-name]')).color }));
-    check(!errors.length, `no errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
-    check(!state.canvas, `no canvas mounted, the static hero stays (name colour ${state.name})`);
-    await page.screenshot({ path: shotPath(`fallback-nowebgl-${mode}`) });
-    await page.close();
+// Fallbacks. Software-only WebGL is what a machine without a usable GPU gets: the scene declines it.
+const fallbacks = [
+  { name: 'WebGL disabled', shot: 'nowebgl', args: ['--disable-webgl', '--disable-3d-apis'] },
+  { name: 'WebGL in software only', shot: 'softgl', args: ['--disable-gpu'] },
+];
+for (const f of fallbacks) {
+  const fb = await chromium.launch({ channel, args: f.args });
+  try {
+    for (const mode of ['night', 'day']) {
+      console.log(`${f.name}, ${mode}`);
+      const page = await fb.newPage({ viewport: { width: 1440, height: 900 } });
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(2600);
+      const state = await page.evaluate(() => ({
+        canvas: Boolean(document.querySelector('.hero canvas')),
+        hint: getComputedStyle(document.querySelector('.aux')).visibility,
+      }));
+      check(!errors.length, `no errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
+      check(!state.canvas && state.hint === 'hidden', `static hero: ${state.canvas ? 'canvas mounted' : 'no canvas'}, hint ${state.hint}`);
+      await page.screenshot({ path: shotPath(`fallback-${f.shot}-${mode}`) });
+      await page.close();
+    }
+  } finally {
+    await fb.close();
   }
-} finally {
-  await noGl.close();
 }
 
 const still = await chromium.launch({ channel });

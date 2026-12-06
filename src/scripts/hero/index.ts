@@ -1,5 +1,6 @@
 // Starts the hero scene after first paint. The scene is one chunk for both modes and handles the switch
-// itself (a morph, not a reload). Without WebGL the static hero stays: name, labels and the print.
+// itself (a morph, not a reload). Without WebGL, or with WebGL only in software, the static hero stays:
+// name, labels and the print.
 const hero = document.querySelector<HTMLElement>('[data-hero]');
 if (hero) {
   const afterPaint = (fn: () => void) =>

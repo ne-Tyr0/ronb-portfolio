@@ -18,7 +18,8 @@ One page, two kinds of light, one scene.
 
 The Night / Day switch is a morph, not a page swap: the lens relaxes, the photon ring stretches into the
 orbit's ellipse, and the page below crosses from black to paper. Save-Data, a 2G connection or reduced
-motion get the same scene drawn on demand only. Without WebGL or JavaScript the hero is the typeset name.
+motion get the same scene drawn on demand only. Without WebGL, without a usable graphics chip (where
+WebGL would run in software), or without JavaScript, the hero is the typeset name.
 
 ## Built with
 
