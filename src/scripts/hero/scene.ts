@@ -112,17 +112,29 @@ const time = (name: string) => {
   return v.endsWith('ms') ? n : n * 1000;
 };
 
+// Software renderers name themselves. The caveat flag below misses the cases where the browser picked
+// software on purpose (headless browsers, some Linux and VM setups), so the name is checked as well.
+// Read on the device only, never sent anywhere.
+function inSoftware(gl: WebGLRenderingContext): boolean {
+  let name = String(gl.getParameter(gl.RENDERER));
+  if (/^webkit webgl$/i.test(name)) {
+    // Chromium and Safari report a generic name; the extension gives the real one.
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  }
+  return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(name);
+}
+
 export function start(hero: HTMLElement): () => void {
   const fx = hero.querySelector<HTMLElement>('[data-hero-fx]');
   const maybeName = hero.querySelector<HTMLElement>('[data-hero-name]');
   const readout = hero.querySelector<HTMLElement>('[data-readout]');
   const plate = hero.querySelector<HTMLElement>('.plate');
   const canvas = document.createElement('canvas');
-  // failIfMajorPerformanceCaveat: no context when WebGL would run in software (no usable GPU: blocklisted
-  // drivers, virtual machines, remote desktops). There the scene drew at 11 fps and the switch lagged, so
-  // those devices keep the static hero instead.
+  // No scene when WebGL would run in software (no usable GPU: blocklisted drivers, virtual machines,
+  // remote desktops). There it drew at 11 fps and the switch lagged, so those devices keep the static hero.
   const maybeGl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
-  if (!fx || !maybeName || !maybeGl) return () => {};
+  if (!fx || !maybeName || !maybeGl || inSoftware(maybeGl)) return () => {};
   // Consts of the narrowed types, so the hoisted functions below keep the narrowing.
   const gl: WebGLRenderingContext = maybeGl;
   const nameEl: HTMLElement = maybeName;
