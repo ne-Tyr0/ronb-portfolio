@@ -1,0 +1,910 @@
+<!doctype html>
+<html lang="en" data-mode="night" data-nav="trajectory">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Navigation drafts · Ron Araneta</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Exploration only. Tokens are copied from src/styles/tokens.css; the few this draft adds are marked. */
+  @font-face { font-family: 'Archivo Variable'; src: url('fonts/archivo-latin-wdth-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  @font-face { font-family: 'Fragment Mono'; src: url('fonts/fragment-mono-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; src: url('fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); font-display: swap; }
+
+  :root {
+    --night-ground: oklch(0.135 0.009 273);
+    --night-surface: oklch(0.178 0.011 268);
+    --night-text: oklch(0.936 0.016 83);
+    --night-muted: oklch(0.68 0.014 87);
+    --night-rule: oklch(0.269 0.012 271);
+    --night-rule-strong: oklch(0.5 0.011 273);
+    --night-accent: oklch(0.806 0.11 77);
+    --day-print: oklch(0.323 0.087 257);
+    --day-on-print: oklch(0.951 0.011 95);
+    --day-print-muted: oklch(0.81 0.036 259);
+    --day-paper: oklch(0.928 0.018 89);
+    --day-surface: oklch(0.898 0.022 90);
+    --day-ink: oklch(0.323 0.087 257);
+    --day-muted: oklch(0.475 0.049 260);
+    --day-rule: oklch(0.827 0.026 89);
+    --day-rule-strong: oklch(0.597 0.023 89);
+
+    --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Fragment Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --wdth-label: 112%;
+    --step--1: 0.8125rem;
+    --step-0: 1.0625rem;
+    --step-1: 1.328rem;
+    --step-2: 1.66rem;
+    --name-serif: clamp(4.5rem, 16.5vw, 15.5rem);
+    --name-serif-sm: 24vw;
+    --lede-serif: clamp(1.375rem, 1.1rem + 0.7vw, 1.75rem);
+    --mission-serif-sm: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+    --lh-display: 0.86;
+    --lh-head: 1.15;
+    --lh-snug: 1.45;
+    --lh-body: 1.6;
+    --track-display: -0.03em;
+    --track-serif: -0.015em;
+    --track-label: 0.09em;
+    --measure: 66ch;
+    --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem;
+    --space-6: 2rem; --space-7: 3rem; --space-8: 4rem; --space-9: 6rem; --space-10: 8rem;
+    --cols: 4;
+    --gutter: var(--space-4);
+    --margin: var(--space-4);
+    --max: 90rem;
+    --radius: 2px;
+    --hair: 1px;
+    --border: var(--hair) solid var(--c-rule);
+    --border-strong: var(--hair) solid var(--c-text);
+    --touch: 2.75rem;
+    --plate-ratio: 16 / 10;
+    --post-ratio: 4 / 5;
+    --card-w: 22rem;
+    --focus-width: 2px;
+    --focus-offset: 3px;
+    --dur-fast: 150ms;
+    --dur-base: 250ms;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* Draft only. */
+    --masthead-h: 4.5rem;
+    --dock-h: 3.5rem;          /* the contents dock, one touch row plus padding */
+    --dur-sheet: 200ms;        /* the dock's sheet opens out of the dock */
+    --dur-fade: 150ms;         /* kept under reduced motion: fades explain a change, they do not travel */
+    --bar-h: calc(var(--touch) + var(--space-5)); /* bottom instruments on phones */
+    --tape-reach: 13rem;       /* how far the altimeter tape opens on hover */
+  }
+  :root, [data-mode='night'] {
+    color-scheme: dark;
+    --c-ground: var(--night-ground); --c-surface: var(--night-surface); --c-text: var(--night-text); --c-muted: var(--night-muted);
+    --c-rule: var(--night-rule); --c-rule-strong: var(--night-rule-strong); --c-accent: var(--night-accent);
+    --c-hero-ground: var(--night-ground); --c-hero-text: var(--night-text); --c-hero-muted: var(--night-muted); --c-hero-accent: var(--night-accent);
+    --c-plate: var(--night-surface); --c-plate-muted: var(--night-muted);
+  }
+  [data-mode='day'] {
+    color-scheme: light;
+    --c-ground: var(--day-paper); --c-surface: var(--day-surface); --c-text: var(--day-ink); --c-muted: var(--day-muted);
+    --c-rule: var(--day-rule); --c-rule-strong: var(--day-rule-strong); --c-accent: var(--day-ink);
+    --c-hero-ground: var(--day-print); --c-hero-text: var(--day-on-print); --c-hero-muted: var(--day-print-muted); --c-hero-accent: var(--day-on-print);
+    --c-plate: var(--day-print); --c-plate-muted: var(--day-print-muted);
+  }
+  @media (min-width: 48rem) {
+    :root { --cols: 12; --gutter: var(--space-5); --margin: clamp(var(--space-6), 4vw, var(--space-8)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --dur-fast: 0ms; --dur-base: 0ms; --dur-sheet: 0ms; }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--c-ground); color: var(--c-text); font: 400 var(--step-0) / var(--lh-body) var(--font-sans); }
+  h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+  ol, ul { padding: 0; list-style: none; }
+  :focus-visible { outline: var(--focus-width) solid var(--c-accent); outline-offset: var(--focus-offset); }
+  [tabindex='-1']:focus { outline: none; }
+  .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .skip { position: fixed; z-index: 40; inset: var(--space-2) auto auto var(--space-2); padding: var(--space-3) var(--space-4); background: var(--c-text); color: var(--c-ground); translate: 0 -200%; }
+  .skip:focus { translate: none; }
+  .label { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); line-height: var(--lh-snug); }
+  .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; }
+  kbd { font: var(--step--1) / 1 var(--font-mono); padding: var(--space-1) var(--space-2); border: var(--hair) solid currentColor; border-radius: var(--radius); opacity: 0.8; }
+
+  /* Masthead: on the hero it takes the hero's colours; past the hero it is a bar with a rule. */
+  .masthead {
+    --fg: var(--c-hero-text); --fg-muted: var(--c-hero-muted); --fg-on: var(--c-hero-ground);
+    position: fixed; z-index: 20; inset: 0 0 auto; block-size: var(--masthead-h);
+    display: flex; align-items: center; gap: var(--space-5); padding-inline: var(--margin);
+    color: var(--fg); border-block-end: var(--hair) solid transparent;
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+  .masthead[data-solid] { --fg: var(--c-text); --fg-muted: var(--c-muted); --fg-on: var(--c-ground); background: var(--c-ground); border-block-end-color: var(--c-rule); }
+  .ident { margin-inline-end: auto; display: inline-flex; align-items: center; min-block-size: var(--touch); font-weight: 600; font-stretch: var(--wdth-label); color: inherit; text-decoration: none; }
+  .links ol { display: flex; gap: var(--space-5); }
+  .links a, .menu, .console-btn {
+    display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch);
+    font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--fg-muted); text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer;
+    transition: color var(--dur-fast) ease;
+  }
+  @media (hover: hover) and (pointer: fine) { .links a:hover, .menu:hover, .console-btn:hover { color: var(--fg); } }
+  .links { display: none; }
+  @media (min-width: 80rem) { .links { display: block; } .menu { display: none; } }
+  .modes { display: flex; border: var(--hair) solid var(--fg-muted); border-radius: var(--radius); }
+  .modes button {
+    display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch); padding-inline: var(--space-3);
+    font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--fg-muted); background: none; border: 0; cursor: pointer;
+  }
+  .modes button[aria-pressed='true'] { background: var(--fg); color: var(--fg-on); }
+  .modes svg { inline-size: 1rem; block-size: 1rem; }
+  @media (max-width: 47.99rem) { .modes .word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } .masthead { gap: var(--space-4); } }
+
+  /* What each draft shows. */
+  html:not([data-nav='today']) [data-only='today'],
+  html:not([data-nav='trajectory']) [data-only='trajectory'],
+  html:not([data-nav='altimeter']) [data-only='altimeter'],
+  html:not([data-nav='console']) [data-only='console'],
+  html:not([data-nav='dock']) [data-only='dock'] { display: none !important; }
+
+  /* Hero: a still stand-in for the live scene. */
+  .hero {
+    position: relative; min-block-size: 100svh; overflow: hidden;
+    display: grid; align-content: end; gap: var(--space-5);
+    padding: calc(var(--masthead-h) + var(--space-8)) var(--margin) var(--space-7);
+    background: var(--c-hero-ground); color: var(--c-hero-text);
+  }
+  .hero .label { color: var(--c-hero-muted); }
+  .plate { position: absolute; inset: calc(var(--masthead-h) + var(--space-2)) auto auto var(--margin); }
+  .name { position: relative; font: 400 var(--name-serif) / var(--lh-display) var(--font-serif); letter-spacing: var(--track-display); }
+  .name em { font-style: italic; }
+  .hole {
+    position: absolute; inset-inline-start: 34%; inset-block-start: -0.32em; inline-size: 0.36em; aspect-ratio: 1; border-radius: 50%;
+    background: var(--c-hero-ground);
+    box-shadow: 0 0 0 0.012em var(--c-hero-accent), 0 0 0.12em 0.01em color-mix(in oklch, var(--c-hero-accent) 45%, transparent);
+  }
+  [data-mode='day'] .hole { background: none; box-shadow: 0 0 0 var(--hair) var(--c-hero-text); scale: 1.7 1; }
+  .hero-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-4); }
+  .lede { font: 400 var(--lede-serif) / var(--lh-head) var(--font-serif); max-inline-size: 22ch; }
+  .now { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .now::before { content: ''; inline-size: var(--space-2); aspect-ratio: 1; border-radius: 50%; background: var(--c-hero-accent); }
+  @media (max-width: 47.99rem) { .name { font-size: var(--name-serif-sm); } .name .ron { display: block; } .hole { inset-inline-start: 62%; inset-block-start: 0.1em; } }
+
+  /* Reading sections (mock content: only facts the owner supplied, [PLACEHOLDER] for the rest). */
+  .sec { padding-block: var(--space-9); row-gap: var(--space-6); border-block-start: var(--border); }
+  .sec-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); }
+  .intro { grid-column: 1 / -1; font: 400 var(--lede-serif) / var(--lh-head) var(--font-serif); max-inline-size: 34ch; }
+  .toc { grid-column: 1 / -1; }
+  .toc-list { border-block-start: var(--border-strong); }
+  .toc-list a { display: flex; align-items: baseline; gap: var(--space-3); min-block-size: var(--touch); padding-block: var(--space-3); border-block-end: var(--border); color: inherit; text-decoration: none; }
+  .toc-list .num, .toc-list .note { font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); }
+  .toc-list .num { flex: none; white-space: nowrap; }
+  .toc-list .note { text-align: end; }
+  .toc-list .entry { font-size: var(--step-1); }
+  .toc-list .leader { flex: 1; border-block-end: var(--hair) dotted var(--c-rule-strong); translate: 0 calc(-1 * var(--space-1)); }
+  @media (hover: hover) and (pointer: fine) { .toc-list a:hover .entry { text-decoration: underline; text-underline-offset: 0.2em; } }
+
+  .mission { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--space-5); padding-block: var(--space-6); border-block-start: var(--border); scroll-margin-block-start: var(--masthead-h); }
+  .mission > * { grid-column: 1 / -1; }
+  @media (min-width: 48rem) { .mission .shot { grid-column: 1 / span 7; } .mission .m-text { grid-column: 8 / -1; } }
+  .shot, .tile { display: grid; place-items: center; background: var(--c-plate); color: var(--c-plate-muted); border-radius: var(--radius); }
+  .shot { aspect-ratio: var(--plate-ratio); }
+  .m-text { display: grid; align-content: start; gap: var(--space-3); }
+  .m-name { font: 400 var(--mission-serif-sm) / var(--lh-head) var(--font-serif); letter-spacing: var(--track-serif); }
+  .facts { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
+  .facts div { display: flex; gap: var(--space-3); border-block-start: var(--border); padding-block-start: var(--space-2); }
+  .facts dt { inline-size: 6rem; flex: none; }
+
+  .entries { grid-column: 1 / -1; border-block-start: var(--border-strong); }
+  .entries li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-4); border-block-end: var(--border); }
+
+  .tray { grid-column: 1 / -1; display: grid; gap: var(--space-4); padding-block-end: var(--space-7); scroll-margin-block-start: var(--masthead-h); }
+  .tray-title { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--gutter); }
+  .tile.post { aspect-ratio: var(--post-ratio); }
+  .tile.game { aspect-ratio: var(--plate-ratio); }
+  .skill { padding: var(--space-4); border: var(--border); font-family: var(--font-mono); font-size: var(--step--1); display: grid; gap: var(--space-2); }
+
+  .card { grid-column: 1 / -1; inline-size: min(100%, var(--card-w)); padding: var(--space-5); background: var(--c-surface); display: grid; gap: var(--space-3); scroll-margin-block-start: var(--masthead-h); }
+  .portrait { aspect-ratio: 1; display: grid; place-items: center; background: var(--c-plate); color: var(--c-plate-muted); }
+  .card-name { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); }
+  .sheet { grid-column: 1 / -1; display: grid; border-block-start: var(--border-strong); }
+  @media (min-width: 48rem) { .card { grid-column: 1 / span 5; } .sheet { grid-column: 7 / -1; align-self: start; } }
+  .sheet div { display: flex; gap: var(--space-4); padding-block: var(--space-3); border-block-end: var(--border); }
+  .sheet dt { inline-size: 7rem; flex: none; }
+
+  .form { grid-column: 1 / -1; display: grid; gap: var(--space-4); max-inline-size: 36rem; }
+  @media (min-width: 48rem) { .form { grid-column: 1 / span 7; } .elsewhere { grid-column: 9 / -1; } }
+  .form label { display: grid; gap: var(--space-2); }
+  .form input, .form textarea { font: inherit; color: var(--c-text); background: var(--c-surface); border: var(--border); border-radius: var(--radius); padding: var(--space-3); min-block-size: var(--touch); }
+  .form textarea { min-block-size: 8rem; resize: vertical; }
+  .form button { justify-self: start; min-block-size: var(--touch); padding-inline: var(--space-5); font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; background: var(--c-text); color: var(--c-ground); border: 0; border-radius: var(--radius); opacity: 0.5; }
+  .elsewhere { grid-column: 1 / -1; display: grid; align-content: start; gap: var(--space-3); }
+  .elsewhere li { padding-block: var(--space-3); border-block-end: var(--border); }
+  .transmit { min-block-size: 80vh; }
+
+  .colophon .foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding-block: var(--space-5) var(--foot-pad, var(--space-5)); border-block-start: var(--border); }
+  .colophon a { display: inline-flex; align-items: center; min-block-size: var(--touch); color: var(--c-muted); text-decoration: none; }
+  /* Room under the last row for whatever the draft pins to the bottom. */
+  html[data-nav='dock'] { --foot-pad: calc(var(--dock-h) + var(--space-7)); }
+  @media (max-width: 79.99rem) { html[data-nav='trajectory'], html[data-nav='altimeter'] { --foot-pad: calc(var(--bar-h) + var(--space-5)); } }
+
+  /* ---------- Draft A: Trajectory. The page as a flight path in the margin. ---------- */
+  .traj {
+    position: fixed; z-index: 15; opacity: 0; visibility: hidden;
+    transition: opacity var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+  }
+  html[data-launched] .traj { opacity: 1; visibility: visible; transition-delay: 0s; }
+  .traj-svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; pointer-events: none; }
+  .traj-ahead { fill: none; stroke: var(--c-rule-strong); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 0.01 6; }
+  .traj-done { fill: none; stroke: var(--c-text); stroke-width: 1.5; }
+  .traj-list { position: absolute; inset: 0; }
+  .traj-list a { position: absolute; display: block; color: var(--c-text); text-decoration: none; }
+  .traj-dot {
+    position: absolute; inset: var(--dy) auto auto var(--dx); inline-size: 0.625rem; aspect-ratio: 1; translate: -50% -50%;
+    border-radius: 50%; border: 1.5px solid var(--c-rule-strong); background: var(--c-ground);
+    transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+  .traj-list a[data-passed] .traj-dot { background: var(--c-text); border-color: var(--c-text); }
+  .traj-list a[aria-current] .traj-dot { border-color: var(--c-accent); background: var(--c-ground); box-shadow: 0 0 0 var(--space-1) color-mix(in oklch, var(--c-accent) 28%, transparent); }
+  .traj-name {
+    position: absolute; inset: var(--dy) auto auto calc(var(--dx) + var(--space-4)); translate: 0 -50%;
+    padding: var(--space-1) var(--space-2); white-space: nowrap; background: var(--c-surface); border: var(--border); color: var(--c-text);
+    opacity: 0; transition: opacity var(--dur-fade) ease; pointer-events: none;
+  }
+  .traj-probe {
+    position: absolute; inset: 0 auto auto 0; inline-size: var(--space-2); aspect-ratio: 1; margin: calc(-1 * var(--space-1)) 0 0 calc(-1 * var(--space-1));
+    border-radius: 50%; background: var(--c-accent); box-shadow: 0 0 var(--space-3) var(--c-accent); pointer-events: none;
+  }
+  .traj-tag { position: absolute; inset: 0 auto auto 0; white-space: nowrap; color: var(--c-text); pointer-events: none; }
+  @media (min-width: 80rem) {
+    .traj { inset: calc(var(--masthead-h) + var(--space-9)) auto var(--space-9) 0; inline-size: var(--margin); }
+    .traj:hover .traj-name, .traj:focus-within .traj-name { opacity: 1; }
+  }
+  @media (max-width: 79.99rem) {
+    .traj { inset: auto 0 0; block-size: calc(var(--bar-h) + env(safe-area-inset-bottom)); background: var(--c-ground); border-block-start: var(--border); }
+    .traj-svg, .traj-list { position: absolute; inset: 0 var(--margin) env(safe-area-inset-bottom); }
+    .traj-tag { inset: var(--space-2) auto auto var(--margin); }
+  }
+
+  /* ---------- Draft B: Altimeter. An instrument tape you can drag. ---------- */
+  .alt { position: fixed; z-index: 15; }
+  .alt-tape { position: absolute; inset: 0; overflow: hidden; background: var(--c-surface); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .alt-tape[data-drag] { cursor: grabbing; }
+  .alt-strip { position: absolute; inset: 0 auto auto 0; will-change: transform; }
+  .tick { position: absolute; background: var(--c-rule-strong); }
+  .tick-n { position: absolute; font: var(--step--1) / 1 var(--font-mono); color: var(--c-muted); white-space: nowrap; }
+  .mark { position: absolute; display: flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch); color: var(--c-text); text-decoration: none; white-space: nowrap; -webkit-user-drag: none; }
+  .mark::before { content: ''; flex: none; background: var(--c-accent); }
+  .mark[aria-current] .mark-t { color: var(--c-text); }
+  .mark-n { font: var(--step--1) / 1 var(--font-mono); }
+  .mark-t { font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); }
+  .alt-window { position: absolute; z-index: 1; display: grid; place-content: center; justify-items: center; gap: var(--space-1); background: var(--c-ground); border: var(--hair) solid var(--c-text); pointer-events: none; }
+  .alt-n { font: var(--step-1) / 1 var(--font-mono); color: var(--c-text); }
+  .alt-p { font: var(--step--1) / 1 var(--font-mono); color: var(--c-muted); }
+  .alt-t { display: none; font-weight: 500; }
+  @media (min-width: 80rem) {
+    /* The tape lives in the right margin; hovering opens it leftward to show the section names. */
+    .alt { inset: 50% 0 auto auto; translate: 0 -50%; block-size: 64vh; inline-size: var(--tape-reach); clip-path: inset(0 0 0 calc(100% - var(--margin))); transition: clip-path var(--dur-base) var(--ease-out); }
+    .alt:hover, .alt:focus-within { clip-path: inset(0); }
+    .alt-tape { border-inline-start: var(--border); mask-image: linear-gradient(to bottom, transparent, #000 16%, #000 84%, transparent); }
+    .alt-strip { inline-size: 100%; block-size: var(--len); }
+    .tick { inset: var(--s) 0 auto auto; block-size: var(--hair); inline-size: var(--space-2); }
+    .tick.major { inline-size: var(--space-3); }
+    .tick-n { inset: 0 calc(100% + var(--space-1)) auto auto; translate: 0 -50%; }
+    .mark { inset: var(--s) calc(var(--margin) - var(--space-3)) auto 0; translate: 0 -50%; flex-direction: row-reverse; justify-content: flex-start; padding-inline: var(--space-3) 0; }
+    .mark::before { inline-size: 2px; block-size: var(--space-4); }
+    .alt-window { inset: 50% 0 auto auto; translate: 0 -50%; inline-size: var(--margin); block-size: 3.25rem; }
+  }
+  @media (max-width: 79.99rem) {
+    /* Phones and tablets: a heading tape along the bottom, for the thumb. */
+    .alt { inset: auto 0 0; block-size: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
+    .alt-tape { border-block-start: var(--border); mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); }
+    .alt-strip { block-size: 100%; inline-size: var(--len); }
+    .tick { inset: 0 auto auto var(--s); inline-size: var(--hair); block-size: var(--space-2); }
+    .tick.major { block-size: var(--space-3); }
+    .tick-n { display: none; }
+    .mark { inset: auto auto 0 var(--s); translate: -1px 0; padding-inline-end: var(--space-3); }
+    .mark::before { inline-size: 2px; block-size: var(--space-4); }
+    .alt-window { inset: 0 auto 0 50%; translate: -50% 0; min-inline-size: 9.5rem; padding-inline: var(--space-3); grid-template-columns: auto auto; grid-template-areas: 'n t' 'n p'; column-gap: var(--space-3); justify-items: start; }
+    .alt-n { grid-area: n; align-self: center; }
+    .alt-t { display: block; grid-area: t; }
+    .alt-p { grid-area: p; }
+  }
+
+  /* ---------- Draft C: Console. Type where you want to go. No animation: it opens many times a visit. ---------- */
+  .console {
+    inline-size: min(36rem, 100vw - 2 * var(--margin)); margin: 14vh auto auto; padding: 0;
+    background: var(--c-surface); color: var(--c-text); border: var(--hair) solid var(--c-rule-strong); border-radius: var(--radius);
+  }
+  .console::backdrop { background: color-mix(in oklch, var(--night-ground) 60%, transparent); }
+  .console-head { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-3) var(--space-4); border-block-end: var(--border); }
+  .console-prompt { display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--space-4); border-block-end: var(--border); font-family: var(--font-mono); color: var(--c-accent); }
+  .console-prompt input { flex: 1; min-inline-size: 0; min-block-size: calc(var(--touch) + var(--space-2)); font: var(--step-0) / 1 var(--font-mono); color: var(--c-text); background: none; border: 0; outline: none; }
+  .console-prompt:focus-within { box-shadow: inset 0 calc(-1 * var(--focus-width)) 0 var(--c-accent); }
+  .cmds { max-block-size: min(24rem, 50vh); overflow: auto; padding-block: var(--space-2); }
+  .cmds li { display: grid; grid-template-columns: 3.5rem 1fr auto auto; align-items: center; gap: var(--space-3); min-block-size: var(--touch); padding-inline: var(--space-4); cursor: pointer; }
+  .cmds li[aria-selected='true'] { background: var(--c-text); color: var(--c-ground); }
+  .cmds li[aria-selected='true'] .label { color: inherit; opacity: 0.75; }
+  .cmds .verb { font: var(--step--1) / 1 var(--font-mono); color: var(--c-muted); }
+  .cmds li[aria-selected='true'] .verb { color: inherit; opacity: 0.75; }
+  .cmds .empty { display: block; padding: var(--space-4); color: var(--c-muted); cursor: default; }
+  .console-foot { padding: var(--space-3) var(--space-4); border-block-start: var(--border); }
+  @media (max-width: 47.99rem) { .console { margin-block-start: var(--space-4); } .cmds li { grid-template-columns: 3rem 1fr auto; } .cmds kbd, .console-foot .keys { display: none; } }
+
+  /* ---------- Draft D: Dock. The contents plate, folded into a dock once you pass it. ---------- */
+  .dock {
+    position: fixed; z-index: 15; inset: auto var(--margin) max(var(--space-4), env(safe-area-inset-bottom));
+    display: flex; justify-content: center; pointer-events: none;
+    opacity: 0; translate: 0 var(--space-3); visibility: hidden;
+    transition: opacity var(--dur-fade) var(--ease-out), translate var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base);
+  }
+  .dock[data-shown] { opacity: 1; translate: none; visibility: visible; transition-delay: 0s; }
+  .dock-bar {
+    pointer-events: auto; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-4);
+    inline-size: min(34rem, 100%); min-block-size: var(--dock-h); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+    font: inherit; text-align: start; color: var(--c-text); background: var(--c-surface);
+    border: var(--hair) solid var(--c-rule-strong); border-radius: var(--radius); cursor: pointer;
+  }
+  .dock-where { display: grid; gap: var(--space-1); min-inline-size: 0; }
+  .dock-title { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dock-segs { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-1); }
+  .dock-segs i { position: relative; block-size: var(--space-1); background: var(--c-rule); overflow: hidden; }
+  .dock-segs i::after { content: ''; position: absolute; inset: 0; background: var(--c-text); transform: scaleX(var(--p, 0)); transform-origin: left; }
+  .dock-open { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch); padding-inline: var(--space-3); background: var(--c-text); color: var(--c-ground); border-radius: var(--radius); }
+  .dock-open svg { inline-size: 0.75rem; block-size: 0.75rem; transition: rotate var(--dur-sheet) var(--ease-out); }
+  .dock-bar[aria-expanded='true'] .dock-open svg { rotate: 180deg; }
+  .dock-sheet {
+    position: fixed; inset: auto auto calc(max(var(--space-4), env(safe-area-inset-bottom)) + var(--dock-h) + var(--space-3)) 50%; margin: 0;
+    translate: -50% 0; inline-size: min(34rem, 100vw - 2 * var(--margin)); max-block-size: calc(100svh - var(--masthead-h) - var(--dock-h) - var(--space-8)); overflow: auto;
+    padding: var(--space-5); color: var(--c-text); background: var(--c-surface); border: var(--hair) solid var(--c-rule-strong); border-radius: var(--radius);
+    transform-origin: bottom center; opacity: 0; transform: translateY(var(--space-2)) scale(0.97);
+    transition: opacity var(--dur-sheet) var(--ease-out), transform var(--dur-sheet) var(--ease-out), overlay var(--dur-sheet) allow-discrete, display var(--dur-sheet) allow-discrete;
+  }
+  .dock-sheet:popover-open { opacity: 1; transform: none; }
+  @starting-style { .dock-sheet:popover-open { opacity: 0; transform: translateY(var(--space-2)) scale(0.97); } }
+  .dock-sheet .toc-list { margin-block-start: var(--space-4); }
+  .toc-list a[aria-current] .num::before { content: ''; display: inline-block; inline-size: var(--space-2); aspect-ratio: 1; margin-inline-end: var(--space-2); border-radius: 50%; background: var(--c-accent); }
+  .toc-list .here { display: none; }
+  .toc-list a[aria-current] .here { display: inline; color: var(--c-text); }
+  @media (max-width: 47.99rem) { .toc-list a[aria-current] .here { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    /* Nothing travels; the dock and its sheet only fade. */
+    .dock { translate: none; }
+    .dock-sheet, .dock-sheet:popover-open { transform: none; }
+    @starting-style { .dock-sheet:popover-open { transform: none; } }
+    .dock-sheet { transition: opacity var(--dur-fade) ease, overlay var(--dur-fade) allow-discrete, display var(--dur-fade) allow-discrete; }
+  }
+
+  /* ---------- The draft picker (not part of any draft). ---------- */
+  .picker { position: fixed; z-index: 25; inset: calc(var(--masthead-h) + var(--space-2)) var(--margin) auto auto; }
+  .picker-btn {
+    display: inline-flex; align-items: center; gap: var(--space-3); min-block-size: var(--touch); padding-inline: var(--space-3);
+    font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--c-text); background: var(--c-surface); border: var(--hair) solid var(--c-rule-strong); border-radius: var(--radius); cursor: pointer;
+  }
+  .picker-btn .label { color: var(--c-muted); }
+  .picker-pop {
+    position: fixed; inset: calc(var(--masthead-h) + var(--space-2) + var(--touch) + var(--space-2)) var(--margin) auto auto; margin: 0;
+    inline-size: min(24rem, 100vw - 2 * var(--margin)); padding: var(--space-4); gap: var(--space-4);
+    color: var(--c-text); background: var(--c-surface); border: var(--hair) solid var(--c-rule-strong); border-radius: var(--radius);
+  }
+  .picker-pop:popover-open { display: grid; }
+  .picker-opts { display: grid; border: var(--border); }
+  .picker-opts button {
+    display: flex; justify-content: space-between; align-items: center; min-block-size: var(--touch); padding-inline: var(--space-3);
+    font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--c-muted); background: none; border: 0; cursor: pointer; text-align: start;
+  }
+  .picker-opts button + button { border-block-start: var(--border); }
+  .picker-opts button[aria-pressed='true'] { background: var(--c-text); color: var(--c-ground); }
+  .picker-note { font-size: 0.875rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead" id="masthead">
+  <a class="ident" href="#top">Ron Araneta</a>
+  <nav class="links" aria-label="Sections" data-only="today">
+    <ol>
+      <li><a href="#missions">Missions</a></li>
+      <li><a href="#logbook">Logbook</a></li>
+      <li><a href="#experiments">Experiments</a></li>
+      <li><a href="#profile">Profile</a></li>
+      <li><a href="#transmit">Transmit</a></li>
+    </ol>
+  </nav>
+  <a class="menu" href="#contents" data-only="today">Menu</a>
+  <button type="button" class="console-btn" data-only="console" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K">Console <kbd>/</kbd></button>
+  <div class="modes" role="group" aria-label="Display mode">
+    <button type="button" data-mode-set="night" aria-pressed="true">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor"/><circle cx="8" cy="8" r="3.25" fill="currentColor"/></svg><span class="word">Night</span>
+    </button>
+    <button type="button" data-mode-set="day" aria-pressed="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor"/><path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3 3l1.8 1.8M11.2 11.2 13 13M13 3l-1.8 1.8M4.8 11.2 3 13" stroke="currentColor"/></svg><span class="word">Day</span>
+    </button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="hero" id="top" aria-label="Introduction">
+    <p class="plate label">Plate 02 · Navigation drafts<br><span id="plate-sub">Trajectory</span></p>
+    <h1 class="name"><span class="hole" aria-hidden="true"></span><span class="ron">Ron</span> <em>Araneta</em></h1>
+    <div class="hero-foot">
+      <p class="lede">A high-school builder making software for space science.</p>
+      <p class="now label">Now building: Thwip</p>
+    </div>
+  </section>
+
+  <section class="grid sec" id="contents" data-n="00" data-title="Contents" data-note="Start here" aria-labelledby="h-contents">
+    <h2 class="label" id="h-contents" tabindex="-1">00 · Contents</h2>
+    <p class="intro">I’m a high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills. The long mission is research software for space science.</p>
+    <nav class="toc" aria-label="Contents"><ol class="toc-list" id="toc"></ol></nav>
+  </section>
+
+  <section class="grid sec" id="missions" data-n="01" data-title="Missions" data-note="3 on file" aria-labelledby="h-missions">
+    <header class="sec-head"><h2 class="label" id="h-missions" tabindex="-1">01 · Missions</h2><p class="label">3 on file</p></header>
+    <article class="mission" id="m-thwip" aria-labelledby="n-thwip">
+      <div class="shot label" role="img" aria-label="Screenshot to come">[SCREENSHOT]</div>
+      <div class="m-text">
+        <h3 class="m-name" id="n-thwip" tabindex="-1">Thwip</h3>
+        <p class="label">In development · Live</p>
+        <p>[PLACEHOLDER] One line on what it is.</p>
+        <dl class="facts"><div><dt class="label">Role</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Stack</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Outcome</dt><dd>[PLACEHOLDER]</dd></div></dl>
+      </div>
+    </article>
+    <article class="mission" id="m-abante-minds" aria-labelledby="n-abante">
+      <div class="shot label" role="img" aria-label="Screenshot to come">[SCREENSHOT]</div>
+      <div class="m-text">
+        <h3 class="m-name" id="n-abante" tabindex="-1">Abante Minds</h3>
+        <p class="label">[PLACEHOLDER] Status</p>
+        <p>[PLACEHOLDER] One line on what it is.</p>
+        <dl class="facts"><div><dt class="label">Role</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Stack</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Outcome</dt><dd>[PLACEHOLDER]</dd></div></dl>
+      </div>
+    </article>
+    <article class="mission" id="m-orbit" aria-labelledby="n-orbit">
+      <div class="shot label" role="img" aria-label="Screenshot to come">[SCREENSHOT]</div>
+      <div class="m-text">
+        <h3 class="m-name" id="n-orbit" tabindex="-1">ORBIT</h3>
+        <p class="label">CS5E-Project · [PLACEHOLDER] Status</p>
+        <p>[PLACEHOLDER] One line on what it is.</p>
+        <dl class="facts"><div><dt class="label">Role</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Stack</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Outcome</dt><dd>[PLACEHOLDER]</dd></div></dl>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid sec" id="logbook" data-n="02" data-title="Logbook" data-note="[PLACEHOLDER] entries" aria-labelledby="h-logbook">
+    <header class="sec-head"><h2 class="label" id="h-logbook" tabindex="-1">02 · Logbook</h2><p class="label">[PLACEHOLDER] entries</p></header>
+    <ol class="entries">
+      <li><span>[PLACEHOLDER] Entry title</span><span class="label">[PLACEHOLDER] Date</span></li>
+      <li><span>[PLACEHOLDER] Entry title</span><span class="label">[PLACEHOLDER] Date</span></li>
+      <li><span>[PLACEHOLDER] Entry title</span><span class="label">[PLACEHOLDER] Date</span></li>
+    </ol>
+  </section>
+
+  <section class="grid sec" id="experiments" data-n="03" data-title="Experiments" data-note="3 trays" aria-labelledby="h-experiments">
+    <header class="sec-head"><h2 class="label" id="h-experiments" tabindex="-1">03 · Experiments</h2><p class="label">3 trays</p></header>
+    <div class="tray" id="tray-posts">
+      <h3 class="tray-title" tabindex="-1">Creative posts</h3>
+      <div class="tiles"><div class="tile post label">[POST]</div><div class="tile post label">[POST]</div><div class="tile post label">[POST]</div></div>
+    </div>
+    <div class="tray" id="tray-games">
+      <h3 class="tray-title" tabindex="-1">Web games</h3>
+      <div class="tiles"><div class="tile game label">[PLACEHOLDER] Game title</div><div class="tile game label">[PLACEHOLDER] Game title</div></div>
+    </div>
+    <div class="tray" id="tray-skills">
+      <h3 class="tray-title" tabindex="-1">Claude skills</h3>
+      <div class="tiles">
+        <div class="skill"><span>name: [PLACEHOLDER]</span><span>description: [PLACEHOLDER]</span></div>
+        <div class="skill"><span>name: [PLACEHOLDER]</span><span>description: [PLACEHOLDER]</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid sec" id="profile" data-n="04" data-title="Profile" data-note="Crew card" aria-labelledby="h-profile">
+    <header class="sec-head"><h2 class="label" id="h-profile" tabindex="-1">04 · Profile</h2><p class="label">Crew card</p></header>
+    <div class="card" id="crew-card">
+      <div class="portrait label" role="img" aria-label="Portrait to come">[PORTRAIT]</div>
+      <h3 class="card-name" tabindex="-1">Ron Araneta</h3>
+      <p class="label">[PLACEHOLDER] Role</p>
+    </div>
+    <dl class="sheet">
+      <div><dt class="label">Learning</dt><dd>[PLACEHOLDER]</dd></div>
+      <div><dt class="label">Skills</dt><dd>[PLACEHOLDER]</dd></div>
+      <div><dt class="label">Awards</dt><dd>[PLACEHOLDER]</dd></div>
+      <div><dt class="label">CV</dt><dd>[PLACEHOLDER]</dd></div>
+    </dl>
+  </section>
+
+  <section class="grid sec transmit" id="transmit" data-n="05" data-title="Transmit" data-note="Contact" aria-labelledby="h-transmit">
+    <header class="sec-head"><h2 class="label" id="h-transmit" tabindex="-1">05 · Transmit</h2><p class="label">Contact</p></header>
+    <form class="form" aria-describedby="form-note" onsubmit="return false">
+      <label><span class="label">Name</span><input name="name" autocomplete="off" disabled></label>
+      <label><span class="label">Reply address</span><input name="reply" autocomplete="off" disabled></label>
+      <label><span class="label">Message</span><textarea name="message" disabled></textarea></label>
+      <button type="submit" disabled>Send</button>
+      <p class="label" id="form-note">Draft page: this form is switched off.</p>
+    </form>
+    <div class="elsewhere"><h3 class="label">Elsewhere</h3><ul><li>GitHub</li><li>Instagram</li></ul></div>
+  </section>
+</main>
+
+<footer class="grid colophon">
+  <div class="foot"><p class="label">Ron Araneta · 2026</p><a class="label" href="#top">Back to top ↑</a></div>
+</footer>
+
+<!-- Draft A: Trajectory -->
+<nav class="traj" aria-label="Flight path through the page" data-only="trajectory">
+  <svg class="traj-svg" aria-hidden="true" focusable="false"><path class="traj-ahead"/><path class="traj-done"/></svg>
+  <ol class="traj-list"></ol>
+  <span class="traj-probe" aria-hidden="true"></span>
+  <span class="traj-tag label" aria-hidden="true"></span>
+</nav>
+
+<!-- Draft B: Altimeter -->
+<nav class="alt" aria-label="Page tape: drag to move through the page" data-only="altimeter">
+  <div class="alt-tape"><div class="alt-strip"></div></div>
+  <div class="alt-window" aria-hidden="true"><span class="alt-n">--</span><span class="alt-t">Top</span><span class="alt-p">0%</span></div>
+</nav>
+
+<!-- Draft C: Console -->
+<dialog class="console" aria-labelledby="console-title">
+  <div class="console-head"><span class="label" id="console-title">Mission console</span><span class="label console-at"></span></div>
+  <label class="console-prompt"><span aria-hidden="true">&gt;</span><span class="sr-only">Where to</span>
+    <input type="text" role="combobox" aria-controls="cmds" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="go missions · mode day">
+  </label>
+  <ul class="cmds" id="cmds" role="listbox" aria-label="Commands"></ul>
+  <p class="console-foot label"><span class="keys">↑ ↓ choose · Enter go · Esc close · </span>1 to 5 jump from anywhere</p>
+</dialog>
+
+<!-- Draft D: Dock -->
+<nav class="dock" aria-label="Contents dock" data-only="dock" inert>
+  <button type="button" class="dock-bar" popovertarget="dock-sheet" aria-expanded="false">
+    <span class="dock-where"><span class="label dock-n">00 / 05</span><span class="dock-title">Contents</span></span>
+    <span class="dock-segs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="dock-open label">Contents <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span>
+  </button>
+</nav>
+<div class="dock-sheet" id="dock-sheet" popover aria-label="Contents">
+  <p class="label">00 · Contents</p>
+  <ol class="toc-list"></ol>
+</div>
+
+<!-- The draft picker -->
+<div class="picker">
+  <button type="button" class="picker-btn" popovertarget="picker-pop"><span class="label">Nav draft</span><span id="picker-cur">Trajectory</span></button>
+  <div class="picker-pop" id="picker-pop" popover aria-label="Navigation drafts">
+    <div class="picker-opts" role="group" aria-label="Navigation draft"></div>
+    <p class="picker-note" id="picker-note"></p>
+  </div>
+</div>
+
+<script>
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const wide = matchMedia('(min-width: 80rem)');
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+
+const DRAFTS = {
+  today: { name: 'Today', note: 'What ships: five links in the masthead from 1280 px, a Menu link below that jumps to the contents. Plain and quick, but once you scroll it says nothing about where you are.' },
+  trajectory: { name: 'Trajectory', note: 'The page as a flight path. After the hero, a probe rides the left margin as you scroll: solid line travelled, dots still ahead. Stations sit where the sections really are, so long sections look long. Hover the path for names. On phones and tablets it runs along the bottom.' },
+  altimeter: { name: 'Altimeter', note: 'An instrument tape. Section marks and percentages pass a fixed window as you read; grab the tape and drag to move through the whole page. Hover to open it and see the names. On phones and tablets it lies along the bottom for the thumb.' },
+  console: { name: 'Console', note: 'For people who type. Press / or Ctrl K anywhere, type a few letters, Enter. It reaches inside sections too: Thwip, Web games, the crew card. Keys 1 to 5 jump to a section, 0 to the contents. Invisible to everyone else, so it pairs with another draft.' },
+  dock: { name: 'Dock', note: 'The contents plate is the navigation. Once you pass it, it folds into a dock at the bottom: where you are, how far through, and the full contents one tap away, set as on the page. The calmest of the four; easy to reach with a thumb.' },
+};
+
+// Stations: the contents plate and the five sections, in page order.
+const stations = $$('main > section[data-n]').map((el) => ({ el, id: el.id, n: el.dataset.n, title: el.dataset.title, note: el.dataset.note }));
+const geo = { vh: 1, max: 1, at: [], h: [], f: [] };
+const hero = $('#top'), mast = $('#masthead');
+let nav = 'trajectory';
+
+// Tables of contents: the page's own, and the dock's copy of it.
+const tocRows = () => stations.map((s) => `<li><a href="#${s.id}" data-k="${s.n}"><span class="num">${s.n}</span><span class="entry">${s.title}</span><span class="leader" aria-hidden="true"></span><span class="note"><span class="here">You are here · </span>${s.note}</span></a></li>`).join('');
+$('#toc').innerHTML = tocRows().replace(/<li><a href="#contents"[\s\S]*?<\/li>/, '');
+$('.dock-sheet .toc-list').innerHTML = tocRows();
+
+function measure() {
+  geo.vh = innerHeight;
+  geo.max = Math.max(1, root.scrollHeight - innerHeight);
+  geo.at = stations.map((s) => s.el.getBoundingClientRect().top + scrollY);
+  geo.h = stations.map((s) => s.el.offsetHeight);
+  // The scroll position, as a share of the page, at which each station becomes the current one.
+  geo.f = geo.at.map((t) => clamp((t - geo.vh * 0.35) / geo.max));
+  drafts[nav].layout?.();
+  update();
+}
+function where() {
+  const y = scrollY + geo.vh * 0.35;
+  let i = -1;
+  geo.at.forEach((t, k) => { if (t <= y) i = k; });
+  const end = scrollY >= geo.max - 2;
+  if (end) i = stations.length - 1;
+  const p = i < 0 ? 0 : end ? 1 : clamp((y - geo.at[i]) / geo.h[i]);
+  return { i, p, f: clamp(scrollY / geo.max), s: stations[i] };
+}
+function update() {
+  const w = where();
+  mast.toggleAttribute('data-solid', scrollY > hero.offsetHeight - mast.offsetHeight);
+  root.toggleAttribute('data-launched', scrollY > hero.offsetHeight * 0.6);
+  drafts[nav].update?.(w);
+}
+let queued = false;
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }, { passive: true });
+
+// Travel: scroll there (instantly under reduced motion) and move focus to the heading, so keyboard and
+// screen reader users arrive where the eye does.
+function go(id) {
+  const el = id === 'top' ? hero : document.getElementById(id);
+  if (!el) return;
+  const section = el.matches('main > section');
+  const top = id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY - (section ? 0 : mast.offsetHeight + 16);
+  scrollTo({ top, behavior: reduce.matches ? 'auto' : 'smooth' });
+  const target = id === 'top' ? $('.ident') : section ? $('h2', el) : $('h3', el) ?? el;
+  target.focus({ preventScroll: true });
+  history.replaceState(null, '', `${location.search}#${id}`);
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.classList.contains('skip')) return;
+  e.preventDefault();
+  if (a.closest('.dock-sheet')) $('#dock-sheet').hidePopover();
+  go(a.hash.slice(1) || 'top');
+});
+
+function setMode(m) {
+  root.dataset.mode = m;
+  for (const b of $$('[data-mode-set]')) b.setAttribute('aria-pressed', String(b.dataset.modeSet === m));
+}
+for (const b of $$('[data-mode-set]')) b.addEventListener('click', () => setMode(b.dataset.modeSet));
+
+const drafts = {
+  today: {},
+
+  // A: the page as a path. Wide screens: down the left margin, true to scale. Narrower: along the bottom,
+  // stations evenly spaced so each is a full touch target; the probe still arrives as its section begins.
+  trajectory: {
+    el: $('.traj'), ahead: $('.traj-ahead'), done: $('.traj-done'), probe: $('.traj-probe'), tag: $('.traj-tag'),
+    built: false,
+    build() {
+      $('.traj-list').innerHTML = stations.map((s) => `<li><a href="#${s.id}"><span class="traj-dot"></span><span class="traj-name label">${s.n} · ${s.title}</span><span class="sr-only">${s.n} ${s.title}</span></a></li>`).join('');
+      this.links = $$('.traj-list a');
+      this.built = true;
+    },
+    layout() {
+      if (!this.built) this.build();
+      this.vertical = wide.matches;
+      const box = $('.traj-list').getBoundingClientRect(), W = box.width, H = box.height;
+      $('.traj-svg').setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const d = this.vertical
+        ? `M ${W * 0.5} 0 Q ${W * 0.82} ${H / 2} ${W * 0.5} ${H}`
+        : `M 0 ${H * 0.66} Q ${W / 2} ${H * 0.66 - 16} ${W} ${H * 0.66}`;
+      this.ahead.setAttribute('d', d); this.done.setAttribute('d', d);
+      this.L = this.ahead.getTotalLength();
+      const n = stations.length;
+      // Knots map the page (scroll share) to the path (length share).
+      this.knots = [[0, 0], ...geo.f.map((f, k) => [f, this.vertical ? f : (k + 1) / (n + 1)]), [1, 1]];
+      const pts = this.knots.slice(1, -1).map(([, s]) => this.ahead.getPointAtLength(s * this.L));
+      const axis = this.vertical ? 'y' : 'x';
+      this.links.forEach((a, k) => {
+        const p = pts[k], lo = k ? (pts[k - 1][axis] + p[axis]) / 2 : p[axis] - 22, hi = k < n - 1 ? (p[axis] + pts[k + 1][axis]) / 2 : p[axis] + 22;
+        if (this.vertical) Object.assign(a.style, { left: '0px', width: `${W}px`, top: `${lo}px`, height: `${hi - lo}px` });
+        else Object.assign(a.style, { top: '0px', height: `${H}px`, left: `${lo}px`, width: `${hi - lo}px` });
+        a.style.setProperty('--dx', `${p.x - (this.vertical ? 0 : lo)}px`);
+        a.style.setProperty('--dy', `${p.y - (this.vertical ? lo : 0)}px`);
+      });
+      this.ox = box.left - this.el.getBoundingClientRect().left;
+      this.oy = box.top - this.el.getBoundingClientRect().top;
+    },
+    along(f) {
+      const k = this.knots.findIndex(([x], j) => j > 0 && f <= x);
+      const [x0, s0] = this.knots[Math.max(0, k - 1)], [x1, s1] = this.knots[Math.max(1, k)];
+      return s0 + (s1 - s0) * (x1 > x0 ? (f - x0) / (x1 - x0) : 1);
+    },
+    update(w) {
+      const len = this.along(w.f) * this.L, p = this.ahead.getPointAtLength(len);
+      this.done.style.strokeDasharray = `${len} ${this.L}`;
+      this.probe.style.transform = `translate(${p.x + this.ox}px, ${p.y + this.oy}px)`;
+      this.links.forEach((a, k) => {
+        a.toggleAttribute('data-passed', k < w.i);
+        if (k === w.i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+      });
+      this.tag.textContent = w.s ? `${w.s.n} · ${w.s.title}` : 'Launch';
+      this.tag.style.transform = this.vertical ? `translate(${p.x + this.ox - 18}px, ${p.y + this.oy}px) translate(-50%, -50%) rotate(-90deg)` : '';
+    },
+  },
+
+  // B: a tape four windows long. Drag moves the page; the page moves the tape.
+  altimeter: {
+    el: $('.alt'), tape: $('.alt-tape'), strip: $('.alt-strip'), n: $('.alt-n'), t: $('.alt-t'), pc: $('.alt-p'),
+    layout() {
+      this.vertical = wide.matches;
+      const r = this.tape.getBoundingClientRect();
+      this.span = this.vertical ? r.height : r.width;
+      this.L = this.span * (this.vertical ? 4 : 5);
+      this.k = this.L / geo.max;
+      let html = '';
+      for (let t = 0; t <= 40; t++) {
+        const major = t % 4 === 0;
+        html += `<span class="tick${major ? ' major' : ''}" style="--s:${(t / 40) * this.L}px">${major ? `<span class="tick-n">${t * 2.5}</span>` : ''}</span>`;
+      }
+      html += stations.map((s, k) => `<a class="mark" href="#${s.id}" draggable="false" style="--s:${geo.f[k] * this.L}px"><span class="mark-n">${s.n}</span><span class="mark-t">${s.title}</span></a>`).join('');
+      this.strip.innerHTML = html;
+      this.strip.style.setProperty('--len', `${this.L}px`);
+      this.marks = $$('.mark', this.strip);
+    },
+    update(w) {
+      const off = this.span / 2 - w.f * this.L;
+      this.strip.style.transform = this.vertical ? `translate3d(0, ${off}px, 0)` : `translate3d(${off}px, 0, 0)`;
+      this.n.textContent = w.s ? w.s.n : '--';
+      this.t.textContent = w.s ? w.s.title : 'Top';
+      this.pc.textContent = `${Math.round(w.f * 100)}%`;
+      this.marks.forEach((m, k) => (k === w.i ? m.setAttribute('aria-current', 'location') : m.removeAttribute('aria-current')));
+    },
+  },
+
+  // C: a command line for the page. Opens without animation: it is used many times a visit.
+  console: {
+    dlg: $('.console'), input: $('.console input'), list: $('#cmds'), at: $('.console-at'),
+    active: 0, shown: [],
+    cmds: [
+      ...stations.map((s, k) => ({ verb: 'go', label: s.title, where: s.n, note: s.note, key: String(k), id: s.id })),
+      { verb: 'go', label: 'Top', where: '', note: 'The name', id: 'top' },
+      { verb: 'go', label: 'Thwip', where: 'Missions', note: 'In development', id: 'm-thwip' },
+      { verb: 'go', label: 'Abante Minds', where: 'Missions', note: '', id: 'm-abante-minds' },
+      { verb: 'go', label: 'ORBIT', where: 'Missions', note: 'CS5E-Project', id: 'm-orbit' },
+      { verb: 'go', label: 'Creative posts', where: 'Experiments', note: '', id: 'tray-posts' },
+      { verb: 'go', label: 'Web games', where: 'Experiments', note: '', id: 'tray-games' },
+      { verb: 'go', label: 'Claude skills', where: 'Experiments', note: '', id: 'tray-skills' },
+      { verb: 'go', label: 'Crew card', where: 'Profile', note: '', id: 'crew-card' },
+      { verb: 'mode', label: 'Night', where: '', note: 'Dark sky', mode: 'night' },
+      { verb: 'mode', label: 'Day', where: '', note: 'Sun print', mode: 'day' },
+    ],
+    // The verb is optional: "go games" and "games" both work, "mo" finds the modes. Each other word must appear
+    // in the command's text, or at least in order within its name ("abm" finds Abante Minds); name hits rank first.
+    score(q, c) {
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (words[0] === c.verb) words.shift();
+      else if (['go', 'mode'].includes(words[0])) return -1;
+      const name = c.label.toLowerCase(), rest = `${c.verb} ${c.where} ${c.note}`.toLowerCase();
+      let s = 0;
+      for (const word of words) {
+        const inName = name.indexOf(word);
+        if (inName >= 0) { s += inName; continue; }
+        if (rest.includes(word)) { s += 50; continue; }
+        let j = 0;
+        for (const ch of word) { j = name.indexOf(ch, j); if (j < 0) return -1; j++; }
+        s += 100 + j;
+      }
+      return s;
+    },
+    render() {
+      const q = this.input.value.trim();
+      this.shown = this.cmds.map((c, i) => ({ c, s: q ? this.score(q, c) : i })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s).map((x) => x.c);
+      this.active = 0;
+      this.list.innerHTML = this.shown.length
+        ? this.shown.map((c, i) => `<li role="option" id="cmd-${i}" aria-selected="${i === 0}"><span class="verb">${c.verb}</span><span>${c.label}</span><span class="label">${[c.where, c.note].filter(Boolean).join(' · ')}</span>${c.key ? `<kbd>${c.key}</kbd>` : '<span></span>'}</li>`).join('')
+        : '<li class="empty label" role="presentation">Nothing by that name. Try missions, games or day.</li>';
+      this.input.setAttribute('aria-activedescendant', this.shown.length ? 'cmd-0' : '');
+    },
+    move(d) {
+      if (!this.shown.length) return;
+      const items = $$('[role=option]', this.list);
+      items[this.active].setAttribute('aria-selected', 'false');
+      this.active = (this.active + d + items.length) % items.length;
+      items[this.active].setAttribute('aria-selected', 'true');
+      items[this.active].scrollIntoView({ block: 'nearest' });
+      this.input.setAttribute('aria-activedescendant', items[this.active].id);
+    },
+    run(c) {
+      this.dlg.close();
+      if (c.mode) setMode(c.mode); else go(c.id);
+    },
+    open() {
+      if (this.dlg.open) return;
+      this.input.value = '';
+      this.render();
+      this.dlg.showModal();
+      if (!fine.matches) { this.list.tabIndex = -1; this.list.focus(); } // phones: the list first, the keyboard only when asked
+    },
+    update(w) { this.at.textContent = w.s ? `At ${w.s.n} · ${w.s.title}` : 'At the top'; },
+  },
+
+  // D: the contents plate, folded into a dock once it has scrolled away.
+  dock: {
+    el: $('.dock'), bar: $('.dock-bar'), n: $('.dock-n'), t: $('.dock-title'), segs: $$('.dock-segs i'), sheet: $('#dock-sheet'),
+    update(w) {
+      const shown = $('#toc').getBoundingClientRect().bottom < 0;
+      this.el.toggleAttribute('data-shown', shown);
+      this.el.inert = !shown;
+      if (!shown && this.sheet.matches(':popover-open')) this.sheet.hidePopover();
+      this.n.textContent = `${w.s ? w.s.n : '00'} / 05`;
+      this.t.textContent = w.s ? w.s.title : 'Contents';
+      this.segs.forEach((seg, j) => seg.style.setProperty('--p', j + 1 < w.i ? 1 : j + 1 === w.i ? w.p.toFixed(3) : 0));
+      $$('a', this.sheet).forEach((a, k) => (k === w.i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+    },
+  },
+};
+
+// Console wiring.
+const C = drafts.console;
+$('.console-btn').addEventListener('click', () => C.open());
+C.input.addEventListener('input', () => C.render());
+C.input.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); C.move(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); C.move(-1); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (C.shown[C.active]) C.run(C.shown[C.active]); }
+});
+C.list.addEventListener('click', (e) => { const li = e.target.closest('[role=option]'); if (li) C.run(C.shown[+li.id.slice(4)]); });
+C.list.addEventListener('pointermove', (e) => {
+  const li = e.target.closest('[role=option]');
+  if (!li) return;
+  const k = +li.id.slice(4);
+  if (k !== C.active) C.move(k - C.active);
+});
+C.dlg.addEventListener('click', (e) => { if (e.target === C.dlg) C.dlg.close(); });
+addEventListener('keydown', (e) => {
+  if (nav !== 'console') return;
+  if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); C.dlg.open ? C.dlg.close() : C.open(); return; }
+  if (C.dlg.open || e.target.closest('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '/') { e.preventDefault(); C.open(); }
+  else if (/^[0-5]$/.test(e.key)) go(stations[+e.key].id);
+});
+
+// Altimeter wiring: a drag only counts past a few pixels, so a tap on a mark still follows the link.
+{
+  const A = drafts.altimeter;
+  let start = null, dragged = false;
+  A.tape.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY, top: scrollY, id: e.pointerId }; dragged = false; });
+  A.tape.addEventListener('pointermove', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const d = A.vertical ? e.clientY - start.y : e.clientX - start.x;
+    if (!dragged && Math.abs(d) < 5) return;
+    if (!dragged) { dragged = true; A.tape.setPointerCapture(e.pointerId); A.tape.toggleAttribute('data-drag', true); }
+    scrollTo({ top: start.top - d / A.k, behavior: 'instant' });
+  });
+  const end = () => { start = null; A.tape.removeAttribute('data-drag'); };
+  A.tape.addEventListener('pointerup', end);
+  A.tape.addEventListener('pointercancel', end);
+  A.tape.addEventListener('click', (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+}
+
+// Dock wiring: the bar says whether its sheet is open.
+drafts.dock.sheet.addEventListener('toggle', (e) => drafts.dock.bar.setAttribute('aria-expanded', String(e.newState === 'open')));
+
+// The picker.
+$('.picker-opts').innerHTML = Object.entries(DRAFTS).map(([k, d], i) => `<button type="button" data-nav-set="${k}" aria-pressed="false"><span>${d.name}</span><span>${i ? String.fromCharCode(64 + i) : 'Now'}</span></button>`).join('');
+function setNav(name) {
+  if (!(name in DRAFTS)) name = 'trajectory';
+  if (C.dlg.open) C.dlg.close();
+  if (drafts.dock.sheet.matches(':popover-open')) drafts.dock.sheet.hidePopover();
+  nav = name;
+  root.dataset.nav = name;
+  for (const b of $$('[data-nav-set]')) b.setAttribute('aria-pressed', String(b.dataset.navSet === name));
+  $('#picker-cur').textContent = DRAFTS[name].name;
+  $('#picker-note').textContent = DRAFTS[name].note;
+  $('#plate-sub').textContent = DRAFTS[name].name;
+  const q = new URLSearchParams(location.search);
+  q.set('nav', name);
+  history.replaceState(null, '', `?${q}${location.hash}`);
+  measure();
+}
+for (const b of $$('[data-nav-set]')) b.addEventListener('click', () => setNav(b.dataset.navSet));
+
+const params = new URLSearchParams(location.search);
+if (params.get('mode') === 'day') setMode('day');
+new ResizeObserver(() => measure()).observe(document.body);
+wide.addEventListener('change', measure);
+document.fonts.ready.then(measure);
+setNav(params.get('nav') ?? 'trajectory');
+if (wide.matches && !params.has('bare')) $('#picker-pop').showPopover();
+</script>
+</body>
+</html>

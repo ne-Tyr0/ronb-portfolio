@@ -18,3 +18,5 @@ Thumbs.db
 
 # Frame exploration: font copies from node_modules
 /design/frames/fonts
+/design/black-hole/fonts
+/design/navigation/fonts

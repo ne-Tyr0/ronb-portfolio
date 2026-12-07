@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black hole drafts · Ron Araneta</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Exploration only. Colours are the site's tokens (src/styles/tokens.css), copied; fonts are local copies. */
+  @font-face { font-family: 'Archivo'; src: url('fonts/archivo-latin-wdth-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: 'Fragment Mono'; src: url('fonts/fragment-mono-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Instrument Serif'; src: url('fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); }
+  :root {
+    --night-ground: oklch(0.135 0.009 273);
+    --night-surface: oklch(0.178 0.011 268);
+    --night-text: oklch(0.936 0.016 83);
+    --night-muted: oklch(0.68 0.014 87);
+    --night-rule: oklch(0.269 0.012 271);
+    --night-accent: oklch(0.806 0.11 77);
+    --night-star: oklch(0.96 0.012 265);
+    --mono: 'Fragment Mono', ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--night-ground); color: var(--night-text); font-family: 'Archivo', system-ui, sans-serif; }
+  body { overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .label { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--night-muted); }
+  .top { position: fixed; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: 1.5rem clamp(1rem, 4vw, 4rem); pointer-events: none; }
+  .ident { font-weight: 600; font-stretch: 112%; font-size: 1.0625rem; }
+  .plate { position: fixed; left: clamp(1rem, 4vw, 4rem); top: 5.5rem; line-height: 1.5; pointer-events: none; }
+  .panel { position: fixed; right: 1rem; bottom: 1rem; width: min(25rem, calc(100% - 2rem)); max-height: calc(100% - 2rem); overflow: auto; background: color-mix(in oklch, var(--night-surface) 96%, transparent); border: 1px solid var(--night-rule); padding: 1rem; display: grid; gap: 0.875rem; }
+  .panel[data-hidden] > :not(.head) { display: none; }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--night-rule); }
+  .tabs button, .head button { font: 500 0.75rem/1 var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--night-muted); background: none; border: 0; padding: 0.75rem 0.25rem; min-height: 2.75rem; cursor: pointer; }
+  .tabs button + button { border-left: 1px solid var(--night-rule); }
+  .tabs button[aria-pressed='true'] { background: var(--night-text); color: var(--night-ground); }
+  .tabs button:focus-visible, .head button:focus-visible, input:focus-visible { outline: 2px solid var(--night-accent); outline-offset: 2px; }
+  .note { margin: 0; font-size: 0.875rem; line-height: 1.5; color: var(--night-text); }
+  .rows { display: grid; gap: 0.5rem; }
+  .row { display: grid; grid-template-columns: 7.5rem 1fr 3rem; align-items: center; gap: 0.75rem; }
+  .row output { font-family: var(--mono); font-size: 0.75rem; text-align: right; color: var(--night-muted); }
+  input[type='range'] { width: 100%; accent-color: var(--night-accent); }
+  .check { display: flex; gap: 0.5rem; align-items: center; font-size: 0.875rem; }
+  input[type='checkbox'] { accent-color: var(--night-accent); width: 1rem; height: 1rem; }
+  .stat { display: flex; justify-content: space-between; }
+  /* Wide screens: the panel sits in the empty sky, top right, clear of the name. */
+  @media (min-width: 48rem) { .panel { top: 4.5rem; bottom: auto; right: clamp(1rem, 4vw, 4rem); } }
+  .fail { position: fixed; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Black hole draft over the name Ron Araneta. Move the pointer to steer it."></canvas>
+<div class="top"><span class="ident">Ron Araneta</span><span class="label">Black hole drafts</span></div>
+<p class="plate label">Plate 01 · Night exposure<br><span id="plate-sub">Schwarzschild, traced</span></p>
+
+<section class="panel" id="panel" aria-label="Draft controls">
+  <div class="head"><span class="label">Look</span><button type="button" id="hide" aria-expanded="true">Hide</button></div>
+  <div class="tabs" role="group" aria-label="Look">
+    <button type="button" data-v="today">Today</button>
+    <button type="button" data-v="gargantua">Disk</button>
+    <button type="button" data-v="eht">EHT</button>
+    <button type="button" data-v="luminet">Dots</button>
+    <button type="button" data-v="ascii">ASCII</button>
+  </div>
+  <p class="note" id="note"></p>
+  <div class="rows">
+    <label class="row"><span class="label">Tilt</span><input id="incl" type="range" min="5" max="89" step="1"><output id="incl-o"></output></label>
+    <label class="row"><span class="label">Shadow</span><input id="size" type="range" min="16" max="70" step="1"><output id="size-o"></output></label>
+    <label class="row"><span class="label">Disk reach</span><input id="rout" type="range" min="4" max="16" step="0.5"><output id="rout-o"></output></label>
+    <label class="row"><span class="label">Spin</span><input id="spin" type="range" min="0" max="2" step="0.05"><output id="spin-o"></output></label>
+    <label class="row"><span class="label">Exposure</span><input id="expo" type="range" min="0.4" max="4" step="0.1"><output id="expo-o"></output></label>
+  </div>
+  <label class="check"><input id="beam" type="checkbox"> Doppler beaming (the side coming toward you is brighter)</label>
+  <div class="stat label"><span id="fps">fps</span><span id="traced"></span></div>
+</section>
+
+<script>
+// One traced image, five ways to show it. Pass 1 follows light around a Schwarzschild black hole (units of the
+// Schwarzschild radius Rs) inside a circle around it, and uses the weak-field (straight path) bend outside it.
+// It writes: R disk light (tone mapped), G the disk's colour shift, B the name, A the stars. Pass 2 draws those
+// as today's look, the disk in colour, the EHT photograph, Luminet's dot plot, or ASCII.
+const SCENE = `#version 300 es
+precision highp float;
+uniform sampler2D uName;
+uniform vec2 uRes, uC;
+uniform float uRsPx, uD, uRb, uIncl, uRin, uRout, uDisk, uBeam, uTime, uDpr, uExpo;
+out vec4 frag;
+
+float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+float h3(vec3 p){ return hash(p.xy + p.z * 37.17); }
+float noise3(vec3 p){
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float layer(vec2 q, float cell, float keep, float seed, float lo, float hi){
+  vec2 g = q / (cell * uDpr); vec2 c = floor(g); float h = hash(c + seed);
+  if (h > keep) return 0.0;
+  vec2 at = c + 0.3 + 0.4 * vec2(hash(c + seed + 3.1), hash(c + seed + 7.7));
+  float d = length(g - at) * cell * uDpr, s = max(0.5 * uDpr, 0.7);
+  return (lo + (hi - lo) * pow(1.0 - h / keep, 5.0)) * exp(-d * d / (s * s));
+}
+float stars(vec2 q){ return layer(q, 4.0, 0.07, 0.0, 0.08, 0.26) + layer(q, 9.0, 0.1, 17.0, 0.2, 0.55) + layer(q, 27.0, 0.08, 41.0, 0.5, 0.95); }
+// Weak field, straight path: where a ray with impact b reaches the plane D behind the hole (Rs). The second
+// term is the next order of the bend (15π/16 Rs²/b²), so the hand-over to the traced circle stays seamless
+// even when the circle is small.
+float born(float b, float D){ float S = sqrt(b * b + D * D); return b - (D + S - b * b / (2.0 * S)) / b - 2.945 * D * D / (S * b * b); }
+
+void main(){
+  vec2 q = (gl_FragCoord.xy - uC) / uRsPx;
+  float b = max(length(q), 1e-4); vec2 u = q / b;
+  vec2 sn = u * born(b, uD), ss = u * born(b, 3.0 * uD);
+  float disk = 0.0, gsum = 0.0, alpha = 1.0, rmin = 1e9; bool lost = false;
+  if (b < uRb) {
+    vec3 n = vec3(0.0, sin(uIncl), cos(uIncl)), e1 = vec3(1.0, 0.0, 0.0), e2 = cross(n, e1);
+    // Start 22 Rs in front, already on the weak-field path, then integrate the null geodesic exactly:
+    // a = -3/2 h^2 r / |r|^5 (h, the angular momentum, is conserved).
+    float Z0 = 22.0, S0 = sqrt(b * b + Z0 * Z0);
+    vec3 pos = vec3(u * (b + (Z0 - S0 + b * b / (2.0 * S0)) / b), Z0);
+    vec3 vel = normalize(vec3(-u * (1.0 - Z0 * (2.0 * Z0 * Z0 + 3.0 * b * b) / (2.0 * S0 * S0 * S0)) / b, -1.0));
+    vec3 L = cross(pos, vel); float h2 = dot(L, L);
+    bool plane = false; vec3 hp = vec3(0.0), hv = vel;
+    for (int i = 0; i < 240; i++) {
+      float r = length(pos); rmin = min(rmin, r);
+      if (r < 1.0) { lost = true; break; }
+      float dt = clamp(0.07 * r, 0.012, 1.2);
+      vec3 prev = pos;
+      vel -= 1.5 * h2 * pos / pow(r, 5.0) * dt * 0.5;
+      pos += vel * dt;
+      float r1 = length(pos);
+      vel -= 1.5 * h2 * pos / pow(r1, 5.0) * dt * 0.5;
+      if (uDisk > 0.5) {
+        float s0 = dot(prev, n), s1 = dot(pos, n);
+        if (s0 * s1 < 0.0) {
+          vec3 hit = mix(prev, pos, s0 / (s0 - s1)); float rh = length(hit);
+          if (rh > uRin && rh < uRout) {
+            // Thin disk: flux after Shakura and Sunyaev, shifted by orbital Doppler and gravitational redshift.
+            float F = pow(uRin / rh, 3.0) * (1.0 - sqrt(uRin / rh)) / 0.0566;
+            float beta = min(sqrt(0.5 / (rh - 1.0)), 0.75);
+            vec3 tang = normalize(cross(n, hit));
+            float dop = sqrt(1.0 - beta * beta) / (1.0 + beta * dot(tang, normalize(vel)));
+            float g = mix(1.0, dop, uBeam) * sqrt(1.0 - 1.0 / rh);
+            float phi = atan(dot(hit, e2), dot(hit, e1)) - uTime * pow(rh, -1.5);
+            float tex = noise3(vec3(rh * 3.0, cos(phi) * 1.6, sin(phi) * 1.6)) * 0.55 + noise3(vec3(rh * 9.0, cos(phi) * 0.9, sin(phi) * 0.9)) * 0.45;
+            float edge = smoothstep(uRin, uRin * 1.12, rh) * (1.0 - smoothstep(uRout * 0.55, uRout, rh));
+            float e = F * pow(g, 4.0) * (0.3 + tex) * edge;
+            disk += alpha * e; gsum += alpha * e * g;
+            alpha *= 1.0 - 0.94 * edge;
+            if (alpha < 0.03) { lost = true; break; }
+          }
+        }
+      }
+      if (pos.z < -uD) { hp = mix(prev, pos, (prev.z + uD) / (prev.z - pos.z)); hv = normalize(vel); plane = true; break; }
+      if (r1 > 50.0 && vel.z > 0.0) { lost = true; break; }
+    }
+    if (plane) {
+      // Hand over to the weak field across the circle's outer quarter, so there is no seam.
+      float k = smoothstep(0.75 * uRb, uRb, b);
+      sn = mix(hp.xy, sn, k);
+      ss = mix((hp + hv * ((-3.0 * uD - hp.z) / min(hv.z, -0.05))).xy, ss, k);
+    } else lost = true;
+    if (uDisk < 0.5) {
+      // Today: no disk, only the photon ring at its true radius (3√3/2 Rs), drawn as the site draws it:
+      // a sharp core, a halo and a long faint glow outside, sized in screen px so it stays crisp.
+      float d = (b - 2.598) * uRsPx / uDpr;
+      disk = exp(-d * d / 1.8) * 1.6 + exp(-d * d / 18.0) * 0.4 + exp(-max(d, 0.0) / 14.0) * 0.12 * step(0.0, d);
+      gsum = disk;
+    }
+  }
+  float name = 0.0, star = 0.0;
+  if (!lost) { name = textureLod(uName, (uC + sn * uRsPx) / uRes, 0.0).r * alpha; star = stars(uC + ss * uRsPx) * alpha * (1.0 - name); }
+  frag = vec4(1.0 - exp(-disk * uExpo), disk > 0.0 ? clamp(gsum / disk * 0.5, 0.0, 1.0) : 0.5, name, min(star, 1.0));
+}`;
+
+const SHOW = `#version 300 es
+precision highp float;
+uniform sampler2D uS, uAtlas;
+uniform vec2 uRes; uniform float uDpr, uStyle, uGlyphs, uBlur;
+uniform vec3 uGround, uText, uAccent, uStar, uMuted;
+out vec4 frag;
+float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+// Ember to amber to cream to white: the night accent and the name's colour, hotter where the disk is.
+vec3 ramp(float t){
+  vec3 c = mix(uAccent * vec3(0.62, 0.32, 0.14), uAccent, smoothstep(0.0, 0.45, t));
+  c = mix(c, uText, smoothstep(0.45, 0.85, t));
+  return mix(c, vec3(1.0), smoothstep(0.85, 1.3, t));
+}
+vec3 disk(vec4 s){ return ramp(sqrt(s.r) * s.g * 2.0) * s.r; }
+void main(){
+  vec2 p = gl_FragCoord.xy, uv = p / uRes;
+  vec4 s = texture(uS, uv);
+  vec3 col = uGround;
+  if (uStyle < 1.5) {
+    // Today, and the disk in colour: the name and stars, then the disk's light with a little bloom over them.
+    col = mix(col, uText, s.b) + uStar * s.a;
+    col += disk(s) + disk(textureLod(uS, uv, 3.0)) * 0.45 + disk(textureLod(uS, uv, 5.0)) * 0.35;
+  } else if (uStyle < 2.5) {
+    // EHT: the disk as the 2019 photograph saw it, blurred to the telescope's resolution, false colour.
+    // A 3x3 tent over a mip level, not one coarse read: one read showed the mip's 16 px blocks. The blur is a
+    // quarter of the shadow's radius, so the ring keeps the photograph's proportions at every size.
+    float lod = max(log2(uBlur) - 0.58, 0.0), d = 0.0; vec2 st = uBlur / uRes;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
+      d += textureLod(uS, uv + vec2(i, j) * st, lod).r * float((2 - abs(i)) * (2 - abs(j)));
+    d *= 1.5 / 16.0;
+    col += clamp(vec3(2.0 * d, 2.0 * d - 0.55, 2.0 * d - 1.1), 0.0, 1.0) * 0.92;
+    col = mix(col, uText, s.b) + uStar * s.a * 0.5 + (hash(p) - 0.5) * 0.035;
+  } else if (uStyle < 3.5) {
+    // Luminet 1979: the disk as a plot of dots, bigger where it is brighter.
+    float cell = 4.0 * uDpr;
+    vec2 c = floor(p / cell);
+    vec2 at = (c + 0.5 + (vec2(hash(c), hash(c + 5.3)) - 0.5) * 0.45) * cell;
+    float I = textureLod(uS, at / uRes, 1.5).r;
+    float rad = cell * 0.62 * sqrt(I);
+    float dotc = (1.0 - smoothstep(rad - 0.6, rad + 0.6, length(p - at))) * step(0.02, I);
+    col = mix(col, uText, max(dotc * (0.55 + 0.45 * I), s.b)) + uStar * s.a;
+  } else {
+    // ASCII: one glyph per cell, picked by how bright the cell is; the name in cream, the disk in its own heat.
+    vec2 cell = vec2(7.0, 13.0) * uDpr;
+    vec2 c = floor(p / cell);
+    vec4 v = textureLod(uS, (c + 0.5) * cell / uRes, log2(cell.x));
+    float L = max(v.r * 1.15, max(pow(v.b, 0.55), v.a * 2.5));
+    float idx = floor(clamp(L, 0.0, 0.999) * uGlyphs);
+    float a = texture(uAtlas, vec2((idx + fract(p.x / cell.x)) / uGlyphs, fract(p.y / cell.y))).r;
+    vec3 tint = v.b >= v.r ? uText : ramp(sqrt(v.r) * v.g * 2.0);
+    if (v.a * 2.5 > max(v.r, v.b)) tint = uMuted;
+    col += tint * a;
+  }
+  frag = vec4(col, 1.0);
+}`;
+
+const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
+
+const LOOKS = {
+  today: { style: 0, disk: 0, lift: 0, incl: 80, size: 45, rout: 9, spin: 0.6, expo: 1.2, beam: true, sub: 'Point-mass lens, ring',
+    note: 'What ships now, traced properly: a bare hole bends the name and the stars, and only the photon ring glows. Reads as a ring, not as a black hole.' },
+  gargantua: { style: 1, disk: 1, lift: 3.5, incl: 82, size: 40, rout: 10, spin: 0.6, expo: 1.7, beam: true, sub: 'Thin disk, traced',
+    note: 'A hot disk seen nearly edge on. Its far side is bent up over the shadow and under it: the shape people know from Interstellar. Beaming makes the left side brighter, as it really would be.' },
+  eht: { style: 2, disk: 1, lift: 4, incl: 17, size: 48, rout: 6, spin: 0.4, expo: 2.4, beam: true, sub: 'After the 2019 EHT image',
+    note: 'The real photograph of M87* was a blurred orange ring, brighter on one side, because the telescope could not see finer. Honest and recognisable, but soft by nature.' },
+  luminet: { style: 3, disk: 1, lift: 3.5, incl: 80, size: 38, rout: 12, spin: 0.15, expo: 1.8, beam: true, sub: 'After Luminet, 1979',
+    note: 'The first image of a black hole was a dot plot drawn from a computer in 1979. A plate made of dots, like this site\'s exposures. The name stays sharp.' },
+  ascii: { style: 4, disk: 1, lift: 3.5, incl: 80, size: 44, rout: 10, spin: 0.6, expo: 1.7, beam: true, sub: 'Character plot',
+    note: 'The same traced light, printed as characters in Fragment Mono. The name is set in characters too; move closer and it is all type.' },
+};
+
+const $ = (s) => document.querySelector(s);
+const canvas = $('#scene');
+const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+if (!gl) document.body.insertAdjacentHTML('beforeend', '<p class="fail">This draft needs WebGL2.</p>');
+
+const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+const rgb = (name) => {
+  probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  probe.fillRect(0, 0, 1, 1);
+  return [...probe.getImageData(0, 0, 1, 1).data.slice(0, 3)].map((v) => v / 255);
+};
+
+function program(fs) {
+  const p = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    gl.attachShader(p, s);
+  }
+  gl.bindAttribLocation(p, 0, 'a');
+  gl.linkProgram(p);
+  const cache = {};
+  return { p, u: (n) => (n in cache ? cache[n] : (cache[n] = gl.getUniformLocation(p, n))) };
+}
+
+const state = { look: 'gargantua', ...LOOKS.gargantua };
+let scene, show, W = 0, H = 0, dpr = 1, rt, fb, nameTex, atlasTex, glyphs = 0, nameTop = 0, em = 1, narrow = false;
+// Shadow sizes are given as they would be at 1440 wide, where the name is 237.6 px; they scale with the name.
+const EM_1440 = 237.6;
+const shadowPx = () => (state.size * em) / EM_1440;
+const hole = { x: 0, y: 0, vx: 0, vy: 0 }, pointer = { x: 0, y: 0, t: -1e9 };
+// Density ladder, as the site's hero does it: the canvas starts at the screen's density (up to 2x) and steps
+// down while frames run late (more than a tenth of a 60 frame window over 20 ms), so each look is judged at a
+// steady frame rate. A new look starts over from the top.
+const adapt = { levels: [1], level: 0, since: 0, n: 0, late: 0 };
+function restartAdapt(now = performance.now()) {
+  adapt.level = 0; adapt.since = now + 1500; adapt.n = adapt.late = 0;
+  if (dpr !== adapt.levels[0]) layout();
+}
+function judge(gap, now) {
+  if (now < adapt.since || adapt.level >= adapt.levels.length - 1) return;
+  adapt.n++; if (gap > 20) adapt.late++;
+  if (adapt.n < 60) return;
+  if (adapt.late > 6) { adapt.level++; layout(); adapt.since = now + 800; }
+  adapt.n = adapt.late = 0;
+}
+
+function texture(unit) {
+  const t = gl.createTexture();
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+function upload(unit, tex, source) {
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+}
+
+// The name as the hero sets it: "Ron" upright, "Araneta" italic, large, low on the plate.
+function paintName() {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  narrow = W / dpr < 768;
+  const size = narrow ? W * 0.24 : Math.min(W * 0.165, H * 0.3);
+  em = size;
+  g.fillStyle = '#fff';
+  g.font = `400 ${size}px 'Instrument Serif'`;
+  if (narrow) {
+    // Phones: two lines, as the hero sets them under 768.
+    const x = W * 0.06, base = H * 0.66;
+    g.fillText('Ron', x, base);
+    nameTop = base - g.measureText('R').actualBoundingBoxAscent;
+    g.font = `italic 400 ${size}px 'Instrument Serif'`;
+    g.fillText('Araneta', x, base + size * 0.86);
+  } else {
+    const x = W * 0.13, base = H * 0.88;
+    g.fillText('Ron', x, base);
+    const ron = g.measureText('Ron ');
+    g.font = `italic 400 ${size}px 'Instrument Serif'`;
+    g.fillText('Araneta', x + ron.width, base);
+    nameTop = base - g.measureText('A').actualBoundingBoxAscent;
+  }
+  upload(1, nameTex, c);
+}
+function paintAtlas() {
+  const ramp = ' .,:;-=+*#%@';
+  glyphs = ramp.length;
+  const cw = 7 * dpr, ch = 13 * dpr;
+  const c = document.createElement('canvas');
+  c.width = cw * glyphs; c.height = ch;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#fff'; g.font = `${11.5 * dpr}px 'Fragment Mono'`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  [...ramp].forEach((ch2, i) => g.fillText(ch2, cw * (i + 0.5), ch * 0.55));
+  upload(2, atlasTex, c);
+}
+
+// Sizes everything for the current density; the hole keeps its place on screen.
+function layout() {
+  const was = W;
+  dpr = adapt.levels[adapt.level];
+  W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr);
+  canvas.width = W; canvas.height = H;
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, rt);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  paintName();
+  paintAtlas();
+  if (scene) sync('size');
+  if (was) for (const k of ['x', 'y', 'vx', 'vy']) hole[k] *= W / was;
+  else Object.assign(hole, idle(0));
+  pointer.t = -1e9;
+}
+function resize() {
+  // Edge reports 1x as 1.0000000149: round to the hundredth.
+  const base = Math.round(Math.min(devicePixelRatio || 1, 2) * 100) / 100;
+  adapt.levels = [base, 1.5, 1.25, 1].filter((d, i, a) => d <= base && a.indexOf(d) === i);
+  adapt.level = 0;
+  layout();
+  restartAdapt();
+}
+
+// Where the hole rests: drifting slowly along the tops of the letters. Today's lens sits on them; the disk looks
+// float a few Rs higher, so the disk lies across the sky and the letters behind it bend instead of vanishing.
+const idle = (t) => ({
+  x: W * ((narrow ? 0.5 : 0.42) + (narrow ? 0.25 : 0.22) * Math.sin(t * 0.00011 - 0.35)),
+  y: H - nameTop + (state.lift * shadowPx()) / 2.6 + H * 0.02 * Math.sin(t * 0.00023),
+});
+
+let prev = performance.now(), frames = 0, fpsAt = prev;
+function frame(now) {
+  judge(now - prev, now);
+  const dt = Math.min(now - prev, 50) / 1000;
+  prev = now;
+  const goal = now - pointer.t < 4000 ? pointer : idle(now);
+  const w = (2 * Math.PI) / 1.4, k = w * w, damp = 2 * 0.75 * w; // the site's lens spring
+  hole.vx += ((goal.x - hole.x) * k - hole.vx * damp) * dt; hole.x += hole.vx * dt;
+  hole.vy += ((goal.y - hole.y) * k - hole.vy * damp) * dt; hole.y += hole.vy * dt;
+
+  const rsPx = shadowPx() / 2.6;
+  const rb = state.disk ? Math.max(state.rout * 1.25, 8) : 8;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+  gl.viewport(0, 0, W, H);
+  gl.useProgram(scene.p);
+  const u = scene.u;
+  gl.uniform1i(u('uName'), 1);
+  gl.uniform2f(u('uRes'), W, H);
+  gl.uniform2f(u('uC'), hole.x, hole.y);
+  gl.uniform1f(u('uRsPx'), rsPx);
+  gl.uniform1f(u('uD'), 18);
+  gl.uniform1f(u('uRb'), rb);
+  gl.uniform1f(u('uIncl'), (state.incl * Math.PI) / 180);
+  gl.uniform1f(u('uRin'), 3);
+  gl.uniform1f(u('uRout'), state.rout);
+  gl.uniform1f(u('uDisk'), state.disk);
+  gl.uniform1f(u('uBeam'), state.beam ? 1 : 0);
+  gl.uniform1f(u('uTime'), (now / 1000) * state.spin * 6);
+  gl.uniform1f(u('uDpr'), dpr);
+  gl.uniform1f(u('uExpo'), state.expo);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, rt);
+  gl.generateMipmap(gl.TEXTURE_2D);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.useProgram(show.p);
+  const v = show.u;
+  gl.uniform1i(v('uS'), 0);
+  gl.uniform1i(v('uAtlas'), 2);
+  gl.uniform2f(v('uRes'), W, H);
+  gl.uniform1f(v('uDpr'), dpr);
+  gl.uniform1f(v('uStyle'), state.style);
+  gl.uniform1f(v('uGlyphs'), glyphs);
+  gl.uniform1f(v('uBlur'), shadowPx() * 0.25);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+  frames++;
+  if (now - fpsAt > 1000) {
+    $('#fps').textContent = `${Math.round((frames * 1000) / (now - fpsAt))} fps · ${adapt.levels[adapt.level]}x`;
+    $('#traced').textContent = `${Math.round((Math.PI * (rb * rsPx) ** 2) / 1000)}k px traced`;
+    frames = 0; fpsAt = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+function setLook(name) {
+  Object.assign(state, { look: name }, LOOKS[name]);
+  restartAdapt();
+  for (const b of document.querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', String(b.dataset.v === name));
+  $('#note').textContent = LOOKS[name].note;
+  $('#plate-sub').textContent = LOOKS[name].sub;
+  for (const id of ['incl', 'size', 'rout', 'spin', 'expo']) { $(`#${id}`).value = state[id]; sync(id); }
+  $('#beam').checked = state.beam;
+  for (const id of ['incl', 'rout', 'spin']) $(`#${id}`).disabled = !state.disk && id !== 'spin';
+}
+const units = { incl: '°', size: 'px', rout: 'Rs', spin: '×', expo: '' };
+// The shadow reads in px at this window's size, so it matches what is on screen.
+const sync = (id) => ($(`#${id}-o`).textContent = id === 'size' ? `${Math.round(shadowPx() / dpr)}px` : `${state[id]}${units[id]}`);
+
+async function start() {
+  if (!gl) return;
+  await Promise.all([document.fonts.load("400 100px 'Instrument Serif'"), document.fonts.load("italic 400 100px 'Instrument Serif'"), document.fonts.load("12px 'Fragment Mono'", ' .,:;-=+*#%@')]);
+  scene = program(SCENE);
+  show = program(SHOW);
+  gl.useProgram(show.p);
+  for (const [n, c] of [['uGround', '--night-ground'], ['uText', '--night-text'], ['uAccent', '--night-accent'], ['uStar', '--night-star'], ['uMuted', '--night-muted']]) gl.uniform3fv(show.u(n), rgb(c));
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  rt = texture(0); nameTex = texture(1); atlasTex = texture(2);
+  fb = gl.createFramebuffer();
+  resize();
+  const pick = new URLSearchParams(location.search).get('look');
+  setLook(pick in LOOKS ? pick : 'gargantua');
+  if (narrow || new URLSearchParams(location.search).has('bare')) $('#hide').click();
+  prev = fpsAt = performance.now(); // the first reading starts now, not before the fonts loaded
+  requestAnimationFrame(frame);
+}
+
+for (const b of document.querySelectorAll('[data-v]')) b.addEventListener('click', () => setLook(b.dataset.v));
+for (const id of ['incl', 'size', 'rout', 'spin', 'expo']) $(`#${id}`).addEventListener('input', (e) => { state[id] = Number(e.target.value); sync(id); });
+$('#beam').addEventListener('change', (e) => (state.beam = e.target.checked));
+$('#hide').addEventListener('click', (e) => {
+  const hidden = $('#panel').toggleAttribute('data-hidden');
+  e.target.textContent = hidden ? 'Show' : 'Hide';
+  e.target.setAttribute('aria-expanded', String(!hidden));
+});
+canvas.addEventListener('pointermove', (e) => Object.assign(pointer, { x: e.clientX * dpr, y: H - e.clientY * dpr, t: performance.now() }));
+addEventListener('resize', () => gl && scene && resize());
+start();
+</script>
+</body>
+</html>

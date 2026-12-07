@@ -477,6 +477,47 @@ Bench, previous build and this one alternated twice on the laptop at 2x: the sec
 
 Critique: Night now reads as a sky with depth, and the lens finally shows on the stars, not only the letters. The ring still reads as a ring around a disk, not as a black hole: there is no accretion disk, which is what people recognise. That is the next brief (black hole mockups). Day's bleed is quiet and matches the name; at 1.5x it softens the small labels a touch further.
 
+## Black hole study (2026-12-07)
+Owner: make the black hole look like a black hole; try an ASCII version and other ideas. Drafts in design/black-hole/ (open the "design" preview, then /black-hole/; `?look=` picks one, `&bare` folds the panel). One traced image, five ways to show it. Light is followed around a Schwarzschild hole (null geodesics, exact) inside a circle around it; outside, the weak-field bend to second order, so the hand-over has no seam. The name sits on a plane 18 Rs behind the hole, the stars three times further.
+
+| Look | What it is | Reads as | Traced px, 1440 at 1x |
+| --- | --- | --- | --- |
+| Today | Bare hole, only the photon ring at its true radius (3√3/2 Rs), as the site draws it | A ring with a dark middle | 60k |
+| Disk | Thin hot disk nearly edge on; its far side bent over the shadow and under it; Doppler beaming and gravitational shift (intensity g⁴) | A black hole, at once (the Interstellar shape) | 116k |
+| EHT | The disk at low tilt, blurred to a quarter of the shadow's radius, false colour, like the 2019 photograph | Recognisable, soft, orange | 69k |
+| Dots | The disk as a dot plot, dot size by brightness, after Luminet's 1979 plot | A plate, in the site's own language | 151k |
+| ASCII | One Fragment Mono glyph per 7 x 13 px cell, picked by brightness; the name in characters too | A character plot; the name gets hard to read | 141k |
+
+All five run at 60 fps at 1x on the laptop. At 2x they first ran at 30 to 35 fps: the cost was filling and compositing a 2880 x 1800 canvas (with the trace cut to 1x it still ran 43 to 48), plus the panel's backdrop blur re-blurring every frame. The draft now uses the hero's ladder (2, 1.5, 1.25, 1; more than a tenth of 60 frames over 20 ms steps down) and has no blur: every look settles at 1.5x and 60 fps, like the hero.
+
+| Decision | Reason |
+| --- | --- |
+| Shadow sized against the live hero (45 px radius at 1440) and scaled with the name | The first drafts used 26 to 36 px and read as trinkets beside the name. |
+| Disk looks rest 3.5 to 4 Rs above the letter tops | At the cap line the name's second image (the letters behind the hole) sat on the ring as a white blob; at 5 Rs the name no longer bent at rest. |
+| Today's ring drawn at its radius in screen px | Drawn from the closest approach, the ring was a band under a pixel wide, and its colour came from the darkest end of the ramp. |
+| EHT blur from a 3 x 3 tent over a mip level | One coarse mip read showed 16 px blocks. |
+
+Production path if a disk look is picked: the traced map depends only on tilt, disk reach and size, so it can be baked into a texture once per change (offset to the name plane, disk hits and their shift), leaving per-frame work at a few texture reads and the disk's rotation as a phase. Its bytes against the 10 KB landing JS promise still need measuring. The disk also suits the switch: seen at a tilt it is already an ellipse, so it can flatten into Day's orbit drawing.
+
+Critique: Disk is the only look most visitors will name as a black hole without help; beaming makes one side much brighter, which is right but less symmetric than the film. Dots is the most "this site" (plates, exposures, one ink) and would print in Day; it is quieter as a hero. EHT is honest but blurred by design, and its red end leaves the palette. ASCII is a good easter egg and a poor hero: the name stops being readable. Recommendation: Disk for Night, Dots as the fallback if Disk feels borrowed from a film, ASCII only as a hidden extra.
+
+## Navigation drafts (2026-12-07)
+Owner: creative navigation mockups to try by hand. Drafts in design/navigation/ (the "design" preview, then /navigation/; `?nav=` picks one, `&mode=day`, `&bare` closes the picker). One mock long page with only supplied facts and [PLACEHOLDER] for the rest; a picker switches between today's masthead and four drafts; Night and Day both work.
+
+| Draft | Idea | Wide screens | Phones and tablets |
+| --- | --- | --- | --- |
+| Today | Five masthead links from 1280 px, Menu link below | As shipped | Menu jumps to the contents |
+| A Trajectory | The page as a flight path: a probe rides it, solid behind, dotted ahead, stations where the sections really are | Left margin after the hero; names on hover; current section on a vertical tag beside the probe | Bottom bar, stations evenly spaced so each is a full touch target |
+| B Altimeter | An instrument tape: marks and percentages pass a fixed window; drag the tape to move through the page | Right margin; hover opens it to show names | Bottom tape for the thumb; the window names the section |
+| C Console | Type where to go: / or Ctrl K, loose matching, reaches inside sections (Thwip, Web games, the crew card); 0 to 5 jump; "mode day" | Masthead button and keys | Button; the list shows first, the keyboard only on request |
+| D Dock | The contents plate folds into a dock once you pass it: section, progress in five segments, and the contents one tap away, set as on the page | Bottom centre | Full width at the bottom |
+
+Checks (Edge, 1440, 768 and 390, Night and Day): every station, mark, row and command lands on its target and moves focus to the heading; tape drags scroll the page and taps still follow links; the dock hides at the top and its sheet closes on a pick; no console errors, no sideways overflow. Reduced motion: jumps are instant, the dock and its sheet only fade. The console opens with no animation (used many times a visit).
+
+Critique: Dock is the calmest and the most useful on a phone, and it removes a second navigation object: the contents plate already exists. It covers a strip at the bottom and is the least new. Console costs nothing visually and is the fastest way back for a return visitor, but nobody sees it, so it can only be a layer. Trajectory is on theme and shows position at a glance; the margin (51 to 64 px) cannot hold names, so on wide screens it hides them until hover, which makes it a progress device, not navigation. Altimeter is the most physical and the most fun to drag, and the most to learn for a visit of a few minutes. Recommendation: Dock as the navigation at every size, Console as a keyboard layer over it; Trajectory only if a desktop progress line still earns its place after living with the dock; drop Altimeter.
+
+Fonts for every draft folder come from node_modules and are not committed: after a fresh install run `node design/tools/copy-fonts.mjs`.
+
 ## Rejected
 | What | Why |
 |---|---|
