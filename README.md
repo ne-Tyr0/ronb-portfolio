@@ -39,7 +39,7 @@ WebGL would run in software), or without JavaScript, the hero is the typeset nam
 | Largest Contentful Paint | 1.2–1.5 s | 2.5 s |
 | Cumulative Layout Shift | 0 | 0.1 |
 | Night / Day switch, tap to next paint | 320–352 ms on the last run (712–928 ms before the hero performance pass) | 200 ms |
-| JavaScript on the landing page, gzipped | 9.0 KB | 170 KB |
+| JavaScript on the landing page, gzipped | 9.2 KB | 170 KB |
 
 `npm run bench`, the hero on the development laptop's integrated GPU (Intel UHD), 1440 x 900:
 

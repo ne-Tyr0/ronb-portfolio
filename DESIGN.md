@@ -460,6 +460,23 @@ Checks: pixel parity in still mode (where the scene never adapts), Night and Day
 
 Critique: 1.5x against 2x, magnified, is a slightly softer edge on the name and the drafting labels; at normal viewing distance on a 2x screen it reads as a touch less crisp, and the labels are where it shows first. 1.25x is visibly soft and 1x looks like a 1x screen; this laptop never goes below 1.5x. The first 4 s on a weak GPU still run at the old frame rate while the scene finds its level.
 
+### Quality pass (2026-12-07)
+Owner approved steps 5 to 9 of the plan: spend the savings on quality, each step held to `npm run bench`.
+
+| Step | What changed | Cost |
+| --- | --- | --- |
+| 5 Deep starfield | About 6,000 procedural stars in three layers (dust, field, a few bright with a soft halo), a steep brightness spread, a faint warm and cool tint (new `--night-star*` tokens). Read in source space, so the lens draws them into arcs around the ring. Cores never narrower than 0.7 device px, so they do not flicker as the lens moves. | Night GPU at 1x 0.4 to 0.5 ms (was 0.5) |
+| 6 Optical ring | A hot thin core, a halo that falls off fast toward the shadow and slowly outward, the wide glow, and Doppler beaming (lower left brighter). The shadow's edge is soft. The morph takes the core into the orbit's line, so the switch stays continuous. | Mid-morph 0.8 to 0.9 ms (was 0.3) |
+| 7 Clean edges, no banding | WebGL2 where available, with mipmaps on the sky texture: inside the Einstein ring the name's second image is shrunk several times over and its edges crawled as the lens moved; now they are averaged. Day and Night's outer image read level 0, as before. Half a level of interleaved gradient noise dithers every glow. WebGL1 keeps the old reads. | No measurable change |
+| 8 Spring lens | The lens has mass: a spring (`--spring-lens` 1400 ms, `--spring-lens-bounce` 0.25) instead of a fixed-rate ease, so it glides after the pointer, reaches it in about 0.4 s and settles with a slight overshoot. The lamp still eases (it is light). | None |
+| 9 Ink bleed | Each drafting line and label spreads a little into the paper (a 4 px shadow, painted once with the drafting), and the shader's orbit line gets the same halo, like the name's photogram glow. | Painting the drafting at 2x: 17 to 37 ms with the bleed, 19 to 52 without (noise); per frame none |
+
+Shipped GLSL is now minified at build time (comments and spacing stripped by a small Vite plugin in astro.config.mjs), so the shaders can stay documented: landing JS 10.0 to 9.2 KB gzipped with all five steps in.
+
+Bench, previous build and this one alternated twice on the laptop at 2x: the second pair equal (60 fps idle, 58 to 59 switching, both at 1.5x); in the first pair the new build dropped Day to 1.25x once while the laptop was slow (style recalculation, which this pass does not touch, doubled in the same run). 1x: 60 fps throughout. Logged as noise; watch it.
+
+Critique: Night now reads as a sky with depth, and the lens finally shows on the stars, not only the letters. The ring still reads as a ring around a disk, not as a black hole: there is no accretion disk, which is what people recognise. That is the next brief (black hole mockups). Day's bleed is quiet and matches the name; at 1.5x it softens the small labels a touch further.
+
 ## Rejected
 | What | Why |
 |---|---|

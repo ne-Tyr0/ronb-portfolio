@@ -139,6 +139,8 @@
   --dur-swap: 200ms;         /* per-mode labels: old fades out, then new fades in */
   --dur-mode: 900ms;         /* the hero's grounds cross over between modes */
   --dur-morph: 1500ms;       /* the scene: lens to orbit and back (read by the WebGL scene) */
+  --spring-lens: 1400ms;     /* the lens's spring period: it glides after the pointer and settles (WebGL scene) */
+  --spring-lens-bounce: 0.25; /* how far that spring overshoots: 0 none, 1 never settles */
   --stagger: 60ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* entrances, UI */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move or morph on screen */

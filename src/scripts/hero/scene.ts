@@ -62,14 +62,16 @@ vec4 over(vec4 o, vec3 c, float k){ k = clamp(k, 0.0, 1.0); return vec4(c * k + 
 // The photon ring as light, not a stroke: a hot core thinner than a line, a halo that falls off fast toward
 // the shadow and slowly outward, a wide faint glow, and one side brighter (Doppler beaming, lower left).
 // x: signed distance from the ring, px; r: distance from the lens; side: cosine of the angle to the bright
-// side. morph takes the core to the orbit's ink line; fade takes away the halo, glow and beaming.
+// side. morph takes the core to the orbit's ink line, which bleeds into the paper like the drafting;
+// fade takes away the halo, glow and beaming. Day's orbit is this at morph 1, fade 0.
 const vec2 BEAM = vec2(-0.8, -0.6);
 vec4 ring(vec4 o, float x, float r, float side, float morph, float fade){
   float lit = 1.0 + 0.35 * side * fade;
   float halo = x < 0.0 ? exp(-x * x / (6.0 * uDpr * uDpr)) : exp(-x / (uRs * 0.16));
-  o = over(o, uAccent, (halo * 0.32 + exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.1) * lit * fade);
+  if (fade > 0.0) o = over(o, uAccent, (halo * 0.32 + exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.1) * lit * fade);
   float w = mix(max(0.6 * uDpr, 0.85), 0.75 * uDpr, morph);
-  return over(o, mix(mix(uAccent, uTextN, 0.55), uInk, morph), exp(-x * x / (w * w)) * mix(0.95 * lit, 0.8, morph));
+  float bleed = exp(-x * x / (8.0 * uDpr * uDpr)) * 0.12 * morph;
+  return over(o, mix(mix(uAccent, uTextN, 0.55), uInk, morph), exp(-x * x / (w * w)) * mix(0.95 * lit, 0.8, morph) + bleed);
 }
 // The shadow: black inside dr, its edge soft over 'inner' px inward and 'outer' px outward.
 float shadow(float len, float dr, float inner, float outer){ return 1.0 - smoothstep(dr - inner, dr + outer, len); }
@@ -104,8 +106,7 @@ void main(){
   }
   float ca = cos(uRot); float sa = sin(uRot);
   vec2 q = p - uEll.xy; q = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);
-  float dist = ellipse(q, uEll.zw) / (0.75 * uDpr);
-  o = over(o, uInk, exp(-dist * dist) * 0.8);
+  o = ring(o, ellipse(q, uEll.zw), 0.0, 0.0, 1.0, 0.0);
   o = over(o, uTextD, sky.r);
   vec2 dl = (p - uLamp) / uLampR;
   o = over(o, uGlow, exp(-dot(dl, dl)) * 0.16);
@@ -155,7 +156,10 @@ void main(){
   float inside = shadow(length(p - dc), dr, mix(uRs * 0.1, 1.2 * uDpr, shrink), mix(0.6, 1.2, shrink) * uDpr);
   o = over(o, uInk * smoothstep(0.2, 0.5, morph), inside);
 #endif
-  gl_FragColor = o;
+  // Dither: under half a level of interleaved gradient noise, so the glows fade without 8-bit bands.
+  float n = (fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0 * step(0.004, o.a);
+  o.a = clamp(o.a + n, 0.0, 1.0);
+  gl_FragColor = vec4(clamp(o.rgb + n, 0.0, o.a), o.a);
 }`;
 
 // Day's exposure, at one eighth resolution, accumulated on the GPU with blending: a flat dark wash fades
@@ -222,7 +226,10 @@ export function start(hero: HTMLElement): () => void {
   const canvas = document.createElement('canvas');
   // No scene when WebGL would run in software (no usable GPU: blocklisted drivers, virtual machines,
   // remote desktops). There it drew at 11 fps and the switch lagged, so those devices keep the static hero.
-  const maybeGl = canvas.getContext('webgl', { antialias: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
+  // WebGL2 where there is one, for mipmaps on a texture of any size; the shaders are the same in both.
+  const opts = { antialias: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true };
+  const gl2 = canvas.getContext('webgl2', opts);
+  const maybeGl = (gl2 ?? canvas.getContext('webgl', opts)) as WebGLRenderingContext | null;
   if (!fx || !maybeName || !maybeGl || inSoftware(maybeGl)) return () => {};
   // Consts of the narrowed types, so the hoisted functions below keep the narrowing.
   const gl: WebGLRenderingContext = maybeGl;
@@ -261,6 +268,9 @@ export function start(hero: HTMLElement): () => void {
   const MASK = 8; // the exposure is all soft light, so it lives at one eighth resolution
   const mono = token('--font-mono');
   const ease = easing('--ease-in-out');
+  // The lens's spring from its period and bounce (tokens): stiffness omega², damping 2 zeta omega, zeta = 1 - bounce.
+  const omega = (2 * Math.PI * 1000) / (time('--spring-lens') || 1400);
+  const spring = { k: omega * omega, c: 2 * (1 - (parseFloat(token('--spring-lens-bounce')) || 0)) * omega };
   const still = stillMotion(), reduce = reducedMotion();
   const colours: [string, [number, number, number]][] = [
     ['uTextN', rgb('--night-text')],
@@ -378,6 +388,10 @@ export function start(hero: HTMLElement): () => void {
     g.translate(cx, cy);
     g.rotate(-TILT);
     g.strokeStyle = g.fillStyle = '#fff';
+    // Ink bleed: every line and label spreads a little into the paper, as the name's photogram glow does.
+    // Painted once with the drafting, so it costs nothing per frame. Shadow blur ignores the transform.
+    g.shadowColor = 'rgba(255, 255, 255, 0.6)';
+    g.shadowBlur = 4 * dpr;
     g.font = `${mobile ? 10 : 12}px ${mono}`;
     g.lineWidth = 1;
     g.setLineDash([2, 4]);
@@ -431,6 +445,7 @@ export function start(hero: HTMLElement): () => void {
     };
     const channel = (l: CanvasRenderingContext2D, colour: string, op: GlobalCompositeOperation) => {
       l.setTransform(1, 0, 0, 1, 0, 0);
+      l.shadowBlur = 0;
       l.globalCompositeOperation = 'multiply';
       l.fillStyle = colour;
       l.fillRect(0, 0, W, H);
@@ -453,6 +468,13 @@ export function start(hero: HTMLElement): () => void {
     gl.bindTexture(gl.TEXTURE_2D, skyTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sky);
+    // Inside the Einstein ring the lens shrinks the name's second image several times over, so one read per
+    // pixel skipped letters and the edges crawled as the lens moved. Mipmaps average them instead; where the
+    // name is not shrunk (Day, and Night's outer image) they read the full texture exactly as before.
+    if (gl2) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    }
     sky.width = sky.height = layer.width = layer.height = 0; // the texture holds it now
   }
 
@@ -540,6 +562,7 @@ export function start(hero: HTMLElement): () => void {
   }
 
   let lens: [number, number] | null = null, lamp: [number, number] | null = null;
+  const lensV: [number, number] = [0, 0]; // the lens's velocity, canvas px per second
   let target: [number, number] | null = null, lastPointer = -1e9;
   let anim: { from: number; to: number; start: number; dur: number } | null = null;
   let prev = performance.now(), lastText = 0, raf = 0, visible = true;
@@ -563,7 +586,7 @@ export function start(hero: HTMLElement): () => void {
     canvas.height = H;
     gl.viewport(0, 0, W, H);
     // Keep the lens, the lamp and the pointer's target where they are on screen.
-    if (oldW && oldH) for (const v of [lens, lamp, target]) if (v) (v[0] *= W / oldW), (v[1] *= H / oldH);
+    if (oldW && oldH) for (const v of [lens, lensV, lamp, target]) if (v) (v[0] *= W / oldW), (v[1] *= H / oldH);
     const mobile = b.width < 768;
     // Einstein radius scales with the name (0.43 em), so the bend reads the same at every width. Phones:
     // two short lines, so the lens is sized to the screen and rides higher, in the empty sky.
@@ -609,11 +632,16 @@ export function start(hero: HTMLElement): () => void {
     const t = still ? 0 : now, steering = now - lastPointer < 4000 && target;
     const lensGoal = steering && target ? target : idleLens(t);
     const lampGoal = steering && target ? target : idleLamp(t);
-    if (!lens || still) lens = [...lensGoal];
+    if (!lens || still) (lens = [...lensGoal]), (lensV[0] = lensV[1] = 0);
     if (!lamp || still) lamp = [...lampGoal];
-    const kl = 1 - Math.exp(-dt * 3), kp = 1 - Math.exp(-dt * 7);
-    lens[0] += (lensGoal[0] - lens[0]) * kl;
-    lens[1] += (lensGoal[1] - lens[1]) * kl;
+    // The lens has mass: a spring pulls it toward its goal and it keeps its velocity, so it glides after the
+    // pointer and settles with a slight overshoot, instead of trailing at a fixed lag. The lamp is light,
+    // so it simply eases.
+    for (const i of [0, 1] as const) {
+      lensV[i] += ((lensGoal[i] - lens[i]) * spring.k - lensV[i] * spring.c) * dt;
+      lens[i] += lensV[i] * dt;
+    }
+    const kp = 1 - Math.exp(-dt * 7);
     lamp[0] += (lampGoal[0] - lamp[0]) * kp;
     lamp[1] += (lampGoal[1] - lamp[1]) * kp;
     if (mix > 0) expose(lamp[0], lamp[1], !still);

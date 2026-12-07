@@ -6,6 +6,7 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
+- 2026-12-07 Hero quality pass (owner approved steps 5 to 9): deep starfield bent into arcs by the lens, an optical photon ring with beaming and a soft shadow, mipmapped lensed name and dithered glows (WebGL2), a spring-driven lens, ink bleed on Day's drafting. Shaders minified at build: landing JS 9.2 KB. Still 60 fps at 1x and at the adapted 1.5x. Details in DESIGN.md "Quality pass".
 - 2026-12-07 Adaptive density (owner approved): the hero renders at the screen's density and steps down (1.5, 1.25, 1) only when frames drop at rest; a step that does not help is undone. This laptop at 2x settles at 1.5x: 60 fps idle and 59 switching (was 30 to 34 in the same session). 1x unchanged. Details in DESIGN.md "Adaptive density".
 - 2026-12-07 Hero performance pass (owner approved steps 1 to 4): `npm run bench`; the scene reads textures only where the name and drafting are and compiles per state; Day's exposure on the GPU; colour roles switch at once while the hero crossfades fixed layers. 1x: 60 fps idle and switching (was 14 to 19 while switching). 2x on the laptop's GPU: 36 to 53 fps (was 10 to 14). Fixed on the way: drafting labels sometimes in a fallback font; a faint grey print panel at night. Numbers in DESIGN.md "Hero performance pass".
 - 2026-12-07 Deploy job retries once after a minute when GitHub's Pages service rejects a deployment.
@@ -27,7 +28,7 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner decides on the hero quality pass: deeper starfield, optical ring, clean lensed edges, dithering, spring-driven lens, ink bleed on the drafting. Each must keep `npm run bench` at 60 fps.
+1. Owner picks a black hole direction from the mockups (design/black-hole/) and a navigation direction (design/navigation/).
 2. Owner reviews the live site and Phase 3.
 3. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
