@@ -12,9 +12,16 @@ const TILT = 0.2; // radians, counter-clockwise on screen
 const NU = 2.05; // true anomaly of the marked position, radians (117 degrees)
 
 const VS = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }';
+// On integrated GPUs the cost is texture reads, not maths: at 2x one read of the name across the whole
+// screen cost about 7 ms of a 9.6 ms frame, while the starfield's arithmetic is nearly free (npm run bench).
+// So texels are read only inside the boxes where the name and the drafting can be (outside them the
+// texture is empty, so nothing changes), the two share one texture, and the shader is compiled three ways:
+// the rests skip what they do not draw, and only the morph does the full blend.
+// MODE 0 is Night at rest, 1 Day at rest, 2 the morph.
 const FS = `
 precision highp float;
-uniform sampler2D uName; uniform sampler2D uArt; uniform sampler2D uMask;
+uniform sampler2D uSky; uniform sampler2D uMask;
+uniform vec4 uNameBox; uniform vec4 uArtBox; // GL pixels: min x, min y, max x, max y
 uniform vec2 uRes; uniform float uDpr; uniform float uMix;
 uniform vec2 uLens; uniform float uRe; uniform float uRs;
 uniform vec4 uEll; uniform float uRot; uniform vec2 uFocus;
@@ -31,30 +38,67 @@ float stars(vec2 q){
 }
 // Approximate distance to an ellipse with semi-axes ab (after Inigo Quilez).
 float ellipse(vec2 q, vec2 ab){ float k0 = length(q / ab); float k1 = length(q / (ab * ab)); return k0 * (k0 - 1.0) / max(k1, 1e-5); }
+bool inBox(vec2 q, vec4 b){ return all(greaterThan(q, b.xy)) && all(lessThan(q, b.zw)); }
 // Premultiplied "over": layer colour c with coverage k on top of o.
 vec4 over(vec4 o, vec3 c, float k){ k = clamp(k, 0.0, 1.0); return vec4(c * k + o.rgb * (1.0 - k), k + o.a * (1.0 - k)); }
 
 void main(){
   vec2 p = gl_FragCoord.xy;
+  vec2 uv = p / uRes;
+  vec4 o = vec4(0.0);
+#if MODE == 0
+  // Night at rest: the full lens, no drafting.
+  vec2 d = p - uLens; float r2 = max(dot(d, d), 1.0); float r = sqrt(r2);
+  float k = uRe * uRe / r2;                       // (re / r)^2
+  vec2 src = p - d * k;                           // thin-lens equation
+  float mu = min(abs(1.0 / (1.0 - k * k)), 6.0);  // magnification: point-like stars brighten, text keeps its surface brightness
+  o = over(o, vec3(0.92, 0.94, 1.0), stars(src) * mu * 0.55);
+  float dist = (length(p - uLens) - uRs * 1.06) / (1.4 * uDpr);
+  o = over(o, uAccent, exp(-dist * dist) * 0.85);
+  o = over(o, uAccent, exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.10);
+  float t = 0.0;
+  if (inBox(src, uNameBox)) t = texture2D(uSky, src / uRes).r;
+  o = over(o, uTextN, t);
+  o = over(o, vec3(0.0), 1.0 - smoothstep(uRs - 1.2 * uDpr, uRs + 1.2 * uDpr, length(p - uLens)));
+#elif MODE == 1
+  // Day at rest: the lens has let go, so the name and the drafting come from one read at p.
+  bool art = inBox(p, uArtBox);
+  vec4 sky = vec4(0.0);
+  if (art || inBox(p, uNameBox)) sky = texture2D(uSky, uv);
+  if (art) {
+    float reach = uEll.z * 3.2;
+    float reveal = 1.0 - smoothstep(reach - uEll.z * 0.6, reach, length(p - uEll.xy));
+    float exposure = 0.14 + 0.86 * texture2D(uMask, uv).r;
+    o = over(o, uInk, sky.g * reveal * exposure);
+  }
+  float ca = cos(uRot); float sa = sin(uRot);
+  vec2 q = p - uEll.xy; q = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);
+  float dist = ellipse(q, uEll.zw) / (0.75 * uDpr);
+  o = over(o, uInk, exp(-dist * dist) * 0.8);
+  o = over(o, uTextD, sky.r);
+  vec2 dl = (p - uLamp) / uLampR;
+  o = over(o, uGlow, exp(-dot(dl, dl)) * 0.16);
+  float dr = 3.5 * uDpr;
+  o = over(o, uInk, 1.0 - smoothstep(dr - 1.2 * uDpr, dr + 1.2 * uDpr, length(p - uFocus)));
+#else
   float lensK = 1.0 - smoothstep(0.0, 0.5, uMix);  // the lens relaxes first
   float morph = smoothstep(0.12, 0.82, uMix);       // the ring becomes the orbit
   float dev = smoothstep(0.6, 1.0, uMix);           // the drafting develops last
 
-  // Thin-lens equation. Text keeps its surface brightness; point-like stars brighten by magnification.
   vec2 d = p - uLens; float r2 = max(dot(d, d), 1.0); float r = sqrt(r2);
   float re = max(uRe * lensK, 0.001);
-  vec2 src = p - d * (re * re / r2);
-  float mu = min(abs(1.0 / (1.0 - pow(max(r / re, 0.001), -4.0))), 6.0);
-
-  vec4 o = vec4(0.0);
+  float k = re * re / r2;
+  vec2 src = p - d * k;
+  float mu = min(abs(1.0 / (1.0 - k * k)), 6.0);
   o = over(o, vec3(0.92, 0.94, 1.0), stars(src) * mu * 0.55 * (1.0 - smoothstep(0.0, 0.45, uMix)));
 
   // Drafting: a faint ghost plus lamp exposure, revealed outward from the orbit as it develops.
-  vec2 uv = p / uRes;
-  float reach = dev * uEll.z * 3.2;
-  float reveal = 1.0 - smoothstep(reach - uEll.z * 0.6, reach, length(p - uEll.xy));
-  float exposure = 0.14 + 0.86 * texture2D(uMask, uv).r;
-  o = over(o, uInk, texture2D(uArt, uv).r * reveal * exposure * dev);
+  if (dev > 0.0 && inBox(p, uArtBox)) {
+    float reach = dev * uEll.z * 3.2;
+    float reveal = 1.0 - smoothstep(reach - uEll.z * 0.6, reach, length(p - uEll.xy));
+    float exposure = 0.14 + 0.86 * texture2D(uMask, uv).r;
+    o = over(o, uInk, texture2D(uSky, uv).g * reveal * exposure * dev);
+  }
 
   // Photon ring to orbit: centre, size and tilt all travel together.
   vec2 c = mix(uLens, uEll.xy, morph);
@@ -67,8 +111,8 @@ void main(){
   o = over(o, uAccent, exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.10 * lensK);
 
   // The name, bent by the lens.
-  vec2 suv = src / uRes; float t = 0.0;
-  if (suv.x > 0.0 && suv.x < 1.0 && suv.y > 0.0 && suv.y < 1.0) t = texture2D(uName, suv).r;
+  float t = 0.0;
+  if (inBox(src, uNameBox)) t = texture2D(uSky, src / uRes).r;
   o = over(o, mix(uTextN, uTextD, morph), t);
 
   // The lamp: a soft brightening where the light falls.
@@ -81,8 +125,19 @@ void main(){
   vec2 dc = mix(uLens, uFocus, morph); float dr = mix(uRs, 3.5 * uDpr, shrink);
   float inside = 1.0 - smoothstep(dr - 1.2 * uDpr, dr + 1.2 * uDpr, length(p - dc));
   o = over(o, uInk * smoothstep(0.2, 0.5, morph), inside);
-
+#endif
   gl_FragColor = o;
+}`;
+
+// Day's exposure, at one eighth resolution, accumulated on the GPU with blending: a flat dark wash fades
+// it, a soft spot under the lamp builds it. The same arithmetic the 2D canvas did, without redrawing and
+// uploading a canvas every frame.
+const EXPOSE_FS = `
+precision highp float;
+uniform vec2 uSpot; uniform float uR; uniform float uFlat; uniform float uPeak; uniform float uLevel;
+void main(){
+  float a = uFlat + uPeak * max(0.0, 1.0 - length(gl_FragCoord.xy - uSpot) / uR);
+  gl_FragColor = vec4(vec3(uLevel), a);
 }`;
 
 /** CSS cubic-bezier as a function of progress, solved by bisection (x is monotonic for valid curves). */
@@ -125,6 +180,11 @@ function inSoftware(gl: WebGLRenderingContext): boolean {
   return /swiftshader|llvmpipe|softpipe|lavapipe|software|basic render/i.test(name);
 }
 
+/** The drafting's labels are canvas text, which never waits for a font: load the mono face, with the
+ *  Greek and subscript glyphs it uses, before the first paint, or the labels can come out in a fallback. */
+export const fontsReady = (): Promise<unknown> =>
+  document.fonts.load(`12px ${token('--font-mono')}`, 'PERIAPSIS APOAPSIS F₁ F₂ ν r = a(1 − e²) / (1 + e cos ν)').catch(() => null);
+
 export function start(hero: HTMLElement): () => void {
   const fx = hero.querySelector<HTMLElement>('[data-hero-fx]');
   const maybeName = hero.querySelector<HTMLElement>('[data-hero-name]');
@@ -148,60 +208,98 @@ export function start(hero: HTMLElement): () => void {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? 'compile');
     return s;
   };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
-  gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
-  gl.linkProgram(prog);
-  gl.useProgram(prog);
+  type Program = { p: WebGLProgram; u: (name: string) => WebGLUniformLocation | null };
+  const program = (fs: string): Program => {
+    const p = gl.createProgram();
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, VS));
+    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'a');
+    gl.linkProgram(p);
+    const locs = new Map<string, WebGLUniformLocation | null>();
+    return {
+      p,
+      u: (name) => {
+        if (!locs.has(name)) locs.set(name, gl.getUniformLocation(p, name));
+        return locs.get(name) ?? null;
+      },
+    };
+  };
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const aLoc = gl.getAttribLocation(prog, 'a');
-  gl.enableVertexAttribArray(aLoc);
-  gl.vertexAttribPointer(aLoc, 2, gl.FLOAT, false, 0, 0);
-  const u = (n: string) => gl.getUniformLocation(prog, n);
-  gl.uniform3fv(u('uTextN'), rgb('--night-text'));
-  gl.uniform3fv(u('uTextD'), rgb('--day-on-print'));
-  gl.uniform3fv(u('uAccent'), rgb('--night-accent'));
-  gl.uniform3fv(u('uInk'), rgb('--day-on-print'));
-  gl.uniform3fv(u('uGlow'), rgb('--day-print-muted'));
-  gl.uniform1i(u('uName'), 0);
-  gl.uniform1i(u('uArt'), 1);
-  gl.uniform1i(u('uMask'), 2);
-  gl.uniform1f(u('uRot'), TILT);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-  const textures = [gl.createTexture(), gl.createTexture(), gl.createTexture()];
-  const upload = (unit: number, src: HTMLCanvasElement) => {
+  const MASK = 8; // the exposure is all soft light, so it lives at one eighth resolution
+  const mono = token('--font-mono');
+  const ease = easing('--ease-in-out');
+  const still = stillMotion(), reduce = reducedMotion();
+  const colours: [string, [number, number, number]][] = [
+    ['uTextN', rgb('--night-text')],
+    ['uTextD', rgb('--day-on-print')],
+    ['uAccent', rgb('--night-accent')],
+    ['uInk', rgb('--day-on-print')],
+    ['uGlow', rgb('--day-print-muted')],
+  ];
+
+  // Geometry. W, H, glyphTop and the lens are device pixels; the orbit is CSS pixels from the top.
+  let W = 0, H = 0, dpr = 1, re = 0, lift = 0, glyphTop = 0, mw = 1, mh = 1;
+  const orbit = { cx: 0, cy: 0, a: 0, b: 0 };
+  // Uniforms that change only on resize, kept so a program compiled later can be brought up to date.
+  const geometry = { ell: [0, 0, 0, 0], focus: [0, 0], lampR: 1, nameBox: [0, 0, 0, 0], artBox: [0, 0, 0, 0] };
+  // A box in canvas pixels (y down) to GL pixels (y up), padded for antialiasing and clamped to the canvas.
+  const glBox = (x0: number, y0: number, x1: number, y1: number, pad: number) => [
+    Math.max(0, x0 - pad), Math.max(0, H - y1 - pad), Math.min(W, x1 + pad), Math.min(H, H - y0 + pad),
+  ];
+
+  // One scene program per state, compiled on first need: the current rest now, the others when idle.
+  const programs: (Program | null)[] = [null, null, null];
+  const prepare = (p: Program) => {
+    gl.useProgram(p.p);
+    for (const [name, c] of colours) gl.uniform3fv(p.u(name), c);
+    gl.uniform1i(p.u('uSky'), 0);
+    gl.uniform1i(p.u('uMask'), 1);
+    gl.uniform1f(p.u('uRot'), TILT);
+    gl.uniform2f(p.u('uRes'), W, H);
+    gl.uniform1f(p.u('uDpr'), dpr);
+    gl.uniform1f(p.u('uRe'), re);
+    gl.uniform1f(p.u('uRs'), re * 0.42);
+    gl.uniform4fv(p.u('uEll'), geometry.ell);
+    gl.uniform2fv(p.u('uFocus'), geometry.focus);
+    gl.uniform1f(p.u('uLampR'), geometry.lampR);
+    gl.uniform4fv(p.u('uNameBox'), geometry.nameBox);
+    gl.uniform4fv(p.u('uArtBox'), geometry.artBox);
+  };
+  const scene = (mode: 0 | 1 | 2): Program => {
+    let p = programs[mode];
+    if (!p) {
+      p = programs[mode] = program(`#define MODE ${mode}\n${FS}`);
+      prepare(p);
+    }
+    return p;
+  };
+  const exposer = program(EXPOSE_FS);
+
+  const texture = (unit: number) => {
+    const t = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit);
-    gl.bindTexture(gl.TEXTURE_2D, textures[unit] ?? null);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
   };
-  const nameCanvas = document.createElement('canvas');
-  const art = document.createElement('canvas');
-  const mask = document.createElement('canvas'); // exposure, at 1/8 resolution: it is all soft light
-  const MASK = 8;
-  const mono = token('--font-mono');
-  const ease = easing('--ease-in-out');
-  const still = stillMotion(), reduce = reducedMotion();
+  const skyTex = texture(0); // red: the name; green: the drafting
+  const maskTex = texture(1);
+  const maskFb = gl.createFramebuffer();
+  const sky = document.createElement('canvas');
+  const layer = document.createElement('canvas'); // one white-on-black layer at a time, while painting
 
-  // Geometry. W, H, glyphTop and the lens are device pixels; the orbit is CSS pixels from the top.
-  let W = 0, H = 0, dpr = 1, re = 0, lift = 0, glyphTop = 0;
-  const orbit = { cx: 0, cy: 0, a: 0, b: 0 };
-
-  function paintName() {
-    const ctx = nameCanvas.getContext('2d');
-    if (!ctx) return;
-    nameCanvas.width = W;
-    nameCanvas.height = H;
-    ctx.fillStyle = '#000';
-    ctx.fillRect(0, 0, W, H);
+  function paintName(ctx: CanvasRenderingContext2D) {
     ctx.fillStyle = '#fff';
     const box = hero.getBoundingClientRect();
     glyphTop = H;
+    const ink = [W, H, 0, 0];
     for (const el of Array.from(nameEl.children) as HTMLElement[]) {
       const cs = getComputedStyle(el);
       ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * dpr}px ${cs.fontFamily}`;
@@ -212,10 +310,15 @@ export function start(hero: HTMLElement): () => void {
       const r = range.getBoundingClientRect(); // the glyphs' own box, not a block element's full width
       const contentH = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
       const baseline = (r.top - box.top) * dpr + (r.height * dpr - contentH) / 2 + m.fontBoundingBoxAscent;
-      ctx.fillText(el.textContent ?? '', (r.left - box.left) * dpr, baseline);
+      const x = (r.left - box.left) * dpr;
+      ctx.fillText(el.textContent ?? '', x, baseline);
       glyphTop = Math.min(glyphTop, baseline - m.actualBoundingBoxAscent);
+      ink[0] = Math.min(ink[0], x - m.actualBoundingBoxLeft);
+      ink[1] = Math.min(ink[1], baseline - m.actualBoundingBoxAscent);
+      ink[2] = Math.max(ink[2], x + m.actualBoundingBoxRight);
+      ink[3] = Math.max(ink[3], baseline + m.actualBoundingBoxDescent);
     }
-    upload(0, nameCanvas);
+    geometry.nameBox = glBox(ink[0] ?? 0, ink[1] ?? 0, ink[2] ?? W, ink[3] ?? H, 4 * dpr);
   }
 
   // The orbit sits in the sky between the plate label and the name, centred, and never touches either.
@@ -226,19 +329,17 @@ export function start(hero: HTMLElement): () => void {
     const a = Math.max(60, Math.min(w * (mobile ? 0.36 : 0.2), (top - 16 - ceiling) / 1.72));
     Object.assign(orbit, { a, b: a * Math.sqrt(1 - E * E), cx: w * 0.5, cy: top - 0.86 * a - 16 });
     const gx = orbit.cx * dpr, gy = H - orbit.cy * dpr, c = a * E * dpr;
-    gl.uniform4f(u('uEll'), gx, gy, a * dpr, orbit.b * dpr);
-    gl.uniform2f(u('uFocus'), gx + c * Math.cos(TILT), gy + c * Math.sin(TILT));
-    gl.uniform1f(u('uLampR'), Math.min(w, H / dpr) * 0.2 * dpr);
+    geometry.ell = [gx, gy, a * dpr, orbit.b * dpr];
+    geometry.focus = [gx + c * Math.cos(TILT), gy + c * Math.sin(TILT)];
+    geometry.lampR = Math.min(w, H / dpr) * 0.2 * dpr;
+    // Everything the drafting draws lies within a + 110 CSS px of the orbit's centre: the auxiliary circle,
+    // the apsides line with its labels, and the notes.
+    const reach = (a + 110) * dpr;
+    geometry.artBox = glBox(orbit.cx * dpr - reach, orbit.cy * dpr - reach, orbit.cx * dpr + reach, orbit.cy * dpr + reach, 0);
   }
 
   // The drafting around the orbit, white on black (the shader inks it). The orbit line itself is the shader's.
-  function paintArt() {
-    const g = art.getContext('2d');
-    if (!g) return;
-    art.width = W;
-    art.height = H;
-    g.fillStyle = '#000';
-    g.fillRect(0, 0, W, H);
+  function paintArt(g: CanvasRenderingContext2D) {
     const { cx, cy, a, b } = orbit, c = a * E, mobile = W / dpr < 768;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.translate(cx, cy);
@@ -277,32 +378,80 @@ export function start(hero: HTMLElement): () => void {
     // Notes inside the lower left of the orbit, clear of the name below.
     g.fillText('e = 0.55', -a * 0.82, b * 0.42);
     g.fillText('r = a(1 − e²) / (1 + e cos ν)', -a * 0.82, b * 0.42 + (mobile ? 14 : 18));
-    upload(1, art);
+  }
+
+  // The name and the drafting, painted once per resize into one texture: the name in red, the drafting in
+  // green. Each is drawn white on black (canvas text antialiasing depends on the fill colour, so white keeps
+  // the edges exactly as designed), then moved into its channel with exact bitmap arithmetic.
+  function paintSky() {
+    const g = sky.getContext('2d');
+    if (!g) return;
+    const fresh = () => {
+      layer.width = W; // also resets the context state
+      layer.height = H;
+      const l = layer.getContext('2d');
+      if (l) {
+        l.fillStyle = '#000';
+        l.fillRect(0, 0, W, H);
+      }
+      return l;
+    };
+    const channel = (l: CanvasRenderingContext2D, colour: string, op: GlobalCompositeOperation) => {
+      l.setTransform(1, 0, 0, 1, 0, 0);
+      l.globalCompositeOperation = 'multiply';
+      l.fillStyle = colour;
+      l.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = op;
+      g.drawImage(layer, 0, 0);
+    };
+    sky.width = W;
+    sky.height = H;
+    const name = fresh();
+    if (!name) return;
+    paintName(name);
+    channel(name, '#f00', 'copy');
+    placeOrbit();
+    const art = fresh();
+    if (art) {
+      paintArt(art);
+      channel(art, '#0f0', 'lighter');
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, skyTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sky);
+    sky.width = sky.height = layer.width = layer.height = 0; // the texture holds it now
   }
 
   // Exposure: arrives half developed, fades back to the ghost, and builds wherever the lamp rests.
-  const developed = () => {
-    const m = mask.getContext('2d');
-    if (!m) return;
-    m.fillStyle = 'rgb(128, 128, 128)';
-    m.fillRect(0, 0, mask.width, mask.height);
+  const fill = (level: number) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, maskFb);
+    gl.clearColor(level, level, level, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
+  const developed = () => fill(128 / 255);
   let frames = 0;
   function expose(x: number, y: number, decay: boolean) {
-    const m = mask.getContext('2d');
-    if (!m) return;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, maskFb);
+    gl.viewport(0, 0, mw, mh);
+    gl.useProgram(exposer.p);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    const pass = (level: number, flat: number, peak: number) => {
+      gl.uniform1f(exposer.u('uLevel'), level);
+      gl.uniform1f(exposer.u('uFlat'), flat);
+      gl.uniform1f(exposer.u('uPeak'), peak);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
     // 8-bit buffers stall on tiny decrements, so a stronger fade every third frame stands in for a slow one.
-    if (decay && ++frames % 3 === 0) {
-      m.fillStyle = 'rgba(0, 0, 0, 0.03)';
-      m.fillRect(0, 0, mask.width, mask.height);
-    }
-    const mx = x / MASK, my = (H - y) / MASK, R = Math.min(W, H) * 0.2 / MASK;
-    const spot = m.createRadialGradient(mx, my, 0, mx, my, R);
-    spot.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
-    spot.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    m.fillStyle = spot;
-    m.fillRect(mx - R, my - R, R * 2, R * 2);
-    upload(2, mask);
+    if (decay && ++frames % 3 === 0) pass(0, 0.03, 0);
+    gl.uniform2f(exposer.u('uSpot'), x / MASK, y / MASK);
+    gl.uniform1f(exposer.u('uR'), (Math.min(W, H) * 0.2) / MASK);
+    pass(1, 0, 0.22);
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
   }
 
   let mix = getMode() === 'day' ? 1 : 0;
@@ -314,22 +463,21 @@ export function start(hero: HTMLElement): () => void {
     canvas.width = W;
     canvas.height = H;
     gl.viewport(0, 0, W, H);
-    gl.uniform2f(u('uRes'), W, H);
-    gl.uniform1f(u('uDpr'), dpr);
     const mobile = b.width < 768;
     // Einstein radius scales with the name (0.43 em), so the bend reads the same at every width. Phones:
     // two short lines, so the lens is sized to the screen and rides higher, in the empty sky.
     re = (mobile ? Math.min(b.width, b.height) * 0.15 : parseFloat(getComputedStyle(nameEl).fontSize) * 0.43) * dpr;
     lift = mobile ? 0.6 : 0;
-    gl.uniform1f(u('uRe'), re);
-    gl.uniform1f(u('uRs'), re * 0.42);
-    paintName();
-    placeOrbit();
-    paintArt();
-    mask.width = Math.ceil(W / MASK);
-    mask.height = Math.ceil(H / MASK);
-    if (mix > 0.5) developed();
-    upload(2, mask);
+    paintSky();
+    mw = Math.ceil(W / MASK);
+    mh = Math.ceil(H / MASK);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, maskTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, maskFb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, maskTex, 0);
+    fill(mix > 0.5 ? 128 / 255 : 0);
+    for (const p of programs) if (p) prepare(p);
   }
 
   // Idle paths: the lens skims the letter tops (GL y runs bottom up); the lamp wanders over the orbit.
@@ -367,9 +515,11 @@ export function start(hero: HTMLElement): () => void {
     lamp[0] += (lampGoal[0] - lamp[0]) * kp;
     lamp[1] += (lampGoal[1] - lamp[1]) * kp;
     if (mix > 0) expose(lamp[0], lamp[1], !still);
-    gl.uniform1f(u('uMix'), mix);
-    gl.uniform2f(u('uLens'), lens[0], lens[1]);
-    gl.uniform2f(u('uLamp'), lamp[0], lamp[1]);
+    const p = scene(mix <= 0 ? 0 : mix >= 1 ? 1 : 2);
+    gl.useProgram(p.p);
+    gl.uniform1f(p.u('uMix'), mix);
+    gl.uniform2f(p.u('uLens'), lens[0], lens[1]);
+    gl.uniform2f(p.u('uLamp'), lamp[0], lamp[1]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (readout && mix < 0.5 && now - lastText > 100) {
       lastText = now;
@@ -421,6 +571,10 @@ export function start(hero: HTMLElement): () => void {
   });
   resize();
   kick();
+  // The other two programs compile while the page is idle, so the first switch never waits on a compiler.
+  const warm = () => [0, 1, 2].forEach((m) => scene(m as 0 | 1 | 2));
+  if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
+  else setTimeout(warm, 1000);
   // Fade the scene in over the DOM name, then hand the name over to it.
   requestAnimationFrame(() => canvas.classList.add('on'));
   const handover = setTimeout(() => hero.classList.add('gl-on'), time('--dur-slow') + 50);

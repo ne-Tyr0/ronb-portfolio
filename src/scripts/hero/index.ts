@@ -6,8 +6,8 @@ if (hero) {
   const afterPaint = (fn: () => void) =>
     'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200);
   afterPaint(async () => {
-    const { start } = await import('./scene');
-    await document.fonts.ready;
+    const { start, fontsReady } = await import('./scene');
+    await Promise.all([document.fonts.ready, fontsReady()]);
     start(hero);
   });
 }
