@@ -6,7 +6,8 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
-- 2026-12-07 Navigation bar in the site: fixed at the top, clear over the hero and solid once the page moves, the five sections with the current one marked from 1280 px, a Menu list below that. Audit, contrast and JS budget pass; the switch latency on a throttled phone misses 200 ms, as it already did. Details in DESIGN.md "Navigation bar". The hardware navigation mockup is rejected.
+- 2026-12-08 Disk black hole in the hero (the owner's black hole upgrade): the approved Disk look, traced once per size in a worker and read from textures each frame; the switch morphs the tilted disk into the orbit drawing. Shader programs link in parallel, so nothing compiles on the page's thread. Fixed on the way: Windows checkouts (CRLF) built a blank Night hero locally since the shader minifier landed; the deployed site was not affected. All checks and budgets pass; JS 12.8 KB gzipped (10.9 on the page, 1.9 in the worker). Details and measurements in DESIGN.md "Disk black hole in the hero".
+- 2026-12-07 Navigation bar in the site: fixed at the top, clear over the hero and solid once the page moves, the five sections with the current one marked from 1280 px, a Menu list below that. Audit, contrast and JS budget pass. (The switch latency it reported as over 200 ms was measured on a broken local build; corrected 2026-12-08: 88 to 112 ms.) Details in DESIGN.md "Navigation bar". The hardware navigation mockup is rejected.
 - 2026-12-07 Navigation mockup (design/nav-mockup/, not shipped), in Graphite on the mock site page. Radio: the faceplate that drops from the top of the hero with presets that list their contents (pull or press), the tuner that follows your reading past the hero, and the console (/ or Ctrl K, keys 0 to 5). Orbit, on its own: the sections as labelled bodies around the black hole, and a corner instrument with the map. Switches for Radio or Orbit and an 86% or 70% drop. Every control checked by script at 1440, 768 and 390 in both modes. Details in DESIGN.md "Navigation mockup".
 - 2026-12-07 Look board section 3: the tactile radio in three fixed greys (Graphite, Aluminium, Chalk), each on the Night and Day pages, amber the only colour; recommendation Graphite. Navigation research on eight sites and patterns, with ideas for this site. Details in DESIGN.md "Radio in one colour" and "Navigation research".
 - 2026-12-07 Navigation look-and-feel board (design/look/, not shipped): one key at four levels of realism, four kinds of panel hardware (Apollo, Shuttle, Dragon, radio) each working with its own way to pick, and sketches of the hero drop and the side tab. Checked at 1440, 768 and 390 in both modes. Disk judged better than today's ring for the site. Details in DESIGN.md "Navigation look and feel" and "Disk or today's ring".
@@ -33,10 +34,9 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Disk black hole in the hero (owner asked for the black hole improvement): bake the traced map, keep the landing JS near 10 KB, redo the Day morph.
-2. Owner reviews the navigation bar locally, then decides on pushing.
-3. Owner reviews the live site and Phase 3.
-4. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+1. Owner reviews the black hole and the navigation bar locally, then decides on pushing.
+2. Owner reviews the live site and Phase 3.
+3. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
 ## Open decisions
 - Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.
@@ -49,5 +49,5 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - Channels: GitHub and Instagram links; LinkedIn only if the owner has one.
 - Cyanotype dark mode: test in Phase 3 or drop.
 - Domain: romeoalpha.dev (+ ronaraneta.dev redirect) shortlisted, not registered (a domain costs money each year). If added, set it in the repository's Pages settings; the build follows.
-- Perf timing on the owner's laptop varies with its state: on the evening of 2026-12-06 both the old and new builds missed the switch budget (about 700 ms throttled, against 104 to 184 ms earlier that day). Re-run `npm run perf` with the machine idle and plugged in before reading timing; compare builds back to back in one session. On 2026-12-07 the switch measured 352 to 384 ms throttled (previous build 712 to 928 ms in the same session): still over its 200 ms budget.
+- Perf timing on the owner's laptop varies with its state: on the evening of 2026-12-06 both the old and new builds missed the switch budget (about 700 ms throttled, against 104 to 184 ms earlier that day). Re-run `npm run perf` with the machine idle and plugged in before reading timing; compare builds back to back in one session. On 2026-12-07 the switch measured 352 to 384 ms throttled (previous build 712 to 928 ms in the same session): still over its 200 ms budget. Correction 2026-12-08: local builds from CRLF files had broken shaders, so local timings before that date are suspect; with the build fixed the switch is 88 to 112 ms (last commit) and 88 to 120 ms (Disk).
 - License: none yet, so all rights are reserved by default. Owner may pick one for the code.

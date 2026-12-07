@@ -177,7 +177,7 @@ Rules (owner approved the three fixes on 2026-12-06: shared skeleton, Day readin
 ### Per mode
 | Mode | Display | Hero | Motion |
 |---|---|---|---|
-| Night, Event Horizon | Instrument Serif, italic surname, centred | WebGL point-mass lens bends the name and a starfield. Einstein radius is 0.43 em of the name at 768px and up, so the bend reads the same at every width; phones use 0.15 of the short side and ride higher, in the empty sky above two short lines. Idle path is measured from the drawn glyph tops. | Continuous while visible; follows the pointer for 4 s, then returns to idle. Reduced motion: lens holds still. |
+| Night, Event Horizon | Instrument Serif, italic surname, centred | WebGL black hole with a thin hot disk (the Disk look, 2026-12-08): light traced around it bends the name and a starfield. Its Rs is 0.0648 em of the name at every width, so it reads the same beside the name; it rests 3.5 Rs above the drawn glyph tops. | Continuous while visible: the gas turns, the hole drifts; follows the pointer for 4 s, then returns to idle. Reduced motion: holds still. |
 | Day, Cyanotype | Instrument Serif, italic surname, set left above the foot row | Paper edge (SVG displacement) around a blue print, mottled grain, a lamp that exposes an orbit drafted with r = a(1 − e²)/(1 + e cos ν). The print arrives half exposed with the develop animation, then fades to a 14% ghost. Plate notes sit inside the orbit, clear of the name and the tag. | Develop on load (1.8 s), lamp idles. Reduced motion: plate half exposed and static. |
 | Low data, Live Orbit | Archivo 66% width 800, uppercase, two lines | Wireframe Earth at the real rotation, real Sun day side as brighter graticule, illustrative ISS-like orbit (two-body, 51.6°, 420 km), 45-minute ground track, telemetry table. | Redrawn once a second (the station moves about 0.06° a second, so nothing visibly animates); immediate redraw only while dragging. No WebGL, no shading pass, no time warp, no serif. On phones the globe is fitted between the status line and the name. |
 
@@ -627,7 +627,47 @@ Owner, after the navigation mockup: it does not look appealing or any better tha
 
 Checks: at 1440, 768 and 390 in both modes, by script: clear at the top, solid once scrolled, every link and menu row lands its section exactly at the bar's edge, the menu closes on a pick, Esc and outside taps, the current section is marked, nothing past the page edge, no console errors. `npm run audit`: no problems; the clear bar's text over the hero measured by pixels at 5.4 to 9.9:1 (axe reads the page ground through the hero's canvas for a fixed bar, so the audit now measures it like the hero's own text). `npm run contrast` passes. Landing JS 9.6 KB gzipped (was 9.2).
 
-Found on the way: the Night / Day switch on a throttled phone takes 290 to 360 ms to the next paint against the 200 ms budget. The old masthead measures the same today (290 to 340), so it predates the bar; the bar's first version added about 40 ms through :has() selectors, now replaced by an attribute. Desktop and every other budget pass. Worth a look before the next deploy.
+Found on the way: the Night / Day switch on a throttled phone takes 290 to 360 ms to the next paint against the 200 ms budget. The old masthead measures the same today (290 to 340), so it predates the bar; the bar's first version added about 40 ms through :has() selectors, now replaced by an attribute. Desktop and every other budget pass. Worth a look before the next deploy. (Corrected 2026-12-08: these were measured on a broken local build, see "Disk black hole in the hero". Rebuilt correctly, the same commit switches in 88 to 112 ms.)
+
+## Disk black hole in the hero (2026-12-08)
+Owner: the only upgrades wanted were the black hole and a proper navigation bar. The bar is done; this is the black hole: the Disk look from design/black-hole/ ("Black hole study"), approved there, now in the live hero. A thin hot disk nearly edge on (82°), its far side bent over the shadow and under it, Doppler beaming and gravitational shift; the name and the stars bend around it as before. Plate note: "Thin disk, traced".
+
+| Decision | Reason |
+| --- | --- |
+| The light is traced once per size, in a Web Worker (src/scripts/hero/bake.ts), into four half-float textures; each frame reads them around the hole | Traced each frame, the draft cost too much for a hero. As a baking shader it cost about 0.5 s to link and 0.75 s at its first draw on this laptop (Intel UHD, Direct3D 11 through ANGLE), all of it blocking the page, while the trace itself took 2 to 3 ms. In JavaScript the same trace takes 110 to 260 ms at 1440, off the page's thread, and needs no float render targets, so more devices get the scene |
+| The worker's maps checked against the shader's | Equal to half-float rounding: 0.1 to 0.9% of texels differ by more than 0.05 Rs, all on the photon ring, where a ray's path is chaotic |
+| Each ray traced once and mirrored left to right | The hole and the disk are symmetric; only the gas's direction flips, so the mirrored ray takes the opposite Doppler cosine. Half the work |
+| Map in units of Rs: k = Rs in CSS px, held to 8 to 24 texels per Rs; n = ceil((12.5 k + 48) / 32) · 64 texels a side (512 at 1440). A new map only when Rs changes by a fifth; the worker closes after each map | About one texel per CSS pixel at any density; whole blocks of mip level 5 for the glow; no idle thread kept |
+| The scene starts when the first map is in; the static hero shows until then | No frame ever draws without the map. On this laptop it starts about 0.2 s later than before; on a slow phone, later still, with the static name in place |
+| Programs link in parallel (KHR_parallel_shader_compile) and are set up only once a link is done | The three scene programs blocked the page for 100, 23 and 307 ms at load and at the idle warm-up; now none of that blocks here. Without the extension the first use waits, as before |
+| Reads bounded: the disk's maps only within 10.6 x 5.9 Rs of the hole, its glow 52 texels beyond, the bend map within 12.5 Rs (the weak-field bend outside) | The disk's light reaches 10.45 x 5.75 Rs (traced offline); texture reads are this GPU's main cost |
+| The gas turns in the scene shader at the Kepler rate (3.6 rad/s at 1 Rs, slower as r^-1.5) | The map holds where on the disk each ray lands, not the gas's phase, so turning costs two noise reads a pixel |
+| Hole size: Rs = 0.0648 em of the name; rests 3.5 Rs above the letter tops | As in the approved draft: the shadow reads beside the name, and the letters behind the disk bend instead of vanishing |
+| Morph to Day: the lens loses its mass over the first half; the traced disk gives way by 18% to a plain disk at the same tilt, which opens into the orbit (12% to 82%) while its light gathers onto its 5 Rs ring, the ring that becomes the orbit's line; the shadow shrinks into the occupied focus and turns to ink; the drawing develops last | Blending bent and straight positions smeared the stars into streaks; shrinking the mass keeps every frame a real lens. The tilted disk is already an ellipse, so it flattens into the drawing |
+
+Found on the way, and fixed: with core.autocrlf, a Windows checkout has CRLF line ends, and the shader minifier's comment strip did not match before a CR, so a shader's first comment swallowed the rest of it ("Missing main()"). Every local Windows build and dev server since the minifier landed (Quality pass) showed a blank Night hero (no name, no lens) and Day without its drawing. The deployed site builds on Linux and was not affected. The minifier now splits on CRLF, and drops the spaces around punctuation after joining lines. Local numbers taken in that state are void, including the bar's switch latency above. Re-measured against the last commit rebuilt from LF files, back to back:
+
+| On this laptop | Last commit | This change |
+| --- | --- | --- |
+| Long tasks in the first 6 s, 1440 at 2x (the density step's repaint included) | 86 to 224 ms each, 718 ms in all (one run) | 76 to 257 ms each, 272 to 466 ms in all (three runs) |
+| Switch to next paint, throttled phone (npm run perf) | 88 to 112 ms | 88 to 120 ms; one run of five at 224 and 352 ms, not repeated back to back |
+| GPU ms per frame, Night, 1x / 2x screen (adapted to 1.5x) | 0.8 / 1.9 | 0.9 / 1.5 |
+| Switch fps at 2x, to Day / to Night (worst frame) | 50.6 (50 ms) / 42.7 (83 ms) | 60.0 (17 ms) / 58.1 (34 ms) |
+| Main-thread ms per switch at 2x | 768 | 488 |
+| Night held at 2x: frames over 20 ms | 21 to 25% | 20 to 80% (an empty shader: 30%) |
+| Density this laptop settles at, 2x screen | 1.5x | 1.5x |
+| JS, gzipped | 9.6 KB in 4 files | 12.8 KB in 5 files: 10.9 KB on the page, 1.9 KB in the worker |
+
+At 1x both run 60 fps idle and switching. Held at 2x, both miss 60 fps here even with nothing drawn: filling and compositing a 2850 x 1800 canvas is the cost, so the ladder's step to 1.5x stands.
+
+Checks: `npm run check`, `npm run contrast`, `npm run audit` (no problems), `npm run perf` (all budgets met), `npm run bench`; 1440, 768 and 390 in both modes at 1x, and 1440 and 390 at 2x; the morph slowed tenfold both ways; a resize that needs a new map; the dev server; the worker's path under the Pages base. No console errors.
+
+Critique log:
+- The Disk reads as a black hole at once, at every width, and matches the draft the owner saw.
+- JS is 3.2 KB over the last commit and about 3 KB over the "about 10 KB" promise: 1.3 KB of it on the page, the rest in the worker, which loads after the page is up. Not cut further: the rest is the scene itself.
+- The scene appears about 0.2 s later than before (the trace), behind the static name.
+- About 30 to 36% into the switch, the traced disk's last light sits on the blue ground for a frame or two.
+- On 2x screens with integrated GPUs the hero still runs at 1.5x, as it did; the name drawn by the canvas is a little softer there than the DOM name.
 
 ## Rejected
 | What | Why |
