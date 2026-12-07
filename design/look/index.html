@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en" data-mode="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navigation look and feel · Ron Araneta</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Exploration only. Site tokens are copied from src/styles/tokens.css; the hardware tokens (--hw-*) are new
+     and derived from them, so the panels stay in the palette in both modes. */
+  @font-face { font-family: 'Archivo Variable'; src: url('fonts/archivo-latin-wdth-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  @font-face { font-family: 'Fragment Mono'; src: url('fonts/fragment-mono-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; src: url('fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); font-display: swap; }
+
+  :root {
+    --night-ground: oklch(0.135 0.009 273);
+    --night-surface: oklch(0.178 0.011 268);
+    --night-text: oklch(0.936 0.016 83);
+    --night-muted: oklch(0.68 0.014 87);
+    --night-rule: oklch(0.269 0.012 271);
+    --night-rule-strong: oklch(0.5 0.011 273);
+    --night-accent: oklch(0.806 0.11 77);
+    --day-print: oklch(0.323 0.087 257);
+    --day-on-print: oklch(0.951 0.011 95);
+    --day-print-muted: oklch(0.81 0.036 259);
+    --day-paper: oklch(0.928 0.018 89);
+    --day-surface: oklch(0.898 0.022 90);
+    --day-ink: oklch(0.323 0.087 257);
+    --day-muted: oklch(0.475 0.049 260);
+    --day-rule: oklch(0.827 0.026 89);
+    --day-rule-strong: oklch(0.597 0.023 89);
+
+    --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Fragment Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --step--1: 0.8125rem; --step-0: 1.0625rem; --step-1: 1.328rem; --step-2: 1.66rem;
+    --step-4: clamp(2.075rem, 1.6rem + 1.9vw, 2.594rem);
+    --lh-head: 1.15; --lh-snug: 1.45; --lh-body: 1.6;
+    --track-serif: -0.015em; --track-label: 0.09em;
+    --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem;
+    --space-6: 2rem; --space-7: 3rem; --space-8: 4rem; --space-9: 6rem;
+    --margin: clamp(var(--space-4), 4vw, var(--space-8));
+    --max: 90rem;
+    --touch: 2.75rem;
+    --focus-width: 2px; --focus-offset: 3px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* Hardware, drawn simply. Softer than the site's 2 px: moulded parts, not cut paper. */
+    --hw-r-panel: 1.125rem;
+    --hw-r-key: 0.625rem;
+    --hw-r-small: 0.375rem;
+    --hw-travel: 3px;          /* how far a key sinks when pressed */
+    --hw-press: 90ms;          /* key travel: felt, not watched */
+    --hw-drop: 480ms;          /* the big panel dropping into the hero: a large, occasional move, drawer range */
+    --hw-slide: 320ms;         /* the side tab pulling out */
+    --hw-engrave: 125%;        /* engraved panel lettering: expanded, like stencilled flight hardware */
+  }
+  :root, [data-mode='night'] {
+    color-scheme: dark;
+    --c-ground: var(--night-ground); --c-surface: var(--night-surface); --c-text: var(--night-text); --c-muted: var(--night-muted);
+    --c-rule: var(--night-rule); --c-rule-strong: var(--night-rule-strong); --c-accent: var(--night-accent);
+    --c-hero-ground: var(--night-ground); --c-hero-text: var(--night-text);
+    --hw-dark: oklch(0.08 0.01 270);
+    --hw-body: color-mix(in oklch, var(--night-surface), var(--night-text) 5%);
+    --hw-body-top: color-mix(in oklch, var(--night-surface), var(--night-text) 8%);
+    --hw-face: color-mix(in oklch, var(--night-surface), var(--night-text) 11%);
+    --hw-face-top: color-mix(in oklch, var(--night-surface), var(--night-text) 17%);
+    --hw-hi: color-mix(in oklch, var(--night-text) 16%, transparent);
+    --hw-edge: color-mix(in oklch, var(--night-ground), var(--hw-dark) 55%);
+    --hw-shadow: color-mix(in oklch, var(--hw-dark) 70%, transparent);
+    --hw-well: color-mix(in oklch, var(--night-ground), var(--hw-dark) 45%);
+    --hw-label: var(--night-text);
+    --hw-dim: var(--night-muted);
+    --hw-lamp: var(--night-accent);
+    --hw-lamp-hot: color-mix(in oklch, var(--night-accent), var(--night-text) 55%);
+    --hw-lamp-off: color-mix(in oklch, var(--night-surface), var(--night-accent) 14%);
+    --hw-screen: color-mix(in oklch, var(--night-ground), var(--hw-dark) 60%);
+    --hw-glyph: var(--night-accent);
+  }
+  [data-mode='day'] {
+    color-scheme: light;
+    --c-ground: var(--day-paper); --c-surface: var(--day-surface); --c-text: var(--day-ink); --c-muted: var(--day-muted);
+    --c-rule: var(--day-rule); --c-rule-strong: var(--day-rule-strong); --c-accent: var(--day-ink);
+    --c-hero-ground: var(--day-print); --c-hero-text: var(--day-on-print);
+    --hw-body: var(--day-surface);
+    --hw-body-top: color-mix(in oklch, var(--day-surface), var(--day-on-print) 45%);
+    --hw-face: var(--day-paper);
+    --hw-face-top: color-mix(in oklch, var(--day-paper), var(--day-on-print) 70%);
+    --hw-hi: color-mix(in oklch, var(--day-on-print) 90%, transparent);
+    --hw-edge: color-mix(in oklch, var(--day-rule-strong), var(--day-ink) 15%);
+    --hw-shadow: color-mix(in oklch, var(--day-ink) 24%, transparent);
+    --hw-well: color-mix(in oklch, var(--day-surface), var(--day-ink) 8%);
+    --hw-label: var(--day-ink);
+    --hw-dim: var(--day-muted);
+    --hw-lamp: var(--day-ink);
+    --hw-lamp-hot: color-mix(in oklch, var(--day-ink), var(--day-on-print) 40%);
+    --hw-lamp-off: var(--day-rule);
+    --hw-screen: var(--day-print);
+    --hw-glyph: var(--day-on-print);
+  }
+  /* On a Day screen (a cyanotype print) a lit lamp or needle is the print's white, not ink on blue. */
+  [data-mode='day'] :is(.glass, .dial, .screen) { --hw-lamp: var(--day-on-print); --hw-lamp-hot: var(--day-on-print); --hw-lamp-off: color-mix(in oklch, var(--day-print), var(--day-on-print) 25%); }
+  @media (prefers-reduced-motion: reduce) { :root { --hw-drop: 0ms; --hw-slide: 0ms; } }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--c-ground); color: var(--c-text); font: 400 var(--step-0) / var(--lh-body) var(--font-sans); }
+  h1, h2, h3, p, ol, ul { margin: 0; }
+  ol, ul { padding: 0; list-style: none; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: var(--focus-width) solid var(--c-accent); outline-offset: var(--focus-offset); }
+  .wrap { max-inline-size: var(--max); margin-inline: auto; padding-inline: var(--margin); }
+  .label { font: var(--step--1) / var(--lh-snug) var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); }
+  .engr { font: 600 0.6875rem / 1.2 var(--font-sans); font-stretch: var(--hw-engrave); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hw-label); }
+  .engr.dim { color: var(--hw-dim); font-weight: 500; }
+  .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Board frame. */
+  .top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding-block: var(--space-5); }
+  .ident { font-weight: 600; font-stretch: 112%; }
+  .seg { display: inline-flex; padding: var(--space-1); gap: var(--space-1); background: var(--hw-well); border-radius: var(--hw-r-key); box-shadow: inset 0 1px 2px var(--hw-shadow); }
+  .seg button { min-block-size: calc(var(--touch) - var(--space-2)); padding-inline: var(--space-4); border: 0; border-radius: var(--hw-r-small); background: none; color: var(--hw-dim); cursor: pointer; }
+  .seg button[aria-pressed='true'] { background: linear-gradient(var(--hw-face-top), var(--hw-face)); color: var(--hw-label); box-shadow: inset 0 1px 0 var(--hw-hi), 0 1px 3px var(--hw-shadow); }
+  .intro { padding-block: var(--space-8) var(--space-7); display: grid; gap: var(--space-5); max-inline-size: 48rem; }
+  .intro h1 { font: 400 var(--step-4) / var(--lh-head) var(--font-serif); letter-spacing: var(--track-serif); }
+  .brief { display: grid; gap: var(--space-2); }
+  .brief li { display: flex; gap: var(--space-3); }
+  .brief li::before { content: ''; flex: none; inline-size: var(--space-2); block-size: var(--space-2); margin-block-start: 0.6em; border-radius: 50%; background: var(--c-accent); }
+  .part { padding-block: var(--space-8); border-block-start: 1px solid var(--c-rule); display: grid; gap: var(--space-6); }
+  .part-head { display: grid; gap: var(--space-2); max-inline-size: 46rem; }
+  .part-head h2 { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); }
+  .part-head p { color: var(--c-muted); }
+
+  /* ---------- Shared hardware parts ---------- */
+  .hw {
+    position: relative; border-radius: var(--hw-r-panel); padding: var(--space-5);
+    background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-body) 40%);
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 1px 0 var(--hw-edge), 0 18px 40px -12px var(--hw-shadow);
+    color: var(--hw-label);
+  }
+  .key {
+    position: relative; border: 0; border-radius: var(--hw-r-key); cursor: pointer; text-align: start; color: var(--hw-label);
+    background: linear-gradient(to bottom, var(--hw-face-top), var(--hw-face));
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 var(--hw-travel) 0 var(--hw-edge), 0 calc(var(--hw-travel) + 5px) 12px -4px var(--hw-shadow);
+    transition: translate var(--hw-press) var(--ease-out), box-shadow var(--hw-press) var(--ease-out);
+  }
+  .key:active, .key[aria-pressed='true'], .key[aria-current] {
+    translate: 0 calc(var(--hw-travel) - 1px);
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 1px 0 var(--hw-edge), 0 2px 5px -2px var(--hw-shadow);
+  }
+  .lamp { display: inline-block; flex: none; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--hw-lamp-off); box-shadow: inset 0 1px 1px var(--hw-shadow); transition: background-color var(--hw-press) linear, box-shadow var(--hw-press) linear; }
+  .lamp.on, [aria-pressed='true'] .lamp, [aria-current] .lamp, [aria-checked='true'] .lamp {
+    background: radial-gradient(circle at 40% 35%, var(--hw-lamp-hot), var(--hw-lamp) 65%);
+    box-shadow: 0 0 0.5rem color-mix(in oklch, var(--hw-lamp) 50%, transparent);
+  }
+  .well { border-radius: var(--hw-r-key); background: var(--hw-well); box-shadow: inset 0 2px 4px var(--hw-shadow), 0 1px 0 var(--hw-hi); }
+  /* Lever switch: Night down, Day up. Its own lamp says which. */
+  .lever { display: inline-flex; align-items: center; gap: var(--space-3); border: 0; background: none; padding: 0; min-block-size: var(--touch); cursor: pointer; }
+  .lever-base { position: relative; inline-size: 2rem; block-size: 2rem; border-radius: 50%; background: radial-gradient(circle at 50% 40%, var(--hw-face-top), var(--hw-face) 70%); box-shadow: inset 0 1px 0 var(--hw-hi), 0 2px 0 var(--hw-edge), 0 4px 8px -2px var(--hw-shadow); }
+  .lever-base::after {
+    content: ''; position: absolute; inset: 50% auto auto 50%; inline-size: 0.5rem; block-size: 1.375rem; margin: -1.25rem 0 0 -0.25rem; border-radius: 0.25rem;
+    background: linear-gradient(to right, var(--hw-face), var(--hw-face-top) 45%, var(--hw-face)); box-shadow: 0 2px 3px var(--hw-shadow);
+    transform-origin: 50% 100%; rotate: 180deg; transition: rotate 160ms var(--ease-out);
+  }
+  .lever[aria-checked='true'] .lever-base::after { rotate: 0deg; }
+
+  /* ---------- 1 · How real ---------- */
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-5); }
+  .level { display: grid; gap: var(--space-4); align-content: start; }
+  /* Each level shows a key at rest and one latched on: the levels differ most in how "on" looks. */
+  .stage { display: grid; place-content: center; gap: var(--space-4); padding: var(--space-6) var(--space-4); border-radius: var(--hw-r-panel); background: var(--c-surface); }
+  .level h3 { font: 600 var(--step-0) / var(--lh-head) var(--font-sans); display: flex; justify-content: space-between; gap: var(--space-3); }
+  .level p { color: var(--c-muted); font-size: 0.9375rem; line-height: var(--lh-snug); }
+  .verdict { font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); }
+  .level.pick .verdict { color: var(--c-text); }
+  .rk { inline-size: 11.5rem; padding: var(--space-4); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--space-2) var(--space-3); border: 0; cursor: pointer; text-align: start; }
+  .rk-n { font: var(--step--1) / 1 var(--font-mono); color: var(--hw-dim); justify-self: end; }
+  .rk-t { grid-column: 1 / -1; font-weight: 600; font-size: var(--step-1); line-height: 1; margin-block-start: var(--space-2); }
+  .rk-d { grid-column: 1 / -1; font-size: var(--step--1); color: var(--hw-dim); }
+  /* Level 1, flat: what the drafts had. */
+  .rk.r1 { background: none; border: 1px solid var(--c-rule-strong); border-radius: 0; color: var(--c-text); }
+  .rk.r1 .lamp { border-radius: 0; box-shadow: none; background: var(--c-rule-strong); }
+  .rk.r1[aria-pressed='true'] { background: var(--c-text); color: var(--c-ground); }
+  .rk.r1[aria-pressed='true'] .lamp { background: var(--c-accent); box-shadow: none; }
+  .rk.r1[aria-pressed='true'] .rk-n, .rk.r1[aria-pressed='true'] .rk-d { color: inherit; }
+  /* Level 2, soft: flat colours, rounded, one soft shadow. */
+  .rk.r2 { background: var(--hw-face); border-radius: var(--hw-r-key); box-shadow: 0 2px 10px -2px var(--hw-shadow); color: var(--hw-label); transition: background-color var(--hw-press) linear; }
+  .rk.r2 .lamp { box-shadow: none; }
+  .rk.r2[aria-pressed='true'] { background: var(--hw-face-top); }
+  .rk.r2[aria-pressed='true'] .lamp { box-shadow: 0 0 0.375rem color-mix(in oklch, var(--hw-lamp) 45%, transparent); background: var(--hw-lamp); }
+  /* Level 3, tactile: the shared .key. */
+  /* Level 4, real: brushed metal, screws, embossed lettering, a chrome lamp bezel. */
+  .rk.r4 {
+    border-radius: 0.25rem; color: var(--hw-label);
+    background:
+      linear-gradient(170deg, color-mix(in oklch, var(--hw-hi) 60%, transparent), transparent 40%, color-mix(in oklch, var(--hw-shadow) 40%, transparent)),
+      repeating-linear-gradient(90deg, var(--hw-face) 0 1px, var(--hw-face-top) 1px 2px, var(--hw-face) 2px 4px);
+    box-shadow: inset 0 0 0 1px var(--hw-edge), inset 0 2px 0 var(--hw-hi), 0 6px 0 var(--hw-edge), 0 14px 24px -4px var(--hw-shadow);
+    text-shadow: 0 1px 0 var(--hw-hi), 0 -1px 0 var(--hw-shadow);
+  }
+  .rk.r4::before, .rk.r4::after {
+    content: ''; position: absolute; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; inset-block-start: 0.375rem;
+    background: linear-gradient(135deg, transparent 42%, var(--hw-edge) 42% 58%, transparent 58%), radial-gradient(circle at 35% 35%, var(--hw-face-top), var(--hw-edge));
+  }
+  .rk.r4::before { inset-inline-start: 0.375rem; } .rk.r4::after { inset-inline-end: 0.375rem; }
+  .rk.r4 .lamp { inline-size: 0.75rem; block-size: 0.75rem; box-shadow: 0 0 0 2px var(--hw-face-top), 0 0 0 3px var(--hw-edge), inset 0 1px 2px var(--hw-shadow); }
+  .rk.r4[aria-pressed='true'] { translate: 0 4px; box-shadow: inset 0 0 0 1px var(--hw-edge), inset 0 2px 0 var(--hw-hi), 0 2px 0 var(--hw-edge), 0 6px 10px -4px var(--hw-shadow); }
+  .rk.r4[aria-pressed='true'] .lamp { box-shadow: 0 0 0 2px var(--hw-face-top), 0 0 0 3px var(--hw-edge), 0 0 0.75rem var(--hw-lamp); }
+
+  /* ---------- 2 · Four kinds ---------- */
+  /* One kind per row, the panel near the size it would really be, its notes beside it on wide screens.
+     Panels lay themselves out by their own width (container queries), not the window's. */
+  .kinds { display: grid; gap: var(--space-8); }
+  .kind { display: grid; gap: var(--space-5); align-items: start; }
+  .kind > .hw { container-type: inline-size; inline-size: 100%; max-inline-size: 56rem; }
+  @media (min-width: 64rem) { .kind { grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: var(--space-7); } }
+  .kind-head { display: grid; gap: var(--space-2); }
+  .kind-head h3 { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); display: flex; gap: var(--space-3); align-items: baseline; }
+  .kind-head h3 span { font: var(--step--1) / 1 var(--font-mono); color: var(--c-muted); }
+  .kind-head p { color: var(--c-muted); font-size: 0.9375rem; line-height: var(--lh-snug); }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); font-size: 0.9375rem; line-height: var(--lh-snug); }
+  .facts dt { color: var(--c-muted); }
+  .facts dd { margin: 0; }
+  .hint { color: var(--hw-dim); }
+
+  /* A · Apollo analog: annunciator lamps, a counter readout, a row of latching keys, a guarded lever. */
+  .apollo { display: grid; gap: var(--space-5); }
+  .ap-top { display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); }
+  .readout { padding: var(--space-3) var(--space-4); display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); align-items: center; min-block-size: 5.5rem; }
+  .readout .engr { grid-column: 1 / -1; }
+  .counter { display: flex; gap: 2px; }
+  .counter span { display: grid; place-items: center; inline-size: 1.5rem; block-size: 2.25rem; border-radius: var(--hw-r-small); background: var(--hw-screen); color: var(--hw-glyph); font: var(--step-1) / 1 var(--font-mono); box-shadow: inset 0 2px 3px var(--hw-shadow); }
+  .ro-name { display: block; font-weight: 600; font-size: var(--step-1); line-height: 1.1; }
+  .ro-note { display: block; font-size: var(--step--1); color: var(--hw-dim); }
+  .annun { display: grid; gap: var(--space-2); align-content: start; }
+  .ann { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--hw-r-small); background: var(--hw-well); box-shadow: inset 0 1px 2px var(--hw-shadow); }
+  .ap-keys { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
+  .ap-keys .key { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'lamp num' 'name name'; gap: var(--space-4) var(--space-2); padding: var(--space-3); min-block-size: 5.25rem; align-content: space-between; align-items: center; }
+  .ap-keys .lamp { grid-area: lamp; }
+  .ap-keys .num { grid-area: num; justify-self: end; font: var(--step--1) / 1 var(--font-mono); color: var(--hw-dim); }
+  .ap-keys .name { grid-area: name; font-weight: 600; font-size: 0.9375rem; line-height: 1.1; }
+  .ap-keys .nt { display: none; }
+  .ap-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+  .guard { display: inline-flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: 999px; box-shadow: inset 0 0 0 2px var(--hw-well); }
+
+  /* B · Shuttle cockpit: a screen listing the sections, with a key beside each line. */
+  .shuttle { display: grid; gap: var(--space-4); }
+  .sh-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+  .sh-switches { display: flex; align-items: center; gap: var(--space-5); }
+  .push { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch); padding-inline: var(--space-3); }
+  .mfd { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto repeat(5, var(--touch)) auto; column-gap: var(--space-3); row-gap: var(--space-2); }
+  .bezel { display: contents; }
+  .bezel .key { grid-column: 1; inline-size: 2.75rem; block-size: 2.25rem; align-self: center; display: grid; place-items: center; }
+  .bezel .key:nth-child(1) { grid-row: 2; } .bezel .key:nth-child(2) { grid-row: 3; } .bezel .key:nth-child(3) { grid-row: 4; } .bezel .key:nth-child(4) { grid-row: 5; } .bezel .key:nth-child(5) { grid-row: 6; }
+  .screen { grid-column: 2; grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; padding-inline: var(--space-3); border-radius: var(--hw-r-key); background: var(--hw-screen); color: var(--hw-glyph); font-family: var(--font-mono); font-size: 0.875rem; box-shadow: inset 0 3px 8px var(--hw-shadow), 0 0 0 4px var(--hw-well); }
+  .scr-head, .scr-foot { display: flex; justify-content: space-between; gap: var(--space-3); align-items: center; padding-block: var(--space-2); opacity: 0.75; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .scr-foot > :last-child, .scr-head > :last-child { white-space: nowrap; }
+  .scr-line { display: flex; align-items: center; gap: var(--space-3); padding-inline: var(--space-2); border-radius: var(--space-1); cursor: pointer; }
+  .scr-line .dots { flex: 1; border-block-end: 1px dotted color-mix(in oklch, var(--hw-glyph) 45%, transparent); translate: 0 -0.2em; }
+  .scr-line .nt { opacity: 0.75; }
+  .scr-line[aria-current] { background: var(--hw-glyph); color: var(--hw-screen); }
+  .scr-line[aria-current] .dots { border-color: color-mix(in oklch, var(--hw-screen) 45%, transparent); }
+  .scr-line[aria-current] .nt { opacity: 1; }
+  .scr-foot { grid-row: 7; }
+
+  /* C · Dragon touchscreen: a glass slab of large tiles; Missions, the work, gets the biggest one. */
+  .dragon { padding: var(--space-3); }
+  .glass { border-radius: calc(var(--hw-r-panel) - var(--space-2)); padding: var(--space-4); background: linear-gradient(160deg, color-mix(in oklch, var(--hw-screen), var(--hw-hi) 6%), var(--hw-screen) 55%); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--hw-hi) 40%, transparent); display: grid; gap: var(--space-4); color: var(--hw-glyph); }
+  .dr-status { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); font-size: 0.875rem; flex-wrap: wrap; }
+  .dr-status .now { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .dr-tiles { display: grid; grid-template-columns: 1.3fr 1fr 1fr; grid-auto-rows: minmax(4.75rem, auto); gap: var(--space-2); }
+  .tile {
+    display: grid; align-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--hw-r-key); cursor: pointer; text-align: start;
+    color: var(--hw-glyph); background: color-mix(in oklch, var(--hw-glyph) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--hw-glyph) 12%, transparent);
+    transition: background-color var(--hw-press) linear, scale var(--hw-press) var(--ease-out);
+  }
+  .tile:active { scale: 0.98; }
+  .tile[aria-current] { background: color-mix(in oklch, var(--hw-glyph) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--hw-glyph) 45%, transparent); }
+  .tile .tn { font: 0.75rem / 1 var(--font-mono); opacity: 0.7; }
+  .tile .tt { font-weight: 600; font-size: var(--step-0); line-height: 1.1; }
+  .tile .td { font-size: 0.8125rem; opacity: 0.75; line-height: 1.3; }
+  .tile.big { grid-row: span 2; }
+  .tile.big .tt { font-size: var(--step-2); font-family: var(--font-serif); font-weight: 400; }
+  .tile.cta { background: var(--hw-glyph); color: var(--hw-screen); }
+  .tile.cta[aria-current] { box-shadow: 0 0 0 2px var(--hw-screen), 0 0 0 4px var(--hw-glyph); }
+  .dr-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: var(--hw-r-small); background: color-mix(in oklch, var(--hw-glyph) 8%, transparent); }
+  .dr-seg button { border: 0; border-radius: calc(var(--hw-r-small) - 2px); background: none; color: inherit; opacity: 0.7; padding: var(--space-1) var(--space-3); min-block-size: 2rem; cursor: pointer; font-size: 0.8125rem; }
+  .dr-seg button[aria-pressed='true'] { background: color-mix(in oklch, var(--hw-glyph) 20%, transparent); opacity: 1; }
+
+  /* D · Field radio: the sections are stations on a lit band; presets go straight there. */
+  .radio { display: grid; gap: var(--space-4); }
+  .dial { position: relative; block-size: 6.5rem; border-radius: var(--hw-r-key); background: linear-gradient(to bottom, color-mix(in oklch, var(--hw-screen), var(--hw-lamp) 10%), var(--hw-screen)); box-shadow: inset 0 3px 8px var(--hw-shadow), 0 0 0 4px var(--hw-well); overflow: hidden; color: var(--hw-glyph); }
+  .band { position: absolute; inset: var(--space-3) var(--space-6) auto; block-size: 1rem; background: repeating-linear-gradient(90deg, color-mix(in oklch, var(--hw-glyph) 55%, transparent) 0 1px, transparent 1px 10%), repeating-linear-gradient(90deg, color-mix(in oklch, var(--hw-glyph) 30%, transparent) 0 1px, transparent 1px 2.5%); background-size: 100% 100%, 100% 55%; background-repeat: no-repeat; }
+  .stations { position: absolute; inset: 2.25rem var(--space-6) var(--space-2); }
+  .st { position: absolute; inset-block: 0; translate: -50% 0; display: grid; justify-items: center; align-content: start; gap: 2px; border: 0; background: none; color: inherit; cursor: pointer; padding: var(--space-1) var(--space-2); border-radius: var(--hw-r-small); opacity: 0.6; transition: opacity var(--hw-press) linear; }
+  .st .sn { font: 0.75rem / 1 var(--font-mono); }
+  .st .stt { font-weight: 600; font-size: 0.875rem; }
+  .st[aria-current] { opacity: 1; }
+  /* The needle stops above the station names so it points at them instead of striking them out. */
+  .needle { position: absolute; inset-block-start: var(--space-2); block-size: calc(2.25rem - var(--space-2)); inset-inline-start: calc(var(--space-6) + (100% - 2 * var(--space-6)) * var(--x, 0.1)); inline-size: 2px; translate: -1px 0; background: var(--hw-lamp); box-shadow: 0 0 0.5rem color-mix(in oklch, var(--hw-lamp) 60%, transparent); transition: inset-inline-start 380ms var(--ease-out); }
+  .rd-row { display: grid; grid-template-columns: 5rem 1fr auto; gap: var(--space-4); align-items: center; }
+  .grille { aspect-ratio: 1; border-radius: var(--hw-r-key); background: radial-gradient(circle, var(--hw-well) 0 32%, transparent 34%) 0 0 / 0.5rem 0.5rem, var(--hw-body); box-shadow: inset 0 1px 2px var(--hw-shadow); }
+  .presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); }
+  .presets .key { padding: var(--space-2); min-block-size: 3.5rem; display: grid; gap: var(--space-1); align-content: center; justify-items: center; text-align: center; }
+  .presets .row { display: inline-flex; align-items: center; gap: var(--space-1); }
+  .presets .lamp { inline-size: 0.375rem; block-size: 0.375rem; }
+  .presets .num { font: 0.75rem / 1 var(--font-mono); color: var(--hw-dim); }
+  .presets .name { font-weight: 600; font-size: 0.75rem; line-height: 1.1; }
+  .knob { position: relative; inline-size: 4.5rem; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; background: radial-gradient(circle at 50% 38%, var(--hw-face-top), var(--hw-face) 62%); box-shadow: inset 0 1px 0 var(--hw-hi), 0 3px 0 var(--hw-edge), 0 8px 16px -4px var(--hw-shadow), 0 0 0 6px var(--hw-well); }
+  .knob::after { content: ''; position: absolute; inset: 12% auto auto 50%; inline-size: 3px; block-size: 28%; margin-inline-start: -1.5px; border-radius: 2px; background: var(--hw-lamp); transform-origin: 50% 136%; rotate: var(--r, -100deg); transition: rotate 380ms var(--ease-out); }
+  .rd-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
+
+  /* ---------- 3 · Where it lives ---------- */
+  .lives { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); gap: var(--space-6); }
+  .scene { display: grid; gap: var(--space-3); }
+  .scene > p { color: var(--c-muted); font-size: 0.9375rem; line-height: var(--lh-snug); }
+  .frame { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--hw-r-panel); box-shadow: inset 0 0 0 1px var(--c-rule); }
+  @media (max-width: 47.99rem) { .frame { aspect-ratio: 3 / 4; } }
+  .frame.hero { background: var(--c-hero-ground); color: var(--c-hero-text); }
+  [data-mode='day'] .f-hole { background: var(--day-print); box-shadow: 0 0 0 2px var(--day-on-print); }
+  .frame.page { background: var(--c-ground); }
+  .f-name { position: absolute; inset: auto auto 10% 7%; font: 400 clamp(2rem, 6vw, 4.5rem) / 0.9 var(--font-serif); }
+  .f-name em { font-style: italic; }
+  .f-hole { position: absolute; inset: 34% auto auto 46%; inline-size: 9%; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 2px var(--night-accent), 0 0 18px var(--night-accent); background: var(--night-ground); }
+  .drop {
+    position: absolute; inset: 0 6% auto; block-size: 86%; display: grid; grid-template-rows: 1fr auto; padding: var(--space-4) var(--space-4) 0;
+    border-radius: 0 0 var(--hw-r-panel) var(--hw-r-panel); background: linear-gradient(to bottom, var(--hw-body), var(--hw-body-top)); color: var(--hw-label);
+    box-shadow: inset 0 -1px 0 var(--hw-hi), 0 14px 30px -10px var(--hw-shadow);
+    translate: 0 calc(-100% + 2.75rem); transition: translate var(--hw-drop) var(--ease-out);
+  }
+  .frame[data-open] .drop { translate: 0 0; }
+  .drop-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); align-content: start; }
+  .drop-keys span { block-size: 2.5rem; border-radius: var(--hw-r-small); background: linear-gradient(var(--hw-face-top), var(--hw-face)); box-shadow: inset 0 1px 0 var(--hw-hi), 0 2px 0 var(--hw-edge); }
+  .drop-keys span.wide { grid-column: span 3; block-size: 3.25rem; }
+  .lip { display: flex; justify-content: center; align-items: center; gap: var(--space-4); block-size: 2.75rem; border: 0; background: none; color: var(--hw-label); cursor: pointer; inline-size: 100%; }
+  .lip .lamps { display: flex; gap: var(--space-2); }
+  .frame[data-open] .lip .chev { rotate: 180deg; }
+  .chev { inline-size: 0.75rem; transition: rotate var(--hw-drop) var(--ease-out); }
+  .f-lines { position: absolute; inset: 12% 22% 10% 7%; display: grid; gap: 7%; align-content: start; }
+  .f-lines span { block-size: 0.5rem; border-radius: 0.25rem; background: var(--c-rule); }
+  .f-lines span.h { block-size: 1rem; inline-size: 40%; background: var(--c-rule-strong); }
+  .side {
+    position: absolute; inset: 22% 0 22% auto; inline-size: 40%; display: grid; grid-template-columns: 2.25rem 1fr; border-radius: var(--hw-r-panel) 0 0 var(--hw-r-panel);
+    background: linear-gradient(to right, var(--hw-body-top), var(--hw-body)); color: var(--hw-label); box-shadow: inset 1px 0 0 var(--hw-hi), -10px 0 24px -12px var(--hw-shadow);
+    translate: calc(100% - 2.25rem) 0; transition: translate var(--hw-slide) var(--ease-out);
+  }
+  .frame[data-open] .side { translate: 0 0; }
+  .tab { display: grid; justify-items: center; align-content: center; gap: var(--space-3); border: 0; background: none; color: inherit; cursor: pointer; padding: 0; }
+  .tab .v { writing-mode: vertical-rl; rotate: 180deg; }
+  .side-keys { display: grid; gap: var(--space-2); align-content: center; padding: var(--space-3) var(--space-3) var(--space-3) 0; }
+  .side-keys > span { display: flex; align-items: center; gap: var(--space-2); block-size: 1.75rem; padding-inline: var(--space-2); border-radius: var(--hw-r-small); background: linear-gradient(var(--hw-face-top), var(--hw-face)); box-shadow: inset 0 1px 0 var(--hw-hi), 0 2px 0 var(--hw-edge); font-size: 0.75rem; font-weight: 600; }
+
+  .foot { padding-block: var(--space-7); border-block-start: 1px solid var(--c-rule); color: var(--c-muted); }
+
+  /* Panel widths, measured on the panel. Mid: a tablet or a narrow window. Small: a phone. */
+  @container (max-width: 44rem) {
+    .ap-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grille { display: none; }
+    .rd-row { grid-template-columns: 1fr auto; }
+  }
+  @container (max-width: 30rem) {
+    .ap-top { grid-template-columns: 1fr; }
+    .annun { display: flex; flex-wrap: wrap; }
+    /* On a phone the keys become a list: full-width rows, each with its note, easier to hit and to read. */
+    .ap-keys { grid-template-columns: 1fr; gap: var(--space-2); }
+    .ap-keys .key { grid-template-columns: auto auto 1fr auto; grid-template-areas: 'lamp num name nt'; min-block-size: var(--touch); gap: var(--space-3); }
+    .ap-keys .num { justify-self: start; }
+    .ap-keys .nt { display: block; grid-area: nt; font-size: var(--step--1); color: var(--hw-dim); }
+    .scr-line .nt, .scr-line .dots, .scr-foot > :last-child, .scr-head > :last-child { display: none; }
+    .dr-tiles { grid-template-columns: 1fr 1fr; }
+    .tile.big { grid-column: span 2; grid-row: auto; }
+    .rd-row { grid-template-columns: 1fr auto; }
+    .grille { display: block; aspect-ratio: auto; align-self: stretch; }
+    .presets { grid-column: 1 / -1; grid-row: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .stations .stt { display: none; }
+    .dial { block-size: 4.25rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <span class="ident">Ron Araneta</span>
+    <div class="seg" role="group" aria-label="Light">
+      <button type="button" data-mode-set="night" aria-pressed="true">Night</button>
+      <button type="button" data-mode-set="day" aria-pressed="false">Day</button>
+    </div>
+  </header>
+
+  <section class="intro" aria-labelledby="t">
+    <p class="label">Plate 03 · Navigation look and feel</p>
+    <h1 id="t">A control panel for the site, drawn somewhere between a screen and real hardware.</h1>
+    <ul class="brief">
+      <li>It hangs from the top of the hero, edge showing, and pulls down over most of the screen.</li>
+      <li>Past the hero it becomes a slim tab on the right edge that pulls out.</li>
+      <li>Shaped like hardware but drawn simply: softer corners and real depth, no textures or screws.</li>
+      <li>Every control does something. Nothing is there only for show.</li>
+      <li>Plain names, what is inside each section before you go, and contact one press away, for founders and clients as much as friends.</li>
+    </ul>
+  </section>
+
+  <section class="part" aria-labelledby="p1">
+    <div class="part-head">
+      <h2 id="p1">1 · How real</h2>
+      <p>The same keys four ways, from flat to realistic: one at rest, one latched on. Press them. Tell me which level is the one you mean; the panels below use level 3.</p>
+    </div>
+    <div class="levels">
+      <article class="level">
+        <div class="stage"><button type="button" class="rk r1" aria-pressed="false"><span class="lamp"></span><span class="rk-n">01</span><span class="rk-t">Missions</span><span class="rk-d">3 on file</span></button><button type="button" class="rk r1" aria-pressed="true"><span class="lamp"></span><span class="rk-n">03</span><span class="rk-t">Experiments</span><span class="rk-d">3 trays</span></button></div>
+        <h3>1 · Flat <span class="verdict">The drafts</span></h3>
+        <p>Hairlines and square corners. Reads as a web page wearing a costume.</p>
+      </article>
+      <article class="level">
+        <div class="stage"><button type="button" class="rk r2" aria-pressed="false"><span class="lamp"></span><span class="rk-n">01</span><span class="rk-t">Missions</span><span class="rk-d">3 on file</span></button><button type="button" class="rk r2" aria-pressed="true"><span class="lamp"></span><span class="rk-n">03</span><span class="rk-t">Experiments</span><span class="rk-d">3 trays</span></button></div>
+        <h3>2 · Soft <span class="verdict">Clean</span></h3>
+        <p>Rounded, one soft shadow, the lamp glows. Calm, but it could be any app.</p>
+      </article>
+      <article class="level pick">
+        <div class="stage"><button type="button" class="rk key" aria-pressed="false"><span class="lamp"></span><span class="rk-n">01</span><span class="rk-t">Missions</span><span class="rk-d">3 on file</span></button><button type="button" class="rk key" aria-pressed="true"><span class="lamp"></span><span class="rk-n">03</span><span class="rk-t">Experiments</span><span class="rk-d">3 trays</span></button></div>
+        <h3>3 · Tactile <span class="verdict">My pick</span></h3>
+        <p>Shaped like a real key: a little height, light from above, it sinks when pressed. No texture. The in-between.</p>
+      </article>
+      <article class="level">
+        <div class="stage"><button type="button" class="rk r4" aria-pressed="false"><span class="lamp"></span><span class="rk-n">01</span><span class="rk-t">Missions</span><span class="rk-d">3 on file</span></button><button type="button" class="rk r4" aria-pressed="true"><span class="lamp"></span><span class="rk-n">03</span><span class="rk-t">Experiments</span><span class="rk-d">3 trays</span></button></div>
+        <h3>4 · Real <span class="verdict">Too much</span></h3>
+        <p>Brushed metal, screws, embossed letters, a chrome bezel. Heavy, and it dates fast.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p2">
+    <div class="part-head">
+      <h2 id="p2">2 · Four kinds of hardware</h2>
+      <p>Each panel works: point at a section to see what is inside, press to choose it (on the site, pressing goes there). The light switch on each one switches this whole page between Night and Day.</p>
+    </div>
+    <div class="kinds">
+
+      <article class="kind" aria-labelledby="ka">
+        <div class="kind-head">
+          <h3 id="ka"><span>A</span>Apollo analog</h3>
+          <dl class="facts"><dt>Pick by</dt><dd>A row of latching keys, one per section, each with a lamp.</dd><dt>Good at</dt><dd>Every section visible by name; one press. The readout shows what is inside before you press.</dd><dt>Risk</dt><dd>Five keys need width: three to a row on tablets, a list on phones.</dd></dl>
+        </div>
+        <div class="hw apollo" data-panel>
+          <div class="ap-top">
+            <div class="readout well" aria-live="polite">
+              <span class="engr dim">Selected</span>
+              <span class="counter" data-counter><span>0</span><span>1</span></span>
+              <span><span class="ro-name" data-name>Missions</span><span class="ro-note" data-note>3 on file</span></span>
+            </div>
+            <div class="annun">
+              <span class="ann engr"><span class="lamp on"></span>Now building · Thwip</span>
+              <span class="ann engr"><span class="lamp" data-lamp="night"></span>Night</span>
+              <span class="ann engr"><span class="lamp" data-lamp="day"></span>Day</span>
+            </div>
+          </div>
+          <div class="ap-keys" role="group" aria-label="Sections" data-keys></div>
+          <div class="ap-foot">
+            <span class="guard"><span class="engr">Light</span><button type="button" class="lever" role="switch" aria-checked="false" data-lever><span class="lever-base"></span><span class="engr dim" data-lever-label>Night</span></button></span>
+            <span class="engr dim">Point to read · press to go</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="kind" aria-labelledby="kb">
+        <div class="kind-head">
+          <h3 id="kb"><span>B</span>Shuttle cockpit</h3>
+          <dl class="facts"><dt>Pick by</dt><dd>A screen lists the sections; a key sits beside each line. Tap the key or the line.</dd><dt>Good at</dt><dd>Reads like a contents page, so nothing to learn; room for a note on each line.</dd><dt>Risk</dt><dd>The screen is the busiest of the four; amber text on dark is a lot of one colour.</dd></dl>
+        </div>
+        <div class="hw shuttle" data-panel>
+          <div class="sh-top">
+            <span class="engr">Display 1 · Sections</span>
+            <div class="sh-switches">
+              <button type="button" class="key push" data-top><span class="lamp"></span><span class="engr">Top</span></button>
+              <button type="button" class="lever" role="switch" aria-checked="false" data-lever><span class="lever-base"></span><span class="engr dim" data-lever-label>Night</span></button>
+            </div>
+          </div>
+          <div class="mfd">
+            <div class="bezel" role="group" aria-label="Section keys" data-bezel></div>
+            <div class="screen">
+              <div class="scr-head"><span>Sections</span><span>Now building: Thwip</span></div>
+              <div data-lines style="display: contents"></div>
+              <div class="scr-foot" aria-live="polite"><span data-foot>01 Missions · 3 on file</span><span>Press to go</span></div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="kind" aria-labelledby="kc">
+        <div class="kind-head">
+          <h3 id="kc"><span>C</span>Dragon touchscreen</h3>
+          <dl class="facts"><dt>Pick by</dt><dd>Large tiles on glass; the work (Missions) gets the biggest; Transmit is the one filled tile.</dd><dt>Good at</dt><dd>Fastest to scan, best on phones, and it can rank what matters to a founder or client.</dd><dt>Risk</dt><dd>The least like hardware: closest to the clean, digital look you called not the best.</dd></dl>
+        </div>
+        <div class="hw dragon" data-panel>
+          <div class="glass">
+            <div class="dr-status"><span class="now"><span class="lamp on"></span>Now building: Thwip</span><span class="dr-seg" role="group" aria-label="Light"><button type="button" data-mode-set="night" aria-pressed="true">Night</button><button type="button" data-mode-set="day" aria-pressed="false">Day</button></span></div>
+            <div class="dr-tiles" role="group" aria-label="Sections" data-tiles></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="kind" aria-labelledby="kd">
+        <div class="kind-head">
+          <h3 id="kd"><span>D</span>Field radio</h3>
+          <dl class="facts"><dt>Pick by</dt><dd>Preset keys under a lit band where the sections are stations; turn the knob to tune through them.</dd><dt>Good at</dt><dd>The warmest and most playful; the presets keep it reliable.</dd><dt>Risk</dt><dd>Two ways to do one thing; the band's names get cramped on phones (the presets carry them there).</dd></dl>
+        </div>
+        <div class="hw radio" data-panel>
+          <div class="dial">
+            <div class="band" aria-hidden="true"></div>
+            <div class="stations" data-stations></div>
+            <span class="needle" aria-hidden="true" data-needle></span>
+          </div>
+          <div class="rd-row">
+            <div class="grille" aria-hidden="true"></div>
+            <div class="presets" role="group" aria-label="Section presets" data-presets></div>
+            <div class="knob" role="slider" tabindex="0" aria-label="Tune through the sections" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" aria-valuetext="01 Missions" data-knob></div>
+          </div>
+          <div class="rd-foot">
+            <span class="engr dim" aria-live="polite" data-tuned>01 Missions · 3 on file</span>
+            <button type="button" class="lever" role="switch" aria-checked="false" data-lever><span class="lever-base"></span><span class="engr dim" data-lever-label>Night</span></button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="part" aria-labelledby="p3">
+    <div class="part-head">
+      <h2 id="p3">3 · Where it lives</h2>
+      <p>How it opens and where it goes, drawn plainly so we can agree on the behaviour before the details. Press the edge and the tab.</p>
+    </div>
+    <div class="lives">
+      <div class="scene">
+        <div class="frame hero" data-frame>
+          <span class="f-hole" aria-hidden="true"></span>
+          <p class="f-name" aria-hidden="true">Ron <em>Araneta</em></p>
+          <div class="drop">
+            <div class="drop-keys" aria-hidden="true"><span class="wide"></span><span></span><span></span><span></span><span></span><span></span></div>
+            <button type="button" class="lip" aria-expanded="false" data-toggle><span class="lamps" aria-hidden="true"><span class="lamp on"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp"></span><span class="lamp"></span></span><span class="engr">Sections</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+        </div>
+        <p><strong>In the hero.</strong> The panel's bottom edge hangs from the top with its five lamps showing, so the way in is visible from the first second. Pull it and it drops over 86% of the screen. That covers the black hole and most of your name; the strip left below shows the page is still there, and pressing it closes the panel. To keep the name in view, the panel would stop near 70%.</p>
+      </div>
+      <div class="scene">
+        <div class="frame page" data-frame>
+          <div class="f-lines" aria-hidden="true"><span class="h"></span><span></span><span></span><span style="inline-size: 80%"></span><span class="h"></span><span></span><span style="inline-size: 60%"></span></div>
+          <div class="side">
+            <button type="button" class="tab" aria-expanded="false" data-toggle><span class="lamp on"></span><span class="engr v">03 Experiments</span></button>
+            <div class="side-keys" aria-hidden="true"><span><span class="lamp"></span>Missions</span><span><span class="lamp"></span>Logbook</span><span><span class="lamp on"></span>Experiments</span><span><span class="lamp"></span>Profile</span><span><span class="lamp"></span>Transmit</span></div>
+          </div>
+        </div>
+        <p><strong>Past the hero.</strong> A slim tab on the right edge says where you are. Pull it and a compact version of the same panel slides out: same keys, same lamps, so it reads as one object.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot label">Draft for discussion. Facts only from the owner; the rest stays [PLACEHOLDER].</footer>
+</div>
+
+<script>
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const S = [
+  { n: '01', t: 'Missions', d: '3 on file', more: 'Thwip, Abante Minds, ORBIT' },
+  { n: '02', t: 'Logbook', d: '[PLACEHOLDER] entries', more: '' },
+  { n: '03', t: 'Experiments', d: '3 trays', more: 'Creative posts, web games, Claude skills' },
+  { n: '04', t: 'Profile', d: 'Crew card', more: 'Learning, skills, awards, CV' },
+  { n: '05', t: 'Transmit', d: 'Contact', more: 'Form, GitHub, Instagram' },
+];
+const line = (s) => [s.d, s.more].filter(Boolean).join(' · ');
+
+// Light: every switch on the page drives the same mode, and every switch shows it.
+function setMode(m) {
+  root.dataset.mode = m;
+  for (const b of $$('[data-mode-set]')) b.setAttribute('aria-pressed', String(b.dataset.modeSet === m));
+  for (const l of $$('[data-lever]')) { l.setAttribute('aria-checked', String(m === 'day')); $('[data-lever-label]', l).textContent = m === 'day' ? 'Day' : 'Night'; }
+  for (const lamp of $$('[data-lamp]')) lamp.classList.toggle('on', lamp.dataset.lamp === m);
+}
+for (const b of $$('[data-mode-set]')) b.addEventListener('click', () => setMode(b.dataset.modeSet));
+for (const l of $$('[data-lever]')) l.addEventListener('click', () => setMode(root.dataset.mode === 'day' ? 'night' : 'day'));
+
+// 1 · the four keys latch on press.
+for (const k of $$('.rk')) k.addEventListener('click', () => k.setAttribute('aria-pressed', String(k.getAttribute('aria-pressed') !== 'true')));
+
+// A panel: point to preview (the readout), press to choose (latches; on the site it travels).
+function panel(el, { render, show }) {
+  let chosen = 0;
+  render();
+  const items = () => $$('[data-k]', el);
+  const mark = (k) => items().forEach((b) => (+b.dataset.k === k ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+  el.addEventListener('pointerover', (e) => { const b = e.target.closest('[data-k]'); if (b) show(+b.dataset.k); });
+  el.addEventListener('pointerleave', () => show(chosen));
+  el.addEventListener('focusin', (e) => { const b = e.target.closest('[data-k]'); if (b) show(+b.dataset.k); });
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; chosen = +b.dataset.k; mark(chosen); show(chosen); });
+  mark(0); show(0);
+  return { pick: (k) => { chosen = k; mark(k); show(k); } };
+}
+
+// A · Apollo
+{
+  const el = $('.apollo');
+  panel(el, {
+    render: () => { $('[data-keys]', el).innerHTML = S.map((s, k) => `<button type="button" class="key" data-k="${k}"><span class="lamp"></span><span class="num">${s.n}</span><span class="name">${s.t}</span><span class="nt">${s.d}</span></button>`).join(''); },
+    show: (k) => {
+      const s = S[k];
+      $('[data-counter]', el).innerHTML = [...s.n].map((d) => `<span>${d}</span>`).join('');
+      $('[data-name]', el).textContent = s.t;
+      $('[data-note]', el).textContent = line(s);
+    },
+  });
+}
+// B · Shuttle
+{
+  const el = $('.shuttle');
+  panel(el, {
+    render: () => {
+      $('[data-bezel]', el).innerHTML = S.map((s, k) => `<button type="button" class="key" data-k="${k}" aria-label="${s.n} ${s.t}"><span class="lamp"></span></button>`).join('');
+      $('[data-lines]', el).innerHTML = S.map((s, k) => `<div class="scr-line" data-k="${k}" style="grid-row: ${k + 2}"><span>${s.n}</span><span>${s.t}</span><span class="dots"></span><span class="nt">${s.d}</span></div>`).join('');
+    },
+    show: (k) => { $('[data-foot]', el).textContent = `${S[k].n} ${S[k].t} · ${line(S[k])}`; },
+  });
+  $('[data-top]', el).addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+}
+// C · Dragon
+{
+  const el = $('.dragon');
+  panel(el, {
+    render: () => {
+      $('[data-tiles]', el).innerHTML = S.map((s, k) => `<button type="button" class="tile${k === 0 ? ' big' : ''}${k === 4 ? ' cta' : ''}" data-k="${k}"><span class="tn">${s.n}</span><span class="tt">${s.t}</span><span class="td">${k === 0 ? line(s) : s.d}</span></button>`).join('');
+    },
+    show: () => {},
+  });
+}
+// D · Radio: presets jump, the knob and the arrow keys tune one station at a time.
+{
+  const el = $('.radio'), knob = $('[data-knob]', el), needle = $('[data-needle]', el);
+  const at = (k) => 0.1 + k * 0.2;
+  let tuned = 0;
+  const p = panel(el, {
+    render: () => {
+      $('[data-stations]', el).innerHTML = S.map((s, k) => `<button type="button" class="st" data-k="${k}" style="inset-inline-start: ${at(k) * 100}%"><span class="sn">${s.n}</span><span class="stt">${s.t}</span></button>`).join('');
+      $('[data-presets]', el).innerHTML = S.map((s, k) => `<button type="button" class="key" data-k="${k}"><span class="row"><span class="lamp"></span><span class="num">${s.n}</span></span><span class="name">${s.t}</span></button>`).join('');
+    },
+    // Pointing previews in the readout only; the needle and the knob move when you actually tune.
+    show: (k) => { $('[data-tuned]', el).textContent = `${S[k].n} ${S[k].t} · ${S[k].d}`; },
+  });
+  const tune = (k) => {
+    tuned = Math.max(0, Math.min(4, k));
+    p.pick(tuned);
+    needle.style.setProperty('--x', at(tuned));
+    knob.style.setProperty('--r', `${-100 + tuned * 50}deg`);
+    knob.setAttribute('aria-valuenow', tuned + 1);
+    knob.setAttribute('aria-valuetext', `${S[tuned].n} ${S[tuned].t}`);
+  };
+  el.addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) tune(+b.dataset.k); });
+  knob.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); tune(tuned + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); tune(tuned - 1); }
+  });
+  let drag = null;
+  knob.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, k: tuned }; knob.setPointerCapture(e.pointerId); });
+  knob.addEventListener('pointermove', (e) => { if (!drag) return; const d = (e.clientX - drag.x) - (e.clientY - drag.y); tune(drag.k + Math.round(d / 36)); });
+  knob.addEventListener('pointerup', () => (drag = null));
+}
+
+// 3 · the edge and the tab open their panels; pressing the page outside an open panel closes it.
+const setOpen = (f, open) => { f.toggleAttribute('data-open', open); $('[data-toggle]', f).setAttribute('aria-expanded', String(open)); };
+for (const t of $$('[data-toggle]')) t.addEventListener('click', () => { const f = t.closest('[data-frame]'); setOpen(f, !f.hasAttribute('data-open')); });
+for (const f of $$('[data-frame]')) f.addEventListener('click', (e) => { if (f.hasAttribute('data-open') && !e.target.closest('.drop, .side')) setOpen(f, false); });
+
+const q = new URLSearchParams(location.search);
+setMode(q.get('mode') === 'day' ? 'day' : 'night');
+</script>
+</body>
+</html>

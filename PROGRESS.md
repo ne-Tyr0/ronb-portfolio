@@ -6,6 +6,7 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
+- 2026-12-07 Navigation look-and-feel board (design/look/, not shipped): one key at four levels of realism, four kinds of panel hardware (Apollo, Shuttle, Dragon, radio) each working with its own way to pick, and sketches of the hero drop and the side tab. Checked at 1440, 768 and 390 in both modes. Disk judged better than today's ring for the site. Details in DESIGN.md "Navigation look and feel" and "Disk or today's ring".
 - 2026-12-07 Black hole and navigation drafts (design/, not shipped). Black hole: one traced image shown five ways (Today, Disk, EHT, Dots, ASCII), all 60 fps at 1x and at the adapted 1.5x. Navigation: today's masthead plus four drafts (Trajectory, Altimeter, Console, Dock) on a mock page, checked at three widths in both modes. Recommendations in DESIGN.md "Black hole study" and "Navigation drafts". `node design/tools/copy-fonts.mjs` restores the drafts' fonts after a fresh install.
 - 2026-12-07 Hero quality pass (owner approved steps 5 to 9): deep starfield bent into arcs by the lens, an optical photon ring with beaming and a soft shadow, mipmapped lensed name and dithered glows (WebGL2), a spring-driven lens, ink bleed on Day's drafting. Shaders minified at build: landing JS 9.2 KB. Still 60 fps at 1x and at the adapted 1.5x. Details in DESIGN.md "Quality pass".
 - 2026-12-07 Adaptive density (owner approved): the hero renders at the screen's density and steps down (1.5, 1.25, 1) only when frames drop at rest; a step that does not help is undone. This laptop at 2x settles at 1.5x: 60 fps idle and 59 switching (was 30 to 34 in the same session). 1x unchanged. Details in DESIGN.md "Adaptive density".
@@ -29,9 +30,10 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner picks a black hole direction from the mockups (design/black-hole/) and a navigation direction (design/navigation/).
-2. Owner reviews the live site and Phase 3.
-3. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+1. Owner picks from the look board (design/look/): a realism level, a kind of hardware, and how far the hero panel drops (86% or about 70%). Then the interactive navigation mockup in that look, with several ways of picking. The earlier navigation drafts (design/navigation/) are superseded: the owner found them unreliable.
+2. Disk for the hero (owner leans Disk; the evaluation agrees): bake the traced map, measure it against the 10 KB landing JS promise, redo the Day morph. Waits for the owner's go.
+3. Owner reviews the live site and Phase 3.
+4. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
 ## Open decisions
 - Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.

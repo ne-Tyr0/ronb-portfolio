@@ -518,6 +518,34 @@ Critique: Dock is the calmest and the most useful on a phone, and it removes a s
 
 Fonts for every draft folder come from node_modules and are not committed: after a fresh install run `node design/tools/copy-fonts.mjs`.
 
+### Disk or today's ring (2026-12-07)
+Owner likes the Disk and asked which looks better for the site. Compared at 1440 and 390 with the name: Disk. It is the only one people name as a black hole without help, it sits above the name instead of on it, and at rest it is calmer than today's bare ring, which reads as a ring around a dark coin. A quiet disk drawn on the letters was worse than both: the name's second image comes back as debris. Costs before it ships: bake the traced map into a texture, measure it against the 10 KB landing JS promise, and redo the Day morph (the tilted disk flattens into the orbit ellipse).
+
+## Navigation look and feel (2026-12-07)
+Owner on the navigation drafts: unreliable, hard to find what you are looking for, made for show. New brief: a NASA or SpaceX style control panel (a radio, analog or digital) that hangs from the top of the hero and drops over 80 to 90% of it, showing the sections; past the hero, a subtle side panel to pull out. Not sharp ("vibe-coded"), not too clean and digital, not realistic: an in-between. The audience includes founders, CEOs and clients. Opening: the panel peeks and is pulled open. Before drafting the navigation itself, a look-and-feel board so we agree first: design/look/ (the "design" preview, then /look/; `?mode=day`).
+
+| Part | What it shows | Why |
+| --- | --- | --- |
+| 1 How real | One pair of keys (at rest, latched on) at four levels: Flat (the drafts), Soft, Tactile, Real | The owner can point at the level they mean |
+| 2 Four kinds | A Apollo analog: latching keys with lamps, a counter readout, annunciators. B Shuttle cockpit: a screen lists the sections, a key beside each line. C Dragon touchscreen: tiles on glass, Missions largest, Transmit filled. D Field radio: sections as stations on a lit band, preset keys, a tuning knob | Same facts in each, each with its own way to pick; every control works, and each light switch flips the whole page |
+| 3 Where it lives | The hero with the panel's lit edge hanging from the top, dropping to 86%; a page with a right-edge tab naming the section, sliding out a compact panel | Agree on behaviour before details |
+
+| Decision | Reason |
+| --- | --- |
+| Panel radius 1.125rem, keys 0.625rem, small parts 0.375rem (draft tokens --hw-r-*) | The site's 2 px reads as cut paper; the owner wants moulded hardware, not sharp edges. The site keeps 2 px outside the panel until a level is picked. |
+| Hardware colours mixed from the site's primitives (--hw-*, color-mix in oklch) | The panels stay in the palette in both modes; no new hues. |
+| Day screens are cyanotype prints; anything lit on them is the print's white | Ink-coloured lamps and the radio needle vanished on the blue. |
+| Pointing previews what is inside a section; pressing chooses | Answers "hard to find": you see the contents before committing. |
+| Radio: pointing changes only the readout; the needle and knob move when you tune | The first version swung the needle on hover and fought the arrow keys. |
+| Panels lay out by their own width (container queries); on phones the Apollo keys become a list with notes | Five keys in a row broke "Experiments" mid-word. |
+| Key travel 3 px in 90 ms; the drop 480 ms; the side panel 320 ms; reduced motion makes both moves instant | A press is felt, not watched; the drop is a large, occasional move. |
+
+Checks (Edge, 1440, 768 and 390, Night and Day): every key, line, tile, station and preset latches and updates its readout; the knob tunes by drag and by arrow keys; every light switch flips the page and the others follow; the strip under the dropped panel closes it; no console errors; no sideways overflow (the Shuttle screen first pushed phones 11 px sideways).
+
+Critique: Level 3 (Tactile) is the in-between: height and a visible press with no texture. Level 2 is safe and could be any app; Level 4 is heavy and dates. Apollo is the most reliable: every section named, one press, a readout that says what is inside, and it looks most like flight hardware. Shuttle reads like the contents page with a note on every line, but it is the busiest, and amber on dark is a lot of one colour at night. Dragon is the fastest to scan and the best on phones, and it can rank (the work biggest, contact filled), but it is the least like hardware, the clean digital look the owner called not the best. The radio is the warmest and most memorable; its knob is the one control closest to "for show", since the presets do the same job. Open problem: at 86% the dropped panel covers the black hole and most of the name; near 70% the name stays in view. Recommendation: Apollo at level 3 for the hero panel, borrowing Dragon's ranking (Missions largest, Transmit set apart) so founders and clients find the work and the contact first; the side tab as a compact Apollo with the radio's needle showing where you are.
+
+Fonts: `node design/tools/copy-fonts.mjs` now also fills design/look/fonts.
+
 ## Rejected
 | What | Why |
 |---|---|
