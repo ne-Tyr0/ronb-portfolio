@@ -27,20 +27,52 @@ uniform vec2 uLens; uniform float uRe; uniform float uRs;
 uniform vec4 uEll; uniform float uRot; uniform vec2 uFocus;
 uniform vec2 uLamp; uniform float uLampR;
 uniform vec3 uTextN; uniform vec3 uTextD; uniform vec3 uAccent; uniform vec3 uInk; uniform vec3 uGlow;
+uniform vec3 uStar; uniform vec3 uStarWarm; uniform vec3 uStarCool;
 
 float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
-float stars(vec2 q){
-  float cell = 7.0 * uDpr; vec2 c = floor(q / cell); float h = hash(c);
-  if (h < 0.982) return 0.0;
-  vec2 o = (vec2(hash(c + 3.1), hash(c + 7.7)) * 0.6 + 0.2) * cell;
-  float d = length(q - (c * cell + o)) / uDpr;
-  return exp(-d * d * 1.6) * (0.25 + 0.75 * pow((h - 0.982) / 0.018, 3.0));
+// One layer of the sky: at most one star per cell of 'cell' CSS px, kept with chance 'keep'. Brightness falls
+// steeply from hi to lo (many faint, few bright); colour spreads faintly warm and cool. The core never gets
+// narrower than 0.7 device px, so a star does not flicker as the lens slides it across pixels.
+vec4 layer(vec2 q, float cell, float keep, float seed, float size, float lo, float hi, float halo){
+  vec2 g = q / (cell * uDpr); vec2 c = floor(g); float h = hash(c + seed);
+  if (h > keep) return vec4(0.0);
+  float s = max(size * uDpr, 0.7);
+  float m = clamp(2.2 * s / (cell * uDpr), 0.15, 0.4); // keep the star clear of its cell's edges
+  vec2 at = c + m + (1.0 - 2.0 * m) * vec2(hash(c + seed + 3.1), hash(c + seed + 7.7));
+  float d = length(g - at) * cell * uDpr; // device px
+  float b = lo + (hi - lo) * pow(1.0 - h / keep, 5.0);
+  float k = b * (size * uDpr / s) * exp(-d * d / (s * s)) + halo * b * exp(-d * d / (4.0 * uDpr * uDpr));
+  float t = hash(c + seed + 11.3) * 2.0 - 1.0;
+  return vec4(mix(uStar, t > 0.0 ? uStarWarm : uStarCool, t * t), k);
+}
+// About 6,000 stars at 1440 x 900: a dust of faint ones, a field, and a few bright with a soft halo. Read in
+// source space, so near the ring the lens stretches them into arcs.
+vec4 stars(vec2 q){
+  vec4 a = layer(q, 4.0, 0.07, 0.0, 0.4, 0.08, 0.26, 0.0);
+  vec4 b = layer(q, 9.0, 0.1, 17.0, 0.55, 0.2, 0.55, 0.0);
+  vec4 c = layer(q, 27.0, 0.08, 41.0, 0.75, 0.5, 0.95, 0.12);
+  float k = a.a + b.a + c.a;
+  return vec4((a.rgb * a.a + b.rgb * b.a + c.rgb * c.a) / max(k, 1e-4), min(k, 1.0));
 }
 // Approximate distance to an ellipse with semi-axes ab (after Inigo Quilez).
 float ellipse(vec2 q, vec2 ab){ float k0 = length(q / ab); float k1 = length(q / (ab * ab)); return k0 * (k0 - 1.0) / max(k1, 1e-5); }
 bool inBox(vec2 q, vec4 b){ return all(greaterThan(q, b.xy)) && all(lessThan(q, b.zw)); }
 // Premultiplied "over": layer colour c with coverage k on top of o.
 vec4 over(vec4 o, vec3 c, float k){ k = clamp(k, 0.0, 1.0); return vec4(c * k + o.rgb * (1.0 - k), k + o.a * (1.0 - k)); }
+// The photon ring as light, not a stroke: a hot core thinner than a line, a halo that falls off fast toward
+// the shadow and slowly outward, a wide faint glow, and one side brighter (Doppler beaming, lower left).
+// x: signed distance from the ring, px; r: distance from the lens; side: cosine of the angle to the bright
+// side. morph takes the core to the orbit's ink line; fade takes away the halo, glow and beaming.
+const vec2 BEAM = vec2(-0.8, -0.6);
+vec4 ring(vec4 o, float x, float r, float side, float morph, float fade){
+  float lit = 1.0 + 0.35 * side * fade;
+  float halo = x < 0.0 ? exp(-x * x / (6.0 * uDpr * uDpr)) : exp(-x / (uRs * 0.16));
+  o = over(o, uAccent, (halo * 0.32 + exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.1) * lit * fade);
+  float w = mix(max(0.6 * uDpr, 0.85), 0.75 * uDpr, morph);
+  return over(o, mix(mix(uAccent, uTextN, 0.55), uInk, morph), exp(-x * x / (w * w)) * mix(0.95 * lit, 0.8, morph));
+}
+// The shadow: black inside dr, its edge soft over 'inner' px inward and 'outer' px outward.
+float shadow(float len, float dr, float inner, float outer){ return 1.0 - smoothstep(dr - inner, dr + outer, len); }
 
 void main(){
   vec2 p = gl_FragCoord.xy;
@@ -52,14 +84,13 @@ void main(){
   float k = uRe * uRe / r2;                       // (re / r)^2
   vec2 src = p - d * k;                           // thin-lens equation
   float mu = min(abs(1.0 / (1.0 - k * k)), 6.0);  // magnification: point-like stars brighten, text keeps its surface brightness
-  o = over(o, vec3(0.92, 0.94, 1.0), stars(src) * mu * 0.55);
-  float dist = (length(p - uLens) - uRs * 1.06) / (1.4 * uDpr);
-  o = over(o, uAccent, exp(-dist * dist) * 0.85);
-  o = over(o, uAccent, exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.10);
+  vec4 s = stars(src);
+  o = over(o, s.rgb, s.a * mu * 0.8);
+  o = ring(o, r - uRs * 1.06, r, dot(d, BEAM) / r, 0.0, 1.0);
   float t = 0.0;
   if (inBox(src, uNameBox)) t = texture2D(uSky, src / uRes).r;
   o = over(o, uTextN, t);
-  o = over(o, vec3(0.0), 1.0 - smoothstep(uRs - 1.2 * uDpr, uRs + 1.2 * uDpr, length(p - uLens)));
+  o = over(o, vec3(0.0), shadow(r, uRs, uRs * 0.1, 0.6 * uDpr));
 #elif MODE == 1
   // Day at rest: the lens has let go, so the name and the drafting come from one read at p.
   bool art = inBox(p, uArtBox);
@@ -90,7 +121,8 @@ void main(){
   float k = re * re / r2;
   vec2 src = p - d * k;
   float mu = min(abs(1.0 / (1.0 - k * k)), 6.0);
-  o = over(o, vec3(0.92, 0.94, 1.0), stars(src) * mu * 0.55 * (1.0 - smoothstep(0.0, 0.45, uMix)));
+  vec4 s = stars(src);
+  o = over(o, s.rgb, s.a * mu * 0.8 * (1.0 - smoothstep(0.0, 0.45, uMix)));
 
   // Drafting: a faint ghost plus lamp exposure, revealed outward from the orbit as it develops.
   if (dev > 0.0 && inBox(p, uArtBox)) {
@@ -105,10 +137,7 @@ void main(){
   vec2 ab = mix(vec2(uRs * 1.06), uEll.zw, morph);
   float ang = uRot * morph; float ca = cos(ang); float sa = sin(ang);
   vec2 q = p - c; q = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);
-  float w = mix(1.4, 0.75, morph) * uDpr;
-  float dist = ellipse(q, ab) / w;
-  o = over(o, mix(uAccent, uInk, morph), exp(-dist * dist) * mix(0.85, 0.8, morph));
-  o = over(o, uAccent, exp(-max(r - uRs, 0.0) / (uRs * 0.55)) * 0.10 * lensK);
+  o = ring(o, ellipse(q, ab), r, dot(p - c, BEAM) / max(length(p - c), 1.0), morph, lensK);
 
   // The name, bent by the lens.
   float t = 0.0;
@@ -123,7 +152,7 @@ void main(){
   // occupied focus, and turns from black to ink.
   float shrink = smoothstep(0.0, 0.35, morph);
   vec2 dc = mix(uLens, uFocus, morph); float dr = mix(uRs, 3.5 * uDpr, shrink);
-  float inside = 1.0 - smoothstep(dr - 1.2 * uDpr, dr + 1.2 * uDpr, length(p - dc));
+  float inside = shadow(length(p - dc), dr, mix(uRs * 0.1, 1.2 * uDpr, shrink), mix(0.6, 1.2, shrink) * uDpr);
   o = over(o, uInk * smoothstep(0.2, 0.5, morph), inside);
 #endif
   gl_FragColor = o;
@@ -239,6 +268,9 @@ export function start(hero: HTMLElement): () => void {
     ['uAccent', rgb('--night-accent')],
     ['uInk', rgb('--day-on-print')],
     ['uGlow', rgb('--day-print-muted')],
+    ['uStar', rgb('--night-star')],
+    ['uStarWarm', rgb('--night-star-warm')],
+    ['uStarCool', rgb('--night-star-cool')],
   ];
 
   // Geometry. W, H, glyphTop and the lens are canvas pixels (dpr per CSS pixel); the orbit is CSS pixels

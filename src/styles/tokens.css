@@ -17,6 +17,10 @@
   --night-rule: oklch(0.269 0.012 271);
   --night-rule-strong: oklch(0.5 0.011 273);
   --night-accent: oklch(0.806 0.11 77);
+  /* Starlight in the hero's sky: mostly white, a faint spread of warm and cool. Scene only, never text. */
+  --night-star: oklch(0.96 0.012 265);
+  --night-star-warm: oklch(0.86 0.07 65);
+  --night-star-cool: oklch(0.85 0.05 250);
 
   /* Day: prussian blue print and warm paper. Monochrome: the ink is the accent. */
   --day-print: oklch(0.323 0.087 257);
