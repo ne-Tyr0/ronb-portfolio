@@ -100,7 +100,7 @@
     --hw-glyph: var(--day-on-print);
   }
   /* On a Day screen (a cyanotype print) a lit lamp or needle is the print's white, not ink on blue. */
-  [data-mode='day'] :is(.glass, .dial, .screen) { --hw-lamp: var(--day-on-print); --hw-lamp-hot: var(--day-on-print); --hw-lamp-off: color-mix(in oklch, var(--day-print), var(--day-on-print) 25%); }
+  [data-mode='day'] :is(.glass, .dial, .screen):not(.grey *) { --hw-lamp: var(--day-on-print); --hw-lamp-hot: var(--day-on-print); --hw-lamp-off: color-mix(in oklch, var(--day-print), var(--day-on-print) 25%); }
   @media (prefers-reduced-motion: reduce) { :root { --hw-drop: 0ms; --hw-slide: 0ms; } }
 
   * { box-sizing: border-box; }
@@ -352,6 +352,50 @@
 
   .foot { padding-block: var(--space-7); border-block-start: 1px solid var(--c-rule); color: var(--c-muted); }
 
+  /* ---------- 3 · One colour in both modes ---------- */
+  /* A device keeps its colour whatever the room: these greys ignore Night and Day. Neutral (no hue), so they
+     sit between the cool night page and the warm paper. Amber is the only colour: lamps and the needle.
+     Unlit lamps are dark, so on and off differ in lightness, not only in hue. Draft-only values. */
+  .grey {
+    --hw-screen: oklch(0.17 0 0);
+    --hw-glyph: oklch(0.88 0 0);
+    --hw-lamp: var(--night-accent);
+    --hw-lamp-hot: color-mix(in oklch, var(--night-accent), oklch(1 0 0) 55%);
+    --hw-shadow: oklch(0.08 0 0 / 0.45);
+  }
+  .g-graphite {
+    --hw-body: oklch(0.29 0 0); --hw-body-top: oklch(0.33 0 0); --hw-face: oklch(0.36 0 0); --hw-face-top: oklch(0.42 0 0);
+    --hw-hi: oklch(1 0 0 / 0.12); --hw-edge: oklch(0.2 0 0); --hw-well: oklch(0.22 0 0);
+    --hw-label: oklch(0.94 0 0); --hw-dim: oklch(0.74 0 0); --hw-lamp-off: oklch(0.24 0 0);
+  }
+  .g-alu {
+    --hw-body: oklch(0.7 0 0); --hw-body-top: oklch(0.74 0 0); --hw-face: oklch(0.78 0 0); --hw-face-top: oklch(0.84 0 0);
+    --hw-hi: oklch(1 0 0 / 0.4); --hw-edge: oklch(0.52 0 0); --hw-well: oklch(0.62 0 0);
+    --hw-label: oklch(0.18 0 0); --hw-dim: oklch(0.32 0 0); --hw-lamp-off: oklch(0.45 0 0);
+  }
+  .g-chalk {
+    --hw-body: oklch(0.87 0 0); --hw-body-top: oklch(0.9 0 0); --hw-face: oklch(0.93 0 0); --hw-face-top: oklch(0.97 0 0);
+    --hw-hi: oklch(1 0 0 / 0.85); --hw-edge: oklch(0.7 0 0); --hw-well: oklch(0.8 0 0);
+    --hw-label: oklch(0.22 0 0); --hw-dim: oklch(0.42 0 0); --hw-lamp-off: oklch(0.5 0 0);
+  }
+  /* On light greys the site's amber is nearly as light as the keys; a deeper amber of the same hue keeps a lit
+     lamp and the knob's mark visible. The dial stays dark, so its needle keeps the site's amber. */
+  :is(.g-alu, .g-chalk) { --hw-lamp: oklch(0.68 0.15 62); --hw-lamp-hot: oklch(0.8 0.13 70); }
+  :is(.g-alu, .g-chalk) .dial { --hw-lamp: var(--night-accent); }
+  .greys { display: grid; gap: var(--space-7); }
+  .grey-row { display: grid; gap: var(--space-4); }
+  .grey-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-4); }
+  .grey-head h3 { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); }
+  .grey-head p { color: var(--c-muted); font-size: 0.9375rem; line-height: var(--lh-snug); max-inline-size: 44rem; }
+  .desks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--space-4); }
+  .desk { margin: 0; display: grid; gap: var(--space-3); padding: var(--space-5); border-radius: var(--hw-r-panel); }
+  .desk > .hw { container-type: inline-size; }
+  .desk figcaption { font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; }
+  .desk.on-night { background: var(--night-ground); box-shadow: inset 0 0 0 1px var(--night-rule); }
+  .desk.on-night figcaption { color: var(--night-muted); }
+  .desk.on-day { background: var(--day-paper); box-shadow: inset 0 0 0 1px var(--day-rule); }
+  .desk.on-day figcaption { color: var(--day-muted); }
+
   /* Panel widths, measured on the panel. Mid: a tablet or a narrow window. Small: a phone. */
   @container (max-width: 44rem) {
     .ap-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -523,9 +567,17 @@
     </div>
   </section>
 
+  <section class="part" aria-labelledby="pg">
+    <div class="part-head">
+      <h2 id="pg">3 · The radio in one colour</h2>
+      <p>The panels above change colour with the page. Here the radio keeps one colour in both modes, like a real device on a dark desk and on a light one. Three greys, each on the Night page and on the Day page. Amber is the only colour. Press a light switch: the page flips, the radios do not.</p>
+    </div>
+    <div class="greys" data-greys></div>
+  </section>
+
   <section class="part" aria-labelledby="p3">
     <div class="part-head">
-      <h2 id="p3">3 · Where it lives</h2>
+      <h2 id="p3">4 · Where it lives</h2>
       <p>How it opens and where it goes, drawn plainly so we can agree on the behaviour before the details. Press the edge and the tab.</p>
     </div>
     <div class="lives">
@@ -568,6 +620,21 @@ const S = [
   { n: '05', t: 'Transmit', d: 'Contact', more: 'Form, GitHub, Instagram' },
 ];
 const line = (s) => [s.d, s.more].filter(Boolean).join(' · ');
+
+// 3 · the same radio in three fixed greys, each on both pages.
+const radioHTML = (cls) => `<div class="hw radio ${cls}" data-panel>
+  <div class="dial"><div class="band" aria-hidden="true"></div><div class="stations" data-stations></div><span class="needle" aria-hidden="true" data-needle></span></div>
+  <div class="rd-row"><div class="grille" aria-hidden="true"></div><div class="presets" role="group" aria-label="Section presets" data-presets></div><div class="knob" role="slider" tabindex="0" aria-label="Tune through the sections" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" aria-valuetext="01 Missions" data-knob></div></div>
+  <div class="rd-foot"><span class="engr dim" aria-live="polite" data-tuned>01 Missions · 3 on file</span><button type="button" class="lever" role="switch" aria-checked="false" data-lever><span class="lever-base"></span><span class="engr dim" data-lever-label>Night</span></button></div>
+</div>`;
+const GREYS = [
+  { cls: 'g-graphite', name: 'Graphite', note: 'A dark instrument. Low-key on the Night page, a strong dark object on Day paper.' },
+  { cls: 'g-alu', name: 'Aluminium', note: 'Mid grey, the same distance from both pages, so it changes least between them.' },
+  { cls: 'g-chalk', name: 'Chalk', note: 'A light device, like an old desk radio. Bright on the Night page; close to the paper on Day.' },
+];
+$('[data-greys]').innerHTML = GREYS.map((g) => `<article class="grey-row"><div class="grey-head"><h3>${g.name}</h3><p>${g.note}</p></div><div class="desks">
+  <figure class="desk on-night">${radioHTML(`grey ${g.cls}`)}<figcaption>On the Night page</figcaption></figure>
+  <figure class="desk on-day">${radioHTML(`grey ${g.cls}`)}<figcaption>On the Day page</figcaption></figure></div></article>`).join('');
 
 // Light: every switch on the page drives the same mode, and every switch shows it.
 function setMode(m) {
@@ -631,9 +698,9 @@ function panel(el, { render, show }) {
     show: () => {},
   });
 }
-// D · Radio: presets jump, the knob and the arrow keys tune one station at a time.
-{
-  const el = $('.radio'), knob = $('[data-knob]', el), needle = $('[data-needle]', el);
+// D · Radio: presets jump, the knob and the arrow keys tune one station at a time. Every radio on the page.
+for (const el of $$('.radio')) {
+  const knob = $('[data-knob]', el), needle = $('[data-needle]', el);
   const at = (k) => 0.1 + k * 0.2;
   let tuned = 0;
   const p = panel(el, {

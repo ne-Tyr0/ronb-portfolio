@@ -546,6 +546,35 @@ Critique: Level 3 (Tactile) is the in-between: height and a visible press with n
 
 Fonts: `node design/tools/copy-fonts.mjs` now also fills design/look/fonts.
 
+### Radio in one colour (2026-12-07)
+Owner likes the tactile radio, but the hardware changing colour between Night and Day felt wrong; asked for one consistent colour, such as greys. Board section 3 shows the radio in three neutral greys (no hue), each on the Night page and the Day page; the radios keep their colours when the page flips (checked: the page mode changes, the radio's computed background does not).
+
+| Decision | Reason |
+| --- | --- |
+| The device keeps one colour in both modes; only the page changes | A real object does not change colour with the room; this also makes Night and Day read as one site. |
+| Neutral greys, chroma 0 | They sit between the cool night ground and the warm paper without leaning to either. |
+| Amber is the only colour: lamps and the needle | One signal colour, already the site's Night accent. |
+| Unlit lamps are dark, lit lamps bright | On and off differ in lightness, not only in hue. |
+| On the light greys, a deeper amber (same hue) for lamps and the knob mark | The site's amber was nearly as light as the keys and a lit lamp read as missing. The dial stays dark, so its needle keeps the site's amber. |
+
+Critique: Graphite is the strongest. On the Night page it stays quiet beside the black hole, on Day paper it is a confident dark object, and the lamps and needle read best on it. Aluminium is the most neutral between the two pages but, dropped over 86% of the hero, it would be a large bright slab over the black hole. Chalk is warm and friendly but glares on Night and nearly merges with the paper on Day. Recommendation: Graphite.
+
+## Navigation research (2026-12-07)
+Owner asked for more creative ways to show the navigation, from how other creative sites do it. What each one teaches:
+
+| Site | How it navigates | Lesson for this site |
+| --- | --- | --- |
+| Teenage Engineering | A top bar of labelled groups, each with an icon and its contents listed underneath; the whole site map shows at once, nothing hidden behind hover | Put the contents on the faceplate: each preset key says what is inside |
+| Radio Garden | Turn a globe under a fixed crosshair; whatever sits under it plays. Plain Browse, Search and previous/next sit beside it | The playful control is safe because plain fallbacks sit next to it |
+| Bruno Simon's portfolio | Drive a car between sections of a 3D world (Site of the Month, Nov 2019) | Memorable, but slow for a visit of a few minutes; a game, which the brief rules out |
+| Poolsuite | A 1990s desktop with windows | A strong world, but it reads as a costume |
+| Infinite-canvas portfolios (Framer templates, Awwwards) | Work laid out on a plane you pan around | Good for wandering, poor at "where is the contact" |
+| NASA's Eyes on the Solar System | Time controls (buttons and a slider) along the bottom; links carry the time | A scrubber suits browsing the Logbook by date, not the main navigation |
+| Corentin Bernadou's portfolio (Codrops, 2026) | A highlight that follows the cursor across the links, sized to the hovered one | A small detail that is felt, usable on any navigation |
+| Fullscreen menus (common on portfolios) | The menu takes the screen and carries the brand | Matches the hero drop |
+
+Ideas for this site, to discuss: presets that list their contents (Teenage Engineering); past the hero, scrolling tunes the side radio, its band sliding behind a fixed needle, with presets and previous/next as fallbacks (Radio Garden); the orbit drawing as a map, sections as bodies on Day's orbit, labels always shown; a date scrubber inside Logbook only (Eyes); the console kept as a keyboard layer. Rejected for the main navigation: a world to drive through, a desktop OS, an infinite canvas: fun, but slow or game-like, and the owner's complaint was that things were hard to find.
+
 ## Rejected
 | What | Why |
 |---|---|
