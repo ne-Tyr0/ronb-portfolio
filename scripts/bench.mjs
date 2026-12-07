@@ -5,8 +5,11 @@
 //   idle fps   frame rate and worst frame, idle Night and Day
 //   switch     frame rate and worst frame while the morph runs, each way (median of BENCH_RUNS), and the
 //              main thread's style recalculation and total task time for one switch
+//   density    canvas pixels per CSS pixel once the scene has adapted to this GPU; every other row is
+//              measured after that, at the density the scene settled on
 // Frame rates need a visible, headed browser; its window opens off screen. BENCH_HEADLESS=1 to skip that.
-// Usage: npm run build && npm run bench
+// Usage: npm run build && npm run bench. BENCH_DIST=<folder> benches another build, for an A/B.
+import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { serve, channel } from './serve.mjs';
 
@@ -34,6 +37,21 @@ const instrument = () => {
 };
 
 const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1] ?? 0;
+
+// The scene may step its density down in its first seconds; wait until it has held one value for 6 s.
+const settledDensity = async (page) => {
+  const read = () => page.evaluate(() => {
+    const c = document.querySelector('.hero canvas');
+    return c ? Math.round((c.width / c.clientWidth) * 100) / 100 : NaN;
+  });
+  let d = await read(), since = Date.now();
+  for (const end = Date.now() + 30000; Date.now() < end && Date.now() - since < 6000; ) {
+    await page.waitForTimeout(500);
+    const now = await read();
+    if (now !== d) (d = now), (since = Date.now());
+  }
+  return d;
+};
 
 const frames = (page, ms) =>
   page.evaluate(
@@ -96,7 +114,7 @@ async function switchTo(page, cdp, mode) {
   return { ...r, style: (after.RecalcStyleDuration - before.RecalcStyleDuration) * 1000, task: (after.TaskDuration - before.TaskDuration) * 1000 };
 }
 
-const site = await serve({ base: process.env.BASE ?? '/' });
+const site = await serve({ base: process.env.BASE ?? '/', ...(process.env.BENCH_DIST ? { dir: resolve(process.env.BENCH_DIST) + '/' } : {}) });
 const browser = await chromium.launch({
   channel,
   headless: Boolean(process.env.BENCH_HEADLESS),
@@ -113,12 +131,13 @@ try {
     await cdp.send('Performance.enable');
     await page.goto(`${site.url}?mode=night`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(SETTLE_MS);
+    const density = await settledDensity(page);
     gpuName ||= await page.evaluate(() => {
       const g = document.createElement('canvas').getContext('webgl');
       const i = g?.getExtension('WEBGL_debug_renderer_info');
       return g ? String(g.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : g.RENDERER)) : 'no WebGL';
     });
-    const r = (results[dpr] = { toDay: [], toNight: [] });
+    const r = (results[dpr] = { toDay: [], toNight: [], density, densityEnd: density });
     r.idleNight = await mainMs(page, 2500);
     r.gpuNight = await gpuMs(page);
     for (let i = 0; i < RUNS; i++) {
@@ -129,6 +148,11 @@ try {
       }
       r.toNight.push(await switchTo(page, cdp, 'night'));
     }
+    // Day costs more than Night, so the scene may have stepped again during the runs.
+    r.densityEnd = await page.evaluate(() => {
+      const c = document.querySelector('.hero canvas');
+      return c ? Math.round((c.width / c.clientWidth) * 100) / 100 : NaN;
+    });
     // Mid-morph: start a switch, hold the loop halfway, time that frame.
     await page.locator('label[data-m="day"]').first().click();
     await page.waitForTimeout(700);
@@ -145,6 +169,7 @@ const sw = (runs, key) => median(runs.map((x) => x[key]));
 const row = (label, fn) => `| ${label} | ${fn(results[1])} | ${fn(results[2])} |`;
 console.log(`GPU: ${gpuName}\n`);
 console.log('| Hero, 1440 x 900 | 1x | 2x |\n| --- | --- | --- |');
+console.log(row('Render density after adapting', (r) => (r.densityEnd === r.density ? `${r.density}x` : `${r.density}x, then ${r.densityEnd}x in Day`)));
 console.log(row('GPU ms per frame, Night', (r) => f1(r.gpuNight)));
 console.log(row('GPU ms per frame, mid-morph', (r) => f1(r.gpuMorph)));
 console.log(row('GPU ms per frame, Day', (r) => f1(r.gpuDay)));

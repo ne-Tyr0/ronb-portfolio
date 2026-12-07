@@ -428,8 +428,37 @@ Phone, throttled (`npm run perf`), old and new build back to back in the same se
 
 ### Critique log
 - 1x is done: 60 fps idle and through the switch.
-- 2x on this integrated GPU is not: the scene canvas alone tops out around 40 to 47 fps, because each frame clears, draws and composites 5.2 million pixels at about 2.7 ms per full-screen pass. The only remaining lever is rendering the canvas below 2x when the GPU cannot keep up (adaptive resolution): smooth motion for a slightly softer name on weak GPUs only. Owner's call.
+- 2x on this integrated GPU is not: the scene canvas alone tops out around 40 to 47 fps, because each frame clears, draws and composites 5.2 million pixels at about 2.7 ms per full-screen pass. The only remaining lever is rendering the canvas below 2x when the GPU cannot keep up (adaptive resolution): smooth motion for a slightly softer name on weak GPUs only. Owner's call. (Owner approved; done, see "Adaptive density" below.)
 - The switch's tap to next paint (350 to 380 ms throttled, this session) is twice as fast as before and still over budget. Next suspect: the one style and paint pass for the whole page when the roles flip.
+
+### Adaptive density (2026-12-07)
+Owner approved: render the scene below 2x only where the GPU cannot hold 60 fps. `npm run bench`, the previous build and this one back to back, 1440 x 900 at 2x (the laptop was in a slower state than for the table above, so the previous build measured lower than there):
+
+| 2x | Previous build | Adaptive |
+| --- | --- | --- |
+| Render density | 2x | 1.5x (one step, about 4 s after the scene starts) |
+| GPU ms per frame, Night / mid-morph / Day | 3.5 / 8.3 / 6.6 | 1.0 / 0.9 / 0.5 |
+| Idle fps (worst frame), Night | 34 (84 ms) | 60 (17 ms) |
+| Idle fps (worst frame), Day | 33 (50 ms) | 60 (33 ms) |
+| Switch fps, to Day / to Night | 32 / 30 | 59 / 59 |
+| Style recalculation per switch | 138 ms | 109 ms |
+| Main-thread task time per switch | 699 ms | 491 ms |
+
+1x is unchanged: 60 fps idle and switching, and the same pixels. Landing JS 8.5 to 9.0 KB gzipped.
+
+| Decision | Reason |
+| --- | --- |
+| Start at the screen's density (capped at 2x) and step down a ladder: 1.5, 1.25, 1 | Fast GPUs keep every pixel; only a GPU that drops frames pays in sharpness, and only as much as it needs. A 1x screen has no ladder and never changes. |
+| Judge late frames, not the average | At 2x the frame times on this GPU split between 16.7 and 33.3 ms, so the median frame looks fine at 45 fps. A window of 60 frames at rest is bad when over a tenth of them take more than 20 ms. |
+| Two bad windows before a step | One window can be a hiccup (a tab opening, a garbage collection). Only frames at rest count: not during the morph, while scrolling, or in the first 1.5 s. |
+| A step must cut the late frames by a fifth, or it is undone and the ladder locks | A browser's 30 fps power saving or a busy main thread looks like a slow GPU, and lower density cannot fix either. Tested with a busy main thread: one step, no gain, back to 2x, locked. |
+| Never step back up | Up and down would make the name visibly sharpen and soften. A false step down costs a little sharpness until the next session. |
+| Remember the result for the session (sessionStorage) | The next page starts at the settled density instead of spending another 4 s finding it. It holds one line like `2:1.5:0` and nothing about the visitor; it ends with the tab. |
+| Exposure mask sized from the screen's density | A step keeps what the lamp has developed in Day, and the mask's arithmetic is unchanged at the screen's own density. |
+
+Checks: pixel parity in still mode (where the scene never adapts), Night and Day, 1440 and 390, 1x and 2x: identical to the previous build (no pixel off by more than 2 levels). The ladder traced in a headed browser: steps to 1.5x 4.1 s after the scene appears and stays; a reload starts at 1.5x within 0.3 s. `npm run check`, `contrast`, `audit` pass; `npm run perf` passes everything but the known switch tap (320 to 352 ms throttled).
+
+Critique: 1.5x against 2x, magnified, is a slightly softer edge on the name and the drafting labels; at normal viewing distance on a 2x screen it reads as a touch less crisp, and the labels are where it shows first. 1.25x is visibly soft and 1x looks like a 1x screen; this laptop never goes below 1.5x. The first 4 s on a weak GPU still run at the old frame rate while the scene finds its level.
 
 ## Rejected
 | What | Why |

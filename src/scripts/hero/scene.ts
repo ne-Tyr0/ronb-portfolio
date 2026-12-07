@@ -241,8 +241,9 @@ export function start(hero: HTMLElement): () => void {
     ['uGlow', rgb('--day-print-muted')],
   ];
 
-  // Geometry. W, H, glyphTop and the lens are device pixels; the orbit is CSS pixels from the top.
-  let W = 0, H = 0, dpr = 1, re = 0, lift = 0, glyphTop = 0, mw = 1, mh = 1;
+  // Geometry. W, H, glyphTop and the lens are canvas pixels (dpr per CSS pixel); the orbit is CSS pixels
+  // from the top. mw and mh are the exposure mask's size, which follows the screen's density, not dpr.
+  let W = 0, H = 0, dpr = 1, re = 0, lift = 0, glyphTop = 0, mw = 0, mh = 0;
   const orbit = { cx: 0, cy: 0, a: 0, b: 0 };
   // Uniforms that change only on resize, kept so a program compiled later can be brought up to date.
   const geometry = { ell: [0, 0, 0, 0], focus: [0, 0], lampR: 1, nameBox: [0, 0, 0, 0], artBox: [0, 0, 0, 0] };
@@ -446,37 +447,109 @@ export function start(hero: HTMLElement): () => void {
     };
     // 8-bit buffers stall on tiny decrements, so a stronger fade every third frame stands in for a slow one.
     if (decay && ++frames % 3 === 0) pass(0, 0.03, 0);
-    gl.uniform2f(exposer.u('uSpot'), x / MASK, y / MASK);
-    gl.uniform1f(exposer.u('uR'), (Math.min(W, H) * 0.2) / MASK);
+    const s = adapt.base / dpr / MASK; // canvas pixels to mask pixels
+    gl.uniform2f(exposer.u('uSpot'), x * s, y * s);
+    gl.uniform1f(exposer.u('uR'), Math.min(W, H) * 0.2 * s);
     pass(1, 0, 0.22);
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, W, H);
   }
 
+  // Adaptive density. The scene renders at the screen's own density, capped at 2x. Where the GPU cannot
+  // hold 60 fps at rest, it steps down a ladder toward 1x: two bad windows in a row (over a tenth of the
+  // frames late) take one step, and a step that does not cut the late frames by a fifth is undone and the
+  // ladder locked (a browser's 30 fps power saving looks like a slow GPU, and lower density cannot fix it).
+  // It never steps back up. Where it settled is kept for the session, so the next page starts there.
+  const KEY = 'hero-density';
+  const adapt = { base: 0, levels: [1], level: 0, locked: true, since: 0, n: 0, late: 0, strikes: 0, last: -1 };
+  const recall = (base: number): [number, boolean] => {
+    try {
+      const [b, d, l] = (sessionStorage.getItem(KEY) ?? '').split(':').map(Number);
+      if (b === base && d) return [d, l === 1];
+    } catch {}
+    return [base, false];
+  };
+  const keep = () => {
+    try {
+      sessionStorage.setItem(KEY, `${adapt.base}:${dpr}:${adapt.locked ? 1 : 0}`);
+    } catch {}
+  };
+  // Called each frame with the time since the last one. Only frames at rest count: no morph, no scrolling.
+  function judge(gap: number, now: number) {
+    const a = adapt;
+    if (a.locked) return;
+    if (anim || still || !visible || gap > 250 || now < a.since) {
+      a.n = a.late = 0;
+      return;
+    }
+    a.n++;
+    if (gap > 20) a.late++;
+    if (a.n < 60) return;
+    const late = a.late / a.n;
+    a.n = a.late = 0;
+    if (late <= 0.1) {
+      a.strikes = 0;
+      a.last = -1;
+      return;
+    }
+    if (a.last >= 0 && late > a.last * 0.8) {
+      a.level--;
+      a.locked = true;
+    } else if (a.last < 0 && ++a.strikes < 2) return;
+    else if (a.level < a.levels.length - 1) {
+      a.level++;
+      a.last = late;
+      a.strikes = 0;
+    } else a.locked = true;
+    a.since = now + 500; // the repaint itself is a long frame
+    resize();
+    keep();
+  }
+
+  let lens: [number, number] | null = null, lamp: [number, number] | null = null;
+  let target: [number, number] | null = null, lastPointer = -1e9;
+  let anim: { from: number; to: number; start: number; dur: number } | null = null;
+  let prev = performance.now(), lastText = 0, raf = 0, visible = true;
+
   let mix = getMode() === 'day' ? 1 : 0;
   function resize() {
-    dpr = Math.min(devicePixelRatio || 1, 2);
+    const base = Math.min(devicePixelRatio || 1, 2);
+    if (base !== adapt.base) {
+      // A new screen or zoom level: a fresh ladder, from wherever this session settled for that density.
+      const levels = [base, ...[1.5, 1.25, 1].filter((v) => v < base)];
+      const [d, locked] = recall(base);
+      const level = Math.max(0, levels.indexOf(d));
+      Object.assign(adapt, { base, levels, level, locked: locked || levels.length < 2, strikes: 0, last: -1 });
+    }
+    dpr = adapt.levels[adapt.level] ?? base;
     const b = hero.getBoundingClientRect();
+    const oldW = W, oldH = H;
     W = Math.round(b.width * dpr);
     H = Math.round(b.height * dpr);
     canvas.width = W;
     canvas.height = H;
     gl.viewport(0, 0, W, H);
+    // Keep the lens, the lamp and the pointer's target where they are on screen.
+    if (oldW && oldH) for (const v of [lens, lamp, target]) if (v) (v[0] *= W / oldW), (v[1] *= H / oldH);
     const mobile = b.width < 768;
     // Einstein radius scales with the name (0.43 em), so the bend reads the same at every width. Phones:
     // two short lines, so the lens is sized to the screen and rides higher, in the empty sky.
     re = (mobile ? Math.min(b.width, b.height) * 0.15 : parseFloat(getComputedStyle(nameEl).fontSize) * 0.43) * dpr;
     lift = mobile ? 0.6 : 0;
     paintSky();
-    mw = Math.ceil(W / MASK);
-    mh = Math.ceil(H / MASK);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, maskTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, maskFb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, maskTex, 0);
-    fill(mix > 0.5 ? 128 / 255 : 0);
+    // The mask is sized from the screen's density, so a density step keeps what the lamp has developed.
+    const nw = Math.ceil(Math.round(b.width * base) / MASK), nh = Math.ceil(Math.round(b.height * base) / MASK);
+    if (nw !== mw || nh !== mh || !mw) {
+      mw = nw;
+      mh = nh;
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, maskTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, mw, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, maskFb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, maskTex, 0);
+      fill(mix > 0.5 ? 128 / 255 : 0);
+    }
     for (const p of programs) if (p) prepare(p);
   }
 
@@ -490,15 +563,12 @@ export function start(hero: HTMLElement): () => void {
     H - (orbit.cy + orbit.b * 0.7 * Math.sin(t * 0.00051 + 0.8)) * dpr,
   ];
 
-  let lens: [number, number] | null = null, lamp: [number, number] | null = null;
-  let target: [number, number] | null = null, lastPointer = -1e9;
-  let anim: { from: number; to: number; start: number; dur: number } | null = null;
-  let prev = performance.now(), lastText = 0, raf = 0, visible = true;
-
   function frame(now: number) {
     raf = 0;
-    const dt = Math.min(now - prev, 50) / 1000;
+    const gap = now - prev;
+    const dt = Math.min(gap, 50) / 1000;
     prev = now;
+    judge(gap, now);
     if (anim) {
       const k = anim.dur > 0 ? Math.min(1, (now - anim.start) / anim.dur) : 1;
       mix = anim.from + (anim.to - anim.from) * ease(k);
@@ -559,17 +629,24 @@ export function start(hero: HTMLElement): () => void {
     if (still) kick();
   };
   const onResize = () => {
+    adapt.since = performance.now() + 500;
     resize();
     kick();
+  };
+  // Scrolling has costs of its own, so frames while the page moves are not held against the scene.
+  const onScroll = () => {
+    adapt.since = performance.now() + 300;
   };
   const offMode = onModeChange(onMode);
   addEventListener('pointermove', onMove);
   addEventListener('resize', onResize);
+  addEventListener('scroll', onScroll, { passive: true });
   const unwatch = whileVisible(hero, (v) => {
     visible = v;
     if (v) kick();
   });
   resize();
+  adapt.since = performance.now() + 1500; // past the fade-in and the first compiles
   kick();
   // The other two programs compile while the page is idle, so the first switch never waits on a compiler.
   const warm = () => [0, 1, 2].forEach((m) => scene(m as 0 | 1 | 2));
@@ -585,6 +662,7 @@ export function start(hero: HTMLElement): () => void {
     offMode();
     removeEventListener('pointermove', onMove);
     removeEventListener('resize', onResize);
+    removeEventListener('scroll', onScroll);
     unwatch();
     hero.classList.remove('gl-on');
     gl.getExtension('WEBGL_lose_context')?.loseContext();
