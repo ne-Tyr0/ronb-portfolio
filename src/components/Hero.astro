@@ -2,6 +2,8 @@
 // The hero: one composition in both modes. The name, lede, status and labels never move; the WebGL scene
 // above them morphs between the night lens and the day orbit drawing, and the colours cross over with it.
 // Labels that differ by mode sit in the same grid cell and cross-fade (.swap).
+// The grounds never change colour: a night layer fades over the day print, so the switch repaints nothing
+// under the scene (DESIGN.md "Hero performance pass").
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-name">
@@ -20,6 +22,7 @@
       <feColorMatrix type="saturate" values="0"></feColorMatrix>
     </filter>
   </svg>
+  <div class="night" aria-hidden="true"></div>
   <div class="fx" data-hero-fx aria-hidden="true"></div>
 
   <div class="stage">
@@ -47,7 +50,7 @@
     block-size: 100svh;
     min-block-size: 40rem;
     overflow: hidden;
-    background: var(--c-ground);
+    background: var(--c-hero-paper); /* the margins by day; the night layer covers them at night */
     color: var(--c-hero-text);
   }
   .hero .label {
@@ -57,12 +60,12 @@
     position: absolute;
   }
 
-  /* The print exists in both modes, always inset by the paper margin. At night print and page are the same
-     black, so the edge is invisible; as the page turns to paper, the torn edge appears on its own. */
+  /* The day print, torn edge and grain, painted once and never repainted. At night the night layer covers
+     the whole hero, margins included; switching fades it, so the torn edge appears as the paper comes up. */
   .print {
     position: absolute;
     inset: var(--paper-edge-sm);
-    background: var(--c-hero-ground);
+    background: var(--c-hero-print);
     filter: url(#rough);
   }
   .grain {
@@ -72,13 +75,19 @@
     inline-size: calc(100% - var(--paper-edge-sm) * 2);
     block-size: calc(100% - var(--paper-edge-sm) * 2);
     mix-blend-mode: soft-light;
-    opacity: 0;
+    opacity: var(--grain-opacity);
     pointer-events: none;
   }
-  :global([data-mode='day']) .grain {
-    opacity: var(--grain-opacity);
+  .night {
+    position: absolute;
+    inset: 0;
+    background: var(--c-hero-night);
+    will-change: opacity; /* its own layer: fading it never touches the filtered print beneath */
   }
-  :global([data-ready]) .grain {
+  :global([data-mode='day']) .night {
+    opacity: 0;
+  }
+  :global([data-ready]) .night {
     transition: opacity var(--dur-mode) var(--ease-in-out);
   }
 
@@ -132,20 +141,31 @@
   .n2 {
     font-style: italic;
   }
-  /* Day: the photogram glow. With the scene running the DOM text is transparent and only this glow shows. */
+  /* Day: the photogram glow. Without the scene it lands as the grounds finish crossing over: one step,
+     not a repaint of the largest text on every frame. */
   :global([data-mode='day']) .name {
     text-shadow: var(--glow-print);
   }
-  /* The glow traces the straight letters, so it must not show while the lens still bends them: into Day it
-     waits for the lens to let go (half the morph); back to Night it clears fast, before the lens forms. */
-  :global([data-ready][data-mode='day']) .name {
-    transition: text-shadow var(--dur-mode) var(--ease-in-out) calc(var(--dur-morph) / 2);
+  :global([data-ready][data-mode='day']) .hero:not(:global(.gl-on)) .name {
+    transition: text-shadow 0s linear var(--dur-mode);
   }
-  :global([data-ready][data-mode='night']) .name {
-    transition: text-shadow var(--dur-swap) ease;
-  }
+  /* With the scene running the DOM text is transparent and only the glow shows, faded as a layer. The glow
+     traces the straight letters, so it must not show while the lens still bends them: into Day it waits for
+     the lens to let go (half the morph); back to Night it clears fast, before the lens forms. */
   .hero:global(.gl-on) .name {
     color: transparent;
+    text-shadow: var(--glow-print);
+    opacity: 0;
+    will-change: opacity;
+  }
+  :global([data-mode='day']) .hero:global(.gl-on) .name {
+    opacity: 1;
+  }
+  :global([data-ready][data-mode='day']) .hero:global(.gl-on) .name {
+    transition: opacity var(--dur-mode) var(--ease-in-out) calc(var(--dur-morph) / 2);
+  }
+  :global([data-ready][data-mode='night']) .hero:global(.gl-on) .name {
+    transition: opacity var(--dur-swap) ease;
   }
   .lede {
     grid-area: lede;
@@ -180,6 +200,9 @@
   .hero .live {
     background: var(--c-hero-accent);
   }
+  :global([data-ready]) .hero .live {
+    transition: background-color var(--dur-mode) var(--ease-in-out);
+  }
   .aux {
     grid-area: aux;
     align-self: end;
@@ -195,6 +218,13 @@
   }
   .swap > * {
     grid-area: 1 / 1;
+  }
+  /* Each label keeps its own mode's colour, so the colour change rides on the cross-fade. */
+  .swap > [data-for='night'] {
+    color: var(--c-hero-label-night);
+  }
+  .swap > [data-for='day'] {
+    color: var(--c-hero-label-day);
   }
   :global([data-mode='night']) .swap > [data-for='day'],
   :global([data-mode='day']) .swap > [data-for='night'] {

@@ -3,8 +3,10 @@
   One scene, two lights (DESIGN.md "Rebuild: one scene, two lights"):
     night  a gravitational lens over a near-black sky
     day    the same figure as a sun print: prussian hero, reading sections on paper
-  Components use the semantic roles (--c-*), never the primitives. The roles are registered
-  below so they can transition: switching modes shifts every colour in step with the scene.
+  Components use the semantic roles (--c-*), never the primitives. The roles switch at once with the
+  mode; the change is carried by the hero, which crossfades fixed layers by opacity (cheap, done by the
+  compositor), while the scene morphs. Animating the roles themselves restyled every element on every
+  frame: about 600 ms of main-thread work per switch (DESIGN.md "Hero performance pass").
 */
 :root {
   /* Primitives. Night: blue-black ground, warm starlight text, one amber ring. */
@@ -105,7 +107,7 @@
   --focus-width: 2px;
   --focus-offset: 3px;
   --glow-print: 0 0 1px oklch(0.951 0.011 95 / 0.8), 0 0 18px oklch(0.951 0.011 95 / 0.2); /* photogram edge bleed */
-  --glow-none: 0 0 1px oklch(0.951 0.011 95 / 0), 0 0 18px oklch(0.951 0.011 95 / 0);       /* same shape, so it transitions */
+  --glow-none: none;
 
   /* Components. */
   --mark-ident: 1.375rem;    /* masthead mark, sized to the 17px ident text */
@@ -131,37 +133,21 @@
   --dur-base: 250ms;         /* switch thumb, small state changes */
   --dur-slow: 400ms;         /* entrances */
   --dur-swap: 200ms;         /* per-mode labels: old fades out, then new fades in */
-  --dur-mode: 900ms;         /* colour roles cross over between modes */
+  --dur-mode: 900ms;         /* the hero's grounds cross over between modes */
   --dur-morph: 1500ms;       /* the scene: lens to orbit and back (read by the WebGL scene) */
   --stagger: 60ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* entrances, UI */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move or morph on screen */
 }
 
-/* Registered so they interpolate. Initial values are the night palette. */
-@property --c-ground { syntax: '<color>'; inherits: true; initial-value: oklch(0.135 0.009 273); }
-@property --c-surface { syntax: '<color>'; inherits: true; initial-value: oklch(0.178 0.011 268); }
-@property --c-text { syntax: '<color>'; inherits: true; initial-value: oklch(0.936 0.016 83); }
-@property --c-muted { syntax: '<color>'; inherits: true; initial-value: oklch(0.68 0.014 87); }
-@property --c-rule { syntax: '<color>'; inherits: true; initial-value: oklch(0.269 0.012 271); }
-@property --c-rule-strong { syntax: '<color>'; inherits: true; initial-value: oklch(0.5 0.011 273); }
-@property --c-accent { syntax: '<color>'; inherits: true; initial-value: oklch(0.806 0.11 77); }
-@property --c-on-accent { syntax: '<color>'; inherits: true; initial-value: oklch(0.135 0.009 273); }
-@property --c-hero-ground { syntax: '<color>'; inherits: true; initial-value: oklch(0.135 0.009 273); }
-@property --c-hero-text { syntax: '<color>'; inherits: true; initial-value: oklch(0.936 0.016 83); }
-@property --c-hero-muted { syntax: '<color>'; inherits: true; initial-value: oklch(0.68 0.014 87); }
-@property --c-hero-accent { syntax: '<color>'; inherits: true; initial-value: oklch(0.806 0.11 77); }
-@property --c-plate { syntax: '<color>'; inherits: true; initial-value: oklch(0.178 0.011 268); }
-@property --c-on-plate { syntax: '<color>'; inherits: true; initial-value: oklch(0.936 0.016 83); }
-@property --c-plate-muted { syntax: '<color>'; inherits: true; initial-value: oklch(0.68 0.014 87); }
-
-/* Only after first paint (data-ready, set in Base.astro), so a saved Day choice never animates in on load. */
-:root[data-ready] {
-  transition-property:
-    --c-ground, --c-surface, --c-text, --c-muted, --c-rule, --c-rule-strong, --c-accent, --c-on-accent,
-    --c-hero-ground, --c-hero-text, --c-hero-muted, --c-hero-accent, --c-plate, --c-on-plate, --c-plate-muted;
-  transition-duration: var(--dur-mode);
-  transition-timing-function: var(--ease-in-out);
+/* Hero layers that keep one colour in both modes: the switch fades the night layer over the day print,
+   so nothing under the scene is repainted while it morphs. */
+:root {
+  --c-hero-night: var(--night-ground);
+  --c-hero-print: var(--day-print);
+  --c-hero-paper: var(--day-paper);
+  --c-hero-label-night: var(--night-muted);
+  --c-hero-label-day: var(--day-print-muted);
 }
 
 /* Semantic roles per mode. Night is the default when no script has run. */
