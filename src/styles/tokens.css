@@ -115,6 +115,8 @@
 
   /* Components. */
   --mark-ident: 1.375rem;    /* masthead mark, sized to the 17px ident text */
+  --bar-edge: var(--paper-edge-sm); /* the navigation bar's top inset: the paper margin above the print by day */
+  --bar-h: calc(var(--space-8) + var(--bar-edge) + var(--hair)); /* the navigation bar, fixed at the top; anchors land below it */
   --rbf-w: 2.5rem;           /* Remove Before Flight tag: long and narrow like the real streamer */
   --rbf-h: 10.5rem;
   --rbf-cord: 2rem;
@@ -204,6 +206,7 @@
     --rbf-w: 3.25rem;
     --rbf-h: 14rem;
     --rbf-cord: 3.5rem;
+    --bar-edge: var(--paper-edge);
   }
 }
 

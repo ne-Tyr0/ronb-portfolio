@@ -102,6 +102,18 @@ try {
           .flatMap((i) => i.nodes)
           .filter((n) => /image node|gradient/.test(n.any[0]?.message ?? ''))
           .map((n) => n.target.join(' '));
+        // The navigation bar is fixed and clear over the hero at the top of the page. axe reads the page
+        // ground through the hero's canvas there, so the bar's text is measured by pixels too, not skipped.
+        for (const v of result.violations.filter((v) => v.id === 'color-contrast')) {
+          const targets = v.nodes.map((n) => n.target.join(' '));
+          const clear = await page.evaluate(
+            (sels) => sels.map((s) => Boolean(document.querySelector(s)?.closest('.masthead.overlay:not([data-scrolled])'))),
+            targets,
+          );
+          overImagery.push(...targets.filter((_, i) => clear[i]));
+          v.nodes = v.nodes.filter((_, i) => !clear[i]);
+        }
+        result.violations = result.violations.filter((v) => v.nodes.length);
         const measured = await measureContrast(page, overImagery);
         const unsure = result.incomplete
           .map((i) => `${i.id} ${i.nodes.length - (i.id === 'color-contrast' ? overImagery.length : 0)}x`)

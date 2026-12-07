@@ -7,14 +7,7 @@ import Logbook from '../components/Logbook.astro';
 import Experiments from '../components/Experiments.astro';
 import Profile from '../components/Profile.astro';
 import Transmit from '../components/Transmit.astro';
-
-const contents = [
-  { n: '01', title: 'Missions', note: '3 on file', href: '#missions' },
-  { n: '02', title: 'Logbook', note: '[PLACEHOLDER] entries', href: '#logbook' },
-  { n: '03', title: 'Experiments', note: '3 trays', href: '#experiments' },
-  { n: '04', title: 'Profile', note: 'Crew card', href: '#profile' },
-  { n: '05', title: 'Transmit', note: 'Contact', href: '#transmit' },
-];
+import { sections as contents } from '../data/sections';
 ---
 
 <Base
@@ -37,7 +30,7 @@ const contents = [
           {
             contents.map((c) => (
               <li>
-                <a href={c.href}>
+                <a href={`#${c.id}`}>
                   <span class="num">{c.n}</span>
                   <span class="entry">{c.title}</span>
                   <span class="leader" aria-hidden="true" />

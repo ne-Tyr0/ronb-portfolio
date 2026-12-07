@@ -1,33 +1,34 @@
 ---
-// Shared masthead: ident, contents nav, and the Night / Day switch.
-// overlay: sits on the hero and takes the hero's colours; otherwise a normal bar with a rule.
+// The navigation bar: ident, the five sections and the Night / Day switch, always at the top of the screen.
+// overlay (home page): it starts clear on the hero, in the hero's colours, and turns into a strip of the
+// page's own ground as soon as the page scrolls, so the hero slides under it. Elsewhere it is solid.
+// From 1280 px the sections sit in the bar, the one in view marked; below that, Menu opens them as a list.
 import Mark from './Mark.astro';
 import { url } from '../lib/url';
+import { sections } from '../data/sections';
 
 interface Props {
   overlay?: boolean;
 }
 const { overlay = false } = Astro.props;
-const nav = [
-  { label: 'Missions', href: url('#missions') },
-  { label: 'Logbook', href: url('#logbook') },
-  { label: 'Experiments', href: url('#experiments') },
-  { label: 'Profile', href: url('#profile') },
-  { label: 'Transmit', href: url('#transmit') },
-];
+// On the home page a bare hash keeps the jump inside the page (a ?mode= review link would otherwise reload).
+const href = (id: string) => (overlay ? `#${id}` : url(`#${id}`));
 const modes = [
   { id: 'night', label: 'Night', full: 'Night mode' },
   { id: 'day', label: 'Day', full: 'Day mode' },
 ];
 ---
 
-<header class:list={['masthead', { overlay }]}>
+<header class:list={['masthead', { overlay }]} data-masthead>
   <div class="row">
-    <a class="ident" href={url()}><Mark /><span>Ron Araneta</span></a>
+    <a class="ident" href={overlay ? '#' : url()}><Mark /><span>Ron Araneta</span></a>
     <nav class="nav" aria-label="Sections">
-      <ol>{nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}</ol>
+      <ol>{sections.map((s) => <li><a href={href(s.id)} data-sec={s.id}>{s.title}</a></li>)}</ol>
     </nav>
-    <a class="menu" href={url('#contents')}>Menu</a>
+    <button class="menu" type="button" popovertarget="menu" aria-controls="menu">
+      <span class="menu-word">Menu</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg>
+    </button>
     <fieldset class="modes">
       <legend class="sr-only">Display mode</legend>
       <span class="thumb" aria-hidden="true"></span>
@@ -56,6 +57,22 @@ const modes = [
       }
     </fieldset>
   </div>
+  <nav class="panel" id="menu" popover aria-label="Sections">
+    <ol>
+      {
+        sections.map((s) => (
+          <li>
+            <a href={href(s.id)} data-sec={s.id}>
+              <span class="num">{s.n}</span>
+              <span class="entry">{s.title}</span>
+              <span class="leader" aria-hidden="true" />
+              <span class="note">{s.note}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
 </header>
 
 <script>
@@ -70,6 +87,40 @@ const modes = [
     }),
   );
   onModeChange(sync);
+
+  // Solid once the page has moved.
+  const bar = document.querySelector<HTMLElement>('[data-masthead]');
+  const panel = document.querySelector<HTMLElement>('#menu');
+  const onScroll = () => bar?.toggleAttribute('data-scrolled', scrollY > 0);
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // The menu closes on a pick. Without popover support, Menu goes to the contents list as before.
+  if (panel && 'popover' in HTMLElement.prototype) {
+    panel.addEventListener('toggle', (e) => bar?.toggleAttribute('data-menu', (e as ToggleEvent).newState === 'open'));
+    panel.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('a')) panel.hidePopover();
+    });
+  } else {
+    document.querySelector('.menu')?.addEventListener('click', () => (location.hash = 'contents'));
+  }
+
+  // The section crossing a line 40% down the screen is the current one, in the bar and in the menu.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-sec]')];
+  const targets = [...new Set(links.map((a) => a.dataset.sec ?? ''))].flatMap((id) => document.getElementById(id) ?? []);
+  const inView = new Set<string>();
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) (e.isIntersecting ? inView.add(e.target.id) : inView.delete(e.target.id));
+      const id = targets.find((t) => inView.has(t.id))?.id;
+      for (const a of links) {
+        if (a.dataset.sec === id) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      }
+    },
+    { rootMargin: '-40% 0px -59% 0px' },
+  );
+  targets.forEach((t) => io.observe(t));
 </script>
 
 <style>
@@ -77,19 +128,33 @@ const modes = [
     --fg: var(--c-text);
     --fg-muted: var(--c-muted);
     --fg-on: var(--c-ground);
-    color: var(--fg);
-    border-block-end: var(--border);
-    position: relative;
+    position: sticky;
+    inset-block-start: 0;
     z-index: 5;
+    color: var(--fg);
+    background: var(--c-ground);
+    border-block-end: var(--hair) solid var(--c-rule);
   }
+  /* Home: fixed over the hero. Clear at the top, in the hero's colours; a strip of the page's ground once
+     the page scrolls or the menu opens. The paper margin above the print stays visible by day. */
   .masthead.overlay {
+    position: fixed;
+    inset: 0 0 auto;
+    padding-block-start: var(--bar-edge);
+    background-color: transparent;
+    border-block-end-color: transparent;
+    transition:
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
+  }
+  .masthead.overlay:not([data-scrolled], [data-menu]) {
     --fg: var(--c-hero-text);
     --fg-muted: var(--c-hero-muted);
     --fg-on: var(--c-hero-ground);
-    position: absolute;
-    /* Inset by the paper margin in both modes: invisible at night, the print's edge by day. */
-    inset: var(--paper-edge-sm) var(--paper-edge-sm) auto;
-    border: 0;
+  }
+  .masthead.overlay:is([data-scrolled], [data-menu]) {
+    background-color: var(--c-ground);
+    border-block-end-color: var(--c-rule);
   }
   .row {
     display: flex;
@@ -97,18 +162,23 @@ const modes = [
     gap: var(--space-4);
     max-inline-size: var(--max);
     margin-inline: auto;
-    padding: var(--space-4) var(--margin);
+    padding: 0 var(--margin);
     min-block-size: var(--space-8);
+  }
+  .overlay .row {
+    padding-inline: calc(var(--margin) + var(--bar-edge));
   }
   .ident {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
+    min-block-size: var(--touch);
     margin-inline-end: auto;
     font-weight: 600;
     font-stretch: var(--wdth-label);
     white-space: nowrap;
     text-decoration: none;
+    color: var(--fg);
   }
   .nav,
   .menu,
@@ -128,9 +198,7 @@ const modes = [
     padding: 0;
   }
   .nav a,
-  .menu {
-    color: var(--fg-muted);
-    text-decoration: none;
+  .menu-word {
     /* Underline drawn as a background so it can grow from the left on hover. */
     background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0% var(--hair);
     padding-block-end: var(--space-1);
@@ -138,16 +206,131 @@ const modes = [
       color var(--dur-fast) ease,
       background-size var(--dur-base) var(--ease-out);
   }
+  .nav a {
+    color: var(--fg-muted);
+    text-decoration: none;
+  }
+  /* The section in view: full ink and a drawn underline. */
+  .nav a[aria-current] {
+    color: var(--fg);
+    background-size: 100% var(--hair);
+  }
   @media (hover: hover) and (pointer: fine) {
     .nav a:hover,
     .menu:hover {
       color: var(--fg);
+    }
+    .nav a:hover,
+    .menu:hover .menu-word {
       background-size: 100% var(--hair);
     }
   }
-  .nav a:focus-visible,
-  .menu:focus-visible {
+  .nav a:focus-visible {
     color: var(--fg);
+  }
+
+  /* Menu: below 1280 px the sections open as a list under the bar. */
+  .menu {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: color var(--dur-fast) ease;
+  }
+  .menu svg {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    transition: rotate var(--dur-base) var(--ease-out);
+  }
+  .masthead[data-menu] .menu {
+    color: var(--fg);
+  }
+  .masthead[data-menu] .menu svg {
+    rotate: 180deg;
+  }
+  .panel {
+    position: fixed;
+    inset: var(--bar-h) 0 auto;
+    inline-size: auto;
+    max-block-size: calc(100svh - var(--bar-h));
+    margin: 0;
+    padding: 0 0 var(--space-5);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-block-end: var(--border);
+    background: var(--c-ground);
+    color: var(--c-text);
+    opacity: 0;
+    translate: 0 calc(var(--space-2) * -1);
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out),
+      overlay var(--dur-base) allow-discrete,
+      display var(--dur-base) allow-discrete;
+  }
+  .panel:popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .panel:popover-open {
+      opacity: 0;
+      translate: 0 calc(var(--space-2) * -1);
+    }
+  }
+  .panel ol {
+    list-style: none;
+    max-inline-size: var(--max);
+    margin-inline: auto;
+    padding: 0 calc(var(--margin) + var(--bar-edge));
+  }
+  .panel a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-block-size: var(--touch);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+    text-decoration: none;
+  }
+  .num,
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-muted);
+    white-space: nowrap;
+  }
+  .entry {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    white-space: nowrap;
+  }
+  .leader {
+    flex: 1;
+    min-inline-size: var(--space-4);
+    border-block-end: var(--hair) dotted var(--c-rule-strong);
+    transform: translateY(calc(var(--leader-rise) * -1));
+  }
+  .panel a[aria-current] .num {
+    color: var(--c-accent);
+  }
+  .panel a[aria-current] .leader {
+    border-block-end-style: solid;
+    border-color: var(--c-text);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .panel a:hover .leader {
+      border-block-end-style: solid;
+      border-color: var(--c-text);
+    }
   }
 
   /* Two-way switch. The thumb slides; the labels sit above it and swap colour as it passes. */
@@ -211,21 +394,22 @@ const modes = [
     .row {
       gap: var(--space-5);
     }
-    .masthead.overlay {
-      inset: var(--paper-edge) var(--paper-edge) auto;
-    }
     .mode-label {
       display: inline;
     }
     .mode {
       min-block-size: var(--space-7);
     }
+    .entry {
+      font-size: var(--step-1);
+    }
   }
   @media (min-width: 80rem) {
     .nav {
       display: block;
     }
-    .menu {
+    .menu,
+    .panel {
       display: none;
     }
   }

@@ -10,6 +10,8 @@ html {
   font-stretch: var(--wdth-body);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Section links land below the fixed navigation bar. */
+  scroll-padding-block-start: var(--bar-h);
 }
 
 body {

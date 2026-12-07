@@ -611,6 +611,24 @@ At 1440, 768 and 390, Night and Day, both navigations: every control above exerc
 
 Fonts: `node design/tools/copy-fonts.mjs` now also fills design/nav-mockup/fonts.
 
+## Navigation bar (2026-12-07)
+Owner, after the navigation mockup: it does not look appealing or any better than the site with its hero; the only upgrades wanted were the black hole and a proper navigation bar. The hardware direction (faceplate, tuner, orbit map) is rejected; design/nav-mockup/ stays as a record only. The bar is built into the site, in the site's own type and colours.
+
+| Decision | Reason |
+| --- | --- |
+| Fixed to the top on every page (sticky on the inner pages) | The old masthead scrolled away with the hero, so past the first screen there was no navigation at all |
+| Home: clear over the hero in the hero's colours; a strip of the page's ground with a hairline once the page moves | The hero stays whole at the top; after that the hero and the sections slide under the bar instead of through its words. By day the strip is the paper margin above the print |
+| From 1280 px the five sections sit in the bar; the one crossing a line 40% down the screen is marked (full ink, drawn underline, aria-current) | You can see where you are and jump anywhere. 1280 is the existing breakpoint: below it the five names, the ident and the switch do not fit on one line |
+| Below 1280 px, Menu opens the five sections as a list under the bar, set like the contents (number, name, leader, what is inside), the current one marked. It closes on a pick, Esc or a tap outside | The old Menu only jumped down to the contents. Built on the popover attribute: no script to open or close it. Without popover support Menu still goes to the contents |
+| Night / Day switch unchanged | It already worked |
+| Anchors land below the bar (scroll padding = --bar-h) | Otherwise every jump hid the section's first line under the bar |
+| On the home page the links are bare hashes | A review link with ?mode= reloaded the page on every jump and lost the mode |
+| The section list lives in src/data/sections.ts | The contents and the bar read one list |
+
+Checks: at 1440, 768 and 390 in both modes, by script: clear at the top, solid once scrolled, every link and menu row lands its section exactly at the bar's edge, the menu closes on a pick, Esc and outside taps, the current section is marked, nothing past the page edge, no console errors. `npm run audit`: no problems; the clear bar's text over the hero measured by pixels at 5.4 to 9.9:1 (axe reads the page ground through the hero's canvas for a fixed bar, so the audit now measures it like the hero's own text). `npm run contrast` passes. Landing JS 9.6 KB gzipped (was 9.2).
+
+Found on the way: the Night / Day switch on a throttled phone takes 290 to 360 ms to the next paint against the 200 ms budget. The old masthead measures the same today (290 to 340), so it predates the bar; the bar's first version added about 40 ms through :has() selectors, now replaced by an attribute. Desktop and every other budget pass. Worth a look before the next deploy.
+
 ## Rejected
 | What | Why |
 |---|---|
@@ -623,6 +641,7 @@ Fonts: `node design/tools/copy-fonts.mjs` now also fills design/nav-mockup/fonts
 | Tailwind | Values would live in markup. One tokens file is easier to audit. |
 | Crop marks on the cover | Beside the title block they read as rendering glitches. Kept on image plates only. |
 | Masthead meta line (Doc, Rev) | Repeated the title block a screen lower. |
+| Hardware navigation: graphite radio faceplate, scroll tuner, orbit map (design/nav-mockup/) | Owner: does not look appealing or any better; wanted a proper navigation bar. |
 | 125% width on tag lettering | Did not fit a narrow tag. Condensed is what real streamers use. |
 | Red at L 0.58, then 0.56 | Failed 4.5:1 as text on paper (0.58), then on sheet (0.56). |
 | Day name in Archivo 125, uppercase (option B) | Owner picked the serif. B was louder on phones but read as a generic tech hero, left the print empty at 768, and broke the shared display face with Night. |
