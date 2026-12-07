@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="en" data-mode="night" data-nav="radio" data-drop="86">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Navigation mockup · Ron Araneta</title>
+<link rel="icon" href="data:,">
+<style>
+  /* Exploration only. Site tokens are copied from src/styles/tokens.css; draft-only values are marked. */
+  @font-face { font-family: 'Archivo Variable'; src: url('fonts/archivo-latin-wdth-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+  @font-face { font-family: 'Fragment Mono'; src: url('fonts/fragment-mono-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; src: url('fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+  @font-face { font-family: 'Instrument Serif'; font-style: italic; src: url('fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); font-display: swap; }
+
+  :root {
+    --night-ground: oklch(0.135 0.009 273);
+    --night-surface: oklch(0.178 0.011 268);
+    --night-text: oklch(0.936 0.016 83);
+    --night-muted: oklch(0.68 0.014 87);
+    --night-rule: oklch(0.269 0.012 271);
+    --night-rule-strong: oklch(0.5 0.011 273);
+    --night-accent: oklch(0.806 0.11 77);
+    --day-print: oklch(0.323 0.087 257);
+    --day-on-print: oklch(0.951 0.011 95);
+    --day-print-muted: oklch(0.81 0.036 259);
+    --day-paper: oklch(0.928 0.018 89);
+    --day-surface: oklch(0.898 0.022 90);
+    --day-ink: oklch(0.323 0.087 257);
+    --day-muted: oklch(0.475 0.049 260);
+    --day-rule: oklch(0.827 0.026 89);
+    --day-rule-strong: oklch(0.597 0.023 89);
+
+    --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: 'Fragment Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --wdth-label: 112%;
+    --step--1: 0.8125rem;
+    --step-0: 1.0625rem;
+    --step-1: 1.328rem;
+    --step-2: 1.66rem;
+    --name-serif: clamp(4.5rem, 16.5vw, 15.5rem);
+    --name-serif-sm: 24vw;
+    --lede-serif: clamp(1.375rem, 1.1rem + 0.7vw, 1.75rem);
+    --mission-serif-sm: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+    --lh-display: 0.86;
+    --lh-head: 1.15;
+    --lh-snug: 1.45;
+    --lh-body: 1.6;
+    --track-display: -0.03em;
+    --track-serif: -0.015em;
+    --track-label: 0.09em;
+    --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-5: 1.5rem;
+    --space-6: 2rem; --space-7: 3rem; --space-8: 4rem; --space-9: 6rem; --space-10: 8rem;
+    --cols: 4;
+    --gutter: var(--space-4);
+    --margin: var(--space-4);
+    --max: 90rem;
+    --radius: 2px;
+    --hair: 1px;
+    --border: var(--hair) solid var(--c-rule);
+    --border-strong: var(--hair) solid var(--c-text);
+    --touch: 2.75rem;
+    --plate-ratio: 16 / 10;
+    --post-ratio: 4 / 5;
+    --card-w: 22rem;
+    --focus-width: 2px;
+    --focus-offset: 3px;
+    --dur-fast: 150ms;
+    --dur-base: 250ms;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
+    /* Draft only. */
+    --masthead-h: 4.5rem;
+
+    /* Draft only: the radio, one graphite in both modes (DESIGN.md "Radio in one colour"). */
+    --hw-body: oklch(0.29 0 0);
+    --hw-body-top: oklch(0.33 0 0);
+    --hw-face: oklch(0.36 0 0);
+    --hw-face-top: oklch(0.42 0 0);
+    --hw-face-hover: oklch(0.39 0 0);
+    --hw-hi: oklch(1 0 0 / 0.12);
+    --hw-edge: oklch(0.2 0 0);
+    --hw-well: oklch(0.22 0 0);
+    --hw-shadow: oklch(0.08 0 0 / 0.45);
+    --hw-ring: oklch(0 0 0 / 0.3);          /* a hairline that keeps the graphite crisp on Day paper */
+    --hw-scrim: oklch(0.05 0 0 / 0.45);
+    --hw-label: oklch(0.94 0 0);
+    --hw-dim: oklch(0.74 0 0);
+    --hw-screen: oklch(0.17 0 0);
+    --hw-glyph: oklch(0.88 0 0);
+    --hw-lamp: var(--night-accent);
+    --hw-lamp-hot: color-mix(in oklch, var(--night-accent), oklch(1 0 0) 55%);
+    --hw-lamp-off: oklch(0.24 0 0);
+    --hw-cap: oklch(0.9 0 0);               /* Transmit's light key, set apart from the graphite */
+    --hw-cap-top: oklch(0.96 0 0);
+    --hw-cap-hi: oklch(1 0 0 / 0.8);
+    --hw-cap-edge: oklch(0.62 0 0);
+    --hw-cap-label: oklch(0.22 0 0);
+    --hw-cap-dim: oklch(0.42 0 0);
+    --hw-cap-lamp: oklch(0.68 0.15 62);     /* deeper amber, same hue: the site's amber vanishes on a light key */
+    --hw-cap-lamp-hot: oklch(0.8 0.13 70);
+    --hw-cap-lamp-off: oklch(0.55 0 0);
+    --hw-r-panel: 1.125rem;
+    --hw-r-key: 0.625rem;
+    --hw-r-small: 0.375rem;
+    --hw-engrave: 125%;
+    --hw-travel: 3px;                       /* how far a key sinks */
+    --hw-press: 90ms;                       /* key travel: felt, not watched */
+    --hw-drop: 480ms;                       /* the faceplate dropping into the hero: large and occasional */
+    --hw-slide: 320ms;                      /* the tuner and its sheet */
+    --hw-needle: 240ms;
+    --hw-flag: 1400ms;                      /* how long the edge tuner names a station you tuned into */
+    --lip-h: 2.75rem;
+    --drop-edge: 0.5rem;                    /* the faceplate's bottom edge, showing above the lip at rest */
+    --drop-cover: 86svh;
+    --peek: 0px;
+    --strip-w: 2.75rem;
+    --strip-x: max(var(--space-1), (var(--margin) - var(--strip-w)) / 2);
+    --t-step: 8rem;                         /* tuner band, along the bar: one station per step */
+    --t-step-v: 2.25rem;                    /* tuner band, down the edge strip */
+    --dot: 0.75rem;                         /* orbit map: a section's body */
+  }
+  html[data-drop='70'] { --drop-cover: 70svh; }
+  :root, [data-mode='night'] {
+    color-scheme: dark;
+    --c-ground: var(--night-ground); --c-surface: var(--night-surface); --c-text: var(--night-text); --c-muted: var(--night-muted);
+    --c-rule: var(--night-rule); --c-rule-strong: var(--night-rule-strong); --c-accent: var(--night-accent);
+    --c-hero-ground: var(--night-ground); --c-hero-text: var(--night-text); --c-hero-muted: var(--night-muted); --c-hero-accent: var(--night-accent);
+    --c-plate: var(--night-surface); --c-plate-muted: var(--night-muted);
+  }
+  [data-mode='day'] {
+    color-scheme: light;
+    --c-ground: var(--day-paper); --c-surface: var(--day-surface); --c-text: var(--day-ink); --c-muted: var(--day-muted);
+    --c-rule: var(--day-rule); --c-rule-strong: var(--day-rule-strong); --c-accent: var(--day-ink);
+    --c-hero-ground: var(--day-print); --c-hero-text: var(--day-on-print); --c-hero-muted: var(--day-print-muted); --c-hero-accent: var(--day-on-print);
+    --c-plate: var(--day-print); --c-plate-muted: var(--day-print-muted);
+  }
+  @media (min-width: 48rem) {
+    :root { --cols: 12; --gutter: var(--space-5); --margin: clamp(var(--space-6), 4vw, var(--space-8)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :root { --dur-fast: 0ms; --dur-base: 0ms; --hw-drop: 0ms; --hw-slide: 0ms; --hw-needle: 0ms; }
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+  html[data-locked] { overflow: hidden; }
+  body { margin: 0; background: var(--c-ground); color: var(--c-text); font: 400 var(--step-0) / var(--lh-body) var(--font-sans); }
+  h1, h2, h3, p, ol, ul, dl, dd { margin: 0; }
+  ol, ul { padding: 0; list-style: none; }
+  button { font: inherit; }
+  :focus-visible { outline: var(--focus-width) solid var(--c-accent); outline-offset: var(--focus-offset); }
+  [tabindex='-1']:focus { outline: none; }
+  .sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .skip { position: fixed; z-index: 40; inset: var(--space-2) auto auto var(--space-2); padding: var(--space-3) var(--space-4); background: var(--c-text); color: var(--c-ground); translate: 0 -200%; }
+  .skip:focus { translate: none; }
+  .label { font-family: var(--font-mono); font-size: var(--step--1); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); line-height: var(--lh-snug); }
+  .grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); column-gap: var(--gutter); padding-inline: var(--margin); max-inline-size: var(--max); margin-inline: auto; }
+  kbd { font: var(--step--1) / 1 var(--font-mono); padding: var(--space-1) var(--space-2); border: var(--hair) solid currentColor; border-radius: var(--radius); opacity: 0.8; }
+  html:not([data-nav='radio']) [data-only='radio'],
+  html:not([data-nav='orbit']) [data-only='orbit'] { display: none !important; }
+
+  /* Masthead: part of the hero, it scrolls away with it. */
+  .masthead {
+    --fg: var(--c-hero-text); --fg-muted: var(--c-hero-muted); --fg-on: var(--c-hero-ground);
+    position: absolute; z-index: 22; inset: 0 0 auto; block-size: var(--masthead-h);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding-inline: var(--margin); color: var(--fg);
+  }
+  .ident { display: inline-flex; align-items: center; min-block-size: var(--touch); font-weight: 600; font-stretch: var(--wdth-label); color: inherit; text-decoration: none; }
+  .modes { display: flex; border: var(--hair) solid var(--fg-muted); border-radius: var(--radius); }
+  .modes button {
+    display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch); padding-inline: var(--space-3);
+    font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+    color: var(--fg-muted); background: none; border: 0; cursor: pointer;
+  }
+  .modes button[aria-pressed='true'] { background: var(--fg); color: var(--fg-on); }
+  .modes svg { inline-size: 1rem; block-size: 1rem; }
+  @media (max-width: 47.99rem) { .modes button { justify-content: center; min-inline-size: var(--touch); } .modes .word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); } }
+
+  /* The draft's own switches (not part of the design). */
+  .draftbar { position: absolute; z-index: 2; inset: calc(var(--masthead-h) + var(--space-2)) auto auto var(--margin); display: grid; gap: var(--space-2); justify-items: start; max-inline-size: min(40rem, 100% - 2 * var(--margin)); color: var(--c-hero-text); }
+  .draftbar .label { color: var(--c-hero-muted); }
+  .dsegs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .dseg { display: flex; border: var(--hair) solid var(--c-hero-muted); border-radius: var(--radius); }
+  .dseg button { min-block-size: 2.25rem; padding-inline: var(--space-3); font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-hero-muted); background: none; border: 0; cursor: pointer; }
+  .dseg button[aria-pressed='true'] { background: var(--c-hero-text); color: var(--c-hero-ground); }
+  .draft-note { font-size: 0.875rem; line-height: var(--lh-snug); color: var(--c-hero-muted); }
+  html[data-bare] .draftbar { display: none; }
+
+  /* Hero: a still stand-in for the live scene. */
+  .hero {
+    position: relative; min-block-size: 100svh; overflow: hidden;
+    display: grid; align-content: end; gap: var(--space-5);
+    padding: calc(var(--masthead-h) + var(--space-8)) var(--margin) var(--space-7);
+    background: var(--c-hero-ground); color: var(--c-hero-text);
+  }
+  .hero .label { color: var(--c-hero-muted); }
+  .name { position: relative; z-index: 1; font: 400 var(--name-serif) / var(--lh-display) var(--font-serif); letter-spacing: var(--track-display); }
+  .name em { font-style: italic; }
+  .hole {
+    position: absolute; inset-inline-start: 34%; inset-block-start: -0.32em; inline-size: 0.36em; aspect-ratio: 1; border-radius: 50%;
+    background: var(--c-hero-ground);
+    box-shadow: 0 0 0 0.012em var(--c-hero-accent), 0 0 0.12em 0.01em color-mix(in oklch, var(--c-hero-accent) 45%, transparent);
+  }
+  [data-mode='day'] .hole { background: none; box-shadow: 0 0 0 var(--hair) var(--c-hero-text); scale: 1.7 1; }
+  html[data-nav='orbit'] .name .hole { display: none; }
+  .hero-foot { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--space-4); }
+  .lede { font: 400 var(--lede-serif) / var(--lh-head) var(--font-serif); max-inline-size: 22ch; }
+  .now { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .now::before { content: ''; inline-size: var(--space-2); aspect-ratio: 1; border-radius: 50%; background: var(--c-hero-accent); }
+  @media (max-width: 47.99rem) { .name { font-size: var(--name-serif-sm); } .name .ron { display: block; } .hole { inset-inline-start: 62%; inset-block-start: 0.1em; } }
+
+  /* Reading sections (mock content: only facts the owner supplied, [PLACEHOLDER] for the rest). */
+  .sec { padding-block: var(--space-9); row-gap: var(--space-6); border-block-start: var(--border); }
+  .sec-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); }
+  .intro { grid-column: 1 / -1; font: 400 var(--lede-serif) / var(--lh-head) var(--font-serif); max-inline-size: 34ch; }
+  .toc { grid-column: 1 / -1; }
+  .toc-list { border-block-start: var(--border-strong); }
+  .toc-list a { display: flex; align-items: baseline; gap: var(--space-3); min-block-size: var(--touch); padding-block: var(--space-3); border-block-end: var(--border); color: inherit; text-decoration: none; }
+  .toc-list .num, .toc-list .note { font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--c-muted); }
+  .toc-list .num { flex: none; white-space: nowrap; }
+  .toc-list .note { text-align: end; }
+  .toc-list .entry { font-size: var(--step-1); }
+  .toc-list .leader { flex: 1; border-block-end: var(--hair) dotted var(--c-rule-strong); translate: 0 calc(-1 * var(--space-1)); }
+  @media (hover: hover) and (pointer: fine) { .toc-list a:hover .entry { text-decoration: underline; text-underline-offset: 0.2em; } }
+  .mission { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: var(--space-5); padding-block: var(--space-6); border-block-start: var(--border); }
+  .mission > * { grid-column: 1 / -1; }
+  @media (min-width: 48rem) { .mission .shot { grid-column: 1 / span 7; } .mission .m-text { grid-column: 8 / -1; } }
+  .shot, .tile { display: grid; place-items: center; background: var(--c-plate); color: var(--c-plate-muted); border-radius: var(--radius); }
+  .shot { aspect-ratio: var(--plate-ratio); }
+  .m-text { display: grid; align-content: start; gap: var(--space-3); }
+  .m-name { font: 400 var(--mission-serif-sm) / var(--lh-head) var(--font-serif); letter-spacing: var(--track-serif); }
+  .facts { display: grid; gap: var(--space-2); margin-block-start: var(--space-3); }
+  .facts div { display: flex; gap: var(--space-3); border-block-start: var(--border); padding-block-start: var(--space-2); }
+  .facts dt { inline-size: 6rem; flex: none; }
+  .entries { grid-column: 1 / -1; border-block-start: var(--border-strong); }
+  .entries li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-4); border-block-end: var(--border); }
+  .tray { grid-column: 1 / -1; display: grid; gap: var(--space-4); padding-block-end: var(--space-7); }
+  .tray-title { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr)); gap: var(--gutter); }
+  .tile.post { aspect-ratio: var(--post-ratio); }
+  .tile.game { aspect-ratio: var(--plate-ratio); }
+  .skill { padding: var(--space-4); border: var(--border); font-family: var(--font-mono); font-size: var(--step--1); display: grid; gap: var(--space-2); }
+  .card { grid-column: 1 / -1; inline-size: min(100%, var(--card-w)); padding: var(--space-5); background: var(--c-surface); display: grid; gap: var(--space-3); }
+  .portrait { aspect-ratio: 1; display: grid; place-items: center; background: var(--c-plate); color: var(--c-plate-muted); }
+  .card-name { font: 400 var(--step-2) / var(--lh-head) var(--font-serif); }
+  .sheet { grid-column: 1 / -1; display: grid; border-block-start: var(--border-strong); }
+  @media (min-width: 48rem) { .card { grid-column: 1 / span 5; } .sheet { grid-column: 7 / -1; align-self: start; } }
+  .sheet div { display: flex; gap: var(--space-4); padding-block: var(--space-3); border-block-end: var(--border); }
+  .sheet dt { inline-size: 7rem; flex: none; }
+  .form { grid-column: 1 / -1; display: grid; gap: var(--space-4); max-inline-size: 36rem; }
+  @media (min-width: 48rem) { .form { grid-column: 1 / span 7; } .elsewhere { grid-column: 9 / -1; } }
+  .form label { display: grid; gap: var(--space-2); }
+  .form input, .form textarea { font: inherit; color: var(--c-text); background: var(--c-surface); border: var(--border); border-radius: var(--radius); padding: var(--space-3); min-block-size: var(--touch); }
+  .form textarea { min-block-size: 8rem; resize: vertical; }
+  .form button { justify-self: start; min-block-size: var(--touch); padding-inline: var(--space-5); font: var(--step--1) / 1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; background: var(--c-text); color: var(--c-ground); border: 0; border-radius: var(--radius); opacity: 0.5; }
+  .elsewhere { grid-column: 1 / -1; display: grid; align-content: start; gap: var(--space-3); }
+  .elsewhere li { padding-block: var(--space-3); border-block-end: var(--border); }
+  .transmit { min-block-size: 80vh; }
+  .colophon .foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; padding-block: var(--space-5) var(--foot-pad, var(--space-5)); border-block-start: var(--border); }
+  .colophon a { display: inline-flex; align-items: center; min-block-size: var(--touch); color: var(--c-muted); text-decoration: none; }
+  /* Room under the last row for what the draft pins to the bottom. */
+  html[data-nav='orbit'] { --foot-pad: calc(4.75rem + var(--space-6)); }
+  @media (max-width: 79.99rem) { html[data-nav='radio'] { --foot-pad: calc(var(--touch) + var(--space-8)); } }
+
+  /* ---------- Hardware parts (graphite, the same in Night and Day) ---------- */
+  :is(.drop, .tuner, .tsheet, .console, .orrery, .o-pop) :focus-visible { outline-color: var(--hw-lamp); }
+  .engr { font: 600 0.6875rem / 1.2 var(--font-sans); font-stretch: var(--hw-engrave); letter-spacing: 0.06em; text-transform: uppercase; color: var(--hw-label); }
+  .engr.dim { color: var(--hw-dim); font-weight: 500; }
+  .key {
+    position: relative; border: 0; border-radius: var(--hw-r-key); cursor: pointer; text-align: start; text-decoration: none; color: var(--hw-label);
+    background: linear-gradient(to bottom, var(--hw-face-top), var(--hw-face));
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 var(--hw-travel) 0 var(--hw-edge), 0 calc(var(--hw-travel) + 5px) 12px -4px var(--hw-shadow);
+    transition: translate var(--hw-press) var(--ease-out), box-shadow var(--hw-press) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) { .key:hover { --hw-face: var(--hw-face-hover); } }
+  .key:active, .key[data-latched], .key[aria-current] {
+    translate: 0 calc(var(--hw-travel) - 1px);
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 1px 0 var(--hw-edge), 0 2px 5px -2px var(--hw-shadow);
+  }
+  .lamp { display: inline-block; flex: none; inline-size: 0.5rem; block-size: 0.5rem; border-radius: 50%; background: var(--hw-lamp-off); box-shadow: inset 0 1px 1px var(--hw-shadow); transition: background-color var(--hw-press) linear, box-shadow var(--hw-press) linear; }
+  .lamp.on, [data-latched] .lamp, [aria-current] .lamp, [aria-checked='true'] .lamp {
+    background: radial-gradient(circle at 40% 35%, var(--hw-lamp-hot), var(--hw-lamp) 65%);
+    box-shadow: 0 0 0.5rem color-mix(in oklch, var(--hw-lamp) 50%, transparent);
+  }
+  .lever { display: inline-flex; align-items: center; gap: var(--space-3); border: 0; background: none; padding: 0; min-block-size: var(--touch); cursor: pointer; color: var(--hw-label); }
+  .lever-base { position: relative; inline-size: 2rem; block-size: 2rem; border-radius: 50%; background: radial-gradient(circle at 50% 40%, var(--hw-face-top), var(--hw-face) 70%); box-shadow: inset 0 1px 0 var(--hw-hi), 0 2px 0 var(--hw-edge), 0 4px 8px -2px var(--hw-shadow); }
+  .lever-base::after {
+    content: ''; position: absolute; inset: 50% auto auto 50%; inline-size: 0.5rem; block-size: 1.375rem; margin: -1.25rem 0 0 -0.25rem; border-radius: 0.25rem;
+    background: linear-gradient(to right, var(--hw-face), var(--hw-face-top) 45%, var(--hw-face)); box-shadow: 0 2px 3px var(--hw-shadow);
+    transform-origin: 50% 100%; rotate: 180deg; transition: rotate 160ms var(--ease-out);
+  }
+  .lever[aria-checked='true'] .lever-base::after { rotate: 0deg; }
+  .light { display: inline-flex; align-items: center; gap: var(--space-3); }
+  .ckey { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: var(--touch); padding-inline: var(--space-4); font: 600 0.75rem / 1 var(--font-sans); font-stretch: var(--hw-engrave); letter-spacing: 0.06em; text-transform: uppercase; }
+  .ckey kbd { font-size: 0.75rem; letter-spacing: 0; text-transform: none; }
+
+  /* ---------- Radio, idea 1: the faceplate that hangs from the top of the hero ---------- */
+  .drop {
+    position: absolute; z-index: 24; inset: 0 var(--margin) auto; margin-inline: auto; max-inline-size: 72rem; block-size: var(--drop-cover);
+    display: grid; grid-template-rows: minmax(0, 1fr) auto; pointer-events: none;
+    translate: 0 calc(-100% + var(--lip-h) + var(--drop-edge) + var(--peek));
+    transition: translate var(--hw-drop) var(--ease-out);
+  }
+  .drop[data-open] { translate: 0 0; }
+  .drop[data-dragging] { transition: none; }
+  .drop-body {
+    container: plate / size; color-scheme: dark;
+    pointer-events: auto; overflow: auto; overscroll-behavior: contain; color: var(--hw-label);
+    background: linear-gradient(to bottom, var(--hw-body), var(--hw-body-top));
+    border-radius: 0 0 var(--hw-r-panel) var(--hw-r-panel);
+    box-shadow: inset 0 -1px 0 var(--hw-hi), 0 0 0 1px var(--hw-ring), 0 24px 48px -16px var(--hw-shadow);
+  }
+  .lip {
+    pointer-events: auto; justify-self: center; display: inline-flex; align-items: center; gap: var(--space-3);
+    block-size: var(--lip-h); padding-inline: var(--space-5); border: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+    color: var(--hw-label); background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-face));
+    border-radius: 0 0 var(--hw-r-key) var(--hw-r-key);
+    box-shadow: inset 0 -1px 0 var(--hw-hi), 0 0 0 1px var(--hw-ring), 0 8px 16px -8px var(--hw-shadow);
+    clip-path: inset(0 -2rem -2rem -2rem);
+  }
+  .drop[data-dragging] .lip { cursor: grabbing; }
+  .lip .lamps { display: flex; gap: var(--space-1); }
+  .chev { inline-size: 0.75rem; block-size: 0.75rem; transition: rotate var(--hw-drop) var(--ease-out); }
+  .drop[data-open] .chev { rotate: 180deg; }
+  @media (max-width: 47.99rem) {
+    .lip .lamps { display: none; }
+    .lip { justify-self: end; margin-inline-end: calc(2 * var(--touch) + 2 * var(--hair) + var(--space-3)); padding-inline: var(--space-2); gap: var(--space-2); }
+  }
+  .scrim { position: fixed; z-index: 23; inset: 0; background: var(--hw-scrim); opacity: 0; visibility: hidden; transition: opacity var(--hw-drop) var(--ease-out), visibility 0s linear var(--hw-drop); }
+  .scrim[data-shown] { opacity: 1; visibility: visible; transition-delay: 0s; }
+
+  .face { container: face / inline-size; display: grid; align-content: start; gap: var(--space-5); padding: var(--space-6) var(--space-6) var(--space-5); }
+  /* In the drop the plate fills its height: the speaker grille takes whatever the controls leave, so 86% and 70% differ in grille, not in controls. */
+  .drop .face { min-block-size: 100%; grid-template-rows: auto auto auto minmax(0, 1fr) auto; visibility: hidden; transition: visibility 0s linear var(--hw-drop); }
+  .drop:is([data-open], [data-dragging]) .face { visibility: visible; transition-delay: 0s; }
+  @media (max-width: 47.99rem) { .face { padding: var(--space-4); gap: var(--space-4); } }
+  .face-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); }
+  .face-id { display: grid; gap: var(--space-1); }
+  .face-head-r { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+  .ann { display: inline-flex; align-items: center; gap: var(--space-2); min-block-size: 2.25rem; padding-inline: var(--space-3); border-radius: var(--hw-r-small); background: var(--hw-well); box-shadow: inset 0 1px 2px var(--hw-shadow); text-decoration: none; }
+  .dial { position: relative; block-size: 4.75rem; overflow: hidden; border-radius: var(--hw-r-key); color: var(--hw-glyph);
+    background: linear-gradient(to bottom, color-mix(in oklch, var(--hw-screen), var(--hw-lamp) 10%), var(--hw-screen));
+    box-shadow: inset 0 3px 8px var(--hw-shadow), 0 0 0 4px var(--hw-well); }
+  .band { position: absolute; inset: var(--space-3) var(--space-6) auto; block-size: 1rem; background: repeating-linear-gradient(90deg, color-mix(in oklch, var(--hw-glyph) 55%, transparent) 0 1px, transparent 1px 10%), repeating-linear-gradient(90deg, color-mix(in oklch, var(--hw-glyph) 30%, transparent) 0 1px, transparent 1px 2.5%); background-size: 100% 100%, 100% 55%; background-repeat: no-repeat; }
+  .stations { position: absolute; inset: 2.25rem var(--space-6) var(--space-2); }
+  .st { position: absolute; inset-block: 0; translate: -50% 0; display: grid; justify-items: center; align-content: start; gap: 2px; opacity: 0.55; cursor: pointer; transition: opacity var(--hw-press) linear; }
+  .st .sn { font: 0.75rem / 1 var(--font-mono); }
+  .st .stt { font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
+  .st[data-on] { opacity: 1; }
+  .needle { position: absolute; inset: var(--space-2) var(--space-6) auto; block-size: calc(2.25rem - var(--space-2)); pointer-events: none; translate: calc(var(--x, 0) * 100%) 0; transition: translate var(--hw-needle) var(--ease-out); }
+  .needle::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: -1px; inline-size: 2px; background: var(--hw-lamp); box-shadow: 0 0 0.5rem color-mix(in oklch, var(--hw-lamp) 60%, transparent); }
+
+  .presets { display: grid; grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+  .preset { display: grid; gap: var(--space-3); min-inline-size: 0; }
+  .pkey { display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'lamp num' 'name name' 'note note'; align-items: center; gap: var(--space-2) var(--space-3); min-block-size: 8.5rem; padding: var(--space-4); }
+  .pkey .lamp { grid-area: lamp; }
+  .pkey .num { grid-area: num; justify-self: end; font: var(--step--1) / 1 var(--font-mono); color: var(--hw-dim); }
+  .pkey .pname { grid-area: name; align-self: end; margin-block-start: var(--space-5); font: 600 var(--step-1) / 1.05 var(--font-sans); }
+  .preset.lead .pkey .pname { font-size: var(--step-2); }
+  .pkey .note { grid-area: note; font-size: var(--step--1); color: var(--hw-dim); }
+  .preset.cta .pkey {
+    --hw-face: var(--hw-cap); --hw-face-top: var(--hw-cap-top); --hw-hi: var(--hw-cap-hi); --hw-edge: var(--hw-cap-edge);
+    --hw-label: var(--hw-cap-label); --hw-dim: var(--hw-cap-dim); --hw-lamp: var(--hw-cap-lamp); --hw-lamp-hot: var(--hw-cap-lamp-hot); --hw-lamp-off: var(--hw-cap-lamp-off);
+  }
+  .legend { display: grid; gap: 2px; }
+  .legend a, .legend .ph { display: flex; align-items: center; gap: var(--space-2); min-block-size: 2rem; padding-inline: var(--space-2); border-radius: var(--hw-r-small); font-size: 0.875rem; line-height: 1.2; color: var(--hw-dim); text-decoration: none; }
+  .legend a::before { content: ''; flex: none; inline-size: var(--space-3); block-size: 1px; background: currentColor; opacity: 0.6; }
+  .legend .ph { font: var(--step--1) / 1.2 var(--font-mono); }
+  @media (hover: hover) and (pointer: fine) { .legend a:hover { color: var(--hw-label); background: var(--hw-well); } }
+  .face-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); }
+  .grille { min-block-size: 0; border-radius: var(--hw-r-key); background: radial-gradient(circle, var(--hw-well) 0 30%, transparent 33%) 0 0 / 0.625rem 0.625rem, linear-gradient(to bottom, var(--hw-body), var(--hw-body-top)); box-shadow: inset 0 1px 3px var(--hw-shadow), 0 1px 0 var(--hw-hi); }
+  .readout { flex: 1; min-inline-size: 12rem; }
+
+  /* Narrower faceplates (a tablet, a narrow window, the tuner's sheet), measured on the plate itself. */
+  @container face (max-width: 52rem) {
+    .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .preset.lead { grid-column: span 2; }
+    .pkey { min-block-size: 6.5rem; }
+  }
+  @container plate (max-height: 44rem) {
+    .face { gap: var(--space-3); padding-block: var(--space-4); }
+    .dial { block-size: 4rem; }
+    .stations { inset-block-start: 1.875rem; }
+    .pkey { min-block-size: 5.5rem; padding-block: var(--space-3); }
+    .pkey .pname { margin-block-start: var(--space-2); }
+    .legend a, .legend .ph { min-block-size: 1.75rem; }
+  }
+  @container face (max-width: 32rem) {
+    .presets { grid-template-columns: 1fr; gap: var(--space-3); }
+    .preset.lead { grid-column: auto; }
+    .pkey { grid-template-columns: auto auto 1fr auto; grid-template-areas: 'lamp num name note'; min-block-size: var(--touch); padding-block: var(--space-2); }
+    .pkey .num { justify-self: start; }
+    .pkey .pname, .preset.lead .pkey .pname { margin: 0; align-self: center; font-size: var(--step-0); }
+    .pkey .note { text-align: end; }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+    .legend a { min-block-size: 2.25rem; padding-inline: var(--space-3); background: var(--hw-well); }
+    .legend a::before { display: none; }
+    .stations .stt { display: none; }
+    .dial { block-size: 3.5rem; }
+    .stations { inset-block-start: 1.875rem; }
+    /* On a phone the open plate hides the mode switch beside its tab; the plate needs no second one. */
+    .grille, .face-id, .face-foot, .light > .engr, .drop .light { display: none; }
+    .ann { white-space: nowrap; }
+    .preset { gap: var(--space-2); }
+    .legend { padding-inline-start: var(--space-3); }
+    .legend a { min-block-size: 2rem; padding-inline: var(--space-2); font-size: 0.8125rem; }
+  }
+
+  /* ---------- Radio, idea 2: past the hero, scrolling tunes the radio ---------- */
+  .tuner {
+    position: fixed; z-index: 18; display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1);
+    color: var(--hw-label); background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-body));
+    border-radius: var(--hw-r-key); box-shadow: inset 0 1px 0 var(--hw-hi), 0 0 0 1px var(--hw-ring), 0 12px 28px -12px var(--hw-shadow);
+    opacity: 0; visibility: hidden;
+    transition: opacity var(--dur-base) ease, translate var(--hw-slide) var(--ease-out), visibility 0s linear var(--hw-slide);
+    /* Along the bottom on phones, tablets and narrow windows: room for the thumb, names in the window. */
+    inset: auto var(--margin) calc(env(safe-area-inset-bottom) + var(--space-3)); margin-inline: auto; inline-size: min(100% - 2 * var(--margin), 26rem);
+    translate: 0 var(--space-4);
+  }
+  .tuner[data-shown] { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
+  .tk { display: grid; place-items: center; flex: none; inline-size: var(--touch); block-size: var(--touch); padding: 0; border-radius: var(--hw-r-small); }
+  .tk svg { inline-size: 0.875rem; block-size: 0.875rem; }
+  .tk:disabled { cursor: default; opacity: 0.45; }
+  .t-prev svg, .t-next svg { rotate: -90deg; }
+  .t-window { position: relative; flex: 1; align-self: stretch; overflow: hidden; border-radius: var(--hw-r-small); background: var(--hw-screen); box-shadow: inset 0 2px 5px var(--hw-shadow); }
+  .t-band { position: absolute; inset: 0 auto 0 0; display: flex; will-change: transform;
+    background: repeating-linear-gradient(to right, color-mix(in oklch, var(--hw-glyph) 35%, transparent) 0 1px, transparent 1px calc(var(--t-step) / 4)) 0 100% / 100% 0.25rem no-repeat; }
+  .t-st { position: relative; flex: none; display: flex; align-items: center; justify-content: center; gap: var(--space-2); inline-size: var(--t-step); color: var(--hw-glyph); opacity: 0.45; text-decoration: none; transition: opacity var(--dur-fast) linear; }
+  .t-st::after { content: ''; position: absolute; inset: auto auto 0 50%; inline-size: 1px; block-size: 0.5rem; background: color-mix(in oklch, var(--hw-glyph) 60%, transparent); }
+  .t-st[data-on] { opacity: 1; }
+  .t-n { font: 0.75rem / 1 var(--font-mono); }
+  .t-t { font-weight: 600; font-size: 0.8125rem; white-space: nowrap; }
+  .t-mark { position: absolute; inset-block: 0; inset-inline-start: 50%; inline-size: 2px; translate: -1px 0; pointer-events: none; }
+  .t-mark::before, .t-mark::after { content: ''; position: absolute; inset-inline: 0; block-size: 0.375rem; background: var(--hw-lamp); box-shadow: 0 0 0.375rem color-mix(in oklch, var(--hw-lamp) 60%, transparent); }
+  .t-mark::before { inset-block-start: 0; }
+  .t-mark::after { inset-block-end: 0; }
+  .t-now { display: none; }
+  /* On wide screens: a slim strip on the right edge, inside the page margin. */
+  @media (min-width: 80rem) {
+    .tuner { inset: 50% var(--strip-x) auto auto; margin: 0; inline-size: var(--strip-w); flex-direction: column; translate: var(--space-4) -50%; }
+    .tuner[data-shown] { translate: 0 -50%; }
+    .tk { inline-size: 2.25rem; block-size: 2.25rem; }
+    .t-prev svg, .t-next svg { rotate: none; }
+    .t-window { flex: none; align-self: stretch; block-size: 11rem; }
+    .t-band { inset: 0 0 auto 0; flex-direction: column;
+      background: repeating-linear-gradient(to bottom, color-mix(in oklch, var(--hw-glyph) 35%, transparent) 0 1px, transparent 1px calc(var(--t-step-v) / 4)) 0 0 / 0.25rem 100% no-repeat; }
+    .t-st { inline-size: 100%; block-size: var(--t-step-v); }
+    .t-st::after { inset: 50% auto auto 0; inline-size: 0.5rem; block-size: 1px; }
+    .t-t { display: none; }
+    .t-mark { inset: 50% 0 auto; inline-size: auto; block-size: 2px; translate: 0 -1px; }
+    .t-mark::before, .t-mark::after { inset-block: 0; inline-size: 0.375rem; block-size: auto; }
+    .t-mark::before { inset-inline-start: 0; }
+    .t-mark::after { inset-inline: auto 0; }
+    .t-now { display: block; writing-mode: vertical-rl; rotate: 180deg; padding-block: var(--space-3); white-space: nowrap; }
+  }
+  .t-flag {
+    position: fixed; z-index: 19; inset-inline-end: calc(var(--strip-x) + var(--strip-w) + var(--space-3)); translate: var(--space-2) -50%;
+    display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--hw-r-small); white-space: nowrap;
+    color: var(--hw-label); background: var(--hw-body); box-shadow: 0 0 0 1px var(--hw-ring), 0 8px 18px -8px var(--hw-shadow);
+    opacity: 0; pointer-events: none; transition: opacity var(--dur-base) ease, translate var(--dur-base) var(--ease-out);
+  }
+  .t-flag[data-shown] { opacity: 1; translate: 0 -50%; transition-duration: var(--dur-fast); }
+  @media (max-width: 79.99rem) { .t-flag { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .t-flag { translate: 0 -50%; } }
+
+  .tsheet {
+    color-scheme: dark;
+    margin: 0; padding: var(--space-4); border: 0; border-radius: var(--hw-r-panel); color: var(--hw-label);
+    background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-body));
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 0 0 1px var(--hw-ring), 0 24px 48px -16px var(--hw-shadow);
+    inset: auto var(--margin) calc(env(safe-area-inset-bottom) + var(--touch) + var(--space-2) + var(--space-6)); margin-inline: auto;
+    inline-size: min(100% - 2 * var(--margin), 26rem); max-block-size: calc(100svh - var(--touch) - var(--space-10)); overflow: auto; overscroll-behavior: contain;
+    opacity: 0; translate: 0 var(--space-4);
+    transition: opacity var(--dur-base) var(--ease-out), translate var(--hw-slide) var(--ease-out), overlay var(--hw-slide) allow-discrete, display var(--hw-slide) allow-discrete;
+  }
+  .tsheet:popover-open { opacity: 1; translate: 0 0; }
+  @starting-style { .tsheet:popover-open { opacity: 0; translate: 0 var(--space-4); } }
+  @media (min-width: 80rem) {
+    .tsheet { inset: 50% calc(var(--strip-x) + var(--strip-w) + var(--space-3)) auto auto; margin: 0; inline-size: 23rem; max-block-size: calc(100svh - var(--space-8)); translate: var(--space-4) -50%; }
+    .tsheet:popover-open { translate: 0 -50%; }
+    @starting-style { .tsheet:popover-open { translate: var(--space-4) -50%; } }
+  }
+  .tsheet-in { container: face / inline-size; display: grid; gap: var(--space-4); }
+  .sheet-head, .sheet-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+  /* The console: type where to go. No animation: it opens many times a visit. */
+  .console {
+    color-scheme: dark;
+    inline-size: min(36rem, 100vw - 2 * var(--margin)); margin: 14vh auto auto; padding: 0; border: 0; overflow: hidden;
+    border-radius: var(--hw-r-panel); color: var(--hw-label); background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-body));
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 0 0 1px var(--hw-ring), 0 30px 60px -20px var(--hw-shadow);
+  }
+  .console::backdrop { background: var(--hw-scrim); }
+  .console-head { display: flex; justify-content: space-between; gap: var(--space-4); padding: var(--space-4) var(--space-4) var(--space-3); }
+  .console-prompt { display: flex; align-items: center; gap: var(--space-3); margin-inline: var(--space-3); padding-inline: var(--space-4); border-radius: var(--hw-r-key); background: var(--hw-screen); box-shadow: inset 0 2px 5px var(--hw-shadow); font-family: var(--font-mono); color: var(--hw-lamp); }
+  .console-prompt input { flex: 1; min-inline-size: 0; min-block-size: calc(var(--touch) + var(--space-2)); font: var(--step-0) / 1 var(--font-mono); color: var(--hw-glyph); background: none; border: 0; outline: none; }
+  .console-prompt input::placeholder { color: var(--hw-dim); opacity: 0.7; }
+  .console-prompt:focus-within { box-shadow: inset 0 2px 5px var(--hw-shadow), 0 0 0 var(--focus-width) var(--hw-lamp); }
+  .cmds { max-block-size: min(24rem, 50vh); overflow: auto; padding: var(--space-2) var(--space-3); }
+  .cmds li { display: grid; grid-template-columns: 3rem 1fr auto auto; align-items: center; gap: var(--space-3); min-block-size: var(--touch); padding-inline: var(--space-3); border-radius: var(--hw-r-small); cursor: pointer; }
+  .cmds li[aria-selected='true'] { background: linear-gradient(to bottom, var(--hw-face-top), var(--hw-face)); box-shadow: inset 0 1px 0 var(--hw-hi); }
+  .cmds .verb, .cmds .where { font: var(--step--1) / 1.2 var(--font-mono); color: var(--hw-dim); }
+  .cmds li[aria-selected='true'] .verb { color: var(--hw-lamp); }
+  .cmds .empty { display: block; padding: var(--space-4); color: var(--hw-dim); cursor: default; }
+  .console-foot { padding: var(--space-3) var(--space-4) var(--space-4); font: var(--step--1) / 1.4 var(--font-mono); color: var(--hw-dim); }
+  @media (max-width: 47.99rem) { .console { margin-block-start: var(--space-4); } .cmds li { grid-template-columns: 2.5rem 1fr auto; } .cmds kbd, .console-foot { display: none; } }
+
+  /* ---------- Orbit, idea 3: the sections orbit the black hole ---------- */
+  .o-map {
+    position: absolute; z-index: 1;
+    --o-text: var(--c-hero-text); --o-muted: var(--c-hero-muted); --o-accent: var(--c-hero-accent); --o-ground: var(--c-hero-ground);
+    --o-line: color-mix(in oklch, var(--c-hero-text) 32%, transparent);
+  }
+  .o-map svg, .o-pop-map svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  .o-ring { fill: none; stroke: var(--o-line); stroke-width: 1; }
+  .o-hole { position: absolute; inline-size: var(--hole); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--o-ground); box-shadow: 0 0 0 2px var(--o-accent), 0 0 1.25rem 0.125rem color-mix(in oklch, var(--o-accent) 45%, transparent); }
+  [data-mode='day'] .o-map .o-hole { inline-size: var(--space-3); background: var(--o-text); box-shadow: none; }
+  .o-probe { fill: var(--o-accent); }
+  .body { position: absolute; display: flex; align-items: center; gap: var(--space-3); min-block-size: var(--touch); translate: calc(var(--dot) / -2) -50%; color: var(--o-text); text-decoration: none; }
+  .body.l { flex-direction: row-reverse; translate: calc(var(--dot) / 2) -50%; text-align: end; }
+  .b-dot { flex: none; inline-size: var(--dot); aspect-ratio: 1; border-radius: 50%; background: var(--o-text); box-shadow: 0 0 0 var(--space-1) color-mix(in oklch, var(--o-text) 14%, transparent); transition: background-color var(--dur-fast) ease, scale var(--dur-fast) var(--ease-out); }
+  .b-label { display: grid; gap: 2px; text-shadow: 0 0 var(--space-1) var(--o-ground), 0 0 2px var(--o-ground); } /* the ring passes behind a label, not through it */
+  .b-n, .b-note { font: var(--step--1) / 1.2 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--o-muted); }
+  .b-t { font: 600 var(--step-1) / 1.1 var(--font-sans); }
+  @media (hover: hover) and (pointer: fine) {
+    .body:hover .b-dot { background: var(--o-accent); scale: 1.3; }
+    .body:hover .b-t { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+  }
+  .body:focus-visible { outline-color: var(--o-accent); }
+  .body[aria-current] .b-dot { background: var(--o-accent); box-shadow: 0 0 0 var(--space-1) color-mix(in oklch, var(--o-accent) 30%, transparent), 0 0 0.75rem var(--o-accent); }
+  .body .here { display: none; }
+  .body[aria-current] .here { display: block; color: var(--o-accent); }
+  @media (max-width: 47.99rem) { .b-t { font-size: var(--step-0); } }
+
+  .orrery {
+    position: fixed; z-index: 18; inset: auto var(--margin) calc(env(safe-area-inset-bottom) + var(--space-4)) auto;
+    display: flex; align-items: center; gap: var(--space-3);
+    opacity: 0; visibility: hidden; translate: 0 var(--space-4);
+    transition: opacity var(--dur-base) ease, translate var(--hw-slide) var(--ease-out), visibility 0s linear var(--hw-slide);
+  }
+  .orrery[data-shown] { opacity: 1; visibility: visible; translate: 0 0; transition-delay: 0s; }
+  .o-now { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--hw-r-small); white-space: nowrap; background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-body)); box-shadow: 0 0 0 1px var(--hw-ring), 0 8px 18px -8px var(--hw-shadow); }
+  .o-btn {
+    inline-size: 4.75rem; aspect-ratio: 1; padding: var(--space-2); border: 0; border-radius: 50%; cursor: pointer;
+    background: radial-gradient(circle at 50% 38%, var(--hw-face-top), var(--hw-face) 62%);
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 3px 0 var(--hw-edge), 0 10px 20px -6px var(--hw-shadow), 0 0 0 1px var(--hw-ring);
+    transition: translate var(--hw-press) var(--ease-out), box-shadow var(--hw-press) var(--ease-out);
+  }
+  .o-btn:active { translate: 0 2px; box-shadow: inset 0 1px 0 var(--hw-hi), 0 1px 0 var(--hw-edge), 0 4px 8px -4px var(--hw-shadow), 0 0 0 1px var(--hw-ring); }
+  .o-screen { display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; background: var(--hw-screen); box-shadow: inset 0 2px 5px var(--hw-shadow); }
+  .o-screen svg { display: block; inline-size: 100%; block-size: 100%; }
+  .oi-ring { fill: none; stroke: color-mix(in oklch, var(--hw-glyph) 40%, transparent); stroke-width: 1.5; }
+  .oi-hole { fill: var(--hw-screen); stroke: var(--hw-lamp); stroke-width: 1.5; }
+  .o-dot { fill: color-mix(in oklch, var(--hw-glyph) 50%, transparent); }
+  .o-dot[data-on] { fill: var(--hw-glyph); }
+  .oi-probe { fill: var(--hw-lamp); }
+  .o-pop {
+    color-scheme: dark;
+    inline-size: min(46rem, 100vw - 2 * var(--margin)); padding: var(--space-4); border: 0; border-radius: var(--hw-r-panel); color: var(--hw-label);
+    background: linear-gradient(to bottom, var(--hw-body-top), var(--hw-body));
+    box-shadow: inset 0 1px 0 var(--hw-hi), 0 0 0 1px var(--hw-ring), 0 30px 60px -20px var(--hw-shadow);
+    opacity: 0; scale: 0.97;
+    transition: opacity var(--dur-base) var(--ease-out), scale var(--dur-base) var(--ease-out), overlay var(--dur-base) allow-discrete, display var(--dur-base) allow-discrete;
+  }
+  .o-pop:popover-open { display: grid; gap: var(--space-4); opacity: 1; scale: 1; }
+  @starting-style { .o-pop:popover-open { opacity: 0; scale: 0.97; } }
+  .o-pop::backdrop { background: var(--hw-scrim); }
+  .o-pop-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-3); }
+  .o-pop-r { display: flex; align-items: center; gap: var(--space-3); }
+  .o-pop-map {
+    position: relative; block-size: min(26rem, 56svh); border-radius: var(--hw-r-key); background: var(--hw-screen); box-shadow: inset 0 3px 8px var(--hw-shadow), 0 0 0 4px var(--hw-well);
+    --o-text: var(--hw-glyph); --o-muted: var(--hw-dim); --o-accent: var(--hw-lamp); --o-ground: var(--hw-screen); --o-line: color-mix(in oklch, var(--hw-glyph) 30%, transparent);
+  }
+  .hseg { display: inline-flex; padding: var(--space-1); gap: var(--space-1); border-radius: var(--hw-r-key); background: var(--hw-well); box-shadow: inset 0 1px 2px var(--hw-shadow); }
+  .hseg button { min-block-size: 2.25rem; padding-inline: var(--space-3); border: 0; border-radius: var(--hw-r-small); background: none; color: var(--hw-dim); cursor: pointer; font-size: 0.875rem; }
+  .hseg button[aria-pressed='true'] { background: linear-gradient(to bottom, var(--hw-face-top), var(--hw-face)); color: var(--hw-label); box-shadow: inset 0 1px 0 var(--hw-hi), 0 1px 3px var(--hw-shadow); }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="masthead">
+  <a class="ident" href="#top">Ron Araneta</a>
+  <div class="modes" role="group" aria-label="Display mode">
+    <button type="button" data-mode-set="night" aria-pressed="true">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor"/><circle cx="8" cy="8" r="3.25" fill="currentColor"/></svg><span class="word">Night</span>
+    </button>
+    <button type="button" data-mode-set="day" aria-pressed="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor"/><path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3 3l1.8 1.8M11.2 11.2 13 13M13 3l-1.8 1.8M4.8 11.2 3 13" stroke="currentColor"/></svg><span class="word">Day</span>
+    </button>
+  </div>
+</header>
+
+<!-- Radio, idea 1: the faceplate. It hangs from the top of the hero; its edge and the Sections tab show. -->
+<div class="drop" data-only="radio">
+  <div class="drop-body">
+    <section class="face" id="face" aria-label="Sections">
+      <header class="face-head">
+        <div class="face-id"><span class="engr">Ron Araneta</span><span class="engr dim">Sections · 01 to 05</span></div>
+        <div class="face-head-r">
+          <a class="ann engr" href="#m-thwip"><span class="lamp on"></span>Now building · Thwip</a>
+          <span class="light"><span class="engr dim">Light</span><span data-lever-slot></span></span>
+        </div>
+      </header>
+      <div class="dial" aria-hidden="true"><div class="band"></div><div class="stations"></div><span class="needle"></span></div>
+      <ol class="presets"></ol>
+      <div class="grille" aria-hidden="true"></div>
+      <footer class="face-foot">
+        <span class="engr dim readout"></span>
+        <button type="button" class="key ckey" data-console>Console <kbd>/</kbd></button>
+      </footer>
+    </section>
+  </div>
+  <button type="button" class="lip" aria-expanded="false" aria-controls="face">
+    <span class="lamps" aria-hidden="true"><span class="lamp on"></span><span class="lamp on"></span><span class="lamp on"></span><span class="lamp on"></span><span class="lamp on"></span></span>
+    <span class="engr">Sections</span>
+    <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+  </button>
+</div>
+<div class="scrim" data-only="radio"></div>
+
+<main id="main" tabindex="-1">
+  <section class="hero" id="top" aria-label="Introduction">
+    <div class="draftbar">
+      <p class="label">Plate 04 · Navigation mockup</p>
+      <div class="dsegs">
+        <div class="dseg" role="group" aria-label="Draft"><button type="button" data-nav-set="radio">Radio</button><button type="button" data-nav-set="orbit">Orbit</button></div>
+        <div class="dseg" role="group" aria-label="How far the panel drops" data-only="radio"><button type="button" data-drop-set="86">86%</button><button type="button" data-drop-set="70">70%</button></div>
+      </div>
+      <p class="draft-note"></p>
+    </div>
+    <div class="o-map" data-only="orbit" aria-label="Sections, in orbit"></div>
+    <h1 class="name"><span class="hole" aria-hidden="true"></span><span class="ron">Ron</span> <em>Araneta</em></h1>
+    <div class="hero-foot">
+      <p class="lede">A high-school builder making software for space science.</p>
+      <p class="now label">Now building: Thwip</p>
+    </div>
+  </section>
+
+  <section class="grid sec" id="contents" data-n="00" data-title="Contents" data-note="Start here" aria-labelledby="h-contents">
+    <h2 class="label" id="h-contents" tabindex="-1">00 · Contents</h2>
+    <p class="intro">I’m a high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills. The long mission is research software for space science.</p>
+    <nav class="toc" aria-label="Contents"><ol class="toc-list" id="toc"></ol></nav>
+  </section>
+
+  <section class="grid sec" id="missions" data-n="01" data-title="Missions" data-note="3 on file" aria-labelledby="h-missions">
+    <header class="sec-head"><h2 class="label" id="h-missions" tabindex="-1">01 · Missions</h2><p class="label">3 on file</p></header>
+    <article class="mission" id="m-thwip" aria-labelledby="n-thwip">
+      <div class="shot label" role="img" aria-label="Screenshot to come">[SCREENSHOT]</div>
+      <div class="m-text">
+        <h3 class="m-name" id="n-thwip" tabindex="-1">Thwip</h3>
+        <p class="label">In development · Live</p>
+        <p>[PLACEHOLDER] One line on what it is.</p>
+        <dl class="facts"><div><dt class="label">Role</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Stack</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Outcome</dt><dd>[PLACEHOLDER]</dd></div></dl>
+      </div>
+    </article>
+    <article class="mission" id="m-abante-minds" aria-labelledby="n-abante">
+      <div class="shot label" role="img" aria-label="Screenshot to come">[SCREENSHOT]</div>
+      <div class="m-text">
+        <h3 class="m-name" id="n-abante" tabindex="-1">Abante Minds</h3>
+        <p class="label">[PLACEHOLDER] Status</p>
+        <p>[PLACEHOLDER] One line on what it is.</p>
+        <dl class="facts"><div><dt class="label">Role</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Stack</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Outcome</dt><dd>[PLACEHOLDER]</dd></div></dl>
+      </div>
+    </article>
+    <article class="mission" id="m-orbit" aria-labelledby="n-orbit">
+      <div class="shot label" role="img" aria-label="Screenshot to come">[SCREENSHOT]</div>
+      <div class="m-text">
+        <h3 class="m-name" id="n-orbit" tabindex="-1">ORBIT</h3>
+        <p class="label">CS5E-Project · [PLACEHOLDER] Status</p>
+        <p>[PLACEHOLDER] One line on what it is.</p>
+        <dl class="facts"><div><dt class="label">Role</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Stack</dt><dd>[PLACEHOLDER]</dd></div><div><dt class="label">Outcome</dt><dd>[PLACEHOLDER]</dd></div></dl>
+      </div>
+    </article>
+  </section>
+
+  <section class="grid sec" id="logbook" data-n="02" data-title="Logbook" data-note="[PLACEHOLDER] entries" aria-labelledby="h-logbook">
+    <header class="sec-head"><h2 class="label" id="h-logbook" tabindex="-1">02 · Logbook</h2><p class="label">[PLACEHOLDER] entries</p></header>
+    <ol class="entries">
+      <li><span>[PLACEHOLDER] Entry title</span><span class="label">[PLACEHOLDER] Date</span></li>
+      <li><span>[PLACEHOLDER] Entry title</span><span class="label">[PLACEHOLDER] Date</span></li>
+      <li><span>[PLACEHOLDER] Entry title</span><span class="label">[PLACEHOLDER] Date</span></li>
+    </ol>
+  </section>
+
+  <section class="grid sec" id="experiments" data-n="03" data-title="Experiments" data-note="3 trays" aria-labelledby="h-experiments">
+    <header class="sec-head"><h2 class="label" id="h-experiments" tabindex="-1">03 · Experiments</h2><p class="label">3 trays</p></header>
+    <div class="tray" id="tray-posts">
+      <h3 class="tray-title" tabindex="-1">Creative posts</h3>
+      <div class="tiles"><div class="tile post label">[POST]</div><div class="tile post label">[POST]</div><div class="tile post label">[POST]</div></div>
+    </div>
+    <div class="tray" id="tray-games">
+      <h3 class="tray-title" tabindex="-1">Web games</h3>
+      <div class="tiles"><div class="tile game label">[PLACEHOLDER] Game title</div><div class="tile game label">[PLACEHOLDER] Game title</div></div>
+    </div>
+    <div class="tray" id="tray-skills">
+      <h3 class="tray-title" tabindex="-1">Claude skills</h3>
+      <div class="tiles">
+        <div class="skill"><span>name: [PLACEHOLDER]</span><span>description: [PLACEHOLDER]</span></div>
+        <div class="skill"><span>name: [PLACEHOLDER]</span><span>description: [PLACEHOLDER]</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid sec" id="profile" data-n="04" data-title="Profile" data-note="Crew card" aria-labelledby="h-profile">
+    <header class="sec-head"><h2 class="label" id="h-profile" tabindex="-1">04 · Profile</h2><p class="label">Crew card</p></header>
+    <div class="card" id="crew-card">
+      <div class="portrait label" role="img" aria-label="Portrait to come">[PORTRAIT]</div>
+      <h3 class="card-name" tabindex="-1">Ron Araneta</h3>
+      <p class="label">[PLACEHOLDER] Role</p>
+    </div>
+    <dl class="sheet" id="profile-sheet" tabindex="-1">
+      <div><dt class="label">Learning</dt><dd>[PLACEHOLDER]</dd></div>
+      <div><dt class="label">Skills</dt><dd>[PLACEHOLDER]</dd></div>
+      <div><dt class="label">Awards</dt><dd>[PLACEHOLDER]</dd></div>
+      <div><dt class="label">CV</dt><dd>[PLACEHOLDER]</dd></div>
+    </dl>
+  </section>
+
+  <section class="grid sec transmit" id="transmit" data-n="05" data-title="Transmit" data-note="Contact" aria-labelledby="h-transmit">
+    <header class="sec-head"><h2 class="label" id="h-transmit" tabindex="-1">05 · Transmit</h2><p class="label">Contact</p></header>
+    <form class="form" id="transmit-form" tabindex="-1" aria-describedby="form-note" onsubmit="return false">
+      <label><span class="label">Name</span><input name="name" autocomplete="off" disabled></label>
+      <label><span class="label">Reply address</span><input name="reply" autocomplete="off" disabled></label>
+      <label><span class="label">Message</span><textarea name="message" disabled></textarea></label>
+      <button type="submit" disabled>Send</button>
+      <p class="label" id="form-note">Draft page: this form is switched off.</p>
+    </form>
+    <div class="elsewhere" id="elsewhere"><h3 class="label" tabindex="-1">Elsewhere</h3><ul><li>GitHub</li><li>Instagram</li></ul></div>
+  </section>
+</main>
+
+<footer class="grid colophon">
+  <div class="foot"><p class="label">Ron Araneta · 2026</p><a class="label" href="#top">Back to top ↑</a></div>
+</footer>
+
+<!-- Radio, idea 2: past the hero, a tuner follows your reading. -->
+<nav class="tuner" aria-label="Sections tuner" data-only="radio" inert>
+  <button type="button" class="key tk t-prev"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <div class="t-window" aria-hidden="true"><div class="t-band"></div><span class="t-mark"></span></div>
+  <button type="button" class="key tk t-next"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+  <span class="t-now engr" aria-hidden="true"></span>
+  <span class="sr-only t-sr"></span>
+  <button type="button" class="key tk t-grip" popovertarget="tsheet" aria-expanded="false" aria-label="All sections"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 3h8M2 6h8M2 9h8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+</nav>
+<div class="t-flag engr" aria-hidden="true" data-only="radio"></div>
+<div class="tsheet" id="tsheet" popover aria-label="All sections" data-only="radio">
+  <div class="tsheet-in">
+    <div class="sheet-head"><span class="engr">Sections</span><span class="light"><span class="engr dim">Light</span><span data-lever-slot></span></span></div>
+    <ol class="presets"></ol>
+    <div class="sheet-foot"><button type="button" class="key ckey" data-console>Console <kbd>/</kbd></button><a class="key ckey" href="#top">Top</a></div>
+  </div>
+</div>
+<dialog class="console" aria-labelledby="console-title">
+  <div class="console-head"><span class="engr" id="console-title">Console</span><span class="engr dim console-at"></span></div>
+  <label class="console-prompt"><span aria-hidden="true">&gt;</span><span class="sr-only">Where to</span>
+    <input type="text" role="combobox" aria-controls="cmds" aria-expanded="true" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="missions · games · day">
+  </label>
+  <ul class="cmds" id="cmds" role="listbox" aria-label="Commands"></ul>
+  <p class="console-foot"><span class="keys">↑ ↓ choose · Enter go · Esc close · </span>0 to 5 jump from anywhere</p>
+</dialog>
+
+<!-- Orbit, idea 3: past the hero, an instrument shows where you are on the orbit. -->
+<div class="orrery" data-only="orbit" inert>
+  <span class="o-now engr" aria-hidden="true"></span>
+  <button type="button" class="o-btn" popovertarget="o-pop" aria-expanded="false"><span class="o-screen"></span><span class="sr-only o-sr"></span></button>
+</div>
+<div class="o-pop" id="o-pop" popover aria-label="Orbit map of the sections" data-only="orbit">
+  <div class="o-pop-head">
+    <span class="engr">Orbit map · press a body to go</span>
+    <span class="o-pop-r">
+      <span class="hseg" role="group" aria-label="Display mode"><button type="button" data-mode-set="night" aria-pressed="true">Night</button><button type="button" data-mode-set="day" aria-pressed="false">Day</button></span>
+      <button type="button" class="key ckey" popovertarget="o-pop" popovertargetaction="hide">Close</button>
+    </span>
+  </div>
+  <div class="o-pop-map"></div>
+</div>
+
+<script>
+const root = document.documentElement;
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (t) => t * t * (3 - 2 * t);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const edge = matchMedia('(min-width: 80rem)'); // the tuner stands on the right edge from here; below, it lies along the bottom
+const fine = matchMedia('(hover: hover) and (pointer: fine)');
+const hero = $('#top'), main = $('#main');
+
+// The five sections and what each holds. Only names the owner supplied; the rest is [PLACEHOLDER].
+const SEC = [
+  { id: 'missions', n: '01', t: 'Missions', note: '3 on file', items: [['Thwip', 'm-thwip'], ['Abante Minds', 'm-abante-minds'], ['ORBIT', 'm-orbit']] },
+  { id: 'logbook', n: '02', t: 'Logbook', note: '[PLACEHOLDER] entries', items: [] },
+  { id: 'experiments', n: '03', t: 'Experiments', note: '3 trays', items: [['Creative posts', 'tray-posts'], ['Web games', 'tray-games'], ['Claude skills', 'tray-skills']] },
+  { id: 'profile', n: '04', t: 'Profile', note: 'Crew card', items: [['Crew card', 'crew-card'], ['Learning, skills, awards, CV', 'profile-sheet']] },
+  { id: 'transmit', n: '05', t: 'Transmit', note: 'Contact', items: [['Contact form', 'transmit-form'], ['GitHub, Instagram', 'elsewhere']] },
+];
+const NOTES = {
+  radio: 'Pull the Sections tab down or press it. Past the hero, the tuner follows your reading. / types where to go.',
+  orbit: 'Sections orbit the black hole. Past the hero, the corner instrument shows where you are; press it for the map.',
+};
+const stations = $$('main > section[data-n]').map((el) => ({ el, id: el.id, n: el.dataset.n, title: el.dataset.title, note: el.dataset.note }));
+const geo = { vh: 1, max: 1, at: [], h: [] };
+let nav = 'radio';
+
+$('#toc').innerHTML = SEC.map((s) => `<li><a href="#${s.id}"><span class="num">${s.n}</span><span class="entry">${s.t}</span><span class="leader" aria-hidden="true"></span><span class="note">${s.note}</span></a></li>`).join('');
+
+function where() {
+  const y = scrollY + geo.vh * 0.35;
+  let i = -1;
+  geo.at.forEach((t, k) => { if (t <= y) i = k; });
+  const end = scrollY >= geo.max - 2;
+  if (end) i = stations.length - 1;
+  const p = i < 0 ? 0 : end ? 1 : clamp((y - geo.at[i]) / geo.h[i]);
+  return { i, p, s: stations[i] };
+}
+function measure() {
+  geo.vh = innerHeight;
+  geo.max = Math.max(1, root.scrollHeight - innerHeight);
+  geo.at = stations.map((s) => s.el.getBoundingClientRect().top + scrollY);
+  geo.h = stations.map((s) => s.el.offsetHeight);
+  if (nav === 'radio') T.layout(); else O.layout();
+  update();
+}
+function update() {
+  const w = where();
+  if (nav === 'radio') { T.update(w); C.at.textContent = w.s ? `At ${w.s.n} · ${w.s.title}` : 'At the top'; }
+  else O.update(w);
+}
+let queued = false;
+addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; update(); }); } }, { passive: true });
+
+// Travel: scroll there (instantly under reduced motion) and move focus with the eye.
+function go(id) {
+  const el = id === 'top' ? hero : document.getElementById(id);
+  if (!el) return;
+  const section = el.matches('main > section');
+  const top = id === 'top' ? 0 : el.getBoundingClientRect().top + scrollY - (section ? 0 : 16);
+  scrollTo({ top, behavior: reduce.matches ? 'auto' : 'smooth' });
+  const target = id === 'top' ? $('.ident') : section ? $('h2', el) : el.matches('[tabindex]') ? el : $('h3', el) ?? el;
+  target.focus({ preventScroll: true });
+  history.replaceState(null, '', `${location.search}#${id}`);
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || a.classList.contains('skip')) return;
+  e.preventDefault();
+  const id = a.hash.slice(1) || 'top';
+  if (a.closest('.drop')) return D.travel(id, a);
+  if (a.closest('.tsheet')) $('#tsheet').hidePopover();
+  if (a.closest('.o-pop')) $('#o-pop').hidePopover();
+  go(id);
+});
+
+// Light: every switch drives the same mode and shows it. The hardware itself does not change colour.
+const leverHTML = () => `<button type="button" class="lever" role="switch" aria-checked="false" aria-label="Day mode" data-lever><span class="lever-base"></span><span class="engr dim" data-lever-label aria-hidden="true">Night</span></button>`;
+$$('[data-lever-slot]').forEach((s) => (s.outerHTML = leverHTML()));
+function setMode(m) {
+  root.dataset.mode = m;
+  for (const b of $$('[data-mode-set]')) b.setAttribute('aria-pressed', String(b.dataset.modeSet === m));
+  for (const l of $$('[data-lever]')) { l.setAttribute('aria-checked', String(m === 'day')); $('[data-lever-label]', l).textContent = m === 'day' ? 'Day' : 'Night'; }
+  const q = new URLSearchParams(location.search); q.set('mode', m); history.replaceState(null, '', `?${q}${location.hash}`);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mode-set]');
+  if (b) setMode(b.dataset.modeSet);
+  if (e.target.closest('[data-lever]')) setMode(root.dataset.mode === 'day' ? 'night' : 'day');
+  if (e.target.closest('[data-console]')) C.open();
+});
+
+// A preset key and its legend: the key goes to the section, each legend line goes inside it.
+const presetHTML = (s, k) => `<li class="preset${k === 0 ? ' lead' : ''}${k === 4 ? ' cta' : ''}" data-k="${k}">
+  <a class="key pkey" href="#${s.id}"><span class="lamp"></span><span class="num">${s.n}</span><span class="pname">${s.t}</span><span class="note">${s.note}</span></a>
+  <ul class="legend" aria-label="In ${s.t}">${s.items.length ? s.items.map(([t, id]) => `<li><a href="#${id}">${t}</a></li>`).join('') : '<li class="ph">[PLACEHOLDER]</li>'}</ul></li>`;
+
+// ---------- Radio, idea 1: the faceplate ----------
+const D = {
+  el: $('.drop'), face: $('.face'), lip: $('.lip'), scrim: $('.scrim'), readout: $('.readout'), open: false,
+  at: (k) => 0.1 + k * 0.2,
+  build() {
+    $('.presets', this.face).innerHTML = SEC.map(presetHTML).join('');
+    $('.stations', this.face).innerHTML = SEC.map((s, k) => `<span class="st" data-k="${k}" style="inset-inline-start: ${this.at(k) * 100}%"><span class="sn">${s.n}</span><span class="stt">${s.t}</span></span>`).join('');
+    this.face.inert = true;
+    this.preview(-1);
+  },
+  closedY() { return -(this.el.offsetHeight - this.lip.offsetHeight - parseFloat(getComputedStyle(root).fontSize) * 0.5); },
+  set(open, { focus = true } = {}) {
+    if (open === this.open) return;
+    if (open && scrollY > 0) scrollTo({ top: 0, behavior: 'instant' });
+    this.open = open;
+    this.el.toggleAttribute('data-open', open);
+    this.lip.setAttribute('aria-expanded', String(open));
+    this.face.inert = !open;
+    for (const el of [main, $('.masthead'), $('.colophon')]) el.inert = open;
+    root.toggleAttribute('data-locked', open);
+    this.scrim.toggleAttribute('data-shown', open);
+    if (open) $('.pkey', this.face).focus({ preventScroll: true });
+    else { this.preview(-1); if (focus) this.lip.focus({ preventScroll: true }); }
+    update();
+  },
+  // Pointing at a section swings the needle there and reads it out; nothing moves until you press.
+  preview(k) {
+    $('.needle', this.face).style.setProperty('--x', k < 0 ? 0 : this.at(k));
+    $$('.st', this.face).forEach((s) => s.toggleAttribute('data-on', +s.dataset.k === k));
+    this.readout.textContent = k < 0 ? 'Point at a section to read it · press to go · Esc closes' : `${SEC[k].n} ${SEC[k].t} · ${SEC[k].note}`;
+  },
+  // Press: the key latches and the needle tunes in, then the panel lifts and the page travels.
+  travel(id, a) {
+    const p = a?.closest('.preset') ?? null;
+    const k = p ? +p.dataset.k : SEC.findIndex((s) => s.id === id || s.items.some(([, x]) => x === id));
+    $$('.pkey', this.face).forEach((x) => x.toggleAttribute('data-latched', p ? x === $('.pkey', p) : false));
+    this.preview(k);
+    setTimeout(() => { this.set(false, { focus: false }); go(id); $$('.pkey', this.face).forEach((x) => x.removeAttribute('data-latched')); }, reduce.matches ? 0 : 180);
+  },
+};
+D.build();
+D.face.addEventListener('pointerover', (e) => { const p = e.target.closest('.preset'); if (p) D.preview(+p.dataset.k); });
+D.face.addEventListener('focusin', (e) => { const p = e.target.closest('.preset'); D.preview(p ? +p.dataset.k : -1); });
+$('.presets', D.face).addEventListener('pointerleave', () => D.preview(-1));
+$('.stations', D.face).addEventListener('click', (e) => { const st = e.target.closest('.st'); if (st) D.travel(SEC[+st.dataset.k].id, $$('.preset', D.face)[+st.dataset.k]); });
+D.scrim.addEventListener('click', () => D.set(false));
+// Pull the tab (or press it). A drag only counts past a few pixels; let go past a fifth of the way, or flick.
+{
+  let drag = null, swallow = false;
+  D.lip.addEventListener('pointerdown', (e) => { if (e.button) return; swallow = false; drag = { y: e.clientY, ly: e.clientY, lt: e.timeStamp, v: 0, id: e.pointerId, moved: false, base: D.open ? 0 : D.closedY() }; });
+  D.lip.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) < 5) return;
+    if (!drag.moved) { drag.moved = true; D.lip.setPointerCapture(e.pointerId); D.el.toggleAttribute('data-dragging', true); if (!D.open && scrollY > 0) scrollTo({ top: 0, behavior: 'instant' }); }
+    D.el.style.translate = `0 ${clamp(drag.base + dy, D.closedY(), 0)}px`;
+    drag.v = (e.clientY - drag.ly) / Math.max(1, e.timeStamp - drag.lt); drag.ly = e.clientY; drag.lt = e.timeStamp;
+  });
+  const end = (e) => {
+    if (!drag) return;
+    const d = drag; drag = null;
+    if (!d.moved) return;
+    swallow = true;
+    const dy = e.clientY - d.y, H = D.el.offsetHeight;
+    const open = D.open ? !(dy < -H * 0.2 || d.v < -0.5) : dy > H * 0.2 || d.v > 0.5;
+    D.el.removeAttribute('data-dragging');
+    D.el.style.translate = '';
+    if (open !== D.open) D.set(open);
+  };
+  D.lip.addEventListener('pointerup', end);
+  D.lip.addEventListener('pointercancel', end);
+  D.lip.addEventListener('click', () => { if (swallow) { swallow = false; return; } D.set(!D.open); });
+}
+
+// ---------- Radio, idea 2: the tuner ----------
+const T = {
+  el: $('.tuner'), win: $('.t-window'), band: $('.t-band'), now: $('.t-now'), sr: $('.t-sr'), prev: $('.t-prev'), next: $('.t-next'), flag: $('.t-flag'), sheet: $('#tsheet'),
+  cur: null, timer: 0,
+  build() {
+    this.band.innerHTML = stations.map((s, k) => `<a class="t-st" href="#${s.id}" tabindex="-1" data-k="${k}"><span class="t-n">${s.n}</span><span class="t-t">${s.title}</span></a>`).join('');
+    this.sts = $$('.t-st', this.band);
+    $('.presets', this.sheet).innerHTML = SEC.map(presetHTML).join('');
+  },
+  layout() {
+    this.vertical = edge.matches;
+    const r = this.sts[0].getBoundingClientRect();
+    this.step = this.vertical ? r.height : r.width;
+    this.half = (this.vertical ? this.win.clientHeight : this.win.clientWidth) / 2;
+  },
+  update(w) {
+    const shown = scrollY > hero.offsetHeight * 0.8 && !D.open;
+    this.el.toggleAttribute('data-shown', shown);
+    this.el.inert = !shown;
+    if (!shown && this.sheet.matches(':popover-open')) this.sheet.hidePopover();
+    // The band follows the reading. It holds the station you are reading under the needle, drifting a little,
+    // and tunes across to the next one over the last fifth of the section.
+    const g = (p) => (p < 0.8 ? 0.3 * p : 0.24 + 0.76 * smooth((p - 0.8) / 0.2));
+    const v = w.i < 0 ? 0 : Math.min(stations.length - 1, w.i + g(w.p));
+    const off = this.half - (v + 0.5) * this.step;
+    this.band.style.transform = this.vertical ? `translate3d(0, ${off}px, 0)` : `translate3d(${off}px, 0, 0)`;
+    const on = Math.round(v);
+    if (on !== this.on) { this.on = on; this.sts.forEach((el, k) => el.toggleAttribute('data-on', k === on)); }
+    const i = Math.max(0, w.i);
+    if (i === this.cur) return;
+    const first = this.cur === null;
+    this.cur = i;
+    const s = stations[i], prev = stations[i - 1], next = stations[i + 1];
+    this.now.textContent = `${s.n} · ${s.title}`;
+    this.sr.textContent = `Now at ${s.n} ${s.title}`;
+    this.prev.setAttribute('aria-label', prev ? `Previous: ${prev.n} ${prev.title}` : 'Previous');
+    this.next.setAttribute('aria-label', next ? `Next: ${next.n} ${next.title}` : 'Next');
+    this.next.disabled = !next;
+    $$('.pkey', this.sheet).forEach((a, k) => (k + 1 === i ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')));
+    // On the edge strip, a new station names itself for a moment beside the needle.
+    if (!first && shown && this.vertical) {
+      const r = this.win.getBoundingClientRect();
+      this.flag.innerHTML = `<span class="lamp on"></span>${s.n} · ${s.title} · ${s.note}`;
+      this.flag.style.top = `${r.top + this.half}px`;
+      this.flag.toggleAttribute('data-shown', true);
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.flag.removeAttribute('data-shown'), parseFloat(getComputedStyle(root).getPropertyValue('--hw-flag')));
+    }
+  },
+};
+T.build();
+// Previous goes back to the start of this section first, as a radio's seek does.
+T.prev.addEventListener('click', () => { const w = where(); const i = Math.max(0, w.i); go(stations[scrollY > geo.at[i] + 24 ? i : Math.max(0, i - 1)].id); });
+T.next.addEventListener('click', () => { const w = where(); go(stations[Math.min(stations.length - 1, w.i + 1)].id); });
+T.sheet.addEventListener('toggle', (e) => $('.t-grip').setAttribute('aria-expanded', String(e.newState === 'open')));
+
+// ---------- The console ----------
+const C = {
+  dlg: $('.console'), input: $('.console input'), list: $('#cmds'), at: $('.console-at'), active: 0, shown: [],
+  cmds: [
+    ...stations.map((s, k) => ({ verb: 'go', label: s.title, where: s.n, note: s.note, key: String(k), id: s.id })),
+    { verb: 'go', label: 'Top', where: '', note: 'The name', id: 'top' },
+    ...SEC.flatMap((s) => s.items.map(([t, id]) => ({ verb: 'go', label: t, where: s.t, note: '', id }))),
+    { verb: 'mode', label: 'Night', where: '', note: 'Dark sky', mode: 'night' },
+    { verb: 'mode', label: 'Day', where: '', note: 'Sun print', mode: 'day' },
+  ],
+  // The verb is optional: "go games" and "games" both work. Each word must appear in the command's text, or in
+  // order within its name ("abm" finds Abante Minds); name hits rank first.
+  score(q, c) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (words[0] === c.verb) words.shift();
+    else if (['go', 'mode'].includes(words[0])) return -1;
+    const name = c.label.toLowerCase(), rest = `${c.verb} ${c.where} ${c.note}`.toLowerCase();
+    let s = 0;
+    for (const word of words) {
+      const inName = name.indexOf(word);
+      if (inName >= 0) { s += inName; continue; }
+      if (rest.includes(word)) { s += 50; continue; }
+      let j = 0;
+      for (const ch of word) { j = name.indexOf(ch, j); if (j < 0) return -1; j++; }
+      s += 100 + j;
+    }
+    return s;
+  },
+  render() {
+    const q = this.input.value.trim();
+    this.shown = this.cmds.map((c, i) => ({ c, s: q ? this.score(q, c) : i })).filter((x) => x.s >= 0).sort((a, b) => a.s - b.s).map((x) => x.c);
+    this.active = 0;
+    this.list.innerHTML = this.shown.length
+      ? this.shown.map((c, i) => `<li role="option" id="cmd-${i}" aria-selected="${i === 0}"><span class="verb">${c.verb}</span><span>${c.label}</span><span class="where">${[c.where, c.note].filter(Boolean).join(' · ')}</span>${c.key ? `<kbd>${c.key}</kbd>` : '<span></span>'}</li>`).join('')
+      : '<li class="empty" role="presentation">Nothing by that name. Try missions, games or day.</li>';
+    this.input.setAttribute('aria-activedescendant', this.shown.length ? 'cmd-0' : '');
+  },
+  move(d) {
+    if (!this.shown.length) return;
+    const items = $$('[role=option]', this.list);
+    items[this.active].setAttribute('aria-selected', 'false');
+    this.active = (this.active + d + items.length) % items.length;
+    items[this.active].setAttribute('aria-selected', 'true');
+    items[this.active].scrollIntoView({ block: 'nearest' });
+    this.input.setAttribute('aria-activedescendant', items[this.active].id);
+  },
+  run(c) { this.dlg.close(); if (c.mode) setMode(c.mode); else go(c.id); },
+  open() {
+    if (this.dlg.open) return;
+    if (D.open) D.set(false, { focus: false });
+    if (T.sheet.matches(':popover-open')) T.sheet.hidePopover();
+    this.input.value = '';
+    this.render();
+    this.dlg.showModal();
+    if (!fine.matches) { this.list.tabIndex = -1; this.list.focus(); } // phones: the list first, the keyboard only when asked
+  },
+};
+C.input.addEventListener('input', () => C.render());
+C.input.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); C.move(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); C.move(-1); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (C.shown[C.active]) C.run(C.shown[C.active]); }
+});
+C.list.addEventListener('click', (e) => { const li = e.target.closest('[role=option]'); if (li) C.run(C.shown[+li.id.slice(4)]); });
+C.list.addEventListener('pointermove', (e) => { const li = e.target.closest('[role=option]'); if (li && +li.id.slice(4) !== C.active) C.move(+li.id.slice(4) - C.active); });
+C.dlg.addEventListener('click', (e) => { if (e.target === C.dlg) C.dlg.close(); });
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && D.open) { e.preventDefault(); D.set(false); return; }
+  if (nav !== 'radio') return;
+  if (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); C.dlg.open ? C.dlg.close() : C.open(); return; }
+  if (C.dlg.open || e.target.closest('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === '/') { e.preventDefault(); C.open(); }
+  else if (/^[0-5]$/.test(e.key)) { if (D.open) D.set(false, { focus: false }); go(stations[+e.key].id); }
+});
+
+// ---------- Orbit, idea 3 ----------
+// Where each station sits on the orbit, in degrees (screen axes, y down): 00 Contents, then 01 to 05 clockwise from the left.
+const ANG = [144, 180, 252, 324, 396, 468];
+const rad = (d) => (d * Math.PI) / 180;
+function orbitMap(el, W, H, { notes = true, probe = false } = {}) {
+  const narrow = W < 560;
+  const cx = W / 2, cy = H / 2, ry = H * (narrow ? 0.4 : 0.36), rx = narrow ? W * 0.2 : Math.min(W * 0.33, ry * 2.6);
+  const pt = (d) => [cx + rx * Math.cos(rad(d)), cy + ry * Math.sin(rad(d))];
+  el.style.setProperty('--hole', `${Math.round(Math.min(rx, ry) * 0.55)}px`);
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><ellipse class="o-ring" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>${probe ? '<circle class="o-probe" r="5"/>' : ''}</svg><span class="o-hole" aria-hidden="true" style="left:${cx}px;top:${cy}px"></span><ol class="o-bodies">${SEC.map((s, k) => {
+    const d = ANG[k + 1], [x, y] = pt(d), right = Math.cos(rad(d)) > -0.05;
+    const room = Math.max(64, (right ? W - x : x) - 12);
+    return `<li><a class="body ${right ? 'r' : 'l'}" href="#${s.id}" style="${right ? `left:${x}px` : `right:${W - x}px`};top:${y}px;max-inline-size:${room}px"><span class="b-dot"></span><span class="b-label"><span class="b-n">${s.n}</span><span class="b-t">${s.t}</span>${notes ? `<span class="b-note">${s.note}</span>` : ''}<span class="b-n here">You are here</span></span></a></li>`;
+  }).join('')}</ol>`;
+  return pt;
+}
+const O = {
+  map: $('.o-map'), orrery: $('.orrery'), btn: $('.o-btn'), now: $('.o-now'), sr: $('.o-sr'), pop: $('#o-pop'), popMap: $('.o-pop-map'), popPt: null,
+  build() {
+    const dot = (d, cls, r) => `<circle class="${cls}" cx="${(50 + 38 * Math.cos(rad(d))).toFixed(2)}" cy="${(50 + 22 * Math.sin(rad(d))).toFixed(2)}" r="${r}"/>`;
+    $('.o-screen', this.btn).innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><ellipse class="oi-ring" cx="50" cy="50" rx="38" ry="22"/><circle class="oi-hole" cx="50" cy="50" r="7"/>${SEC.map((s, k) => dot(ANG[k + 1], 'o-dot', 4)).join('')}<circle class="oi-probe" r="5"/></svg>`;
+    this.probe = $('.oi-probe', this.btn);
+    this.dots = $$('.o-dot', this.btn);
+  },
+  layout() {
+    const h = hero.getBoundingClientRect(), name = $('.hero .name').getBoundingClientRect(), bar = $('.draftbar');
+    const barBottom = bar.offsetParent ? bar.getBoundingClientRect().bottom : h.top + $('.masthead').offsetHeight;
+    const pad = parseFloat(getComputedStyle(hero).paddingInlineStart);
+    const top = barBottom - h.top + 16, W = h.width - 2 * pad, H = Math.max(160, name.top - h.top - 16 - top);
+    Object.assign(this.map.style, { left: `${pad}px`, top: `${top}px`, width: `${W}px`, height: `${H}px` });
+    orbitMap(this.map, W, H, { notes: W >= 560 });
+    if (this.pop.matches(':popover-open')) this.drawPop();
+  },
+  drawPop() {
+    this.popPt = orbitMap(this.popMap, this.popMap.offsetWidth, this.popMap.offsetHeight, { notes: this.popMap.offsetWidth >= 420, probe: true });
+    this.update(where());
+  },
+  update(w) {
+    const shown = scrollY > hero.offsetHeight * 0.8;
+    this.orrery.toggleAttribute('data-shown', shown);
+    this.orrery.inert = !shown;
+    if (!shown && this.pop.matches(':popover-open')) this.pop.hidePopover();
+    // The probe rides the orbit with the reading, from body to body.
+    const i = Math.max(0, w.i), pos = Math.min(ANG.length - 1, w.i < 0 ? 0 : w.i + w.p), k = Math.floor(pos);
+    const d = ANG[k] + (pos - k) * ((ANG[k + 1] ?? ANG[k]) - ANG[k]);
+    this.probe.setAttribute('cx', (50 + 38 * Math.cos(rad(d))).toFixed(2));
+    this.probe.setAttribute('cy', (50 + 22 * Math.sin(rad(d))).toFixed(2));
+    this.dots.forEach((c, j) => c.toggleAttribute('data-on', j + 1 === i));
+    const s = stations[i];
+    this.now.textContent = `${s.n} · ${s.title}`;
+    this.sr.textContent = `Orbit map. Now at ${s.n} ${s.title}`;
+    if (this.popPt && this.pop.matches(':popover-open')) {
+      const [x, y] = this.popPt(d), c = $('.o-probe', this.popMap);
+      c.setAttribute('cx', x); c.setAttribute('cy', y);
+      $$('.body', this.popMap).forEach((b, j) => (j + 1 === i ? b.setAttribute('aria-current', 'location') : b.removeAttribute('aria-current')));
+    }
+  },
+};
+O.build();
+O.pop.addEventListener('toggle', (e) => { O.btn.setAttribute('aria-expanded', String(e.newState === 'open')); if (e.newState === 'open') O.drawPop(); });
+
+// ---------- The draft's switches ----------
+function setNav(name) {
+  if (!(name in NOTES)) name = 'radio';
+  if (D.open) D.set(false, { focus: false });
+  for (const p of $$('[popover]')) if (p.matches(':popover-open')) p.hidePopover();
+  if (C.dlg.open) C.dlg.close();
+  nav = name;
+  root.dataset.nav = name;
+  for (const b of $$('[data-nav-set]')) b.setAttribute('aria-pressed', String(b.dataset.navSet === name));
+  $('.draft-note').textContent = NOTES[name];
+  const q = new URLSearchParams(location.search); q.set('nav', name); history.replaceState(null, '', `?${q}${location.hash}`);
+  T.cur = null; T.on = null;
+  measure();
+}
+function setDrop(v) {
+  root.dataset.drop = v;
+  for (const b of $$('[data-drop-set]')) b.setAttribute('aria-pressed', String(b.dataset.dropSet === v));
+  const q = new URLSearchParams(location.search); q.set('drop', v); history.replaceState(null, '', `?${q}${location.hash}`);
+}
+for (const b of $$('[data-nav-set]')) b.addEventListener('click', () => setNav(b.dataset.navSet));
+for (const b of $$('[data-drop-set]')) b.addEventListener('click', () => setDrop(b.dataset.dropSet));
+
+const params = new URLSearchParams(location.search);
+root.toggleAttribute('data-bare', params.has('bare'));
+setMode(params.get('mode') === 'day' ? 'day' : 'night');
+setDrop(params.get('drop') === '70' ? '70' : '86');
+new ResizeObserver(() => measure()).observe(document.body);
+edge.addEventListener('change', measure);
+document.fonts.ready.then(measure);
+setNav(params.get('nav') ?? 'radio');
+// Once per visit, the faceplate dips a little to show it can be pulled. A first-time hint, not a habit.
+if (nav === 'radio' && !reduce.matches && scrollY < 4 && !params.has('still')) {
+  setTimeout(() => { if (D.open) return; D.el.style.setProperty('--peek', '1.25rem'); setTimeout(() => D.el.style.removeProperty('--peek'), 520); }, 900);
+}
+</script>
+</body>
+</html>

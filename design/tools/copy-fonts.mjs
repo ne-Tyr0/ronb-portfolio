@@ -13,7 +13,7 @@ const fonts = [
   '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2',
   '@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
 ];
-for (const draft of ['frames', 'black-hole', 'navigation', 'look']) {
+for (const draft of ['frames', 'black-hole', 'navigation', 'look', 'nav-mockup']) {
   const to = join(design, draft, 'fonts');
   mkdirSync(to, { recursive: true });
   for (const f of fonts) copyFileSync(join(modules, f), join(to, f.split('/').pop()));

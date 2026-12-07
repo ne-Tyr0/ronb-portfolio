@@ -575,6 +575,42 @@ Owner asked for more creative ways to show the navigation, from how other creati
 
 Ideas for this site, to discuss: presets that list their contents (Teenage Engineering); past the hero, scrolling tunes the side radio, its band sliding behind a fixed needle, with presets and previous/next as fallbacks (Radio Garden); the orbit drawing as a map, sections as bodies on Day's orbit, labels always shown; a date scrubber inside Logbook only (Eyes); the console kept as a keyboard layer. Rejected for the main navigation: a world to drive through, a desktop OS, an infinite canvas: fun, but slow or game-like, and the owner's complaint was that things were hard to find.
 
+## Navigation mockup (2026-12-07)
+Owner picked Graphite and asked to build ideas 1 and 2 with the console, and to see idea 3 on its own. One draft page, design/nav-mockup/ (not shipped), on the mock site page. Its own bar switches Radio (ideas 1 and 2 plus the console) and Orbit (idea 3), and the drop between 86% and 70%. Also by URL: `?nav=orbit`, `&mode=day`, `&drop=70`, `&bare` hides the draft bar, `&still` skips the one-time hint.
+
+### Radio
+| Part | How it works | Why |
+| --- | --- | --- |
+| Faceplate (idea 1) | Hangs from the top of the hero; only its edge and a Sections tab show. Pull the tab down (it follows the finger, opens past a fifth of the way or on a flick) or press it. Esc, the scrim or the tab closes it. The page behind is inert and does not scroll | The navigation is the first object you meet, and a pull is the gesture the owner asked for ("peeks, pull to open") |
+| Presets that list their contents | Five keys, Missions as the lead and Transmit as the one light key; under each key its contents (Thwip, Abante Minds, ORBIT; the three trays; crew card and sheet; form and channels). Every line is a link | The Teenage Engineering lesson: the panel is the site map, so nothing hides behind a hover |
+| Dial | Pointing at a key swings the needle to its station and reads it out; pressing latches the key, the needle tunes in, then the plate lifts and the page travels | Press, then confirm, then travel: the order a real radio gives |
+| Speaker grille | Takes whatever height the controls leave | 86% and 70% then differ in grille, not in controls: the keys stay the same size |
+| Tuner (idea 2) | Past the hero, a graphite tuner: a strip on the right edge from 1280 px, a bar along the bottom below that. The band holds the section you are reading under the needle, drifting a little, and tunes across to the next one over the last fifth of the section. Previous and next keys (previous first returns to the start of the section, like a radio's seek), and a key that opens all sections as a sheet | The Radio Garden lesson: the playful control sits beside plain ones. Holding then tuning keeps the current name readable in a narrow window; a band that slid evenly put the next name under the needle for half of every section |
+| Console | `/` or Ctrl K, type where to go ("games", "abm" for Abante Minds, "day"), Enter. 0 to 5 jump without opening it. No animation | It opens many times a visit; the panel is for looking, the console for knowing |
+
+All graphite in both modes, amber the only colour; scrollbars on the graphite stay dark in Day.
+
+### Orbit (idea 3)
+The hero's black hole sits inside an orbit; the five sections are bodies on it, with number, name and what is inside, always labelled, each a link. Past the hero, a round graphite instrument in the corner shows the orbit with a probe that moves with your reading and the current body lit, beside a chip naming the section; pressing it opens the labelled map, "You are here" on the current body, with Night and Day. In Day the hole is the orbit's focus, as on Day's drawing.
+
+### Checks
+At 1440, 768 and 390, Night and Day, both navigations: every control above exercised by script (tab press and drag, Esc, scrim, presets and contents lines, 86/70, tuner previous and next, sheet, console typing and keys, orbit bodies, instrument and map). No console errors, nothing past the page edge, orbit labels clear of each other, the name and the draft bar.
+
+### Critique log
+- The tuner's band slid evenly, so late in each section the next station sat under the needle. Now it holds, then tunes; the lit station is always the one under the needle.
+- The orbit map was squashed to a strip: the script measured a preset key's name instead of the hero's (both had the class `name`). Renamed; the orbit also keeps a readable tilt on wide heroes.
+- The 86% plate left a large empty slab: the grille now fills it.
+- Closed, the plate's controls showed in its edge strip; they now hide once it has lifted.
+- On phones the tab touched the name: it now hangs beside the mode switch. The plate's own light lever is hidden there (the mode switch beside the tab does that job), the contents lines are smaller and the plate's foot is gone, so 86% fits a 390 by 844 screen without scrolling.
+- Light scrollbars on the graphite in Day: the graphite now asks for dark ones.
+
+### Open, for the owner
+- 86% or 70%: on a laptop both fit; 70% shows more of the name. On a tablet 70% fits only with tighter spacing. On a 390 by 844 phone 70% is about 100 px short, so the plate scrolls. Recommendation: 86% on phones whichever you pick.
+- Radio or Orbit. Radio is the more useful (contents on the plate, the tuner, the console). Orbit is the more distinctive and ties the navigation to the black hole, but it shows only the five sections, not what is inside them.
+- The console is in the Radio draft only.
+
+Fonts: `node design/tools/copy-fonts.mjs` now also fills design/nav-mockup/fonts.
+
 ## Rejected
 | What | Why |
 |---|---|
