@@ -209,7 +209,7 @@ Owner's answers: drop Live Orbit; Night keeps the lens, Day keeps the orbit draw
 Rules:
 - One composition in both modes: centred serif name low in the hero, the figure above it, the same foot row (lede, status, note) and the same top-left plate label. Nothing moves or relayouts on switch.
 - One WebGL scene draws both modes. A single value (0 night, 1 day) morphs it: the lens relaxes, the photon ring stretches into the orbit ellipse and rises into place, the shadow disk shrinks into the occupied focus, stars fade, then the drafting develops outward from the orbit. The reverse collapses the orbit back into the ring.
-- The scene draws on a transparent canvas; the ground is CSS (the print and the page). Colour roles are registered with @property and transition together, so every border, label and section shifts in step with the scene.
+- The scene draws on a transparent canvas; the ground is CSS (the print and the page). Colour roles are registered with @property and transition together, so every border, label and section shifts in step with the scene. (Superseded 2026-12-07: the roles now switch at once and the hero crossfades fixed layers; see "Hero performance pass".)
 - The print exists in both modes: full bleed and black at night, inset by the paper margin and prussian by day, so the paper edge grows in rather than appearing.
 - Low data is not a look. Save-Data, a 2G connection or reduced motion give `data-motion="still"`: the same scene, rendered on demand only (pointer, resize, switch), no idle loop.
 - Reduced motion: colours still cross over (they aid comprehension), geometry does not travel; the canvas cross-fades between the two still states.
@@ -219,7 +219,7 @@ Motion (built to Emil Kowalski's rules via the animate skill; all timing in toke
 | Piece | Purpose | Ingredients |
 |---|---|---|
 | Scene morph | Spatial consistency: the ring becomes the orbit | WebGL, one uniform, 1500ms, strong ease-in-out (0.77, 0, 0.175, 1). Phases: lens relaxes 0 to 50%, ring to orbit 12 to 82%, disk collapses 0 to 35% of that, drafting develops 60 to 100%. Interruptible: a second click retargets from the current value. |
-| Colour cross-over | Prevent a jarring change | 12 registered colour roles, CSS transition 900ms, same curve. Turned on only after first paint. |
+| Colour cross-over | Prevent a jarring change | 12 registered colour roles, CSS transition 900ms, same curve. Turned on only after first paint. Superseded 2026-12-07: a night layer fades over the day print, 900ms, same curve. |
 | Day glow on the name | Photogram edge | Waits half the morph going to Day (it traces the straight letters, so it would ghost over the bent ones); clears in 200ms going to Night. |
 | Per-mode labels | State indication | Same grid cell, old fades out 200ms, new fades in after it; visibility follows for screen readers. |
 | Switch thumb | Feedback | transform, 250ms, strong ease-in-out. |
@@ -370,7 +370,7 @@ Critique log:
 - No-WebGL hero: a clean typographic poster, fine for the few visitors without WebGL, but its hint lied. Fixed.
 - Skip link: covers the ident while focused. Accepted: it exists only for that moment.
 - Specimen at 390: the sideways-scrolling colour table could not be reached by keyboard. Now a focusable, named region.
-- Watch: the Night to Day tap takes 168 to 184 ms on the throttled phone, the closest metric to its budget. Likely the page-wide style recalculation of the registered colour roles. Look again if it grows.
+- Watch: the Night to Day tap takes 168 to 184 ms on the throttled phone, the closest metric to its budget. Likely the page-wide style recalculation of the registered colour roles. Look again if it grows. (Confirmed and addressed 2026-12-07, "Hero performance pass".)
 
 ### Deploy
 | Decision | Reason |
@@ -381,6 +381,55 @@ Critique log:
 | Deploy retries once | GitHub's Pages service rejected both push-triggered deploys on the first day with no reason given, while manual re-runs of the same commits went through. One retry after a minute, from the same artifact. |
 | SITE and BASE from configure-pages | The workflow reads the origin and path from Pages itself, so a custom domain later is a settings change only. |
 | History starts at one clean commit | Visitors read the site and the README, not the working history. The step-by-step history stays on a local branch. |
+
+## Hero performance pass (2026-12-07)
+Goal: the same hero, cheaper, as the base for a higher-quality version. Owner approved steps 1 to 4: a benchmark, cheaper scene, Day's exposure on the GPU, a cheap switch. Measured with `npm run bench` on the owner's laptop (Intel UHD integrated GPU, Edge), 1440 x 900, before and after:
+
+| | Before, 1x | After, 1x | Before, 2x | After, 2x |
+| --- | --- | --- | --- | --- |
+| GPU ms per frame, Night | 1.0 | 0.5 | 12.6 | 1.8 to 3.7 |
+| GPU ms per frame, mid-morph | 1.2 | 0.6 | 12.1 | 5.1 to 5.9 |
+| GPU ms per frame, Day | 0.9 | 0.4 | 12.6 | 4.4 to 6.0 |
+| Main-thread ms per frame, Day | 1.0 | 0.0 | 0.7 | 0.2 |
+| Idle fps, Night / Day | 56 / 36 | 60 / 60 | 14 / 14 | 53 / 39 |
+| Switch fps (worst frame) | 14 to 19 (200 to 367 ms) | 60 (17 to 18 ms) | 10 (183 to 234 ms) | 36 to 37 (84 to 100 ms) |
+| Style recalculation per switch | 702 ms | 54 ms | 641 ms | 148 ms |
+| Main-thread task time per switch | 1411 ms | 262 ms | 1308 ms | 710 ms |
+
+Phone, throttled (`npm run perf`), old and new build back to back in the same session: Night LCP 3604 to 1424 ms, Day LCP 1532 to 1280 ms, switch tap to next paint 712 to 928 ms down to 352 to 384 ms. The switch is still over its 200 ms budget on this slow-state run. Landing JS 7.1 to 8.5 KB gzipped (three shader variants and the exposure pass).
+
+### Decisions
+| Decision | Reason |
+| --- | --- |
+| A benchmark on the owner's machine (`npm run bench`) | Every change to the scene is judged against numbers, not feel. GPU time is the scene's own draw, repeated and timed with a readback; frame rates come from a headed browser. Not a CI check: runners have no GPU. |
+| Read the name's texture only inside its box | On this GPU texture reads are the cost, not arithmetic: one read of the name across the whole screen was about 7 of Night's 9.6 ms at 2x, while the stars' maths was nearly free. Outside the name's box (in source space, through the lens) the texture is empty, so skipping the read changes no pixel. The drafting gets the same treatment in Day. |
+| Name and drafting in one texture, red and green | Day reads both at the same point, so one read serves both. Each is still drawn white on black and moved into its channel with exact bitmap arithmetic: canvas text antialiasing depends on the fill colour, and red or green text came out thinner. |
+| Shader compiled per state | Night at rest, Day at rest and the morph each get only the work they draw. The two not in use compile when the page is idle, so the first switch never waits on a compiler. |
+| Day's exposure on the GPU | The 2D canvas was redrawn and uploaded every frame (about 1 ms of main thread). Now two blended draws at one eighth resolution do the same arithmetic, including the 8-bit fade. |
+| Label font loaded before painting | Pre-existing race found by the pixel check: the drafting labels sometimes painted before Fragment Mono loaded and came out in a fallback face. The scene now waits for the face and the Greek and subscript glyphs it uses. |
+| Colour roles switch at once; the hero crossfades fixed layers | Animating the registered roles restyled every element on every frame: about 450 ms of style work per switch whatever the number of roles animated, even with only the hero on screen. The switch only exists at the top of the page, so what is in view when it is pressed is the hero and masthead: there a night layer (one flat colour, its own compositor layer) fades over the day print, which is painted once. Labels keep their own mode's colour inside their cross-fade; the live dot fades its colour; the masthead's own short colour transitions pick up the change. Sections below switch while out of view. |
+| Name glow fades as a layer | With the scene running the glow is the only visible part of the DOM name, so its opacity fades instead of a 900 ms text-shadow transition repainting the largest text every frame. Without the scene the glow lands as one step when the grounds finish. |
+
+### Found on the way
+- At night the SVG torn-edge filter turned the print's blue-black (7, 8, 12) into a flat grey (13, 13, 13): filters work in linear light and near-black rounds badly in 8 bits. So the print showed as a faint lighter panel inside darker margins, although the design says the edge is invisible at night. The night layer is unfiltered, so Night is now the token colour edge to edge: about 6 levels darker and slightly bluer than before.
+
+### Checks
+- Pixel parity in still mode (fixed lens and lamp), Night and Day, 1440 and 390, 1x and 2x: identical to the previous build, except the night ground above and the label-font race.
+- The fade: ground colours sampled at 0, 25, 50, 75 and 100% of the switch track the old build within a few levels, with no flash in either direction.
+- `npm run audit` 0 violations; `npm run contrast` passes; `npm run perf` fallbacks pass; shots at 1440, 768 and 390 without overflow.
+
+### Rejected
+| What | Why |
+| --- | --- |
+| Baking the starfield into a texture | Planned, then measured: on this GPU a texture read costs more than computing the stars. It would have made Night slower. |
+| Flattening the print and grain into one opaque layer | No measurable gain: with everything else hidden, the scene canvas alone runs at 39 to 47 fps at 2x on this GPU. |
+| View Transitions for the switch | One style pass and a compositor crossfade, but the canvas would ghost (a frozen frame over the live morph) and a quick second click would snap instead of reversing. |
+| content-visibility on the sections | About 15% less style work, against clipping and estimated sizes on every section. Not worth it once the roles stopped animating. |
+
+### Critique log
+- 1x is done: 60 fps idle and through the switch.
+- 2x on this integrated GPU is not: the scene canvas alone tops out around 40 to 47 fps, because each frame clears, draws and composites 5.2 million pixels at about 2.7 ms per full-screen pass. The only remaining lever is rendering the canvas below 2x when the GPU cannot keep up (adaptive resolution): smooth motion for a slightly softer name on weak GPUs only. Owner's call.
+- The switch's tap to next paint (350 to 380 ms throttled, this session) is twice as fast as before and still over budget. Next suspect: the one style and paint pass for the whole page when the roles flip.
 
 ## Rejected
 | What | Why |

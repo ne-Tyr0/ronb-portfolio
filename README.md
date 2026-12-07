@@ -17,7 +17,7 @@ One page, two kinds of light, one scene.
   exposes an orbit drawing, drawn to scale from the orbit equation.
 
 The Night / Day switch is a morph, not a page swap: the lens relaxes, the photon ring stretches into the
-orbit's ellipse, and the page below crosses from black to paper. Save-Data, a 2G connection or reduced
+orbit's ellipse, and the hero crosses from black to the prussian print on paper. Save-Data, a 2G connection or reduced
 motion get the same scene drawn on demand only. Without WebGL, without a usable graphics chip (where
 WebGL would run in software), or without JavaScript, the hero is the typeset name.
 
@@ -36,11 +36,21 @@ WebGL would run in software), or without JavaScript, the hero is the typeset nam
 
 | Metric | Result | Budget |
 | --- | --- | --- |
-| Largest Contentful Paint | 1.2–1.6 s | 2.5 s |
+| Largest Contentful Paint | 1.3–1.4 s | 2.5 s |
 | Cumulative Layout Shift | 0 | 0.1 |
-| Night / Day switch, tap to next paint | 104–184 ms | 200 ms |
-| JavaScript on the landing page, gzipped | 7.1 KB | 170 KB |
-| Hero frame rate, desktop | 60 fps | 60 fps |
+| Night / Day switch, tap to next paint | 352–384 ms on the last run (the previous build: 712–928 ms in the same run) | 200 ms |
+| JavaScript on the landing page, gzipped | 8.5 KB | 170 KB |
+
+`npm run bench`, the hero on the development laptop's integrated GPU (Intel UHD), 1440 x 900:
+
+| | 1x pixel density | 2x pixel density |
+| --- | --- | --- |
+| Idle frame rate, Night / Day | 60 / 60 fps | 53 / 39 fps |
+| Frame rate while switching | 60 fps | 36–37 fps |
+| Scene GPU time per frame | 0.4–0.6 ms | 1.8–6.0 ms |
+
+Not yet at budget: the switch's tap to next paint, and 60 fps at 2x on integrated graphics (see DESIGN.md,
+"Hero performance pass").
 
 `npm run audit`: axe-core finds no WCAG 2.2 AA violations on any page, in either mode, at 1440 and
 390 px. Text over the hero canvas is measured pixel by pixel (axe cannot see behind a canvas). A keyboard
@@ -64,6 +74,7 @@ npm run dev        # http://localhost:4321
 | `npm run perf` | Performance budgets and the no-WebGL / reduced-motion fallbacks (needs a build) |
 | `npm run shoot` | Screenshots at 1440, 768 and 390 into `design/shots/` (needs a build) |
 | `npm run og` | Regenerates the share image `public/og.jpg` (needs a build) |
+| `npm run bench` | The hero's GPU, frame and switch costs on this machine, at 1x and 2x (needs a build) |
 
 The browser scripts drive an installed browser through `playwright-core`: Edge on Windows, Chrome
 elsewhere. Set `BROWSER_CHANNEL` to choose.

@@ -6,6 +6,7 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
+- 2026-12-07 Hero performance pass (owner approved steps 1 to 4): `npm run bench`; the scene reads textures only where the name and drafting are and compiles per state; Day's exposure on the GPU; colour roles switch at once while the hero crossfades fixed layers. 1x: 60 fps idle and switching (was 14 to 19 while switching). 2x on the laptop's GPU: 36 to 53 fps (was 10 to 14). Fixed on the way: drafting labels sometimes in a fallback font; a faint grey print panel at night. Numbers in DESIGN.md "Hero performance pass".
 - 2026-12-07 Deploy job retries once after a minute when GitHub's Pages service rejects a deployment.
 - 2026-12-06 Hero declines software-only WebGL (no usable GPU): static hero instead of an 11 fps scene. `npm run perf` checks it with the GPU disabled.
 - 2026-12-06 First deploy: public repository on GitHub Pages; deploy job gated on the checks; history starts at one clean commit (the full working history is kept on a local branch).
@@ -25,8 +26,9 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner reviews the live site and Phase 3.
-2. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+1. Owner decides on adaptive resolution for the hero (render below 2x only when the GPU cannot hold 60 fps), then the quality pass: deeper starfield, optical ring, clean lensed edges, dithering, spring-driven lens, ink bleed on the drafting.
+2. Owner reviews the live site and Phase 3.
+3. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
 ## Open decisions
 - Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.
@@ -39,5 +41,5 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - Channels: GitHub and Instagram links; LinkedIn only if the owner has one.
 - Cyanotype dark mode: test in Phase 3 or drop.
 - Domain: romeoalpha.dev (+ ronaraneta.dev redirect) shortlisted, not registered (a domain costs money each year). If added, set it in the repository's Pages settings; the build follows.
-- Perf timing on the owner's laptop varies with its state: on the evening of 2026-12-06 both the old and new builds missed the switch budget (about 700 ms throttled, against 104 to 184 ms earlier that day). Re-run `npm run perf` with the machine idle and plugged in before reading timing.
+- Perf timing on the owner's laptop varies with its state: on the evening of 2026-12-06 both the old and new builds missed the switch budget (about 700 ms throttled, against 104 to 184 ms earlier that day). Re-run `npm run perf` with the machine idle and plugged in before reading timing; compare builds back to back in one session. On 2026-12-07 the switch measured 352 to 384 ms throttled (previous build 712 to 928 ms in the same session): still over its 200 ms budget.
 - License: none yet, so all rights are reserved by default. Owner may pick one for the code.
