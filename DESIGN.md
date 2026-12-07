@@ -488,7 +488,7 @@ Owner: make the black hole look like a black hole; try an ASCII version and othe
 | Dots | The disk as a dot plot, dot size by brightness, after Luminet's 1979 plot | A plate, in the site's own language | 151k |
 | ASCII | One Fragment Mono glyph per 7 x 13 px cell, picked by brightness; the name in characters too | A character plot; the name gets hard to read | 141k |
 
-All five run at 60 fps at 1x on the laptop. At 2x they first ran at 30 to 35 fps: the cost was filling and compositing a 2880 x 1800 canvas (with the trace cut to 1x it still ran 43 to 48), plus the panel's backdrop blur re-blurring every frame. The draft now uses the hero's ladder (2, 1.5, 1.25, 1; more than a tenth of 60 frames over 20 ms steps down) and has no blur: every look settles at 1.5x and 60 fps, like the hero.
+All five run at 60 fps at 1x on the laptop. At 2x they first ran at 30 to 35 fps: the cost was filling and compositing a 2880 x 1800 canvas (with the trace cut to 1x it still ran 43 to 48), plus the panel's backdrop blur re-blurring every frame. The draft now uses the hero's ladder (2, 1.5, 1.25, 1; more than a tenth of 60 frames over 20 ms steps down) and has no blur: every look then held 60 fps at 1.5x, like the hero (1.25x in a later run, with the laptop in a slower state). Frame gaps over 250 ms are not counted: a throttled background tab draws one frame a second, and the first version read that as a slow GPU.
 
 | Decision | Reason |
 | --- | --- |

@@ -288,6 +288,8 @@ function restartAdapt(now = performance.now()) {
   if (dpr !== adapt.levels[0]) layout();
 }
 function judge(gap, now) {
+  // A throttled or hidden tab draws a frame a second: that is the browser saving power, not a slow GPU.
+  if (document.hidden || gap > 250) return;
   if (now < adapt.since || adapt.level >= adapt.levels.length - 1) return;
   adapt.n++; if (gap > 20) adapt.late++;
   if (adapt.n < 60) return;
@@ -490,6 +492,8 @@ $('#hide').addEventListener('click', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => Object.assign(pointer, { x: e.clientX * dpr, y: H - e.clientY * dpr, t: performance.now() }));
 addEventListener('resize', () => gl && scene && resize());
+// Back in view: judge again from the top, in case frames were late while the tab was throttled.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && gl && scene) restartAdapt(); });
 start();
 </script>
 </body>
