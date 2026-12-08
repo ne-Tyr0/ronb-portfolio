@@ -27,7 +27,7 @@ const live = Boolean(endpoint);
         </p>
       )
     }
-    <div class="elsewhere">
+    <div class="elsewhere" id="elsewhere">
       <h3 class="label">Elsewhere</h3>
       <ul class="rows">
         {
@@ -42,7 +42,7 @@ const live = Boolean(endpoint);
     </div>
   </div>
 
-  <form class="form" method="post" action={endpoint} aria-describedby={live ? undefined : 'tx-status'}>
+  <form class="form" id="tx-form" method="post" action={endpoint} aria-describedby={live ? undefined : 'tx-status'}>
     <fieldset disabled={!live}>
       <legend class="sr-only">Message</legend>
       <div class="field">

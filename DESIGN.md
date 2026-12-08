@@ -735,6 +735,32 @@ Critique:
 - On phones it is a button and a drawer, not a rail; the side panel only exists there when opened.
 - Open questions for the owner: left or right side; numbers only, or the names always shown on the rail; should the panel stay open (pinned) and push the page, as app sidebars do.
 
+### Second pass (2026-12-08)
+Owner: "its okay, not the best but not the worst, can you improve the design for the navbar tenfold?" Each change answers a point in the critique above. Every part is still one the site already has: mono numbers, condensed caps labels, hairlines, dotted leaders that turn solid, the paper label, the live dot.
+
+| Part | Now | Answers |
+| --- | --- | --- |
+| Index tabs | The five sections share the rail's height as tabs, ruled by hairlines: the number on top, the name read down the tab (Archivo condensed caps, as the page's labels). The spine is gone | "The numbers are terse": the rail reads without pointing at it. Settles the open question on names |
+| Short screens | The names step down only as far as the screen needs: all of them; only the current section's (1280 x 720, 1366 x 657, 1536 x 730, measured); numbers only below that. Measured from the real tabs, not a guessed breakpoint | Most laptop screens would otherwise lose every name (they need 593 px; a 657 px screen leaves 401) |
+| Reading line | Down the tabs' edge: dotted ahead, solid in the accent behind, the current section filling as you read it | The contents rows' leader (dotted, solid when current), drawn as progress: where you are and how much is left |
+| Pointing at a tab | The paper label now says what is inside (Missions: Thwip · Abante Minds · ORBIT) | The label had only repeated the name |
+| Index | The panel is an index, not a copy of the contents: each section with links to the parts inside it (the three missions, the three trays, crew card and profile sheet, message and Elsewhere). Rows enter one after another (60 ms apart, 250 ms each, none under reduced motion). Top-aligned, so no empty height between rows; the foot holds the hero's own "Now building: Thwip" and, on pointer screens, "Esc closes" | "A lot of empty height"; the panel now does something the page's contents list does not |
+| Width | The panel is 26 rem (416 px), so the longest row fits with its number | "[PLACEHOLDER] entries" ran out of the 24 rem panel once the numbers came back |
+| Phones and tablets | The Sections button names the section you are in ("02 Logbook") with a hairline of how far through it; it is spoken as "Index: 02 Logbook" | On phones the button now does a little of the rail's job |
+| Toggle | The icon's divider slides across while the index is open | The icon shows its state |
+
+Anchors added for the index: `#crew-card`, `#profile-sheet` (Profile), `#tx-form`, `#elsewhere` (Transmit). Logbook has no links inside yet: its entries are placeholders.
+
+Checks (Edge, by script): 1440, 768 and 390 in Night and Day, and 1366 x 657, 1280 x 720, 1536 x 730, 1920 x 960 for the names. The hero scene starts; tabs, rows and inside links land (a mission lands 32 px lower: its own scroll margin); the reading line reads 1/1/1/0.38/0 in Profile; Esc and a pick close the index; nothing past the page edge; no console errors. Accessible names checked: "01 Missions", "Index: 02 Logbook". `npm run check`, `npm run contrast`, `npm run audit` pass.
+
+Critique:
+- Much better at a glance: the rail names the site and shows how far you have read without being touched, and the index is the quickest way to a single project.
+- The names read sideways. That is the cost of a 48 px rail; it is slower to read than the old horizontal bar.
+- On short laptops only the current tab is named, and the tabs re-divide the height when the section changes (up to about 20 px each, not animated).
+- Open, the index still covers the left 464 px of the page; it does not push the page.
+- "Esc closes" shows on any screen with a fine pointer, including a laptop with a touch screen in tablet use.
+- Still open for the owner: left or right side; whether the index stays open (pinned) and pushes the page.
+
 ## Rejected
 | What | Why |
 |---|---|

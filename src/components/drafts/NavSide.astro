@@ -1,39 +1,67 @@
 ---
 // Draft: collapsible side panel. No bar across the top, so nothing crosses the hero.
 // From 1280 px a slim rail runs down the left edge, inside the page margin: the mark, the panel toggle,
-// the five section numbers (the current one marked, the name shown on hover), the current section
-// written up the spine, and Night / Day. The rail is the page's own ground only below the hero's bottom
-// edge; over the hero it is clear, so it never cuts it. The toggle unfolds the panel from the rail: the
-// contents as on the page (name, leader, what is inside), each row level with its number on the rail.
-// Below 1280 px the margin is too narrow for a rail: Sections (top left) slides the same panel in from
-// the left, and Night / Day sits top right.
+// the five sections as index tabs (number and name, like the tabs on a binder's dividers), and Night / Day.
+// Down the tabs' edge runs the reading line: solid for what you have read, dotted ahead, as the orbit
+// drawing marks a path. Pointing at a tab shows what is inside it. The rail is the page's own ground only
+// below the hero's bottom edge; over the hero it is clear, so it never cuts it.
+// The toggle unfolds the index from the rail: every section with what is inside it, each a link.
+// Below 1280 px the margin is too narrow for a rail: the Sections button (top left) names the section you
+// are in and slides the same index in from the left; Night / Day sits top right.
 import Mark from '../Mark.astro';
 import Switch from './Switch.astro';
 import { sections } from '../../data/sections';
+import { missions } from '../../data/missions';
+import { card } from '../../data/profile';
+
+// What is inside each section: the headings already on the page, and where they are.
+const inside: Record<string, { label: string; href: string }[]> = {
+  missions: missions.map((m) => ({ label: m.name, href: `#m-${m.id}` })),
+  logbook: [],
+  experiments: [
+    { label: 'Creative posts', href: '#tray-posts' },
+    { label: 'Web games', href: '#tray-games' },
+    { label: 'Claude skills', href: '#tray-skills' },
+  ],
+  profile: [
+    { label: 'Crew card', href: '#crew-card' },
+    { label: 'Profile sheet', href: '#profile-sheet' },
+  ],
+  transmit: [
+    { label: 'Message', href: '#tx-form' },
+    { label: 'Elsewhere', href: '#elsewhere' },
+  ],
+};
+const now = missions.find((m) => m.name === card.now);
+const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).join(' · ') || note;
 ---
 
 <header class="side" data-side data-over>
   <div class="rail" data-rail>
     <a class="home" href="#" aria-label="Ron Araneta, back to top" data-item><Mark /></a>
-    <button class="toggle" type="button" popovertarget="side-panel" aria-label="Sections" data-item>
+    <button class="toggle" type="button" popovertarget="side-panel" aria-label="Index of sections" data-item>
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="none" stroke="currentColor"></rect>
         <path d="M6 2.5v11" stroke="currentColor"></path>
       </svg>
     </button>
-    <ol class="nums">
+    <ol class="tabs">
       {
         sections.map((s) => (
           <li>
-            <a href={`#${s.id}`} data-sec={s.id} data-item>
-              <span class="n">{s.n}</span>
-              <span class="flag">{s.title}</span>
+            <a class="tab" href={`#${s.id}`} data-sec={s.id} data-item>
+              <span class="n">{s.n}</span>{' '}
+              <span class="t">{s.title}</span>
+              <span class="fill" aria-hidden="true" />
+              <span class="flag" aria-hidden="true">
+                <span class="flag-t">{s.title}</span>
+                <span class="flag-in">{preview(s.id, s.note)}</span>
+              </span>
             </a>
           </li>
         ))
       }
     </ol>
-    <p class="spine" aria-hidden="true" data-item><span data-spine></span></p>
     <div class="rail-switch" data-item><Switch name="mode-side" labels={false} vertical /></div>
   </div>
 
@@ -43,28 +71,50 @@ import { sections } from '../../data/sections';
         <rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="none" stroke="currentColor"></rect>
         <path d="M6 2.5v11" stroke="currentColor"></path>
       </svg>
-      <span>Sections</span>
+      <span class="chip-t"><span class="sr-only">Index: </span><span class="num" data-chip-n></span>{' '}<span data-chip-t>Sections</span></span>
+      <span class="chip-line" aria-hidden="true"><span class="chip-fill" data-chip-fill></span></span>
     </button>
     <div class="chip"><Switch name="mode-side-sm" labels={false} /></div>
   </div>
 
-  <nav class="panel" id="side-panel" popover aria-label="Sections">
+  <nav class="panel" id="side-panel" popover aria-label="Index of sections">
     <p class="who" aria-hidden="true">Ron{' '}<i>Araneta</i></p>
+    <p class="kicker" aria-hidden="true">Index</p>
     <ol class="rows">
       {
-        sections.map((s) => (
-          <li>
-            <a href={`#${s.id}`} data-sec={s.id}>
-              <span class="num">{s.n}</span>
-              <span class="entry">{s.title}</span>
+        sections.map((s, i) => (
+          <li style={`--i:${i}`}>
+            <a class="row" href={`#${s.id}`} data-sec={s.id}>
+              <span class="num">{s.n}</span>{' '}
+              <span class="entry">{s.title}</span>{' '}
               <span class="leader" aria-hidden="true" />
               <span class="note">{s.note}</span>
             </a>
+            {(inside[s.id]?.length ?? 0) > 0 && (
+              <ul class="subs" aria-label={`Inside ${s.title}`}>
+                {inside[s.id]?.map((x) => (
+                  <li>
+                    <a href={x.href}>{x.label}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))
       }
     </ol>
-    <div class="foot"><Switch name="mode-side-panel" /></div>
+    <div class="foot">
+      {
+        now && (
+          <a class="now label" href={`#m-${now.id}`}>
+            <span class="live" aria-hidden="true" />
+            Now building: {now.name}
+          </a>
+        )
+      }
+      <p class="hint label" aria-hidden="true">Esc closes</p>
+      <div class="foot-switch"><Switch name="mode-side-panel" /></div>
+    </div>
   </nav>
 </header>
 
@@ -79,7 +129,7 @@ import { sections } from '../../data/sections';
     // Phones and tablets: clear over the hero, chips of the page's ground past it, out of the way going down.
     track(root, { headroom: true });
 
-    // The rail: its ground starts at the hero's bottom edge; each mark takes the hero's colours above it.
+    // The rail: its ground starts at the hero's bottom edge; each part takes the hero's colours above it.
     const items = [...rail.querySelectorAll<HTMLElement>('[data-item]')];
     let mids: number[] = [];
     let raf = 0;
@@ -89,22 +139,62 @@ import { sections } from '../../data/sections';
       rail.style.setProperty('--edge', `${edge}px`);
       items.forEach((el, i) => el.toggleAttribute('data-on-hero', (mids[i] ?? 0) < edge));
     };
-    const measure = () => {
+    // Names down the tabs as far as the screen allows: all of them; on a short screen only the current one
+    // (the longest name stands in for it while measuring); on a very short one none. Pointing names any tab.
+    const tabs = rail.querySelector<HTMLElement>('.tabs');
+    const tabEls = [...rail.querySelectorAll<HTMLElement>('.tab')];
+    const over = () => !!tabs && tabs.scrollHeight > tabs.clientHeight + 1;
+    const fit = () => {
+      rail.setAttribute('data-measuring', ''); // the hidden hover labels would count as overflow
+      rail.dataset.fit = 'all';
+      if (over()) {
+        const names = tabEls.map((t) => t.querySelector('.t')?.getBoundingClientRect().height ?? 0);
+        const probe = tabEls[names.indexOf(Math.max(...names))];
+        rail.dataset.fit = 'current';
+        probe?.setAttribute('data-probe', '');
+        if (over()) rail.dataset.fit = 'none';
+        probe?.removeAttribute('data-probe');
+      }
+      rail.removeAttribute('data-measuring');
+    };
+    const place = () => {
       mids = items.map((el) => {
         const r = el.getBoundingClientRect();
         return r.top + r.height / 2;
       });
       paint();
     };
+    const measure = () => {
+      fit();
+      place();
+    };
     addEventListener('scroll', () => (raf ||= requestAnimationFrame(paint)), { passive: true });
     addEventListener('resize', measure);
     document.fonts.ready.then(measure);
     measure();
 
-    const spine = rail.querySelector<HTMLElement>('[data-spine]');
-    watch(({ id, index }) => {
-      mark(root, id);
-      if (spine) spine.textContent = sections[index]?.title ?? '';
+    // The reading line: sections read are full, the current one fills as you go, the rest wait.
+    const fills = [...rail.querySelectorAll<HTMLElement>('.tab .fill')];
+    const targets = sections.map((s) => document.getElementById(s.id));
+    const chipN = root.querySelector<HTMLElement>('[data-chip-n]');
+    const chipT = root.querySelector<HTMLElement>('[data-chip-t]');
+    const chipFill = root.querySelector<HTMLElement>('[data-chip-fill]');
+    let was: string | undefined;
+    watch(({ id, index, progress }) => {
+      if (id !== was) {
+        was = id;
+        mark(root, id);
+        // Only the current tab is named on short screens, so the tabs move when it changes.
+        if (rail.dataset.fit === 'current') place();
+      }
+      const line = innerHeight * 0.4;
+      fills.forEach((f, i) => {
+        const p = i < index ? 1 : i === index ? progress : index < 0 && (targets[i]?.getBoundingClientRect().bottom ?? 1) <= line ? 1 : 0;
+        f.style.setProperty('--p', String(p));
+      });
+      const s = sections[index];
+      if (chipN && chipT) [chipN.textContent, chipT.textContent] = s ? [s.n, s.title] : ['', 'Sections'];
+      chipFill?.style.setProperty('--p', String(s ? progress : 0));
     });
 
     panel.addEventListener('toggle', (e) => {
@@ -119,8 +209,8 @@ import { sections } from '../../data/sections';
 </script>
 
 <style is:global>
-  /* No bar across the top on wide screens: jumps land near the top. */
   @media (min-width: 80rem) {
+    /* No bar across the top on wide screens: jumps land near the top. */
     html[data-nav='side'] {
       scroll-padding-block-start: var(--space-6);
     }
@@ -147,8 +237,9 @@ import { sections } from '../../data/sections';
   .n,
   .num,
   .note,
-  .spine,
-  .chip {
+  .kicker,
+  .chip,
+  .flag-in {
     font-family: var(--font-mono);
     font-size: var(--step--1);
     letter-spacing: var(--track-label);
@@ -161,6 +252,14 @@ import { sections } from '../../data/sections';
     block-size: var(--space-4);
     flex: none;
   }
+  /* Open: the panel's divider slides across, as the panel itself does. */
+  .toggle path,
+  .chip path {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .side[data-open] :is(.toggle, .chip) path {
+    translate: var(--space-1) 0;
+  }
 
   /* The rail (wide screens). */
   .rail {
@@ -171,7 +270,7 @@ import { sections } from '../../data/sections';
     isolation: isolate;
     inline-size: var(--rail);
     padding-block: calc(var(--bar-edge) + var(--space-3)) var(--space-4);
-    grid-template-rows: auto auto 1fr auto auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     justify-items: center;
     row-gap: var(--space-2);
   }
@@ -213,12 +312,12 @@ import { sections } from '../../data/sections';
     place-items: center;
     inline-size: var(--touch);
     block-size: var(--touch);
+    border-radius: var(--radius);
     color: var(--fg);
   }
   .toggle {
     padding: 0;
     border: 0;
-    border-radius: var(--radius);
     background: none;
     cursor: pointer;
     transition: background-color var(--dur-fast) ease;
@@ -231,92 +330,144 @@ import { sections } from '../../data/sections';
       background: color-mix(in oklch, var(--fg) 8%, transparent);
     }
   }
+  .toggle:active,
+  .open:active {
+    scale: 0.96;
+  }
   .home:focus-visible,
   .toggle:focus-visible,
-  .nums a:focus-visible,
+  .tab:focus-visible,
   .chip:focus-visible {
     outline: var(--focus-width) solid var(--fg);
     outline-offset: calc(var(--focus-width) * -1);
   }
-  /* The numbers sit at the middle of the screen, so the panel's rows can line up with them. */
-  .nums {
-    position: absolute;
-    inset: 50% 0 auto;
-    translate: 0 -50%;
+
+  /* Index tabs: the sections share the rail's height, each its number and its name read down the tab. */
+  .tabs {
+    align-self: stretch;
+    justify-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
     list-style: none;
-    margin: 0;
+    margin: var(--space-2) 0;
     padding: 0;
   }
-  .nums a {
+  .tabs li {
+    flex: 1 1 auto;
+    display: flex;
+  }
+  .tab {
+    --tab-rule: color-mix(in oklch, var(--fg) 20%, transparent);
     position: relative;
-    display: grid;
-    place-items: center;
-    block-size: var(--touch);
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-block-start: var(--hair) solid var(--tab-rule);
     color: var(--fg-muted);
     text-decoration: none;
-    transition: color var(--dur-fast) ease;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
   }
-  .nums a[aria-current] {
-    color: var(--fg);
+  .tabs li:last-child .tab {
+    border-block-end: var(--hair) solid var(--tab-rule);
   }
-  .nums a[aria-current]::before {
+  .t {
+    writing-mode: vertical-rl;
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    font-weight: 600;
+    font-stretch: var(--wdth-condensed);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  /* The reading line: dotted ahead, solid in the accent behind. */
+  .tab::before,
+  .fill {
     content: '';
     position: absolute;
-    inset: var(--space-3) auto var(--space-3) 0;
-    inline-size: var(--strike);
-    background: var(--mark-accent);
+    inset-block: 0;
+    inset-inline-start: var(--space-1);
   }
-  /* The name, on hover or focus, beside the rail. Hidden while the panel is open: the rows name them. */
+  .tab::before {
+    border-inline-start: var(--hair) dotted var(--fg-muted);
+  }
+  .fill {
+    inline-size: var(--strike);
+    translate: calc(var(--hair) / -2) 0;
+    background: var(--mark-accent);
+    transform: scaleY(var(--p, 0));
+    transform-origin: top;
+  }
+  .tab[aria-current] {
+    color: var(--fg);
+    background: color-mix(in oklch, var(--fg) 7%, transparent);
+  }
+  .tab[aria-current] .n {
+    color: var(--mark-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tab:hover {
+      color: var(--fg);
+      background: color-mix(in oklch, var(--fg) 10%, transparent);
+    }
+  }
+  /* What is inside, beside the rail on hover or focus. Not while the index is open: it says the same. */
   .flag {
     position: absolute;
     inset-inline-start: calc(100% + var(--space-2));
     inset-block-start: 50%;
+    display: grid;
+    gap: var(--space-1);
     translate: calc(var(--space-2) * -1) -50%;
-    padding: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-3);
     border: var(--border);
     border-radius: var(--radius);
     background: var(--c-ground);
     color: var(--c-text);
-    font-family: var(--font-sans);
-    font-weight: 500;
-    font-stretch: var(--wdth-label);
-    font-size: var(--step-0);
-    letter-spacing: normal;
-    text-transform: none;
+    box-shadow: var(--shadow-object);
     opacity: 0;
     pointer-events: none;
     transition:
       opacity var(--dur-fast) var(--ease-out),
       translate var(--dur-fast) var(--ease-out);
   }
+  .flag-t {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    font-size: var(--step-0);
+    white-space: nowrap;
+  }
+  .flag-in {
+    color: var(--c-muted);
+  }
   @media (hover: hover) and (pointer: fine) {
-    .nums a:hover {
-      color: var(--fg);
-    }
-    .nums a:hover .flag {
+    .tab:hover .flag {
       opacity: 1;
       translate: 0 -50%;
     }
   }
-  .nums a:focus-visible .flag {
+  .tab:focus-visible .flag {
     opacity: 1;
     translate: 0 -50%;
   }
-  .side[data-open] .flag {
+  .side[data-open] .flag,
+  .rail[data-measuring] .flag {
     display: none;
   }
-  .spine {
-    grid-row: 4;
-    margin: 0;
-    writing-mode: vertical-rl;
-    rotate: 180deg;
-    color: var(--fg-muted);
+  .rail:is([data-fit='current'], [data-fit='none']) .t {
+    display: none;
   }
-  .spine:has(span:empty) {
-    visibility: hidden;
+  .rail[data-fit='current'] :is(.tab[aria-current], .tab[data-probe]) .t {
+    display: block;
   }
-  .rail-switch {
-    grid-row: 5;
+  .rail:is([data-fit='current'], [data-fit='none']) .tab {
+    justify-content: center;
   }
 
   /* Chips (phones and tablets). */
@@ -346,13 +497,37 @@ import { sections } from '../../data/sections';
     transition: background-color var(--dur-base) var(--ease-out);
   }
   .open {
+    position: relative;
     min-block-size: var(--touch);
     padding-inline: var(--space-3);
     border: var(--hair) solid color-mix(in oklch, var(--fg) 30%, transparent);
     cursor: pointer;
   }
+  .chip-t {
+    display: inline-flex;
+    gap: var(--space-2);
+  }
+  .chip-t .num {
+    color: var(--fg-muted);
+  }
+  .chip-t .num:empty {
+    display: none;
+  }
+  /* How far through the section, along the button's foot. */
+  .chip-line {
+    position: absolute;
+    inset: auto var(--space-3) var(--space-1);
+    block-size: var(--hair);
+  }
+  .chip-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--fg);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
+  }
 
-  /* The panel: the contents, as on the page. */
+  /* The index. */
   .panel {
     position: fixed;
     inset: 0 auto 0 0;
@@ -377,8 +552,6 @@ import { sections } from '../../data/sections';
   .panel:popover-open {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: var(--space-6);
     transform: none;
   }
   @starting-style {
@@ -393,8 +566,12 @@ import { sections } from '../../data/sections';
     margin: 0;
     font-family: var(--font-serif);
     font-size: var(--step-3);
-    line-height: 1;
+    line-height: var(--touch);
     letter-spacing: var(--track-serif);
+  }
+  .kicker {
+    margin: var(--space-6) 0 var(--space-3);
+    color: var(--c-muted);
   }
   .rows {
     list-style: none;
@@ -402,12 +579,25 @@ import { sections } from '../../data/sections';
     padding: 0;
     border-block-start: var(--border-strong);
   }
-  .rows a {
+  .rows > li {
+    border-block-end: var(--border);
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out);
+    transition-delay: calc(var(--i) * var(--stagger));
+  }
+  @starting-style {
+    .panel:popover-open .rows > li {
+      opacity: 0;
+      translate: calc(var(--space-2) * -1) 0;
+    }
+  }
+  .row {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     min-block-size: var(--touch);
-    border-block-end: var(--border);
+    padding-block-start: var(--space-2);
     color: var(--c-text);
     text-decoration: none;
   }
@@ -420,57 +610,125 @@ import { sections } from '../../data/sections';
     font-stretch: var(--wdth-label);
     font-size: var(--step-1);
     white-space: nowrap;
+    transition: translate var(--dur-fast) ease;
   }
-  /* Rows are centred so they match the rail's 44 px steps; a centred leader lands near the x-height's middle,
-     where the page's leaders sit. */
+  /* Rows are centred; a centred leader lands near the x-height's middle, where the page's leaders sit. */
   .leader {
     flex: 1;
     min-inline-size: var(--space-4);
     border-block-end: var(--hair) dotted var(--c-rule-strong);
   }
-  .rows a[aria-current] .num {
+  .row[aria-current] .num {
     color: var(--c-accent);
   }
-  .rows a[aria-current] .leader,
-  .rows a:focus-visible .leader {
+  .row[aria-current] .leader,
+  .row:focus-visible .leader {
     border-block-end-style: solid;
     border-color: var(--c-text);
   }
   @media (hover: hover) and (pointer: fine) {
-    .rows a:hover .leader {
+    .row:hover .leader {
       border-block-end-style: solid;
       border-color: var(--c-text);
     }
-    .rows a:hover .entry {
+    .row:hover .entry {
       translate: var(--space-1) 0;
     }
   }
-  .entry {
-    transition: translate var(--dur-fast) ease;
-  }
-  .rows a:focus-visible {
+  .row:focus-visible,
+  .subs a:focus-visible {
     outline: var(--focus-width) solid var(--c-text);
     outline-offset: calc(var(--focus-width) * -1);
   }
+  /* What is inside: one line under the name, each a link. */
+  .subs {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-4);
+    list-style: none;
+    margin: 0;
+    padding: 0 0 var(--space-2) calc(var(--space-3) + 2ch);
+  }
+  .subs a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+    color: var(--c-muted);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: var(--underline-offset);
+    transition:
+      color var(--dur-fast) ease,
+      text-decoration-color var(--dur-fast) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .subs a:hover {
+      color: var(--c-text);
+      text-decoration-color: currentColor;
+    }
+  }
+  @media (pointer: coarse) {
+    .subs a {
+      min-block-size: var(--touch);
+    }
+  }
+  /* The foot: what is being built now (as the hero says it), and how to close. */
   .foot {
     --fg: var(--c-text);
     --fg-muted: var(--c-muted);
     --fg-on: var(--c-ground);
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-block-start: auto;
+    padding-block-start: var(--space-6);
+  }
+  .now {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch);
+    color: var(--c-text);
+    text-decoration-line: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: var(--underline-offset);
+    transition: text-decoration-color var(--dur-fast) ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .now:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  .now:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: var(--focus-offset);
+  }
+  .hint {
+    display: none;
+    margin: 0;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hint {
+      display: block;
+    }
+  }
+  .foot-switch {
+    display: flex;
+    flex-basis: 100%;
   }
 
   /* Narrow: a long note drops under its name instead of running out of the panel. */
   @media (max-width: 79.99rem) {
-    .rows a {
+    .row {
       flex-wrap: wrap;
       column-gap: var(--space-3);
-      padding-block: var(--space-2);
     }
     .note {
       margin-inline-start: auto;
     }
   }
-  /* Wide: the rail shows; the panel unfolds from it, without a scrim, its rows level with the rail's numbers. */
+  /* Wide: the rail shows; the index unfolds from it without a scrim. */
   @media (min-width: 80rem) {
     .rail {
       display: grid;
@@ -495,24 +753,7 @@ import { sections } from '../../data/sections';
     .panel::backdrop {
       background: transparent;
     }
-    .rows {
-      position: absolute;
-      inset: 50% var(--space-5) auto;
-      translate: 0 -50%;
-      border-block-start: 0;
-    }
-    .rows .num {
-      display: none;
-    }
-    .rows a {
-      border-block-end: 0;
-    }
-    .who {
-      position: absolute;
-      inset: calc(var(--bar-edge) + var(--space-3)) var(--space-5) auto;
-      line-height: var(--touch);
-    }
-    .foot {
+    .foot-switch {
       display: none;
     }
   }

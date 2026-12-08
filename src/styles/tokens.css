@@ -119,7 +119,7 @@
   --bar-h: calc(var(--space-8) + var(--bar-edge) + var(--hair)); /* the navigation bar, fixed at the top; anchors land below it */
   --strike: 2px;             /* navigation draft: the mark beside the current section on the rail */
   --rail: var(--space-7);    /* navigation draft: the side rail, inside the page margin from 1280 px */
-  --panel-w: 24rem;          /* navigation draft: the side panel, wide enough for the longest contents row */
+  --panel-w: 26rem;          /* navigation draft: the side panel, wide enough for the longest index row with its number */
   --rbf-w: 2.5rem;           /* Remove Before Flight tag: long and narrow like the real streamer */
   --rbf-h: 10.5rem;
   --rbf-cord: 2rem;
