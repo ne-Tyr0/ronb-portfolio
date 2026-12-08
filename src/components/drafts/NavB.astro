@@ -1,0 +1,333 @@
+---
+// Draft B, Index bar: today's bar, finished. The five sections sit in ruled cells with their numbers, like
+// the contents; the current cell fills a hairline as you read through it. Below 1280 px the bar names the
+// section you are in, and Menu opens the contents under it.
+import Mark from '../Mark.astro';
+import Switch from './Switch.astro';
+import { sections } from '../../data/sections';
+---
+
+<header class="b" data-b data-over>
+  <div class="row">
+    <a class="ident" href="#"><Mark /><span class="in">Ron Araneta</span></a>
+    <nav class="cells" aria-label="Sections">
+      <ol>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`} data-sec={s.id}>
+                <span class="num">{s.n}</span>
+                <span class="name">{s.title}</span>
+                <span class="fill" aria-hidden="true" />
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <p class="here" aria-hidden="true"><span class="num" data-here-n></span><span data-here-t></span></p>
+    <button class="menu" type="button" popovertarget="b-menu">
+      <span>Menu</span>
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg>
+    </button>
+    <Switch name="mode-b" />
+  </div>
+  <nav class="panel" id="b-menu" popover aria-label="Sections">
+    <ol>
+      {
+        sections.map((s) => (
+          <li>
+            <a href={`#${s.id}`} data-sec={s.id}>
+              <span class="num">{s.n}</span>
+              <span class="entry">{s.title}</span>
+              <span class="leader" aria-hidden="true" />
+              <span class="note">{s.note}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+</header>
+
+<script>
+  import { track, sections as watch, mark } from '../../scripts/navdraft';
+  import { sections } from '../../data/sections';
+  const bar = document.querySelector<HTMLElement>('[data-b]');
+  const panel = document.querySelector<HTMLElement>('#b-menu');
+  if (bar && panel) {
+    track(bar, { headroom: true });
+    const fills = [...bar.querySelectorAll<HTMLElement>('.cells .fill')];
+    const n = bar.querySelector<HTMLElement>('[data-here-n]');
+    const t = bar.querySelector<HTMLElement>('[data-here-t]');
+    watch(({ id, index, progress }) => {
+      mark(bar, id);
+      fills.forEach((f, i) => f.style.setProperty('--p', i === index ? String(progress) : '0'));
+      const s = sections[index];
+      bar.toggleAttribute('data-in', !!s);
+      if (n && t) [n.textContent, t.textContent] = s ? [s.n, s.title] : ['', ''];
+    });
+    panel.addEventListener('toggle', (e) => bar.toggleAttribute('data-menu', (e as ToggleEvent).newState === 'open'));
+    panel.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('a')) panel.hidePopover();
+    });
+  }
+</script>
+
+<style>
+  .b {
+    --fg: var(--c-hero-text);
+    --fg-muted: var(--c-hero-muted);
+    --fg-on: var(--c-hero-ground);
+    --cell-rule: color-mix(in oklch, var(--fg) 22%, transparent);
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 5;
+    padding-block-start: var(--bar-edge);
+    color: var(--fg);
+    border-block-end: var(--hair) solid transparent;
+    transition:
+      background-color var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out);
+  }
+  .b:is(:not([data-over]), [data-menu]) {
+    --fg: var(--c-text);
+    --fg-muted: var(--c-muted);
+    --fg-on: var(--c-ground);
+    --cell-rule: var(--c-rule);
+    background-color: var(--c-ground);
+    border-block-end-color: var(--c-rule);
+  }
+  .b[data-hidden] {
+    translate: 0 -100%;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    max-inline-size: var(--max);
+    margin-inline: auto;
+    padding-inline: calc(var(--margin) + var(--bar-edge));
+    min-block-size: var(--space-8);
+  }
+  .ident {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--touch);
+    font-weight: 600;
+    font-stretch: var(--wdth-label);
+    white-space: nowrap;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .num,
+  .menu,
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .num {
+    color: var(--fg-muted);
+  }
+
+  /* Wide: five ruled cells, each the number and the name, the current one ticking its hairline across. */
+  .cells {
+    display: none;
+    flex: 1;
+    align-self: stretch;
+  }
+  .cells ol {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    block-size: 100%;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-inline-end: var(--hair) solid var(--cell-rule);
+  }
+  .cells a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    block-size: 100%;
+    padding-inline: var(--space-4);
+    border-inline-start: var(--hair) solid var(--cell-rule);
+    color: var(--fg-muted);
+    text-decoration: none;
+    transition:
+      color var(--dur-fast) ease,
+      background-color var(--dur-fast) ease;
+  }
+  .name {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+  }
+  .fill {
+    position: absolute;
+    inset: auto 0 calc(var(--hair) * -1);
+    block-size: var(--strike);
+    background: var(--fg);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
+  }
+  .cells a[aria-current] {
+    color: var(--fg);
+  }
+  .cells a[aria-current] .num {
+    color: var(--c-accent);
+  }
+  .b[data-over] .cells a[aria-current] .num {
+    color: var(--c-hero-accent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cells a:hover {
+      color: var(--fg);
+      background-color: color-mix(in oklch, var(--fg) 6%, transparent);
+    }
+  }
+  .cells a:focus-visible {
+    color: var(--fg);
+    outline: var(--focus-width) solid var(--fg);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+
+  /* Narrow: the section you are in, then Menu. */
+  .here {
+    display: flex;
+    gap: var(--space-3);
+    margin: 0 0 0 auto;
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    white-space: nowrap;
+  }
+  .ident {
+    margin-inline-end: auto;
+  }
+  .here:has(span:empty) {
+    display: none;
+  }
+  .menu {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+  .menu svg {
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    transition: rotate var(--dur-base) var(--ease-out);
+  }
+  .b[data-menu] .menu {
+    color: var(--fg);
+  }
+  .b[data-menu] .menu svg {
+    rotate: 180deg;
+  }
+  .panel {
+    position: fixed;
+    inset: var(--bar-h) 0 auto;
+    inline-size: auto;
+    max-block-size: calc(100svh - var(--bar-h));
+    margin: 0;
+    padding: 0 0 var(--space-5);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-block-end: var(--border);
+    background: var(--c-ground);
+    color: var(--c-text);
+    opacity: 0;
+    translate: 0 calc(var(--space-2) * -1);
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out),
+      overlay var(--dur-base) allow-discrete,
+      display var(--dur-base) allow-discrete;
+  }
+  .panel:popover-open {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    .panel:popover-open {
+      opacity: 0;
+      translate: 0 calc(var(--space-2) * -1);
+    }
+  }
+  .panel ol {
+    list-style: none;
+    max-inline-size: var(--max);
+    margin-inline: auto;
+    padding: 0 calc(var(--margin) + var(--bar-edge));
+  }
+  .panel a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-block-size: var(--touch);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .panel .num,
+  .note {
+    color: var(--c-muted);
+  }
+  .entry {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    white-space: nowrap;
+  }
+  .leader {
+    flex: 1;
+    min-inline-size: var(--space-4);
+    border-block-end: var(--hair) dotted var(--c-rule-strong);
+    transform: translateY(calc(var(--leader-rise) * -1));
+  }
+  .panel a[aria-current] .num {
+    color: var(--c-accent);
+  }
+  .panel a[aria-current] .leader {
+    border-block-end-style: solid;
+    border-color: var(--c-text);
+  }
+  /* Phones: with a section named, the ident keeps only its mark. */
+  @media (max-width: 47.99rem) {
+    .b[data-in] .ident .in {
+      display: none;
+    }
+  }
+  @media (min-width: 48rem) {
+    .row {
+      gap: var(--space-5);
+    }
+    .entry {
+      font-size: var(--step-1);
+    }
+  }
+  @media (min-width: 80rem) {
+    .cells {
+      display: block;
+    }
+    .here,
+    .menu,
+    .panel {
+      display: none;
+    }
+    .ident {
+      margin-inline-end: 0;
+    }
+  }
+</style>

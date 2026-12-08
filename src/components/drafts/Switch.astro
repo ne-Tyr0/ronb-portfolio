@@ -1,0 +1,129 @@
+---
+// Navigation drafts: the Night / Day switch, as in the live bar, safe to use more than once on a page.
+// Colours come from the parent: --fg, --fg-muted and --fg-on (the label on the thumb).
+interface Props {
+  name: string;
+  labels?: boolean;
+}
+const { name, labels = true } = Astro.props;
+const modes = [
+  { id: 'night', label: 'Night', full: 'Night mode' },
+  { id: 'day', label: 'Day', full: 'Day mode' },
+];
+---
+
+<fieldset class:list={['modes', { labels }]} data-switch>
+  <legend class="sr-only">Display mode</legend>
+  <span class="thumb" aria-hidden="true"></span>
+  {
+    modes.map((m) => (
+      <label class="mode" data-m={m.id} title={m.full}>
+        <input class="sr-only" type="radio" name={name} value={m.id} />
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          {m.id === 'night' && (
+            <>
+              <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" />
+              <circle cx="8" cy="8" r="3.25" fill="currentColor" />
+            </>
+          )}
+          {m.id === 'day' && (
+            <>
+              <circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" />
+              <path
+                d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15M3 3l1.8 1.8M11.2 11.2 13 13M13 3l-1.8 1.8M4.8 11.2 3 13"
+                stroke="currentColor"
+              />
+            </>
+          )}
+        </svg>
+        <span class="mode-label">{m.label}</span>
+        <span class="sr-only">{m.full}</span>
+      </label>
+    ))
+  }
+</fieldset>
+
+<script>
+  import { getMode, setMode, onModeChange, MODES, type Mode } from '../../scripts/mode';
+  const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-switch] input')];
+  const sync = (mode: Mode) => inputs.forEach((i) => (i.checked = i.value === mode));
+  sync(getMode());
+  inputs.forEach((i) =>
+    i.addEventListener('change', () => {
+      const v = MODES.find((m) => m === i.value);
+      if (v) setMode(v);
+    }),
+  );
+  onModeChange(sync);
+</script>
+
+<style>
+  .modes {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0;
+    padding: 0;
+    border: var(--hair) solid color-mix(in oklch, var(--fg) 30%, transparent);
+    border-radius: var(--radius);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .thumb {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 50%;
+    background: var(--fg);
+    border-radius: var(--radius);
+    transition: transform var(--dur-base) var(--ease-in-out);
+  }
+  :global([data-mode='day']) .thumb {
+    transform: translateX(100%);
+  }
+  .mode {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-inline-size: var(--touch);
+    min-block-size: var(--touch);
+    padding-inline: var(--space-3);
+    color: var(--fg-muted);
+    cursor: pointer;
+    transition: color var(--dur-base) var(--ease-in-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .mode:hover {
+      color: var(--fg);
+    }
+  }
+  :global([data-mode='night']) .mode[data-m='night'],
+  :global([data-mode='day']) .mode[data-m='day'] {
+    color: var(--fg-on);
+    cursor: default;
+  }
+  .mode svg {
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    flex: none;
+  }
+  .mode-label {
+    display: none;
+  }
+  .mode:has(input:focus-visible) {
+    outline: var(--focus-width) solid var(--fg);
+    outline-offset: var(--focus-offset);
+  }
+  @media (min-width: 48rem) {
+    .labels .mode-label {
+      display: inline;
+    }
+    .labels .mode {
+      min-block-size: var(--space-7);
+    }
+  }
+</style>

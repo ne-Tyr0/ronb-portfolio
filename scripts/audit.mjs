@@ -107,7 +107,7 @@ try {
         for (const v of result.violations.filter((v) => v.id === 'color-contrast')) {
           const targets = v.nodes.map((n) => n.target.join(' '));
           const clear = await page.evaluate(
-            (sels) => sels.map((s) => Boolean(document.querySelector(s)?.closest('.masthead.overlay:not([data-scrolled])'))),
+            (sels) => sels.map((s) => Boolean(document.querySelector(s)?.closest('.masthead.overlay:not([data-scrolled]), [data-over]'))),
             targets,
           );
           overImagery.push(...targets.filter((_, i) => clear[i]));
