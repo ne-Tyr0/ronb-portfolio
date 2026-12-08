@@ -7,7 +7,7 @@
 import { sections as list } from '../data/sections';
 
 export function track(root: HTMLElement, opts: { headroom?: boolean } = {}) {
-  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const hero = document.querySelector<HTMLElement>('section[data-hero]');
   const strip = () => (root.querySelector<HTMLElement>('[data-strip]') ?? root).offsetHeight;
   let io: IntersectionObserver | undefined;
   const watch = () => {

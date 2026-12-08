@@ -1,11 +1,9 @@
 ---
-// Navigation drafts: pick which navigation the page shows. ?nav=live|a|b|c picks by URL; &bare hides this
+// Navigation drafts: pick which navigation the page shows. ?nav=live|side picks by URL; &bare hides this
 // picker (for screenshots). Comes before the drafts so the right one shows from the first paint.
 const drafts = [
   { id: 'live', label: 'Live' },
-  { id: 'a', label: 'A Masthead' },
-  { id: 'b', label: 'B Index bar' },
-  { id: 'c', label: 'C Corners' },
+  { id: 'side', label: 'Side panel' },
 ];
 ---
 
@@ -13,7 +11,7 @@ const drafts = [
   (() => {
     const p = new URLSearchParams(location.search);
     const v = p.get('nav') ?? '';
-    document.documentElement.dataset.nav = ['live', 'a', 'b', 'c'].includes(v) ? v : 'a';
+    document.documentElement.dataset.nav = ['live', 'side'].includes(v) ? v : 'side';
     // Hidden for screenshots (&bare) and for the automated checks, where it would cover the hero's labels.
     if (p.has('bare') || navigator.webdriver) document.documentElement.dataset.bare = '';
   })();
@@ -53,9 +51,7 @@ const drafts = [
     display: none;
   }
   html[data-nav='live'] [data-draft='live'],
-  html[data-nav='a'] [data-draft='a'],
-  html[data-nav='b'] [data-draft='b'],
-  html[data-nav='c'] [data-draft='c'] {
+  html[data-nav='side'] [data-draft='side'] {
     display: contents;
   }
   html[data-bare] [data-picker] {

@@ -4,15 +4,16 @@
 interface Props {
   name: string;
   labels?: boolean;
+  vertical?: boolean;
 }
-const { name, labels = true } = Astro.props;
+const { name, labels = true, vertical = false } = Astro.props;
 const modes = [
   { id: 'night', label: 'Night', full: 'Night mode' },
   { id: 'day', label: 'Day', full: 'Day mode' },
 ];
 ---
 
-<fieldset class:list={['modes', { labels }]} data-switch>
+<fieldset class:list={['modes', { labels, vertical }]} data-switch>
   <legend class="sr-only">Display mode</legend>
   <span class="thumb" aria-hidden="true"></span>
   {
@@ -82,6 +83,20 @@ const modes = [
   }
   :global([data-mode='day']) .thumb {
     transform: translateX(100%);
+  }
+  /* Stacked: Night above Day, the thumb sliding down. */
+  .vertical {
+    grid-template-columns: auto;
+    grid-template-rows: 1fr 1fr;
+  }
+  .vertical .thumb {
+    inset-inline: 0;
+    inset-block: 0 auto;
+    inline-size: auto;
+    block-size: 50%;
+  }
+  :global([data-mode='day']) .vertical .thumb {
+    transform: translateY(100%);
   }
   .mode {
     position: relative;

@@ -2,9 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Masthead from '../components/Masthead.astro';
 import Picker from '../components/drafts/Picker.astro';
-import NavA from '../components/drafts/NavA.astro';
-import NavB from '../components/drafts/NavB.astro';
-import NavC from '../components/drafts/NavC.astro';
+import NavSide from '../components/drafts/NavSide.astro';
 import Hero from '../components/Hero.astro';
 import Missions from '../components/Missions.astro';
 import Logbook from '../components/Logbook.astro';
@@ -20,9 +18,7 @@ import { sections as contents } from '../data/sections';
 >
   <Picker />
   <div data-draft="live"><Masthead overlay /></div>
-  <div data-draft="a"><NavA /></div>
-  <div data-draft="b"><NavB /></div>
-  <div data-draft="c"><NavC /></div>
+  <div data-draft="side"><NavSide /></div>
   <main id="main" tabindex="-1">
     <Hero />
 
