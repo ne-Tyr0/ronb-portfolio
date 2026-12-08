@@ -669,6 +669,44 @@ Critique log:
 - About 30 to 36% into the switch, the traced disk's last light sits on the blue ground for a frame or two.
 - On 2x screens with integrated GPUs the hero still runs at 1.5x, as it did; the name drawn by the canvas is a little softer there than the DOM name.
 
+## Navigation bar drafts, round 2 (2026-12-08)
+Owner: the bar still looks unfinished; reference niccolomiranda.com; the hero gets cut when the page scrolls under the bar; share other creative ideas, draft them and pick a winner. The drafts run on the real home page with the real hero (round 1 was judged on a mock page, which hid how it sat with the hero). A picker at the bottom switches them; by URL `?nav=live|a|b|c`, `&mode=day`, `&bare` hides the picker. Nothing here is pushed until one is picked; the losers are then deleted.
+
+What niccolomiranda.com does (studied in the browser at 1440):
+
+| Part | How it works | Lesson |
+| --- | --- | --- |
+| Bar | Three parts: a small line of text on the left, the wordmark centred, two lines for the menu on the right. Fixed, and made of the same paper as the page, so content slides under it with no visible edge | A bar looks finished when it is a composition (left, centre, right), not a row of links; and it should be the page's own ground |
+| Menu | Takes the whole screen in the dark: three huge condensed lines (Index, Work, About), the current one struck through in red, social links small at the foot, a cross where the lines were. The page tears away like paper as it opens | One big moment is worth more than many small ones; the strike is a memorable "you are here" |
+
+Why the hero gets cut today: once the page moves, the bar turns into an opaque strip of the page's ground with a hairline. The hero is a different ground, so the strip slices it: by day a paper band across the blue print, by night a hard line through the disk's glow. Fix, in every draft: the bar stays clear while the hero still fills its strip; it steps up out of the way while you scroll down and comes back on any scroll up (and whenever keyboard focus is in it or its menu is open); past the hero it is a strip of the page's own ground, so the sections slide under it with no seam, as on the reference. The fix works on today's bar too, whichever draft wins.
+
+| Idea | Drafted | What it is | Why or why not |
+| --- | --- | --- | --- |
+| A Masthead | Yes | After the reference. Night / Day left, the mark centred, Menu right. Over the hero only the mark shows (the hero's giant name is right there); past it the name rises in beside the mark. Menu opens a full-screen index in the hero's ground (black by night, the blue print by day): the sections in the serif at 48 to 112 px, numbers and notes aligned, the current one struck through in the accent, a strike drawn on hover. Esc, Close or a pick closes it | Closest to the reference, and the most finished-looking |
+| B Index bar | Yes | Today's bar, finished: the five sections in ruled cells with their numbers, like the contents; the current cell fills a hairline as you read through it. Below 1280 px the bar names the section you are in and Menu opens the contents | The safest: every section one click away on a laptop |
+| C Corners | Yes | No bar. The name top left, Night / Day and Menu top right; past the hero, the next section bottom left and where you are (with a reading line) bottom right; crop marks in the four corners, like a print plate. Menu unfolds the contents as a small plate from its corner | The only one that can never cut the hero |
+| Floating pill | No | One rounded pill at the top that expands into the menu | The most common pattern of the last two years; looks like an app, not like this site's print language |
+| Side rail | No | The sections down the left edge | Tried as Trajectory in round 1: the margin cannot hold the names on wide screens |
+| Menu with previews | No | Hovering a section shows a picture of it | Every screenshot on the site is still a placeholder |
+
+| Decision | Reason |
+| --- | --- |
+| The drafts share one script (src/scripts/navdraft.ts) for the hero, the step-away and the current section | The fix behaves the same in each, so the owner compares looks, not bugs |
+| Draft A's index is a modal dialog | Focus moves into it and stays there, Esc closes it, the page behind is inert |
+| Draft A's lines rise from a mask, 60 ms apart, 400 ms; the index fades in 250 ms; nothing moves on close | An occasional, large moment; closing should be instant. Reduced motion: no rise, no slide |
+| Draft C's bottom corners arrive only past the hero | The hero's own corner labels sit there |
+| New tokens --menu-serif (48 to 112 px) and --strike (2 px) | The index's size and the strike or reading line; nothing hardcoded |
+| The audit measures any bar marked data-over by pixels, like the live bar | axe reads the page ground through the hero's canvas for a fixed bar |
+
+Checks (Edge, 1440, 768 and 390, Night and Day, by script): each draft at the top, mid-hero going down (bar away), coming back up (bar back, clear), past the hero (strip or chips in the page's ground) and with its menu open. Every menu row, cell and next link lands its section exactly at the bar's edge; menus close on a pick and on Esc; focus moves into A's index; the current section is marked. Nothing past the page edge (A's Close and C's plate first pushed phones sideways; fixed). `npm run check`, `npm run contrast` pass; `npm run audit` passes with each draft as the default (C first failed "content outside landmarks": its corners are now a header). No console errors.
+
+Critique:
+- A is the one that looks finished: a real composition, the name handing over from the hero to the bar, and an index worth opening. Its cost is one click on a laptop, where today's bar and B show the sections outright; the contents list on the page also lists them. By day the index as a blue print with the strike in paper white is the strongest single screen of the three.
+- B fixes "unfinished" by structure (numbers, rules, a reading line) and keeps every section one click away. It is the least surprising, and it is still a row of links.
+- C is the most distinctive over the hero: nothing but the plate and four small marks. Past it, the corners sit on the content: the switch's chip covered part of the Thwip heading, and the first lines of a section show above the name's chip as they scroll under. It needs more room around the content than this layout has.
+- Recommendation: A. If one-click sections on a laptop matter more than the look, B.
+
 ## Rejected
 | What | Why |
 |---|---|
