@@ -707,6 +707,34 @@ Critique:
 - C is the most distinctive over the hero: nothing but the plate and four small marks. Past it, the corners sit on the content: the switch's chip covered part of the Thwip heading, and the first lines of a section show above the name's chip as they scroll under. It needs more room around the content than this layout has.
 - Recommendation: A. If one-click sections on a laptop matter more than the look, B.
 
+## Navigation: collapsible side panel draft (2026-12-08)
+Owner on round 2: "They all feel inconsistent, and the masthead feels like a 1 on 1 copy, and I don't like copying." Asked for a collapsible side panel to comment on. Drafts A, B and C are deleted (kept in the history at 49ffa5e); the picker now switches Live and Side panel (`?nav=live|side`, `&mode=day`, `&bare`). Not pushed.
+
+Lessons kept, and from where: the navigation is made of the page's own material, so nothing slices the hero (the reference study in round 2); every section is reachable and the current one is shown at a glance (the owner's round 1 note, "hard to find"). Nothing else is borrowed: every part below is one the site already has.
+
+| Part | How it works | Why |
+| --- | --- | --- |
+| Rail (from 1280 px) | 48 px down the left edge, inside the page margin: the mark (back to top), the panel toggle, the five section numbers, the current section written up the spine, Night / Day stacked | The numbers, mono labels and switch are the contents' and the bar's own parts; the spine is how a printed book names itself |
+| The rail meets the hero | Over the hero the rail is clear, with only a hairline in the hero's ink; its ground (the page's ground and rule) starts exactly at the hero's bottom edge and follows it as the page scrolls; each mark takes the hero's or the page's colours by which side of that edge it is on | The rail never covers the hero: by day it turns to paper exactly at the torn edge. One object in every state, which answers "inconsistent" |
+| Current section | Its number in full ink with a 2 px mark in the accent at the rail's edge; its name up the spine; the panel's row with a solid leader and an accent number | Where you are, without opening anything |
+| Name on hover | Pointing at a number shows its name in a small paper label beside the rail (keyboard focus too) | Numbers alone are a code; the label is the cheapest way to read it |
+| Panel | The toggle unfolds the contents from the rail's edge (250 ms reveal), set as on the page: name, dotted leader, what is inside. Each row sits level with its number on the rail, so opening reads as the names unfolding beside the numbers (checked: 0 px off at 1280, 1440 and 1920). Closes on a pick, Esc, a click outside or the toggle | The page's contents list is the site's navigation idiom already |
+| Phones and tablets | The margin is too narrow for a rail: a Sections button top left and Night / Day top right, clear over the hero and on chips of the page's ground past it, stepping away while you scroll down. Sections slides the same panel in from the left over a dimmed page, with Night / Day at its foot; long notes drop under their names | The same panel at every size |
+| Page columns | From 1280 px the columns start 32 px clear of the rail | At 1280 the margin is 51 px: labels sat 3 px from the rail's hairline |
+| No top bar | Jumps land 32 px from the top on wide screens | Nothing to clear |
+
+Found on the way: the rail first marked its items with a `data-hero` attribute, which the hero's script uses to find the hero; the hero then found a rail link and never started (no black hole, no drawing) with any navigation. Renamed `data-on-hero`, and the drafts' own lookups now ask for `section[data-hero]`.
+
+Checks (Edge, 1440, 768 and 390, Night and Day, by script): the hero scene starts; rail numbers and panel rows land their sections exactly at the scroll padding; the panel opens, closes on Esc and on a pick; the rail, the spine and the panel mark the current section; nothing past the page edge or the panel's edge; no console errors. `npm run check`, `npm run contrast` pass; `npm run audit` passes with the side panel and with the live bar. Sheet: design/shots/nav-side-draft.png (not committed).
+
+Critique:
+- The strongest part is the edge: the rail is the page wherever the page is and nothing over the hero, so it never cuts the hero and never changes character.
+- The numbers are terse. On a first visit "03" says nothing until you point at it or open the panel. The spine helps only for the section you are in.
+- Opened, the panel covers the left 430 px of the page; over the hero it covers the tagline and part of the name. It does not push the page aside, so the page never reflows.
+- The open panel has a lot of empty height above and below the five rows: the price of lining them up with the rail's numbers.
+- On phones it is a button and a drawer, not a rail; the side panel only exists there when opened.
+- Open questions for the owner: left or right side; numbers only, or the names always shown on the rail; should the panel stay open (pinned) and push the page, as app sidebars do.
+
 ## Rejected
 | What | Why |
 |---|---|
