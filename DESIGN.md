@@ -786,6 +786,17 @@ Critique:
 - The middle of a long trip is a blur by design. Anyone who wants to see what they pass can scroll.
 - The back button still jumps, as the browser restores the page; making it travel would mean taking over history, which is not worth the risk.
 
+## Navigation shipped (2026-12-08)
+Owner: "Yes, ship it." The side panel with fast travel is the site's navigation on every page.
+
+- Components: src/components/Nav.astro (the rail, the top buttons below 1280 px, the index), ModeSwitch.astro (the Night / Day switch, three on a page), src/scripts/nav.ts (where the page is against the hero; the current section), src/scripts/travel.ts (fast travel). Deleted: Masthead.astro, the draft picker and src/components/drafts/.
+- Other pages (404, specimen): the same navigation. With no hero the rail and the buttons are on the page's ground from the start; the links go to the home page's sections (`url('#missions')`), and land below the top as anywhere else; the mark goes home. The reading line shows nothing read there (it showed every section as read until fixed).
+- Without popover support, the index buttons go to the home page's contents list, as the old Menu button did.
+- The specimen's intro said "the switch above"; it now says "the Night / Day switch".
+- `scripts/audit.mjs` measures navigation over the hero by `[data-over]` only; `scripts/og.mjs` hides `[data-side]` for the share image.
+
+Checks: `npm run check`, `contrast`, `audit` (home, specimen and 404, Night and Day, 1440 and 390) pass; shots at 1440, 768 and 390 in both modes with no overflow; the click-through, travel and other-page scripts pass. `npm run perf` meets every budget but the switch latency on a throttled phone, which this machine also misses with the live version today (352 to 368 ms, against 88 to 112 ms when it shipped): the machine's load, not this change. CI treats timing budgets as warnings.
+
 ## Rejected
 | What | Why |
 |---|---|

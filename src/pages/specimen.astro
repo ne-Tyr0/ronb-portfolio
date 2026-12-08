@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import Masthead from '../components/Masthead.astro';
+import Nav from '../components/Nav.astro';
 import Mark from '../components/Mark.astro';
 import tokensCss from '../styles/tokens.css?raw';
 import { parsePrimitives, parseRoles, hex, contrast } from '../lib/oklch.mjs';
@@ -59,14 +59,14 @@ const names = [
 ---
 
 <Base title="Specimen · Ron Araneta" description="Design system specimen." noindex>
-  <Masthead />
+  <Nav />
   <main id="main" class="spec" tabindex="-1">
     <header class="grid head">
       <p class="label">Specimen · One scene, two lights</p>
       <h1>System sheet</h1>
       <p class="intro">
         Every value on this page comes from <code>tokens.css</code>. Night and Day share everything but light: the same
-        layout, type and figure, with the colours crossing over when you switch. Use the switch above to see it.
+        layout, type and figure, with the colours crossing over when you switch. Use the Night / Day switch to see it.
       </p>
     </header>
 

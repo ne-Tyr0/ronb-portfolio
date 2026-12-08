@@ -1,8 +1,8 @@
-// Navigation drafts (not shipped until one is picked): what every draft shares.
-// track(): where the page is against the hero, so the bar never slices it.
-//   data-over      the hero still fills the bar's strip: stay clear, in the hero's colours
+// The navigation's page tracking (Nav.astro).
+// track(): where the page is against the hero, so the navigation never slices it.
+//   data-over      the hero still fills the top strip: stay clear, in the hero's colours
 //   data-scrolled  the page has moved at all
-//   data-hidden    scrolling down past the hero's top: the bar steps out of the way; any scroll up brings it back.
+//   data-hidden    scrolling down past the hero's top: the buttons step out of the way; any scroll up brings them back.
 //                  Not while its menu is open, focus is in it, or a link is travelling (html[data-travel]).
 // sections(): which of the five sections crosses a line 40% down the screen, and how far through it you are.
 import { sections as list } from '../data/sections';
@@ -39,7 +39,7 @@ export function track(root: HTMLElement, opts: { headroom?: boolean } = {}) {
   };
   addEventListener('scroll', onScroll, { passive: true });
   onScroll();
-  // Keyboard users never lose the bar: focus inside brings it back.
+  // Keyboard users never lose the buttons: focus inside brings them back.
   root.addEventListener('focusin', () => root.removeAttribute('data-hidden'));
 }
 

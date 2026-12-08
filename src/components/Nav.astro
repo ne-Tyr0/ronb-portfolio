@@ -1,44 +1,54 @@
 ---
-// Draft: collapsible side panel. No bar across the top, so nothing crosses the hero.
+// The navigation: a collapsible side panel, on every page. No bar across the top, so nothing crosses the hero.
 // From 1280 px a slim rail runs down the left edge, inside the page margin: the mark, the panel toggle,
 // the five sections as index tabs (number and name, like the tabs on a binder's dividers), and Night / Day.
-// Down the tabs' edge runs the reading line: solid for what you have read, dotted ahead, as the orbit
-// drawing marks a path. Pointing at a tab shows what is inside it. The rail is the page's own ground only
-// below the hero's bottom edge; over the hero it is clear, so it never cuts it.
+// Down the tabs' edge runs the reading line: solid for what you have read, dotted ahead, as the contents'
+// leaders turn solid for the current row. Pointing at a tab shows what is inside it. The rail is the page's
+// own ground only below the hero's bottom edge; over the hero it is clear, so it never cuts it.
 // The toggle unfolds the index from the rail: every section with what is inside it, each a link.
 // Below 1280 px the margin is too narrow for a rail: the Sections button (top left) names the section you
 // are in and slides the same index in from the left; Night / Day sits top right.
-import Mark from '../Mark.astro';
-import Switch from './Switch.astro';
-import { sections } from '../../data/sections';
-import { missions } from '../../data/missions';
-import { card } from '../../data/profile';
+// Every in-page link travels to its place instead of jumping (src/scripts/travel.ts).
+import Mark from './Mark.astro';
+import ModeSwitch from './ModeSwitch.astro';
+import { url } from '../lib/url';
+import { sections } from '../data/sections';
+import { missions } from '../data/missions';
+import { card } from '../data/profile';
+
+interface Props {
+  home?: boolean;
+}
+const { home = false } = Astro.props;
+// On the home page a bare hash keeps the trip inside the page (a ?mode= review link would otherwise reload);
+// elsewhere the links go to the home page's sections.
+const href = (hash: string) => (home ? hash : url(hash));
 
 // What is inside each section: the headings already on the page, and where they are.
 const inside: Record<string, { label: string; href: string }[]> = {
-  missions: missions.map((m) => ({ label: m.name, href: `#m-${m.id}` })),
+  missions: missions.map((m) => ({ label: m.name, href: href(`#m-${m.id}`) })),
   logbook: [],
   experiments: [
-    { label: 'Creative posts', href: '#tray-posts' },
-    { label: 'Web games', href: '#tray-games' },
-    { label: 'Claude skills', href: '#tray-skills' },
+    { label: 'Creative posts', href: href('#tray-posts') },
+    { label: 'Web games', href: href('#tray-games') },
+    { label: 'Claude skills', href: href('#tray-skills') },
   ],
   profile: [
-    { label: 'Crew card', href: '#crew-card' },
-    { label: 'Profile sheet', href: '#profile-sheet' },
+    { label: 'Crew card', href: href('#crew-card') },
+    { label: 'Profile sheet', href: href('#profile-sheet') },
   ],
   transmit: [
-    { label: 'Message', href: '#tx-form' },
-    { label: 'Elsewhere', href: '#elsewhere' },
+    { label: 'Message', href: href('#tx-form') },
+    { label: 'Elsewhere', href: href('#elsewhere') },
   ],
 };
 const now = missions.find((m) => m.name === card.now);
 const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).join(' · ') || note;
 ---
 
-<header class="side" data-side data-over>
+<header class="side" data-side data-over data-contents={href('#contents')}>
   <div class="rail" data-rail>
-    <a class="home" href="#" aria-label="Ron Araneta, back to top" data-item><Mark /></a>
+    <a class="home" href={home ? '#' : url()} aria-label={`Ron Araneta, ${home ? 'back to top' : 'home'}`} data-item><Mark /></a>
     <button class="toggle" type="button" popovertarget="side-panel" aria-label="Index of sections" data-item>
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="none" stroke="currentColor"></rect>
@@ -49,7 +59,7 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
       {
         sections.map((s) => (
           <li>
-            <a class="tab" href={`#${s.id}`} data-sec={s.id} data-item>
+            <a class="tab" href={href(`#${s.id}`)} data-sec={s.id} data-item>
               <span class="n">{s.n}</span>{' '}
               <span class="t">{s.title}</span>
               <span class="fill" aria-hidden="true" />
@@ -62,7 +72,7 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
         ))
       }
     </ol>
-    <div class="rail-switch" data-item><Switch name="mode-side" labels={false} vertical /></div>
+    <div class="rail-switch" data-item><ModeSwitch name="mode-rail" labels={false} vertical /></div>
   </div>
 
   <div class="chips" data-strip>
@@ -74,7 +84,7 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
       <span class="chip-t"><span class="sr-only">Index: </span><span class="num" data-chip-n></span>{' '}<span data-chip-t>Sections</span></span>
       <span class="chip-line" aria-hidden="true"><span class="chip-fill" data-chip-fill></span></span>
     </button>
-    <div class="chip"><Switch name="mode-side-sm" labels={false} /></div>
+    <div class="chip"><ModeSwitch name="mode-top" labels={false} /></div>
   </div>
 
   <nav class="panel" id="side-panel" popover aria-label="Index of sections">
@@ -84,7 +94,7 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
       {
         sections.map((s, i) => (
           <li style={`--i:${i}`}>
-            <a class="row" href={`#${s.id}`} data-sec={s.id}>
+            <a class="row" href={href(`#${s.id}`)} data-sec={s.id}>
               <span class="num">{s.n}</span>{' '}
               <span class="entry">{s.title}</span>{' '}
               <span class="leader" aria-hidden="true" />
@@ -106,28 +116,27 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
     <div class="foot">
       {
         now && (
-          <a class="now label" href={`#m-${now.id}`}>
+          <a class="now label" href={href(`#m-${now.id}`)}>
             <span class="live" aria-hidden="true" />
             Now building: {now.name}
           </a>
         )
       }
       <p class="hint label" aria-hidden="true">Esc closes</p>
-      <div class="foot-switch"><Switch name="mode-side-panel" /></div>
+      <div class="foot-switch"><ModeSwitch name="mode-panel" /></div>
     </div>
   </nav>
 </header>
 
 <script>
-  import { track, sections as watch, mark } from '../../scripts/navdraft';
-  import { travel } from '../../scripts/travel';
-  import { sections } from '../../data/sections';
+  import { track, sections as watch, mark } from '../scripts/nav';
+  import { travel } from '../scripts/travel';
+  import { sections } from '../data/sections';
   const root = document.querySelector<HTMLElement>('[data-side]');
   const rail = root?.querySelector<HTMLElement>('[data-rail]');
   const panel = document.querySelector<HTMLElement>('#side-panel');
   const hero = document.querySelector<HTMLElement>('section[data-hero]');
-  // Every in-page link travels to its section instead of jumping, while this draft is the one shown.
-  travel(() => document.documentElement.dataset.nav === 'side');
+  travel();
   if (root && rail && panel) {
     // Phones and tablets: clear over the hero, chips of the page's ground past it, out of the way going down.
     track(root, { headroom: true });
@@ -192,7 +201,9 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
       }
       const line = innerHeight * 0.4;
       fills.forEach((f, i) => {
-        const p = i < index ? 1 : i === index ? progress : index < 0 && (targets[i]?.getBoundingClientRect().bottom ?? 1) <= line ? 1 : 0;
+        // Before the first section or after the last, those above the line are read; on other pages, none.
+        const above = (targets[i]?.getBoundingClientRect().bottom ?? Infinity) <= line;
+        const p = i < index ? 1 : i === index ? progress : index < 0 && above ? 1 : 0;
         f.style.setProperty('--p', String(p));
       });
       const s = sections[index];
@@ -200,6 +211,12 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
       chipFill?.style.setProperty('--p', String(s ? progress : 0));
     });
 
+    // Without popover support the toggles go to the page's contents list, as the old Menu button did.
+    if (!('popover' in HTMLElement.prototype)) {
+      root.querySelectorAll('[popovertarget]').forEach((b) =>
+        b.addEventListener('click', () => location.assign(root.dataset.contents ?? '#contents')),
+      );
+    }
     panel.addEventListener('toggle', (e) => {
       const open = (e as ToggleEvent).newState === 'open';
       root.toggleAttribute('data-open', open);
@@ -213,12 +230,12 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
 
 <style is:global>
   @media (min-width: 80rem) {
-    /* No bar across the top on wide screens: jumps land near the top. */
-    html[data-nav='side'] {
+    /* No bar across the top on wide screens: links land near the top. */
+    html {
       scroll-padding-block-start: var(--space-6);
     }
     /* The page's columns keep a full gap from the rail (it sits in the margin, which is only 51 px at 1280). */
-    html[data-nav='side'] .grid {
+    .grid {
       padding-inline-start: max(var(--margin), calc(var(--rail) + var(--space-6) - max(0px, (100vw - var(--max)) / 2)));
     }
   }

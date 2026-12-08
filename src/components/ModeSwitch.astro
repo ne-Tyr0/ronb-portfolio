@@ -1,5 +1,5 @@
 ---
-// Navigation drafts: the Night / Day switch, as in the live bar, safe to use more than once on a page.
+// The Night / Day switch, safe to use more than once on a page (the rail, the top of small screens, the index).
 // Colours come from the parent: --fg, --fg-muted and --fg-on (the label on the thumb).
 interface Props {
   name: string;
@@ -45,7 +45,7 @@ const modes = [
 </fieldset>
 
 <script>
-  import { getMode, setMode, onModeChange, MODES, type Mode } from '../../scripts/mode';
+  import { getMode, setMode, onModeChange, MODES, type Mode } from '../scripts/mode';
   const inputs = [...document.querySelectorAll<HTMLInputElement>('[data-switch] input')];
   const sync = (mode: Mode) => inputs.forEach((i) => (i.checked = i.value === mode));
   sync(getMode());

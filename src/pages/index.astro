@@ -1,8 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import Masthead from '../components/Masthead.astro';
-import Picker from '../components/drafts/Picker.astro';
-import NavSide from '../components/drafts/NavSide.astro';
+import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
 import Missions from '../components/Missions.astro';
 import Logbook from '../components/Logbook.astro';
@@ -16,9 +14,7 @@ import { sections as contents } from '../data/sections';
   title="Ron Araneta"
   description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools."
 >
-  <Picker />
-  <div data-draft="live"><Masthead overlay /></div>
-  <div data-draft="side"><NavSide /></div>
+  <Nav home />
   <main id="main" tabindex="-1">
     <Hero />
 

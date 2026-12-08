@@ -808,7 +808,7 @@ export function start(hero: HTMLElement): () => void {
     kick();
   };
   const onMove = (e: PointerEvent) => {
-    // Steer only from the open sky: never from the masthead or other controls.
+    // Steer only from the open sky: never from the navigation or other controls.
     if (e.target instanceof Element && e.target.closest('header, a, button, label, input')) return;
     const b = hero.getBoundingClientRect();
     target = [(e.clientX - b.left) * dpr, H - (e.clientY - b.top) * dpr];

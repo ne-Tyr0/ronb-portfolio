@@ -6,7 +6,7 @@
 // already is, so nothing moves. html[data-travel] marks a trip, so bars that step away on scroll stay put.
 import { easing, time } from './tokens';
 
-export function travel(when: () => boolean = () => true) {
+export function travel() {
   const ease = easing('--ease-in-out');
   const root = document.documentElement;
   const page = () => location.origin + location.pathname + location.search;
@@ -30,7 +30,7 @@ export function travel(when: () => boolean = () => true) {
   };
 
   document.addEventListener('click', (e) => {
-    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !when()) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target instanceof Element ? e.target.closest('a') : null;
     if (!a || !a.href.includes('#')) return;
     const url = new URL(a.href);
