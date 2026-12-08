@@ -3,8 +3,8 @@ const probe = document.createElement('canvas');
 probe.width = probe.height = 1;
 const pctx = probe.getContext('2d', { willReadFrequently: true });
 
-export const token = (name: string): string =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+import { token } from './tokens';
+export { token };
 
 export function rgb(name: string): [number, number, number] {
   if (!pctx) return [1, 1, 1];

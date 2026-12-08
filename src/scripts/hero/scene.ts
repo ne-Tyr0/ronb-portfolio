@@ -5,6 +5,7 @@
 // drafting develops outward. The canvas is transparent: the ground is CSS, so the colours cross over in step.
 import { getMode, onModeChange, reducedMotion, stillMotion } from '../mode';
 import { rgb, token } from '../color';
+import { easing, time } from '../tokens';
 import { whileVisible } from './visible';
 
 const E = 0.55; // eccentricity of the drafted orbit
@@ -266,32 +267,7 @@ void main(){
   frag = vec4(vec3(uLevel), a);
 }`;
 
-/** CSS cubic-bezier as a function of progress, solved by bisection (x is monotonic for valid curves). */
-function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
-  const bx = (t: number) => 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3;
-  const by = (t: number) => 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3;
-  return (x) => {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    let lo = 0, hi = 1, t = x;
-    for (let i = 0; i < 24; i++) {
-      t = (lo + hi) / 2;
-      if (bx(t) < x) lo = t;
-      else hi = t;
-    }
-    return by(t);
-  };
-}
-/** Timing comes from tokens.css, so the scene and the CSS colour transition share one source. */
-const easing = (name: string) => {
-  const n = token(name).match(/cubic-bezier\(([^)]+)\)/)?.[1]?.split(',').map(Number) ?? [];
-  const [a = 0, b = 0, c = 1, d = 1] = n;
-  return cubicBezier(a, b, c, d);
-};
-const time = (name: string) => {
-  const v = token(name), n = parseFloat(v) || 0;
-  return v.endsWith('ms') ? n : n * 1000;
-};
+// Timing (easing, time) comes from tokens.css, so the scene and the CSS colour transition share one source.
 
 // Software renderers name themselves. The caveat flag below misses the cases where the browser picked
 // software on purpose (headless browsers, some Linux and VM setups), so the name is checked as well.

@@ -761,6 +761,31 @@ Critique:
 - "Esc closes" shows on any screen with a fine pointer, including a laptop with a touch screen in tablet use.
 - Still open for the owner: left or right side; whether the index stays open (pinned) and pushes the page.
 
+### Fast travel (2026-12-08)
+Owner: "I don't want to teleport, I want a smooth fast travel type of vibe, like scrolling quick to the section, then this can pass as a draft." So with this, the side panel passes as the draft.
+
+Every in-page link (the rail, the index and the links inside it, the hero's contents and "Now building", Back to top) now scrolls to its place instead of jumping, while the side panel draft is shown; the live bar (`?nav=live`) still jumps. Script: src/scripts/travel.ts.
+
+| Choice | Value | Why |
+| --- | --- | --- |
+| Tool | A scroll driven frame by frame, not CSS `scroll-behavior: smooth` | The browser's smooth scroll has no duration or curve to set and differs by browser; it would also make every script's `scrollTo` smooth (the checks and shots rely on instant scrolls) |
+| Duration | `--dur-travel` 300 ms for a screen or less, growing with the square root of the screens crossed, up to `--dur-travel-max` 800 ms | Short hops stay snappy; the whole page (5,046 px at 1440) takes 0.7 s, quick but still readable as a trip |
+| Curve | `--ease-in-out`, the site's curve for things that move on screen | A quick start (moving within 33 to 50 ms), a rush through the middle (up to about 900 px a frame on the longest trip), a soft landing: the fast travel feel |
+| Target | Read every frame, under the page's scroll padding and the target's own scroll margin | Lands exactly where a jump would (0 px off), and follows anything that shifts on the way |
+| Stopping | Any wheel, touch, key or press stops it where it is; another link starts a new trip from there | You can always take the page back |
+| Arrival | The link's own navigation then runs from where the page already is (0 px of movement): the address, `:target`, and where Tab goes next | Keyboard users continue inside the section they travelled to, as with a jump |
+| Bars | While travelling, the phone's buttons do not step away (`html[data-travel]`) | You arrive with "02 Logbook" showing; it counts up the sections as you pass them |
+| Reduced motion | Both durations are 0 under reduced motion: links jump, as before | Nothing travels for people who asked for less motion |
+
+The hero's easing solver moved to src/scripts/tokens.ts (with `token` and `time`), so the scene and travel share one; the scene is unchanged. `scripts/perf.mjs` now taps the visible Night / Day switch; with the drafts on the page its first match was the hidden live bar's, so the check had failed since the side panel draft went in.
+
+Checks (Edge, by script, frame by frame): top to Transmit at 1440, 0.7 s, every step forward, steady 60 fps by day; by night the same after a first pass (a cold browser drops one frame mid-page, with or without travel). Top to Missions 0.37 s; ORBIT from the phone index 0.55 s. A wheel mid-trip stops it; the mark returns to the top and clears the address; reduced motion jumps in one frame; the live bar still jumps. Click-through at 1440, 768 and 390 in both modes passes. `npm run check`, `contrast`, `audit` and `perf` pass (JS 15.2 KB gzipped with the drafts).
+
+Critique:
+- It reads as travel, not a jump, and it never fights you: a wheel or tap takes over at once.
+- The middle of a long trip is a blur by design. Anyone who wants to see what they pass can scroll.
+- The back button still jumps, as the browser restores the page; making it travel would mean taking over history, which is not worth the risk.
+
 ## Rejected
 | What | Why |
 |---|---|

@@ -120,11 +120,14 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
 
 <script>
   import { track, sections as watch, mark } from '../../scripts/navdraft';
+  import { travel } from '../../scripts/travel';
   import { sections } from '../../data/sections';
   const root = document.querySelector<HTMLElement>('[data-side]');
   const rail = root?.querySelector<HTMLElement>('[data-rail]');
   const panel = document.querySelector<HTMLElement>('#side-panel');
   const hero = document.querySelector<HTMLElement>('section[data-hero]');
+  // Every in-page link travels to its section instead of jumping, while this draft is the one shown.
+  travel(() => document.documentElement.dataset.nav === 'side');
   if (root && rail && panel) {
     // Phones and tablets: clear over the hero, chips of the page's ground past it, out of the way going down.
     track(root, { headroom: true });

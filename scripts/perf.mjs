@@ -92,7 +92,7 @@ try {
     check(kb <= budget.jsKb, `JS ${kb.toFixed(1)} KB gzipped in ${js.length} file(s)`);
     // The switch to the other mode, tapped: the slowest event is the latency a person feels.
     const other = mode === 'night' ? 'day' : 'night';
-    await page.locator(`label[data-m="${other}"]`).first().tap();
+    await page.locator(`label[data-m="${other}"]:visible`).first().tap();
     await page.waitForTimeout(1500);
     const events = await page.evaluate(() => window.__perf.events);
     const inp = Math.max(0, ...events.filter((e) => /pointer|click|key/.test(e.name)).map((e) => e.d));
