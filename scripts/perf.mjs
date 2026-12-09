@@ -6,20 +6,20 @@
 //   and WebGL in software only (no errors, static hero) and reduced motion (still mode, nothing animating),
 //   each screenshotted to design/shots for a look.
 // Usage: npm run build && npm run perf         Exits 1 if a budget is missed (timing only warns when CI is set).
+//        PERF_DIST=<folder> npm run perf   measures another build instead of dist/, for an A/B.
 import { gzipSync } from 'node:zlib';
 import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { serve, channel } from './serve.mjs';
 
-// NIGHT=now|cyanotype|limb|star measures one Night remaster colourway (picked by ?night=).
-const night = process.env.NIGHT ? `&night=${process.env.NIGHT}` : '';
 const budget = { lcp: 2500, cls: 0.1, inp: 200, jsKb: 170 };
 const SETTLE_MS = 6000; // effects load at idle, and idle comes late on a 4x-slowed CPU
 const shots = new URL('../design/shots/', import.meta.url);
 mkdirSync(shots, { recursive: true });
 const shotPath = (name) => new URL(`${name}.png`, shots).pathname.replace(/^\/([A-Za-z]:)/, '$1');
 
-const site = await serve({ base: process.env.BASE ?? '/' });
+const site = await serve({ base: process.env.BASE ?? '/', ...(process.env.PERF_DIST ? { dir: resolve(process.env.PERF_DIST) + '/' } : {}) });
 let missed = 0;
 // Timing budgets are soft in CI (a shared runner's speed varies); everything else always gates.
 const check = (ok, msg, timing = false) => {
@@ -77,7 +77,7 @@ async function run({ browser, mode, phone }) {
       js.push({ url: r.url(), gz: gzipSync(await r.body()).length });
     } catch {}
   });
-  await page.goto(`${site.url}?mode=${mode}${night}`, { waitUntil: 'load' });
+  await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'load' });
   await page.waitForTimeout(SETTLE_MS);
   const loaded = await page.evaluate(() => ({ ...window.__perf }));
   return { context, page, loaded, js };
@@ -143,7 +143,7 @@ for (const f of fallbacks) {
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      await page.goto(`${site.url}?mode=${mode}${night}`, { waitUntil: 'networkidle' });
+      await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(2600);
       const state = await page.evaluate(() => ({
         canvas: Boolean(document.querySelector('.hero canvas')),
@@ -165,7 +165,7 @@ try {
     console.log(`reduced motion, ${mode}`);
     const context = await still.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.goto(`${site.url}?mode=${mode}${night}`, { waitUntil: 'networkidle' });
+    await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2600);
     const s = await page.evaluate(() => ({
       motion: document.documentElement.dataset.motion,

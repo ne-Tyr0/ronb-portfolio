@@ -22,6 +22,14 @@ export function setMode(mode: Mode): void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
   if (meta) meta.content = THEME[mode];
   root.dispatchEvent(new CustomEvent<Mode>('modechange', { detail: mode }));
+  // Night sets the sections as a console, so a switch relays out the whole page: 70 to 90 ms on a slowed phone.
+  // The sections follow the mode (data-layout) after the frame that paints the switch, so the tap answers first:
+  // the colours change and the hero starts its morph, and the relayout lands one frame later.
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      if (getMode() === mode) root.dataset.layout = mode;
+    }),
+  );
 }
 
 /** Subscribe to mode changes; returns the unsubscribe. */

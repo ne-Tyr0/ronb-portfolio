@@ -778,7 +778,7 @@ export function start(hero: HTMLElement): () => void {
     gl.uniform2f(p.u('uLamp'), lamp[0], lamp[1]);
     gl.uniform1f(p.u('uTime'), still ? 0 : ((now - epoch) / 1000) * SPIN);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    // Where the hole is, for the Night remaster's tracking brackets (CSS px from the hero's top left).
+    // Where the hole is, for Night's tracking brackets (src/scripts/night/console.ts; CSS px from the hero's top left).
     if (mix < 0.5) hero.dispatchEvent(new CustomEvent('lens', { detail: { x: lens[0] / dpr, y: (H - lens[1]) / dpr, r: 2.598 * rs } }));
     if (readout && mix < 0.5 && now - lastText > 100) {
       lastText = now;

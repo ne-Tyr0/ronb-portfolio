@@ -17,8 +17,6 @@ const pages = [
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
 ].filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)));
 
-// NIGHT=now|cyanotype|limb|star audits one Night remaster colourway (picked by ?night=).
-const night = process.env.NIGHT ? `&night=${process.env.NIGHT}` : '';
 const site = await serve({ base: process.env.BASE ?? '/' });
 const browser = await chromium.launch({ channel });
 let problems = 0;
@@ -29,10 +27,8 @@ const fail = (msg) => {
 
 const open = async (path, width, mode) => {
   const page = await browser.newPage({ viewport: { width, height: width < 768 ? 844 : 900 } });
-  await page.goto(`${site.url}${path}?mode=${mode}${night}`, { waitUntil: 'networkidle' });
+  await page.goto(`${site.url}${path}?mode=${mode}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  // Review-only tools (the draft picker) never ship, so they must not cover what is measured.
-  await page.addStyleTag({ content: '[data-review]{display:none!important}' });
   await page.waitForTimeout(SETTLE_MS);
   return page;
 };
@@ -189,7 +185,7 @@ try {
     if (!after?.inMain) fail(`after the skip link, focus went to ${after?.id ?? 'nothing'}, outside main`);
 
     // Walk every stop from the top until focus wraps.
-    await page.goto(`${site.url}?mode=night${night}`, { waitUntil: 'networkidle' });
+    await page.goto(`${site.url}?mode=night`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(SETTLE_MS);
     const seen = [];
     for (let i = 0; i < 120; i++) {

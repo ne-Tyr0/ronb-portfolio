@@ -1,8 +1,8 @@
 /*
-  Night remaster, Flight director (review only; DESIGN.md "Night remaster, round 2").
+  Night: Flight director (DESIGN.md "Night remaster, built").
   The page as a flight controller's console, after the 1960s and 70s mission control rooms: titles in the mono
   like display headers, section codes in boxes, plates as display screens with a graticule, the hazard stripe
-  as a guard band, a command strip along the bottom (src/scripts/night/b.ts) and brackets that track the hole.
+  as a guard band, a command strip along the bottom (src/scripts/night/console.ts) and brackets that track the hole.
   No scanlines, no flicker: a console, not a film prop. Nothing here applies by Day, and the hero is laid out
   exactly as it is by Day (the switch draws the name from that layout).
 
@@ -15,42 +15,12 @@
   ivory the hole lights the name in. The console (every section, the rail, the strip) is graphite, a dark grey
   in three steps: the sections, panels a step up, the strip a step down. On it, white phosphor for what the
   console shows (titles, readouts, reading text), a cool grey for labels, and one blue for what is live,
-  in the console and in the sky alike. Three blues to choose from (data-night): cyanotype (Day's own blue),
-  limb (the atmosphere seen from orbit), star (a hot blue-white star).
+  in the console and in the sky alike: Day's cyanotype, lifted. The roles are set in tokens.css.
 */
 
-/* The colourways: only roles change, so every component follows. The sky's roles (--c-hero-*) are left alone
-   but for the live blue, so the hero, the footer and its dial stay as they are. */
-:root[data-mode='night']:not([data-night='now']) {
-  --c-ground: var(--b-ground);
-  --c-surface: var(--b-panel);
-  --c-plate: var(--b-panel);
-  --c-on-plate: var(--b-text);
-  --c-plate-muted: var(--b-muted);
-  --c-text: var(--b-text);
-  --c-muted: var(--b-muted);
-  --c-rule: var(--b-rule);
-  --c-rule-strong: var(--b-rule-strong);
-}
-:root[data-mode='night'][data-night='cyanotype'] {
-  --c-accent: var(--bb-cyanotype);
-  --c-hero-accent: var(--bb-cyanotype);
-  --b-glow: var(--bb-cyanotype-glow);
-}
-:root[data-mode='night'][data-night='limb'] {
-  --c-accent: var(--bb-limb);
-  --c-hero-accent: var(--bb-limb);
-  --b-glow: var(--bb-limb-glow);
-}
-:root[data-mode='night'][data-night='star'] {
-  --c-accent: var(--bb-star);
-  --c-hero-accent: var(--bb-star);
-  --b-glow: var(--bb-star-glow);
-}
-
 /* The console: the transcript above, the strip below, both on the page's grid. Under the side rail, so the
-   rail's switch stays on top. Below the fold until docked (b.ts), or while anything in it has focus. */
-.b-console {
+   rail's switch stays on top. Below the fold until docked (console.ts), or while anything in it has focus. */
+.fd-console {
   position: fixed;
   inset-inline: 0;
   inset-block-end: 0;
@@ -59,45 +29,45 @@
   translate: 0 100%;
   transition: translate var(--dur-base) var(--ease-out);
 }
-.b-console:is([data-docked], [data-focus]) {
+.fd-console:is([data-docked], [data-focus]) {
   translate: 0 0;
 }
-:root[data-motion='still'] .b-console {
+:root[data-motion='still'] .fd-console {
   transition: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .b-console {
+  .fd-console {
     transition: none;
   }
 }
-:root[data-mode='day'] :is(.b-console, .b-reticle) {
+:root[data-mode='day'] :is(.fd-console, .fd-reticle) {
   display: none;
 }
-.b-bar {
+.fd-bar {
   pointer-events: auto;
-  background: var(--b-bar);
+  background: var(--c-bar);
   border-block-start: var(--hair) solid var(--c-rule-strong);
 }
-.b-strip.grid {
+.fd-strip.grid {
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  block-size: var(--b-strip);
+  block-size: var(--fd-strip);
   color: var(--c-muted);
 }
-.b-met {
+.fd-met {
   color: var(--c-accent);
-  text-shadow: var(--b-bloom) var(--b-glow);
+  text-shadow: var(--fd-bloom) var(--fd-glow);
   font-variant-numeric: tabular-nums;
 }
-.b-loc,
-.b-utc {
+.fd-loc,
+.fd-utc {
   white-space: nowrap;
 }
-.b-utc {
+.fd-utc {
   font-variant-numeric: tabular-nums;
 }
-.b-line {
+.fd-line {
   flex: 1;
   display: flex;
   align-items: center;
@@ -108,10 +78,10 @@
   font-size: var(--step--1);
   letter-spacing: var(--track-label);
 }
-.b-prompt {
+.fd-prompt {
   color: var(--c-accent);
 }
-.b-cmd {
+.fd-cmd {
   flex: 1;
   min-inline-size: 0;
   block-size: 100%;
@@ -123,24 +93,24 @@
   letter-spacing: inherit;
   caret-color: var(--c-accent);
 }
-.b-cmd::placeholder {
+.fd-cmd::placeholder {
   color: var(--c-muted);
 }
-.b-cmd:focus-visible {
+.fd-cmd:focus-visible {
   outline-color: var(--c-accent);
   outline-offset: calc(var(--focus-width) * -1);
 }
-.b-outrow {
+.fd-outrow {
   margin-block-end: var(--space-2);
 }
-.b-out {
+.fd-out {
   grid-column: 1 / -1;
   justify-self: start;
   display: grid;
   gap: var(--space-1);
   max-inline-size: var(--measure);
   padding: var(--space-3) var(--space-4);
-  background: var(--b-bar);
+  background: var(--c-bar);
   border: var(--hair) solid var(--c-rule-strong);
   font-family: var(--font-mono);
   font-size: var(--step--1);
@@ -152,27 +122,27 @@
     opacity var(--dur-base) var(--ease-out),
     translate var(--dur-base) var(--ease-out);
 }
-.b-out:empty {
+.fd-out:empty {
   display: none;
 }
-.b-out[data-on] {
+.fd-out[data-on] {
   pointer-events: auto;
   opacity: 1;
   translate: 0 0;
 }
-.b-out p:first-child {
+.fd-out p:first-child {
   color: var(--c-accent);
 }
 @media (max-width: 47.99rem) {
-  .b-loc,
-  .b-utc {
+  .fd-loc,
+  .fd-utc {
     display: none;
   }
 }
 
 /* The tracking brackets in the hero: four corners and a tag, moved by transform as the hole moves. */
-.b-reticle {
-  --min: var(--b-reticle);
+.fd-reticle {
+  --min: var(--fd-reticle);
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
@@ -181,32 +151,32 @@
   opacity: 0;
   transition: opacity var(--dur-slow) var(--ease-out);
 }
-.b-reticle[data-on] {
+.fd-reticle[data-on] {
   opacity: 1;
 }
-.b-reticle span {
+.fd-reticle span {
   position: absolute;
   inline-size: var(--space-4);
   block-size: var(--space-4);
   border: 0 solid var(--c-hero-accent);
 }
-.b-reticle span:nth-child(1) {
+.fd-reticle span:nth-child(1) {
   inset: 0 auto auto 0;
   border-width: var(--hair) 0 0 var(--hair);
 }
-.b-reticle span:nth-child(2) {
+.fd-reticle span:nth-child(2) {
   inset: 0 0 auto auto;
   border-width: var(--hair) var(--hair) 0 0;
 }
-.b-reticle span:nth-child(3) {
+.fd-reticle span:nth-child(3) {
   inset: auto auto 0 0;
   border-width: 0 0 var(--hair) var(--hair);
 }
-.b-reticle span:nth-child(4) {
+.fd-reticle span:nth-child(4) {
   inset: auto 0 0 auto;
   border-width: 0 var(--hair) var(--hair) 0;
 }
-.b-reticle p {
+.fd-reticle p {
   position: absolute;
   inset-block-end: calc(100% + var(--space-2));
   inset-inline-start: 0;
@@ -214,11 +184,12 @@
   color: var(--c-hero-accent);
 }
 
-:root[data-mode='night']:not([data-night='now']) {
-  --console-h: var(--b-strip);
-  scroll-padding-block-end: var(--b-strip); /* a focused field never scrolls in under the strip */
+/* The sections set as a console. Keyed on data-layout, which follows the mode a frame after a switch
+   (src/scripts/mode.ts), so the switch paints first and this relayout comes after. */
+:root[data-layout='night'] {
+  scroll-padding-block-end: var(--fd-strip); /* a focused field never scrolls in under the strip */
   & body {
-    padding-block-end: var(--b-strip);
+    padding-block-end: var(--fd-strip);
   }
 
   /* Title rows: a boxed code, the title in the mono like a display header, a lamp, a double rule. */
@@ -259,7 +230,7 @@
   & [data-acq] > .rail > p.label::before {
     background: var(--c-accent);
     border-color: var(--c-accent);
-    box-shadow: var(--b-bloom) var(--b-glow);
+    box-shadow: var(--fd-bloom) var(--fd-glow);
   }
 
   /* Names of things in the mono, upper case: sections, missions, entries, trays, games, the footer's links. */
@@ -294,19 +265,19 @@
     background:
       linear-gradient(var(--c-rule) var(--hair), transparent var(--hair)) 0 0 / 10% 12.5%,
       linear-gradient(90deg, var(--c-rule) var(--hair), transparent var(--hair)) 0 0 / 10% 12.5%,
-      var(--b-panel);
+      var(--c-surface);
     box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
   }
   & .fig .ph {
     padding: var(--space-2) var(--space-3);
-    background: var(--b-panel);
+    background: var(--c-surface);
     color: var(--c-muted);
   }
   & .fig::before {
     --m: var(--c-rule-strong);
   }
   & .skill {
-    background: var(--b-panel);
+    background: var(--c-surface);
     box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
   }
 
@@ -325,7 +296,7 @@
   /* The crew card squared up on the console, a badge in its slot. */
   & .card {
     transform: none;
-    background: var(--b-panel);
+    background: var(--c-surface);
     box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
   }
 

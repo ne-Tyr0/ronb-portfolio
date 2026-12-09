@@ -1,5 +1,5 @@
 // Night remaster, Flight director: the page as a flight controller's console
-// (DESIGN.md "Night remaster, round 2").
+// (DESIGN.md "Night remaster, built").
 // - A command strip along the bottom, docked once you leave the hero (so the hero is laid out the same in both
 //   modes): mission elapsed time since you arrived, where you are, a command line
 //   (press / to type; help lists the commands) and UTC. Commands travel to sections, print the crew card, switch
@@ -23,30 +23,30 @@ export function start(): void {
 
   // A landmark of its own, so screen readers can find the console and skip past it.
   const wrap = document.createElement('aside');
-  wrap.className = 'b-console';
+  wrap.className = 'fd-console';
   wrap.setAttribute('aria-label', 'Flight console');
   // Both rows sit on the page's own grid, so the console's text lines up with the columns above it.
   wrap.innerHTML = `
-    <div class="b-outrow grid"><div class="b-out" aria-live="polite"></div></div>
-    <div class="b-bar">
-      <form class="b-strip grid" autocomplete="off">
-        <span class="b-met label"></span>
-        <span class="b-loc label"></span>
-        <label class="b-line">
+    <div class="fd-outrow grid"><div class="fd-out" aria-live="polite"></div></div>
+    <div class="fd-bar">
+      <form class="fd-strip grid" autocomplete="off">
+        <span class="fd-met label"></span>
+        <span class="fd-loc label"></span>
+        <label class="fd-line">
           <span class="sr-only">Console command</span>
-          <span class="b-prompt" aria-hidden="true">&gt;</span>
-          <input class="b-cmd" name="cmd" spellcheck="false" enterkeyhint="go" placeholder="Type help, or press /" />
+          <span class="fd-prompt" aria-hidden="true">&gt;</span>
+          <input class="fd-cmd" name="cmd" spellcheck="false" enterkeyhint="go" placeholder="Type help, or press /" />
         </label>
-        <span class="b-utc label"></span>
+        <span class="fd-utc label"></span>
       </form>
     </div>`;
   document.body.append(wrap);
-  const out = wrap.querySelector<HTMLElement>('.b-out')!;
+  const out = wrap.querySelector<HTMLElement>('.fd-out')!;
   const form = wrap.querySelector<HTMLFormElement>('form')!;
-  const input = wrap.querySelector<HTMLInputElement>('.b-cmd')!;
-  const metEl = wrap.querySelector<HTMLElement>('.b-met')!;
-  const locEl = wrap.querySelector<HTMLElement>('.b-loc')!;
-  const utcEl = wrap.querySelector<HTMLElement>('.b-utc')!;
+  const input = wrap.querySelector<HTMLInputElement>('.fd-cmd')!;
+  const metEl = wrap.querySelector<HTMLElement>('.fd-met')!;
+  const locEl = wrap.querySelector<HTMLElement>('.fd-loc')!;
+  const utcEl = wrap.querySelector<HTMLElement>('.fd-utc')!;
 
   // The flight log: every event of this visit, timed from arrival.
   const log: string[] = [];
@@ -188,7 +188,7 @@ export function start(): void {
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (hero) {
     const ret = document.createElement('div');
-    ret.className = 'b-reticle';
+    ret.className = 'fd-reticle';
     ret.setAttribute('aria-hidden', 'true');
     ret.innerHTML = '<span></span><span></span><span></span><span></span><p class="label">TRK 01 · Thin disk</p>';
     hero.append(ret);
@@ -217,7 +217,7 @@ export function start(): void {
     // Checked once a frame while scrolling: a fast scroll can carry the hero's foot from below the screen to
     // above it in one step, which a visibility observer never reports.
     const root = getComputedStyle(document.documentElement);
-    const strip = parseFloat(root.getPropertyValue('--b-strip')) * parseFloat(root.fontSize) || 48; // rem to px
+    const strip = parseFloat(root.getPropertyValue('--fd-strip')) * parseFloat(root.fontSize) || 48; // rem to px
     let queued = false;
     const check = () => {
       queued = false;

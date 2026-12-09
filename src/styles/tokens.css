@@ -9,14 +9,22 @@
   frame: about 600 ms of main-thread work per switch (DESIGN.md "Hero performance pass").
 */
 :root {
-  /* Primitives. Night: blue-black ground, warm starlight text, one amber ring. */
-  --night-ground: oklch(0.135 0.009 273);
-  --night-surface: oklch(0.178 0.011 268);
-  --night-text: oklch(0.936 0.016 83);
+  /* Primitives. Night: a sky over a console (DESIGN.md "Night remaster, built").
+     The sky (hero, footer): blue-black, warm starlight text, the black hole's amber ring (the scene's own).
+     The console (every section): graphite in three steps, white phosphor text, and one blue, Day's
+     cyanotype lifted to read by night, for what is live. */
+  --night-ground: oklch(0.135 0.009 273);       /* the sky */
+  --night-text: oklch(0.936 0.016 83);          /* starlight: the sky's text */
   --night-muted: oklch(0.68 0.014 87);
-  --night-rule: oklch(0.269 0.012 271);
-  --night-rule-strong: oklch(0.5 0.011 273);
-  --night-accent: oklch(0.806 0.11 77);
+  --night-accent: oklch(0.806 0.11 77);         /* the ring's amber, read by the scene */
+  --night-console: oklch(0.18 0.004 255);       /* graphite: a dark grey, not black */
+  --night-panel: oklch(0.215 0.005 255);        /* a step up: plates, cards */
+  --night-bar: oklch(0.15 0.004 255);           /* a step down: the command strip */
+  --night-phosphor: oklch(0.94 0.006 250);      /* white phosphor: the console's text */
+  --night-label: oklch(0.72 0.01 250);
+  --night-rule: oklch(0.285 0.005 255);
+  --night-rule-strong: oklch(0.52 0.006 255);
+  --night-signal: oklch(0.78 0.075 257);        /* Day's cyanotype blue, lifted: only what is live */
   /* Starlight in the hero's sky: mostly white, a faint spread of warm and cool. Scene only, never text. */
   --night-star: oklch(0.96 0.012 265);
   --night-star-warm: oklch(0.86 0.07 65);
@@ -165,27 +173,12 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move or morph on screen */
 }
 
-/* Night remaster (review only; DESIGN.md "Night remaster, round 2"). Read only under
-   [data-mode='night'][data-night]; Day never uses them. */
+/* Night: the console's own sizes and bloom (src/styles/night/console.css). Day never reads them. */
 :root {
-  /* Flight director: the console, in graphite. The sky (hero, footer) keeps the night's own colours. */
-  --b-strip: 3rem;           /* the command strip along the bottom */
-  --b-reticle: 7rem;         /* the tracking brackets' least size around the hole */
-  --b-bloom: 0 0 0.9em;      /* a lit lamp or clock's bloom, in the blue's glow */
-  --b-ground: oklch(0.18 0.004 255);       /* graphite: the sections, a dark grey, not black */
-  --b-panel: oklch(0.215 0.005 255);       /* a step up: plates, the crew card, skill cards */
-  --b-bar: oklch(0.15 0.004 255);          /* a step down: the command strip, set into the console */
-  --b-rule: oklch(0.285 0.005 255);
-  --b-rule-strong: oklch(0.52 0.006 255);
-  --b-text: oklch(0.94 0.006 250);         /* white phosphor: what the console shows */
-  --b-muted: oklch(0.72 0.01 250);         /* labels */
-  /* One blue for what is live; three to choose from (review only). None is the default UI blue. */
-  --bb-cyanotype: oklch(0.78 0.075 257);   /* Day's cyanotype print, lifted to read by night */
-  --bb-cyanotype-glow: oklch(0.78 0.075 257 / 0.26);
-  --bb-limb: oklch(0.77 0.09 232);         /* the thin blue line of the atmosphere, seen from orbit */
-  --bb-limb-glow: oklch(0.77 0.09 232 / 0.26);
-  --bb-star: oklch(0.87 0.045 245);        /* a hot blue-white star */
-  --bb-star-glow: oklch(0.87 0.045 245 / 0.22);
+  --fd-strip: 3rem;           /* the command strip along the bottom */
+  --fd-reticle: 7rem;         /* the tracking brackets' least size around the hole */
+  --fd-bloom: 0 0 0.9em;      /* a lit lamp's or the clock's bloom */
+  --fd-glow: color-mix(in oklch, var(--night-signal) 26%, transparent);
 }
 
 /* Hero layers that keep one colour in both modes: the switch fades the night layer over the day print,
@@ -202,21 +195,22 @@
 :root,
 [data-mode='night'] {
   color-scheme: dark;
-  --c-ground: var(--night-ground);
-  --c-surface: var(--night-surface);
-  --c-text: var(--night-text);
-  --c-muted: var(--night-muted);
+  --c-ground: var(--night-console);
+  --c-surface: var(--night-panel);
+  --c-text: var(--night-phosphor);
+  --c-muted: var(--night-label);
   --c-rule: var(--night-rule);
   --c-rule-strong: var(--night-rule-strong);
-  --c-accent: var(--night-accent);
+  --c-accent: var(--night-signal);
   --c-on-accent: var(--night-ground);
   --c-hero-ground: var(--night-ground);
   --c-hero-text: var(--night-text);
   --c-hero-muted: var(--night-muted);
-  --c-hero-accent: var(--night-accent);
-  --c-plate: var(--night-surface);
-  --c-on-plate: var(--night-text);
-  --c-plate-muted: var(--night-muted);
+  --c-hero-accent: var(--night-signal);
+  --c-plate: var(--night-panel);
+  --c-on-plate: var(--night-phosphor);
+  --c-plate-muted: var(--night-label);
+  --c-bar: var(--night-bar);   /* Night only: the command strip's ground */
 }
 [data-mode='day'] {
   color-scheme: light;

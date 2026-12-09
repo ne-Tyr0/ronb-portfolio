@@ -1,17 +1,17 @@
 /*
-  Night remaster, the title rows' structure (review only; DESIGN.md "Night remaster, round 2").
+  Night: the title rows' structure (DESIGN.md "Night remaster, built").
   Every section opens with a full-width title row: the number and the section's facts in the first three
   columns, the title in display type across the rest. Today the title is a 13px label in a column that is
-  otherwise empty, so after the hero the page has no display type at all. b.css styles the row.
+  otherwise empty, so after the hero the page has no display type at all. console.css styles the row.
   The row is its own element (.nt, hidden to assistive tech); the real heading stays in the page, visually
-  hidden here, and unchanged by Day, so Day renders exactly as before. Day and today's Night ('now') never
-  match these selectors.
+  hidden here, and unchanged by Day, so Day renders exactly as before. Day never matches these selectors: they
+  key on data-layout, which follows the mode a frame after a switch (src/scripts/mode.ts).
 */
 .nt {
   display: none;
 }
 
-:root[data-mode='night']:not([data-night='now']) {
+:root[data-layout='night'] {
   & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail {
     grid-column: 1 / -1;
     position: relative;

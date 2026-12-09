@@ -28,7 +28,7 @@ const tape = Array.from({ length: 12 }, (_, i) => (i % 2 ? 'Details pending' : '
 <section class:list={['grid missions', pending && 'taped']} id="missions" aria-labelledby="missions-title">
   <div class="rail">
     <h2 id="missions-title" class="label">01 · Missions</h2>
-    <!-- Night remaster only (review): the title row. -->
+    <!-- Night only: the title row (src/styles/night/titles.css). -->
     <p class="nt" aria-hidden="true"><span class="sn">01</span><span class="st">Missions</span></p>
     <p class="label">{missions.length} on file</p>
   </div>

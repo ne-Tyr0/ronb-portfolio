@@ -10,7 +10,7 @@ import { parsePrimitives, parseRoles, hex, contrast } from '../lib/oklch.mjs';
 const prim = parsePrimitives(tokensCss);
 const roles = parseRoles(tokensCss);
 const modes = [
-  { id: 'night', name: 'Night', idea: 'Event Horizon' },
+  { id: 'night', name: 'Night', idea: 'Event Horizon over a console' },
   { id: 'day', name: 'Day', idea: 'Cyanotype' },
 ] as const;
 // role, label, and the role it is read against (for the contrast figure).
@@ -66,8 +66,9 @@ const names = [
       <p class="label">Specimen · One scene, two lights</p>
       <h1>System sheet</h1>
       <p class="intro">
-        Every value on this page comes from <code>tokens.css</code>. Night and Day share everything but light: the same
-        layout, type and figure, with the colours crossing over when you switch. Use the Night / Day switch to see it.
+        Every value on this page comes from <code>tokens.css</code>. Night and Day share the layout, the reading type and
+        the figure; Night also sets the sections as a console, with title rows, the mono and a command strip. Use the
+        Night / Day switch to see it.
       </p>
     </header>
 
