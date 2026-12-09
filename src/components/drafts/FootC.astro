@@ -1,0 +1,304 @@
+---
+// Footer draft C, Orbit clock. Lesson from vs-goods.store: one live object at the end of the page, running in
+// real time. Built from the site's own parts: the hero's day orbit (e 0.55, drawn to scale) becomes a clock.
+// A body goes round it once a minute, on time with the visitor's own clock, at true orbital speed: fast past
+// the focus, slow far out. The twelve marks are five seconds apart, so they bunch where the orbit is slow, and
+// the area swept since the last mark is shaded: equal times, equal areas. The focus is the night's ring. On the
+// right, the contents list again, so the page ends the way its reading began.
+import FootBase from './FootBase.astro';
+import { sections } from '../../data/sections';
+
+// Geometry in SVG units, the occupied focus at the origin, periapsis to the right. Mirrors the script below.
+const E = 0.55;
+const A = 100;
+const B = A * Math.sqrt(1 - E * E);
+const kepler = (m: number) => {
+  let x = m;
+  for (let k = 0; k < 8; k++) x -= (x - E * Math.sin(x) - m) / (1 - E * Math.cos(x));
+  return x;
+};
+const ticks = Array.from({ length: 12 }, (_, k) => {
+  const ea = kepler((2 * Math.PI * k) / 12);
+  const x = A * (Math.cos(ea) - E);
+  const y = -B * Math.sin(ea);
+  // The ellipse's outward normal at this point, for a mark across the line.
+  const nx = B * Math.cos(ea);
+  const ny = -A * Math.sin(ea);
+  const n = Math.hypot(nx, ny);
+  const len = k % 3 === 0 ? 7 : 4;
+  return {
+    k,
+    x1: x - (nx / n) * len,
+    y1: y - (ny / n) * len,
+    x2: x + (nx / n) * len,
+    y2: y + (ny / n) * len,
+    lx: x + (nx / n) * 15,
+    ly: y + (ny / n) * 15,
+  };
+});
+const f = (v: number) => v.toFixed(2);
+---
+
+<footer class="foot">
+  <div class="grid body">
+    <figure class="clock" data-orbit-clock>
+      <svg viewBox="-175 -108 240 216" aria-hidden="true">
+        <ellipse class="path" cx={f(-A * E)} cy="0" rx={A} ry={f(B)} />
+        <defs>
+          <pattern id="foot-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line class="hatch" x1="0" y1="0" x2="0" y2="4" />
+          </pattern>
+        </defs>
+        <path class="swept" data-swept d="" fill="url(#foot-hatch)" />
+        {
+          ticks.map((t) => (
+            <line class:list={['tick', t.k % 3 === 0 && 'major']} x1={f(t.x1)} y1={f(t.y1)} x2={f(t.x2)} y2={f(t.y2)} />
+          ))
+        }
+        {
+          ticks
+            .filter((t) => t.k % 3 === 0)
+            .map((t) => (
+              <text class="mark" x={f(t.lx)} y={f(t.ly)} font-size="8">
+                {String(t.k * 5).padStart(2, '0')}
+              </text>
+            ))
+        }
+        <circle class="focus" cx="0" cy="0" r="6" />
+        <circle class="body-dot" data-body cx="0" cy="0" r="3.5" transform={`translate(${f(A * (1 - E))} 0)`} />
+      </svg>
+      <figcaption class="label">
+        Plate 02 · One orbit a minute<br />
+        <span data-readout>e 0.55 · ν 0°</span>
+      </figcaption>
+    </figure>
+    <nav class="idx" aria-label="Sections">
+      <ol>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="num">{s.n}</span>{' '}
+                <span class="entry">{s.title}</span>
+                <span class="leader" aria-hidden="true" />
+                <span class="note">{s.note}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <FootBase />
+  </div>
+</footer>
+
+<script>
+  // The clock: Kepler's equation, solved where the body is now. Smooth while the figure is on screen; in still
+  // mode (Save-Data, slow connections, reduced motion) it steps once a second like a quartz hand. Off screen,
+  // or in a draft that is hidden, nothing runs.
+  import { stillMotion } from '../../scripts/mode';
+
+  const fig = document.querySelector<HTMLElement>('[data-orbit-clock]');
+  const body = fig?.querySelector<SVGCircleElement>('[data-body]');
+  const swept = fig?.querySelector<SVGPathElement>('[data-swept]');
+  const readout = fig?.querySelector<HTMLElement>('[data-readout]');
+  if (fig && body && swept && readout) {
+    const E = 0.55;
+    const A = 100;
+    const B = A * Math.sqrt(1 - E * E);
+    const kepler = (m: number) => {
+      let x = m;
+      for (let k = 0; k < 8; k++) x -= (x - E * Math.sin(x) - m) / (1 - E * Math.cos(x));
+      return x;
+    };
+    const at = (s: number) => {
+      const ea = kepler((2 * Math.PI * s) / 60);
+      return { x: A * (Math.cos(ea) - E), y: -B * Math.sin(ea), ea };
+    };
+    const f = (v: number) => v.toFixed(2);
+
+    let shown = -1;
+    const draw = () => {
+      const t = (Date.now() / 1000) % 60;
+      const s = stillMotion() ? Math.floor(t) : t;
+      const p = at(s);
+      const mark = at(Math.floor(s / 5) * 5);
+      body.setAttribute('transform', `translate(${f(p.x)} ${f(p.y)})`);
+      // From the focus to the last mark, along the orbit to the body, and back: the area swept since the mark.
+      swept.setAttribute('d', `M0 0L${f(mark.x)} ${f(mark.y)}A${A} ${f(B)} 0 0 0 ${f(p.x)} ${f(p.y)}Z`);
+      const sec = Math.floor(t);
+      if (sec !== shown) {
+        shown = sec;
+        const nu = Math.atan2(Math.sqrt(1 - E * E) * Math.sin(p.ea), Math.cos(p.ea) - E);
+        const deg = Math.round(((nu * 180) / Math.PI + 360) % 360);
+        readout.textContent = `e 0.55 · ν ${deg}° · ${String(sec).padStart(2, '0')} s`;
+      }
+    };
+
+    let frame = 0;
+    let timer = 0;
+    const run = () => {
+      draw();
+      if (stillMotion()) timer = window.setTimeout(run, 1000 - (Date.now() % 1000));
+      else frame = requestAnimationFrame(run);
+    };
+    const halt = () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+    new IntersectionObserver(([e]) => (e.isIntersecting ? run() : halt())).observe(fig);
+  }
+</script>
+
+<style>
+  .foot {
+    padding-block-start: var(--space-7);
+  }
+  .body {
+    row-gap: var(--space-7);
+  }
+  .clock,
+  .idx {
+    grid-column: 1 / -1;
+  }
+  .clock {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+  }
+  .clock svg {
+    inline-size: 100%;
+    max-inline-size: var(--orbit-clock);
+    overflow: visible;
+  }
+  .path {
+    fill: none;
+    stroke: var(--c-rule-strong);
+    stroke-width: var(--hair);
+    vector-effect: non-scaling-stroke;
+  }
+  .tick {
+    stroke: var(--c-muted);
+    stroke-width: var(--hair);
+    vector-effect: non-scaling-stroke;
+  }
+  .tick.major {
+    stroke: var(--c-text);
+  }
+  .mark {
+    font-family: var(--font-mono); /* sized in the drawing's units: about the labels' size at full width */
+    letter-spacing: var(--track-label);
+    fill: var(--c-muted);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  /* The swept area is hatched, the way the day drawing marks an area. */
+  .hatch {
+    stroke: var(--c-accent);
+    stroke-width: var(--hair);
+    vector-effect: non-scaling-stroke;
+  }
+  .swept {
+    stroke: var(--c-accent);
+    stroke-width: var(--hair);
+    vector-effect: non-scaling-stroke;
+  }
+  .focus {
+    fill: var(--c-ground);
+    stroke: var(--c-accent);
+    stroke-width: calc(var(--hair) * 2);
+    vector-effect: non-scaling-stroke;
+  }
+  .body-dot {
+    fill: var(--c-text);
+  }
+  /* e and ν are symbols: their case is their meaning, so the readout is not set in capitals. */
+  [data-readout] {
+    font-variant-numeric: tabular-nums;
+    text-transform: none;
+  }
+
+  /* The index: the contents list as the page opened with it, leaders and all. */
+  .idx ol {
+    list-style: none;
+    padding: 0;
+    border-block-start: var(--border-strong);
+  }
+  .idx a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    min-block-size: var(--touch);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+    text-decoration: none;
+  }
+  .num,
+  .note {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-muted);
+    white-space: nowrap;
+  }
+  .num {
+    transition: color var(--dur-fast) ease;
+  }
+  .entry {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    white-space: nowrap;
+    transition: transform var(--dur-fast) ease;
+  }
+  .leader {
+    flex: 1;
+    min-inline-size: var(--space-4);
+    border-block-end: var(--hair) dotted var(--c-rule-strong);
+    transform: translateY(calc(var(--leader-rise) * -1));
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .idx a:hover .leader {
+      border-block-end-style: solid;
+      border-color: var(--c-text);
+    }
+    .idx a:hover .num {
+      color: var(--c-accent);
+    }
+    .idx a:hover .entry {
+      transform: translateX(var(--space-1));
+    }
+  }
+  .idx a:focus-visible .leader {
+    border-block-end-style: solid;
+    border-color: var(--c-text);
+  }
+
+  @media (min-width: 48rem) {
+    .clock {
+      grid-column: 1 / span 6;
+    }
+    .idx {
+      grid-column: 7 / span 6;
+      align-self: center;
+    }
+  }
+  @media (min-width: 80rem) {
+    .clock {
+      grid-column: 1 / span 8;
+      grid-template-columns: subgrid;
+    }
+    .clock figcaption {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+    }
+    .clock svg {
+      grid-column: 4 / span 5;
+      grid-row: 1;
+    }
+    .idx {
+      grid-column: 9 / span 4;
+    }
+  }
+</style>

@@ -1,0 +1,212 @@
+---
+// Footer draft B, Horizon. Lessons from vs-goods.store: the name is the floor of the site, as wide as the page,
+// and it answers your arrival at the end. Built from the site's own parts: the hero's name in its serif (Ron
+// upright, Araneta italic), standing on a horizon in the accent (amber at night, the print's ink by day), with
+// a faint dawn behind it. As the end of the page comes into view the letters rise over the horizon, one after
+// another, tied to the scroll. Without scroll-driven animations, or with reduced motion, they simply stand.
+import FootBase from './FootBase.astro';
+import { sections } from '../../data/sections';
+import { missions } from '../../data/missions';
+import { card } from '../../data/profile';
+
+const now = missions.find((m) => m.name === card.now);
+const words = [
+  { text: 'Ron', italic: false },
+  { text: 'Araneta', italic: true },
+];
+let i = 0;
+const letters = words.map((w) => ({ ...w, chars: [...w.text].map((c) => ({ c, i: i++ })) }));
+---
+
+<footer class="foot">
+  <div class="grid top">
+    {
+      now && (
+        <p class="label now">
+          <a href={`#m-${now.id}`}>
+            <span class="live" aria-hidden="true" />
+            Now building: {now.name}
+          </a>
+        </p>
+      )
+    }
+    <nav class="idx" aria-label="Sections">
+      <ol>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="num">{s.n}</span>{' '}
+                <span class="t">{s.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </div>
+  <div class="sky" aria-hidden="true">
+    <div class="grid">
+      <div class="fit">
+        <p class="name">
+          {
+            letters.map((w, k) => (
+              <>
+                {k > 0 && ' '}
+                <span class:list={['word', w.italic && 'it']}>
+                  {w.chars.map((l) => (
+                    <span class="ch" style={`--i:${l.i}`}>
+                      {l.c}
+                    </span>
+                  ))}
+                </span>
+              </>
+            ))
+          }
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="grid"><FootBase /></div>
+</footer>
+
+<style>
+  .foot {
+    padding-block-start: var(--space-7);
+  }
+  .top {
+    row-gap: var(--space-4);
+    align-items: end;
+    padding-block-end: var(--space-8);
+  }
+  /* "Now building" comes first in the page, so Tab follows what is seen from 1280 px; below that it sits under
+     the index. */
+  .idx,
+  .now {
+    grid-column: 1 / -1;
+  }
+  .idx {
+    grid-row: 1;
+  }
+  .now {
+    grid-row: 2;
+  }
+  .idx ol {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .idx a,
+  .now a {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding-block: var(--space-3);
+    text-decoration-line: none;
+  }
+  .now a {
+    align-items: center;
+    white-space: nowrap;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    color: var(--c-muted);
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .t {
+    font-weight: 500;
+    font-stretch: var(--wdth-label);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .idx a:hover .num,
+    .now a:hover {
+      color: var(--c-accent);
+    }
+    .idx a:hover .t {
+      transform: translateX(var(--space-1));
+    }
+  }
+
+  /* The sky: clipped at the horizon, so a letter below it is out of sight. The dawn is the accent, faint. */
+  .sky {
+    overflow: clip;
+    border-block-end: var(--hair) solid var(--c-accent);
+    background: radial-gradient(ellipse 70% 90% at 50% 100%, var(--c-dawn), transparent);
+    view-timeline: --horizon block;
+  }
+  /* The name is set to the width of the columns: --name-ems is its measured width in ems. */
+  .fit {
+    grid-column: 1 / -1;
+    container-type: inline-size;
+  }
+  .name {
+    font-family: var(--font-serif);
+    font-size: calc(100cqi / var(--name-ems));
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-serif);
+    text-align: center;
+    white-space: nowrap;
+    padding-block-start: var(--space-5);
+    text-box: trim-end cap alphabetic; /* the letters stand on the horizon, not on their descent */
+  }
+  .it {
+    font-style: italic;
+  }
+  .ch {
+    display: inline-block;
+  }
+  /* The rise: each letter comes up over the horizon as the sky scrolls into view, a step behind the last. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .ch {
+        animation: rise var(--ease-out) both;
+        animation-timeline: --horizon;
+        animation-range: entry calc(var(--i) * 4%) entry calc(55% + var(--i) * 4.5%);
+      }
+      @keyframes rise {
+        from {
+          transform: translateY(105%);
+        }
+      }
+    }
+  }
+
+  /* Phones: the name in two lines, set to the width of the longer, each word standing on its own baseline, so a
+     rising letter of the first never shows over the second. */
+  @media (max-width: 47.99rem) {
+    .name {
+      font-size: calc(100cqi / var(--name-ems-sm));
+    }
+    .word {
+      display: block;
+      text-box: trim-end cap alphabetic;
+      clip-path: inset(-50% -10% 0 -10%);
+    }
+  }
+  @media (min-width: 48rem) {
+    .idx ol {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: var(--space-6);
+    }
+  }
+  /* From 1280: "Now building" in the margin rail, where every section keeps its label; the index beside it. */
+  @media (min-width: 80rem) {
+    .now {
+      grid-column: 1 / 4;
+      grid-row: 1;
+      align-self: end;
+    }
+    .idx {
+      grid-column: 4 / -1;
+      grid-row: 1;
+    }
+  }
+</style>

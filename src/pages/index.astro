@@ -7,6 +7,10 @@ import Logbook from '../components/Logbook.astro';
 import Experiments from '../components/Experiments.astro';
 import Profile from '../components/Profile.astro';
 import Transmit from '../components/Transmit.astro';
+import FootPicker from '../components/drafts/FootPicker.astro';
+import FootA from '../components/drafts/FootA.astro';
+import FootB from '../components/drafts/FootB.astro';
+import FootC from '../components/drafts/FootC.astro';
 import { sections as contents } from '../data/sections';
 ---
 
@@ -49,12 +53,18 @@ import { sections as contents } from '../data/sections';
     <Profile />
     <Transmit />
   </main>
-  <footer class="grid colophon">
-    <div class="foot">
-      <p class="label">Ron Araneta · {new Date().getFullYear()}</p>
-      <a class="label" href="#">Back to top <span aria-hidden="true">↑</span></a>
-    </div>
-  </footer>
+  <FootPicker />
+  <div data-foot-draft="live">
+    <footer class="grid colophon">
+      <div class="foot">
+        <p class="label">Ron Araneta · {new Date().getFullYear()}</p>
+        <a class="label" href="#">Back to top <span aria-hidden="true">↑</span></a>
+      </div>
+    </footer>
+  </div>
+  <div data-foot-draft="a"><FootA /></div>
+  <div data-foot-draft="b"><FootB /></div>
+  <div data-foot-draft="c"><FootC /></div>
 </Base>
 
 <style>

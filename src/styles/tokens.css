@@ -127,6 +127,10 @@
   --glow-tag: 0 0 6px oklch(0.951 0.011 95 / 0.25);
   --grain-opacity: 0.55;     /* day: mottled sun-print texture */
   --card-w: 22rem;           /* profile crew card, about a badge held at reading distance */
+  --close-serif: clamp(2.75rem, 1.4rem + 6vw, 8rem); /* footer draft A: the closing line, 44 to 128px */
+  --name-ems: 4.32;          /* footer draft B: "Ron Araneta" is this many ems wide, so it can be set to a width */
+  --name-ems-sm: 2.84;       /* footer draft B on phones: "Araneta" alone, the wider of its two lines */
+  --orbit-clock: 32rem;      /* footer draft C: the orbit clock's widest */
   --card-tilt: -2deg;        /* laid on the page, not pinned square */
   /* Hazard tape across sections that still hold placeholders. Accent and ground, so it stays in the palette:
      amber and black at night, prussian and paper by day. */
@@ -182,6 +186,7 @@
   --c-plate: var(--night-surface);
   --c-on-plate: var(--night-text);
   --c-plate-muted: var(--night-muted);
+  --c-dawn: color-mix(in oklch, var(--night-accent) 16%, transparent); /* footer draft B: light behind the horizon */
 }
 [data-mode='day'] {
   color-scheme: light;
@@ -201,6 +206,7 @@
   --c-plate: var(--day-print);
   --c-on-plate: var(--day-on-print);
   --c-plate-muted: var(--day-print-muted);
+  --c-dawn: transparent; /* paper has no dawn: the horizon is the print's edge */
 }
 
 @media (min-width: 48rem) {

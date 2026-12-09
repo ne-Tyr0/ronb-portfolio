@@ -6,6 +6,7 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
+- 2026-12-09 Footer drafts (owner: reference pheratech.com and vs-goods.store, make drafts to rate; not pushed): on the home page, picked with `?foot=` or the picker above the footer. A Back cover (the long mission line in the serif over the page's column guides), B Horizon (the hero's name across the page, rising over an amber horizon as you arrive), C Orbit clock (the day orbit as a live clock at true orbital speed). All three share one base line. Recommendation B. Checks, audit and shots pass; perf's switch latency misses on this machine with the live footer too. Details in DESIGN.md "Footer drafts".
 - 2026-12-08 Navigation shipped (owner: "Yes, ship it"): the side panel with fast travel replaces the top bar on every page (home, 404, specimen); off the home page its links go to the home page's sections. Deleted: the old bar (Masthead.astro), the draft picker and the drafts folder; now src/components/Nav.astro, ModeSwitch.astro, src/scripts/nav.ts and travel.ts. Fixed on the way: off the home page the reading line showed every section as read. Check, contrast, audit and shots pass; locally the switch latency budget is missed (300 to 560 ms), but the live version measures the same on this machine today (352 to 368 ms; 88 to 112 ms when it shipped), so it is the machine's load, and CI treats timing as a warning. Details in DESIGN.md "Navigation shipped".
 - 2026-12-08 Fast travel (owner: "I don't want to teleport... then this can pass as a draft"; not pushed): with the side panel draft, every in-page link scrolls quickly to its place (0.3 s for a screen, up to 0.8 s for the whole page, on the site's on-screen curve) and lands exactly; any wheel, touch or key stops it; reduced motion still jumps. `npm run perf` fixed for the drafts. All checks pass. Details in DESIGN.md "Fast travel".
 - 2026-12-08 Side panel draft, second pass (owner: "improve the design for the navbar tenfold"; not pushed): the rail's numbers became index tabs with the names down them and a reading line that fills as you read; pointing shows what is inside a section; the panel became an index with links inside each section and a foot; on phones the Sections button names where you are. Short laptop screens keep the current section's name. Checks pass. Details in DESIGN.md "Second pass".
@@ -39,9 +40,10 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
-2. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
-3. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+1. Owner rates the footer drafts (A, B, C, or none). Then: refine the pick, ship it on every page (home, 404, specimen), delete the picker and the other drafts.
+2. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
+3. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
+4. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
 ## Open decisions
 - Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.

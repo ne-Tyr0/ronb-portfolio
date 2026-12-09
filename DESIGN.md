@@ -797,6 +797,25 @@ Owner: "Yes, ship it." The side panel with fast travel is the site's navigation 
 
 Checks: `npm run check`, `contrast`, `audit` (home, specimen and 404, Night and Day, 1440 and 390) pass; shots at 1440, 768 and 390 in both modes with no overflow; the click-through, travel and other-page scripts pass. `npm run perf` meets every budget but the switch latency on a throttled phone, which this machine also misses with the live version today (352 to 368 ms, against 88 to 112 ms when it shipped): the machine's load, not this change. CI treats timing budgets as warnings.
 
+## Footer drafts (2026-12-09)
+Owner: "Reference the footers of https://www.pheratech.com/ and https://vs-goods.store/ and let's try to create a creative version for that, make drafts, and I'll rate them. First let's settle on which one to add, then let's optimize it." Not pushed. On the home page, picked with `?foot=live|a|b|c` or the picker just above the footer (hidden with `&bare` and in automated checks). Default: B, the recommendation.
+
+Lessons taken, not layouts (the owner rejects copies):
+- pheratech.com: the footer closes the story by saying again what the page opened with (its hero line, at size); one next step; the page's grid shows faintly on the ground; small things on one strict band on the columns, back to top in the corner. Its full-screen dark panel, four-line headline and red button are not used.
+- vs-goods.store: the name is the floor of the site, as wide as the page, and it answers your arrival at the end; one live object in the middle (a running clock); links pushed to the edges. Its wordmark between rules, its watch face and its rolling hover labels are not used.
+
+All three share one base line (src/components/drafts/FootBase.astro): the mark and "© 2026 Ron Araneta", "Set in Instrument Serif, Archivo and Fragment Mono", Back to top (fast travel), on the section columns by subgrid. They differ only in the big idea above it, so they read as one site. Every piece is the site's own: the serif, mono labels, hairlines, the numbered sections, the hero's "Now building", the accent.
+
+- A Back cover (pheratech lessons). "The long mission" in the margin rail, then "Research software for *space science.*" in the serif up to 128 px: the owner's words from the contents, so the page ends where its reading began. The twelve columns are drawn as layout guides, each column outlined so every gutter is a pair of hairlines, rising from the base line and fading before the closing line. "Now building: Thwip" under it; the five sections in a row at the foot. 80% of the screen tall.
+- B Horizon (vs-goods lessons). The index and "Now building" (in the rail from 1280 px), then "Ron Araneta" as in the hero (Ron upright, Araneta italic) set to the full width of the columns (`--name-ems`, measured), standing exactly on a horizon line in the accent (`text-box: trim-end cap alphabetic`), with a faint amber dawn behind it at night (`--c-dawn`; none on paper). As the end comes into view the letters rise over the horizon one after another, tied to the scroll (`view-timeline`, compositor only). Without scroll-driven animations, or with reduced motion, they simply stand. Phones: two lines, each word on its own baseline.
+- C Orbit clock (vs-goods lesson: a live object). The hero's day orbit (e 0.55) becomes a clock: a body goes round once a minute in time with the visitor's own clock, at true orbital speed (Kepler's equation): fast past the focus, slow far out. Twelve marks five seconds apart bunch where it is slow, and the area swept since the last mark is hatched like the day drawing: equal times, equal areas. The focus is the night's amber ring. Caption in the rail: "Plate 02 · One orbit a minute" and a live readout "e 0.55 · ν 117° · 23 s" (not in capitals: e and ν are symbols). On the right the contents list again, leaders and all. Runs only while on screen; still mode steps once a second.
+
+Recommendation: B. It is the boldest and the most the site's own (the hero's name and the event horizon: the page ends on a horizon), costs nothing at run time, and the rise is the one moment of arrival. A is the safest and the closest to the reference in spirit. C is the most inventive, but it adds a second diagram to a page that opens with one, and a clock is a gimmick if nobody stops to read it.
+
+Checks: `npm run check`, `build`, `contrast` pass; `npm run audit` passes (draft B, the default); axe and a footer keyboard pass on every draft and the live footer at 1440, 1280 and 390 in both modes: no violations, every link a visible stop with a ring. Shots at 1440, 768 and 390 in both modes, no overflow. `npm run perf`: every budget met but the switch latency on a throttled phone (416 to 896 ms); measured alternately on the same build, the live footer gives 312 to 456 ms and the drafts 336 to 408 ms, so it is this machine's load, as on 2026-12-08.
+
+Noticed on the way, not changed: `.label` sets Greek symbols in capitals, so the hero's readouts show "ΘE" for θE and, by day, "E 0.55 · Ν 117°".
+
 ## Rejected
 | What | Why |
 |---|---|
