@@ -11,33 +11,41 @@
   One rule for type: the mono for the system (titles, labels, readouts), the serif for the owner's own voice
   (the name, the lead lines), the sans for reading.
 
-  Three colourways (data-night): white (the Apollo control room's black-and-white screens), red (the dim red
-  that keeps an observer's eyes dark-adapted), grey (the consoles' painted grey, with green GO lamps). The
-  black hole keeps its own gold in all three: the scene reads its colours from the primitives, not these roles.
+  Colour by area. The sky (hero and footer) keeps the night: its blue-black, the black hole's gold, and the
+  ivory the hole lights the name in. The console (every section, the rail, the strip) is graphite, a dark grey
+  in three steps: the sections, panels a step up, the strip a step down. On it, white phosphor for what the
+  console shows (titles, readouts, reading text), a cool grey for labels, and one blue for what is live,
+  in the console and in the sky alike. Three blues to choose from (data-night): cyanotype (Day's own blue),
+  limb (the atmosphere seen from orbit), star (a hot blue-white star).
 */
 
-/* Colourways: only roles change, so every component follows. */
-:root[data-mode='night'][data-night='white'] {
-  --c-accent: var(--bw-signal);
-  --c-hero-accent: var(--bw-signal);
-  --b-glow: var(--bw-glow);
+/* The colourways: only roles change, so every component follows. The sky's roles (--c-hero-*) are left alone
+   but for the live blue, so the hero, the footer and its dial stay as they are. */
+:root[data-mode='night']:not([data-night='now']) {
+  --c-ground: var(--b-ground);
+  --c-surface: var(--b-panel);
+  --c-plate: var(--b-panel);
+  --c-on-plate: var(--b-text);
+  --c-plate-muted: var(--b-muted);
+  --c-text: var(--b-text);
+  --c-muted: var(--b-muted);
+  --c-rule: var(--b-rule);
+  --c-rule-strong: var(--b-rule-strong);
 }
-:root[data-mode='night'][data-night='red'] {
-  --c-accent: var(--br-signal);
-  --c-hero-accent: var(--br-signal);
-  --b-glow: var(--br-glow);
+:root[data-mode='night'][data-night='cyanotype'] {
+  --c-accent: var(--bb-cyanotype);
+  --c-hero-accent: var(--bb-cyanotype);
+  --b-glow: var(--bb-cyanotype-glow);
 }
-:root[data-mode='night'][data-night='grey'] {
-  --c-accent: var(--bg-signal);
-  --c-hero-accent: var(--bg-signal);
-  --b-glow: var(--bg-glow);
-  --c-ground: var(--bg-ground);
-  --c-surface: var(--bg-panel);
-  --c-plate: var(--bg-panel);
-  --c-rule: var(--bg-rule);
-  --c-rule-strong: var(--bg-rule-strong);
-  --b-ground: var(--bg-bar);
-  --b-panel: var(--bg-panel);
+:root[data-mode='night'][data-night='limb'] {
+  --c-accent: var(--bb-limb);
+  --c-hero-accent: var(--bb-limb);
+  --b-glow: var(--bb-limb-glow);
+}
+:root[data-mode='night'][data-night='star'] {
+  --c-accent: var(--bb-star);
+  --c-hero-accent: var(--bb-star);
+  --b-glow: var(--bb-star-glow);
 }
 
 /* The console: the transcript above, the strip below, both on the page's grid. Under the side rail, so the
@@ -67,7 +75,7 @@
 }
 .b-bar {
   pointer-events: auto;
-  background: var(--b-ground);
+  background: var(--b-bar);
   border-block-start: var(--hair) solid var(--c-rule-strong);
 }
 .b-strip.grid {
@@ -132,7 +140,7 @@
   gap: var(--space-1);
   max-inline-size: var(--measure);
   padding: var(--space-3) var(--space-4);
-  background: var(--b-ground);
+  background: var(--b-bar);
   border: var(--hair) solid var(--c-rule-strong);
   font-family: var(--font-mono);
   font-size: var(--step--1);

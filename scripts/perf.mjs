@@ -11,7 +11,7 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { serve, channel } from './serve.mjs';
 
-// NIGHT=now|a|b|c measures one Night remaster draft (they are picked by ?night=).
+// NIGHT=now|cyanotype|limb|star measures one Night remaster colourway (picked by ?night=).
 const night = process.env.NIGHT ? `&night=${process.env.NIGHT}` : '';
 const budget = { lcp: 2500, cls: 0.1, inp: 200, jsKb: 170 };
 const SETTLE_MS = 6000; // effects load at idle, and idle comes late on a 4x-slowed CPU

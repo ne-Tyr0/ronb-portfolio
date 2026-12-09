@@ -921,6 +921,37 @@ Weak spots, honestly:
 
 Checks: `npm run check` (0 errors), `build`, `contrast` (14 pass) and the 24 colourway pairs computed separately (all pass AA; text 5.29:1 at the lowest, red on the panels; borders 3.39:1, grey's strong rule on its panels). `audit` with `NIGHT=now|white|red|grey`: no problems. Day still shots at three widths on home and specimen with each colourway: identical to before the drafts (the same 3 px of raster noise on the specimen at 1440). `perf` on the throttled phone, two runs each: the switch took 176 to 312 ms with White phosphor (over the 200 ms budget in three of four switches) against 144 to 192 ms for today's Night (one run also logged a 1.4 s switch, which says this machine was busy); every other budget is met, JS 18.3 KB gzipped against today's 15.8. The cost is the title rows laid out at the switch; the build-out has to win it back. Played in the browser pane: Night to Day and back with White phosphor, no ghost; a fast scroll docks the console in Red light. Scripted at 1440: whoami and travel to Profile in each colourway; full pages at 1440 for all three, at 768 and 390 for White phosphor, at 390 for Console grey. No console errors.
 
+## Night remaster, round 3: graphite and blue (2026-12-09)
+Owner on round 2: "I want a mix of console grey and white phosphor, but darker grey, like not pure black, then no green, I prefer blue but not AI-slop blue. Identify which area's colors are best suited for which." So White phosphor, Red light and Console grey are replaced by one colourway, graphite, with three blues to choose from: `?night=now|cyanotype|limb|star` or the picker (Night only, default cyanotype). Not pushed.
+
+Colour by area:
+
+| Area | Colour | Why |
+| --- | --- | --- |
+| The sky: hero and footer | The night's blue-black, unchanged | The black hole's lens and the stars need a dark sky; a grey one would wash the ring out. It also frames the console between two skies. |
+| The black hole, and the name it lights | Its gold, and ivory | The only warm colours on the page, and both come from the one light source. Left alone (the scene reads its own primitives). |
+| The console: every section and the rail | Graphite, oklch(0.18 0.004 255) | "Darker grey, not pure black": between Console grey's 0.215 and the night's 0.135. Neutral, a little cool. |
+| Raised parts: plates, crew card, skill cards | Graphite a step up, 0.215 (Console grey's old ground) | Panels set on the console. |
+| The command strip and its transcript | Graphite a step down, 0.15 | Set into the console, like a bezel. |
+| Titles, readouts, reading text on the console | White phosphor, oklch(0.94 0.006 250) | White phosphor's part of the mix: what the console shows. Cool, to sit on the cool grey; the warm ivory would look yellowed on it. |
+| Labels | A cool grey, oklch(0.72 0.01 250) | Quieter than the readouts, 7:1 or better on every grey. |
+| What is live, console and sky alike | The blue | The clock, the prompt and caret, lit lamps, the rail's current section, status dots, the tracking brackets, focus rings, the footer's light and dial pointer. One rule from round 2, kept. |
+| Warnings: hazard tape, Remove before flight tag | White phosphor | Warnings are not live signals. |
+
+The blues. None is the interface default (the saturated mid blue of oklch(0.62 0.21 260), on buttons and gradients everywhere): all three are light and low in chroma (0.045 to 0.09 against 0.21), used flat, never in a gradient, the bloom kept faint.
+- Cyanotype, oklch(0.78 0.075 257): Day's own prussian blue (hue 257), lifted to read on graphite. The two modes then share one blue: Day prints in it, Night signals in it.
+- Earth limb, oklch(0.77 0.09 232): the thin blue line of the atmosphere in photographs from orbit. Cooler and the most saturated of the three.
+- Blue star, oklch(0.87 0.045 245): the colour of a hot blue-white star. The quietest, nearly White phosphor.
+
+Recommendation: Cyanotype. It is the only blue with a reason inside the site (Day is the cyanotype), so the switch between modes keeps one colour; it is soft enough not to read as a tech-product blue. Earth limb leans cyan, which is a step toward the generic "tech" look; Blue star is so close to white that the live things barely separate from the readouts.
+
+Weak spots, honestly:
+- Two whites: ivory in the sky (the hero's name is drawn by the scene in the night's ivory), phosphor white on the console. Deliberate (warm light from the black hole, cool light from screens), and the edge is the hero's foot, but it is a difference a careful eye will see. If it reads as a mismatch, the console can take the ivory too.
+- At rest there is little blue on screen: the rule keeps it to live things. Most of it shows once the console docks and the visitor moves.
+- The mode switch cost from round 2 is unchanged (the title rows); colour only changed here, so perf was not run again.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (14 pass) and every graphite pair computed separately (text 14.7:1 or better, labels 7.07:1 or better, blues 7:1 or better on every grey and on the sky, strong rules 3.18:1 or better). `audit` with `NIGHT=now|cyanotype|limb|star`: no problems. The name's box identical in Night and Day for each blue at 1440, 768 and 390. Day still shots at three widths on home and specimen: identical to before the drafts (the same 3 px of raster noise). Shots at 1440 for each blue (hero, contents with whoami, travel to Profile), full page at 390 for Cyanotype. No console errors.
+
 ## Rejected
 | What | Why |
 |---|---|

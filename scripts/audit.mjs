@@ -17,7 +17,7 @@ const pages = [
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
 ].filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)));
 
-// NIGHT=now|a|b|c audits one Night remaster draft (they are picked by ?night=).
+// NIGHT=now|cyanotype|limb|star audits one Night remaster colourway (picked by ?night=).
 const night = process.env.NIGHT ? `&night=${process.env.NIGHT}` : '';
 const site = await serve({ base: process.env.BASE ?? '/' });
 const browser = await chromium.launch({ channel });

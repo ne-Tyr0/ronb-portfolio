@@ -77,14 +77,14 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       }
       // Night remaster (DESIGN.md "Night remaster, round 2"): ?night= picks a Flight director colourway and
       // is remembered; Day never reads it. 'now' is today's Night, for comparison.
-      const drafts = ['now', 'white', 'red', 'grey'];
+      const drafts = ['now', 'cyanotype', 'limb', 'star'];
       let night = query.get('night');
       if (drafts.includes(night)) {
         try { localStorage.setItem('night', night); } catch {}
       } else {
         try { night = localStorage.getItem('night'); } catch {}
       }
-      root.dataset.night = drafts.includes(night) ? night : 'white';
+      root.dataset.night = drafts.includes(night) ? night : 'cyanotype';
       document.querySelector('meta[name="theme-color"]').content = themes[mode];
       requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
     </script>

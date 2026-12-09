@@ -168,23 +168,24 @@
 /* Night remaster (review only; DESIGN.md "Night remaster, round 2"). Read only under
    [data-mode='night'][data-night]; Day never uses them. */
 :root {
-  /* Flight director: the console. Its colourways: the signal colour for what is live, and its faint bloom. */
+  /* Flight director: the console, in graphite. The sky (hero, footer) keeps the night's own colours. */
   --b-strip: 3rem;           /* the command strip along the bottom */
   --b-reticle: 7rem;         /* the tracking brackets' least size around the hole */
-  --b-ground: oklch(0.115 0.008 273);
-  --b-panel: oklch(0.155 0.01 268);
-  --b-bloom: 0 0 0.9em;      /* a lit lamp or clock's bloom, in its colourway's glow */
-  --bw-signal: oklch(0.97 0.008 250);     /* white: the Apollo control room's black-and-white screens */
-  --bw-glow: oklch(0.97 0.008 250 / 0.2);
-  --br-signal: oklch(0.64 0.2 27);        /* red: the dim red that keeps an observer's eyes dark-adapted */
-  --br-glow: oklch(0.64 0.2 27 / 0.32);
-  --bg-signal: oklch(0.8 0.13 152);       /* grey: the consoles' green GO lamps */
-  --bg-glow: oklch(0.8 0.13 152 / 0.24);
-  --bg-ground: oklch(0.215 0.005 255);    /* the consoles' painted grey */
-  --bg-panel: oklch(0.255 0.006 255);
-  --bg-bar: oklch(0.18 0.005 255);
-  --bg-rule: oklch(0.33 0.006 255);
-  --bg-rule-strong: oklch(0.56 0.006 255);
+  --b-bloom: 0 0 0.9em;      /* a lit lamp or clock's bloom, in the blue's glow */
+  --b-ground: oklch(0.18 0.004 255);       /* graphite: the sections, a dark grey, not black */
+  --b-panel: oklch(0.215 0.005 255);       /* a step up: plates, the crew card, skill cards */
+  --b-bar: oklch(0.15 0.004 255);          /* a step down: the command strip, set into the console */
+  --b-rule: oklch(0.285 0.005 255);
+  --b-rule-strong: oklch(0.52 0.006 255);
+  --b-text: oklch(0.94 0.006 250);         /* white phosphor: what the console shows */
+  --b-muted: oklch(0.72 0.01 250);         /* labels */
+  /* One blue for what is live; three to choose from (review only). None is the default UI blue. */
+  --bb-cyanotype: oklch(0.78 0.075 257);   /* Day's cyanotype print, lifted to read by night */
+  --bb-cyanotype-glow: oklch(0.78 0.075 257 / 0.26);
+  --bb-limb: oklch(0.77 0.09 232);         /* the thin blue line of the atmosphere, seen from orbit */
+  --bb-limb-glow: oklch(0.77 0.09 232 / 0.26);
+  --bb-star: oklch(0.87 0.045 245);        /* a hot blue-white star */
+  --bb-star-glow: oklch(0.87 0.045 245 / 0.22);
 }
 
 /* Hero layers that keep one colour in both modes: the switch fades the night layer over the day print,
