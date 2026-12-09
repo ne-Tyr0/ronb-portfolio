@@ -1,12 +1,11 @@
 ---
-// Footer drafts: pick which footer the page ends with. ?foot=live|a|b|c picks by URL; &bare hides this picker
+// Footer drafts: pick which footer the page ends with. ?foot=live|a|c picks by URL; &bare hides this picker
 // (for screenshots), and so do automated checks. It sits in the page just above the footer, not over it, so it
 // never covers what is being judged. The first script runs before paint, so the right footer shows at once.
 const drafts = [
   { id: 'live', label: 'Live' },
   { id: 'a', label: 'A Back cover' },
-  { id: 'b', label: 'B Horizon' },
-  { id: 'c', label: 'C Orbit clock' },
+  { id: 'c', label: 'C Orbit' },
 ];
 ---
 
@@ -14,7 +13,7 @@ const drafts = [
   (() => {
     const p = new URLSearchParams(location.search);
     const v = p.get('foot') ?? '';
-    document.documentElement.dataset.foot = ['live', 'a', 'b', 'c'].includes(v) ? v : 'b';
+    document.documentElement.dataset.foot = ['live', 'a', 'c'].includes(v) ? v : 'a';
     if (p.has('bare') || navigator.webdriver) document.documentElement.dataset.bare = '';
   })();
 </script>
@@ -53,7 +52,6 @@ const drafts = [
   }
   html[data-foot='live'] [data-foot-draft='live'],
   html[data-foot='a'] [data-foot-draft='a'],
-  html[data-foot='b'] [data-foot-draft='b'],
   html[data-foot='c'] [data-foot-draft='c'] {
     display: contents;
   }

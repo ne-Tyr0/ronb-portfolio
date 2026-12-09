@@ -1,21 +1,55 @@
 ---
-// Footer draft A, Back cover. Lessons from pheratech.com: the footer closes the story by saying again what
-// the page opened with, and the grid the page is built on shows on its ground. Built from the site's own
-// parts: the long mission (the owner's words, from the contents), the serif, the twelve columns drawn as
-// layout guides that rise from the base line, the hero's "Now building", the numbered sections.
+// Footer draft A, round 2: the back cover with gravity (owner: "same with the back cover"; "I want something
+// interactive interactive"). The page still ends where its reading began, on the long mission in the serif, over
+// the page's own grid. Now the grid is a field: point and it dips toward you; hold and a black hole grows
+// there, the grid sinks into it, and the closing line's letters are pulled in, stretched and swallowed. Let go
+// and they spring back to their places. Tap on touch; a button for the keyboard. Physics in gravity.ts. Without
+// it (still mode, no script) the cover is as before: the line over its column guides.
 import FootBase from './FootBase.astro';
 import { sections } from '../../data/sections';
 import { missions } from '../../data/missions';
 import { card } from '../../data/profile';
 
 const now = missions.find((m) => m.name === card.now);
+// The owner's words, from the contents. Each letter is its own box so it can fall; words stay whole on a line.
+const words = [
+  { t: 'Research', it: false },
+  { t: 'software', it: false },
+  { t: 'for', it: false },
+  { t: 'space', it: true },
+  { t: 'science.', it: true },
+];
 ---
 
-<footer class="foot">
+<footer class="foot" data-well>
+  <canvas class="field" data-field aria-hidden="true"></canvas>
   <div class="grid guides" aria-hidden="true">{Array.from({ length: 12 }, () => <span />)}</div>
-  <div class="grid head">
+  <div class="grid head" data-head>
     <p class="label kicker">The long mission</p>
-    <p class="close">Research software for <em>space science.</em></p>
+    <p class="close">
+      <span class="sr-only">Research software for space science.</span>
+      <span class="letters" data-letters aria-hidden="true">
+        {
+          words.map((w, i) => (
+            <>
+              {i > 0 && ' '}
+              <span class:list={['w', w.it && 'it']}>
+                {[...w.t].map((c) => (
+                  <span class="ch">{c}</span>
+                ))}
+              </span>
+            </>
+          ))
+        }
+      </span>
+    </p>
+    <div class="act">
+      <p class="label hint">
+        <span class="fine">Hold anywhere to pull the line in. Let go to give it back.</span>
+        <span class="coarse">Tap anywhere to drop a black hole.</span>
+      </p>
+      <button type="button" data-drop>Drop a black hole</button>
+    </div>
     {
       now && (
         <p class="label now">
@@ -46,8 +80,15 @@ const now = missions.find((m) => m.name === card.now);
   </div>
 </footer>
 
+<script>
+  import { well } from './gravity';
+
+  const root = document.querySelector<HTMLElement>('[data-well]');
+  if (root) well(root);
+</script>
+
 <style>
-  /* A column: the closing line at the top, the index and the base line at the bottom, the guides between. */
+  /* A column: the closing line at the top, the index and the base line at the bottom, the field between. */
   .foot {
     position: relative;
     isolation: isolate;
@@ -55,9 +96,31 @@ const now = missions.find((m) => m.name === card.now);
     flex-direction: column;
     min-block-size: 80svh;
     padding-block-start: var(--space-9);
+    overflow: clip;
   }
-  /* The guides: each column outlined like a layout grid, so every gutter shows as a pair of hairlines. They
-     are drawn from the base line up and fade before the closing line, so they never cross the reading. */
+  .field {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    pointer-events: none;
+    display: none;
+  }
+  .foot[data-running] .field {
+    display: block;
+  }
+  .foot[data-running] .guides {
+    display: none;
+  }
+  .foot[data-running] {
+    cursor: crosshair;
+  }
+  .foot[data-running] :is(a, button) {
+    cursor: pointer;
+  }
+  /* Without the field: each column outlined like a layout grid, fading before the closing line. */
   .guides {
     position: absolute;
     inset: 0;
@@ -80,6 +143,7 @@ const now = missions.find((m) => m.name === card.now);
   }
   .kicker,
   .close,
+  .act,
   .now,
   .idx {
     grid-column: 1 / -1;
@@ -89,7 +153,65 @@ const now = missions.find((m) => m.name === card.now);
     font-size: var(--close-serif);
     line-height: var(--lh-tight);
     letter-spacing: var(--track-serif);
-    text-wrap: balance;
+    user-select: none;
+  }
+  .w {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .it {
+    font-style: italic;
+  }
+  .ch {
+    display: inline-block;
+    transform-origin: center;
+    will-change: transform;
+  }
+  /* The way in: shown only when the field runs. */
+  .act {
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-5);
+  }
+  .foot[data-running] .act {
+    display: flex;
+  }
+  .coarse {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .fine {
+      display: none;
+    }
+    .coarse {
+      display: inline;
+    }
+  }
+  button {
+    min-block-size: var(--touch);
+    padding-inline: var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-text);
+    background: transparent;
+    border: var(--hair) solid var(--c-rule-strong);
+    border-radius: var(--radius);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+  button:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button:hover {
+      color: var(--c-ground);
+      background: var(--c-text);
+    }
   }
   .now a {
     display: inline-flex;
@@ -125,7 +247,6 @@ const now = missions.find((m) => m.name === card.now);
     font-stretch: var(--wdth-label);
     transition: transform var(--dur-fast) var(--ease-out);
   }
-  /* The contents' hover: the number takes the accent, the name steps in. Fine pointers only. */
   @media (hover: hover) and (pointer: fine) {
     .idx a:hover .num,
     .now a:hover {
@@ -152,16 +273,23 @@ const now = missions.find((m) => m.name === card.now);
   @media (min-width: 80rem) {
     .kicker {
       grid-column: 1 / 4;
-      grid-row: 1 / 3;
+      grid-row: 1;
       padding-block-start: var(--space-3);
+    }
+    .act {
+      grid-column: 1 / 4;
+      grid-row: 2 / 4;
+      flex-direction: column;
+      align-items: start;
+      align-self: start;
     }
     .close {
       grid-column: 4 / -1;
-      grid-row: 1;
+      grid-row: 1 / 3;
     }
     .now {
       grid-column: 4 / -1;
-      grid-row: 2;
+      grid-row: 3;
     }
     .idx {
       grid-column: 4 / -1;
