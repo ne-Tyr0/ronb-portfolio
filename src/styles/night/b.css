@@ -1,0 +1,277 @@
+/*
+  Night remaster draft B, Flight director (review only; DESIGN.md "Night remaster drafts").
+  The page as a flight controller's console, after the 1960s and 70s mission control rooms: titles in the
+  mono like display headers, section codes in boxes, amber readouts with a faint bloom, plates as display
+  screens with a graticule, the hazard stripe as a guard band, a command strip along the bottom
+  (src/scripts/night/b.ts) and brackets that track the hole. No scanlines, no flicker, no green: a console,
+  not a film prop. Nothing here applies by Day.
+*/
+.b-console {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+:root[data-mode='day'] :is(.b-console, .b-reticle) {
+  display: none;
+}
+.b-strip {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  block-size: var(--b-strip);
+  padding-inline: var(--margin);
+  background: var(--b-ground);
+  border-block-start: var(--hair) solid var(--c-rule-strong);
+  color: var(--c-muted);
+}
+.b-met {
+  color: var(--c-accent);
+  text-shadow: var(--b-phosphor);
+  font-variant-numeric: tabular-nums;
+}
+.b-loc,
+.b-utc {
+  white-space: nowrap;
+}
+.b-line {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  block-size: 100%;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--track-label);
+}
+.b-prompt {
+  color: var(--c-accent);
+}
+.b-cmd {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  letter-spacing: inherit;
+  caret-color: var(--c-accent);
+}
+.b-cmd::placeholder {
+  color: var(--c-muted);
+}
+.b-cmd:focus-visible {
+  outline-color: var(--c-accent);
+  outline-offset: calc(var(--focus-width) * -1);
+}
+.b-out {
+  display: grid;
+  gap: var(--space-1);
+  max-inline-size: var(--measure);
+  margin-inline-start: var(--margin);
+  margin-block-end: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--b-ground);
+  border: var(--hair) solid var(--c-rule-strong);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  line-height: var(--lh-snug);
+  color: var(--c-accent);
+  text-shadow: var(--b-phosphor);
+  opacity: 0;
+  translate: 0 var(--space-2);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    translate var(--dur-base) var(--ease-out);
+}
+.b-out:empty {
+  display: none;
+}
+.b-out[data-on] {
+  opacity: 1;
+  translate: 0 0;
+}
+.b-out p:first-child {
+  color: var(--c-text);
+}
+@media (max-width: 47.99rem) {
+  .b-loc,
+  .b-utc {
+    display: none;
+  }
+}
+@media (min-width: 80rem) {
+  .b-console {
+    inset-inline-start: var(--rail);
+  }
+}
+
+/* The tracking brackets in the hero: four corners and a tag, moved by transform as the hole moves. */
+.b-reticle {
+  --min: var(--b-reticle);
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.b-reticle[data-on] {
+  opacity: 1;
+}
+.b-reticle span {
+  position: absolute;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  border: 0 solid var(--c-hero-accent);
+}
+.b-reticle span:nth-child(1) {
+  inset: 0 auto auto 0;
+  border-width: var(--hair) 0 0 var(--hair);
+}
+.b-reticle span:nth-child(2) {
+  inset: 0 0 auto auto;
+  border-width: var(--hair) var(--hair) 0 0;
+}
+.b-reticle span:nth-child(3) {
+  inset: auto auto 0 0;
+  border-width: 0 0 var(--hair) var(--hair);
+}
+.b-reticle span:nth-child(4) {
+  inset: auto 0 0 auto;
+  border-width: 0 var(--hair) var(--hair) 0;
+}
+.b-reticle p {
+  position: absolute;
+  inset-block-end: calc(100% + var(--space-2));
+  inset-inline-start: 0;
+  white-space: nowrap;
+  color: var(--c-hero-accent);
+}
+
+:root[data-mode='night'][data-night='b'] {
+  --console-h: var(--b-strip);
+  scroll-padding-block-end: var(--b-strip); /* a focused field never scrolls in under the strip */
+  & body {
+    padding-block-end: var(--b-strip);
+  }
+  & .hero .stage {
+    padding-block-end: calc(var(--space-6) + var(--b-strip));
+  }
+  & .hero :is(.plate, .aux) {
+    color: var(--c-hero-accent);
+  }
+  & .hero .aux [data-readout],
+  & .hero .aux > span {
+    text-shadow: var(--b-phosphor);
+  }
+
+  /* Title rows: a boxed code, the title in the mono like a display header, a lamp, a double rule. */
+  & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail,
+  & .contents-sec > .nt {
+    padding-block-end: var(--space-4);
+    border-block-end: calc(var(--hair) * 3) double var(--c-rule-strong);
+  }
+  & .nt .sn {
+    justify-self: start;
+    align-self: start;
+    padding: var(--space-1) var(--space-2);
+    border: var(--hair) solid var(--c-accent);
+    color: var(--c-accent);
+    text-shadow: var(--b-phosphor);
+  }
+  & .nt .st {
+    font-family: var(--font-mono);
+    font-size: var(--step-5);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--track-display);
+    text-transform: uppercase;
+  }
+  & .rail > p.label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  & .rail > p.label::before {
+    content: '';
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: 50%;
+    border: var(--hair) solid var(--c-rule-strong);
+    transition:
+      background-color var(--dur-slow) var(--ease-out),
+      box-shadow var(--dur-slow) var(--ease-out);
+  }
+  & [data-acq] > .rail > p.label::before {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    box-shadow: var(--b-phosphor);
+  }
+
+  /* Readouts: every value in amber with its bloom; the labels stay muted. */
+  & :is(.meta, .rows) dd,
+  & .toc .note {
+    color: var(--c-accent);
+    text-shadow: var(--b-phosphor);
+  }
+  & :is(.missions .name, .toc .entry, .experiments .title, .logbook .title, .experiments .game-title) {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    font-stretch: var(--wdth-body);
+    text-transform: uppercase;
+    letter-spacing: var(--track-display);
+  }
+  & .missions .name {
+    font-size: var(--step-4);
+  }
+  & .missions .lead .name {
+    font-size: var(--step-5);
+  }
+
+  /* Plates: display screens with a graticule (ten by eight, like a scope's), the code at the centre. */
+  & .fig {
+    background:
+      linear-gradient(var(--c-rule) var(--hair), transparent var(--hair)) 0 0 / 10% 12.5%,
+      linear-gradient(90deg, var(--c-rule) var(--hair), transparent var(--hair)) 0 0 / 10% 12.5%,
+      var(--b-panel);
+    box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
+  }
+  & .fig .ph {
+    padding: var(--space-2) var(--space-3);
+    background: var(--b-panel);
+    color: var(--c-accent);
+    text-shadow: var(--b-phosphor);
+  }
+  & .fig::before {
+    --m: var(--c-accent);
+  }
+  & .skill {
+    background: var(--b-panel);
+    box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
+  }
+
+  /* The hazard stripe as a guard band: level, like the stripes painted round a console's critical switches. */
+  & .tape,
+  & .tape.bottom {
+    transform: translateX(-50%);
+    box-shadow: none;
+  }
+
+  /* The crew card squared up on the console, a badge in its slot. */
+  & .card {
+    transform: none;
+    background: var(--b-panel);
+    box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
+  }
+
+  & .transmit button {
+    border-color: var(--c-accent);
+    color: var(--c-accent);
+  }
+}

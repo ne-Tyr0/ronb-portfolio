@@ -8,6 +8,7 @@ import Experiments from '../components/Experiments.astro';
 import Profile from '../components/Profile.astro';
 import Transmit from '../components/Transmit.astro';
 import Footer from '../components/Footer.astro';
+import NightPicker from '../components/drafts/NightPicker.astro';
 import { sections as contents } from '../data/sections';
 ---
 
@@ -22,6 +23,8 @@ import { sections as contents } from '../data/sections';
     <!-- The first reading section: every mode is judged on body text too (Day: ink on paper). -->
     <section class="grid contents-sec" id="contents" aria-labelledby="contents-title">
       <h2 id="contents-title" class="label rail">00 · Contents</h2>
+      <!-- Night remaster drafts only (review): the title row. -->
+      <p class="nt" aria-hidden="true"><span class="sn">00</span><span class="st">Contents</span></p>
       <p class="intro">
         I’m a high-school student who builds software on the side: web games, creative experiments, and soon
         open-source Claude skills. The long mission is research software for space science.
@@ -51,6 +54,7 @@ import { sections as contents } from '../data/sections';
     <Transmit />
   </main>
   <Footer home />
+  <NightPicker />
 </Base>
 
 <style>

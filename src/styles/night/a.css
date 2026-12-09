@@ -1,0 +1,124 @@
+/*
+  Night remaster draft A, Spacetime (review only; DESIGN.md "Night remaster drafts").
+  The page's columns become one fabric from the hero to the footer: bent by the black hole in the sky, bent by
+  the pointer below it (src/scripts/night/a.ts), and lit by the footer's trail at the end. Everything else is
+  set on that grid: titles hang from it, plates are open frames you see the grid through, the tape is a
+  measuring band. Nothing here applies by Day.
+*/
+.a-lattice {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.a-hint {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  margin: var(--space-5) 0 0 var(--space-5);
+  color: var(--c-accent);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.a-hint[data-on] {
+  opacity: 1;
+}
+:root[data-mode='day'] :is(.a-lattice, .a-hint) {
+  display: none;
+}
+
+:root[data-mode='night'][data-night='a'] {
+  /* The hero: the same grid in the sky, where the hole bends it (scene.ts reads this). */
+  & .hero {
+    --lattice: var(--a-sky-line);
+  }
+  & .hero .plate,
+  & .hero .aux {
+    color: var(--c-accent);
+  }
+
+  /* Title rows: the number and the facts in amber, the title in the serif, a strong rule under the row. */
+  & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail,
+  & .contents-sec > .nt {
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border-strong);
+  }
+  & .nt .sn {
+    color: var(--c-accent);
+  }
+
+  /* Plates: open frames, so the grid (and whatever bends it) shows through. */
+  & .fig {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
+  }
+  & .fig::before {
+    --m: var(--c-accent);
+  }
+  & .skill {
+    background: transparent;
+    box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
+  }
+
+  /* Names in the serif, like the titles above them. */
+  & :is(.logbook .title, .experiments .title, .experiments .game-title) {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: var(--track-serif);
+  }
+  & .logbook .title {
+    font-size: var(--step-3);
+    line-height: var(--lh-tight);
+  }
+  & .experiments .title {
+    font-size: var(--step-4);
+    line-height: var(--lh-tight);
+  }
+  & .experiments .game-title {
+    font-size: var(--step-2);
+  }
+  & .toc .entry {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: var(--step-2);
+    font-stretch: var(--wdth-body);
+    line-height: var(--lh-tight);
+  }
+
+  /* The crew card floats over the grid: the ground, see-through, an amber edge. */
+  & .card {
+    background: var(--a-glass);
+    box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
+  }
+
+  /* The tape becomes a measuring band: level, no fill, amber rules and marks. */
+  & .tape {
+    background: var(--c-ground);
+    color: var(--c-accent);
+    box-shadow: none;
+    transform: translateX(-50%);
+    border-block: var(--hair) solid var(--c-accent);
+  }
+  & .tape.bottom {
+    transform: translateX(-50%);
+  }
+  & .tape::after {
+    border-color: var(--c-rule-strong);
+  }
+  & .seg::before {
+    content: '+';
+    inline-size: auto;
+    block-size: auto;
+    background: none;
+  }
+
+  /* Fields: one rule under each, amber where you type. */
+  & .transmit :is(input, textarea):focus-visible {
+    border-color: var(--c-accent);
+  }
+}

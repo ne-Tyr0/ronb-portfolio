@@ -1,0 +1,89 @@
+/*
+  Night remaster drafts, shared structure (review only; DESIGN.md "Night remaster drafts").
+  Every section opens with a full-width title row: the number and the section's facts in the first three
+  columns, the title in display type across the rest. Today the title is a 13px label in a column that is
+  otherwise empty, so after the hero the page has no display type at all. Each draft styles the row its own way.
+  The row is its own element (.nt, hidden to assistive tech); the real heading stays in the page, visually
+  hidden here, and unchanged by Day, so Day renders exactly as before. Day and today's Night ('now') never
+  match these selectors.
+*/
+.nt {
+  display: none;
+}
+
+:root[data-mode='night']:is([data-night='a'], [data-night='b'], [data-night='c']) {
+  & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail {
+    grid-column: 1 / -1;
+    position: relative;
+  }
+  & .rail h2,
+  & h2.rail {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  & .nt {
+    display: grid;
+    gap: var(--space-3);
+    grid-column: 1 / -1;
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    line-height: var(--lh-head);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+  & .nt .st {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: var(--title-night);
+    font-weight: 400;
+    line-height: var(--lh-title);
+    letter-spacing: var(--track-serif);
+    text-transform: none;
+    color: var(--c-text);
+    text-wrap: nowrap;
+  }
+  & .rail > p.label {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  @media (min-width: 80rem) {
+    & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail {
+      display: grid;
+      grid-template-columns: subgrid;
+      grid-row: 1;
+      align-items: start;
+    }
+    & .nt {
+      grid-row: 1;
+      grid-template-columns: subgrid;
+    }
+    & .nt .sn {
+      grid-column: 1 / span 3;
+      grid-row: 1;
+    }
+    & .nt .st {
+      grid-column: 4 / -1;
+      grid-row: 1;
+    }
+    & .rail > p.label {
+      position: static;
+      grid-column: 1 / span 3;
+      grid-row: 1;
+      align-self: end;
+    }
+    /* Everything that sat beside the old rail now sits below the title row. */
+    & .mission.lead,
+    & .profile :is(.card, .sheet),
+    & .transmit :is(.about, .form),
+    & .contents-sec :is(.intro, .toc) {
+      grid-row: 2;
+    }
+  }
+}

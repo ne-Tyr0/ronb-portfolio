@@ -17,6 +17,8 @@ const pages = [
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
 ].filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)));
 
+// NIGHT=now|a|b|c audits one Night remaster draft (they are picked by ?night=).
+const night = process.env.NIGHT ? `&night=${process.env.NIGHT}` : '';
 const site = await serve({ base: process.env.BASE ?? '/' });
 const browser = await chromium.launch({ channel });
 let problems = 0;
@@ -27,8 +29,10 @@ const fail = (msg) => {
 
 const open = async (path, width, mode) => {
   const page = await browser.newPage({ viewport: { width, height: width < 768 ? 844 : 900 } });
-  await page.goto(`${site.url}${path}?mode=${mode}`, { waitUntil: 'networkidle' });
+  await page.goto(`${site.url}${path}?mode=${mode}${night}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
+  // Review-only tools (the draft picker) never ship, so they must not cover what is measured.
+  await page.addStyleTag({ content: '[data-review]{display:none!important}' });
   await page.waitForTimeout(SETTLE_MS);
   return page;
 };
@@ -54,15 +58,22 @@ async function measureContrast(page, selectors) {
       const size = parseFloat(s.fontSize);
       const large = size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700);
       el.dataset.auditHide = '';
+      // A full-page capture pins a fixed bar where it sits at scroll 0, over whatever is there. Text only passes
+      // under such a bar while scrolling (and can always scroll clear of it), so the bar is not its background.
+      for (const f of document.querySelectorAll('body *')) {
+        const fs = getComputedStyle(f);
+        if (fs.position === 'fixed' && !f.contains(el) && !(parseInt(fs.zIndex) < 0)) f.dataset.auditFixed = '';
+      }
       return { rgb: rgba.slice(0, 3), min: large ? 3 : 4.5, clip: { x: r.x, y: r.y + scrollY, width: r.width, height: r.height } };
     }, sel);
     if (!info) continue;
-    await page.addStyleTag({ content: '[data-audit-hide],[data-audit-hide] *{color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important;transition:none!important}' });
+    await page.addStyleTag({ content: '[data-audit-hide],[data-audit-hide] *{color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important;transition:none!important}[data-audit-fixed]{visibility:hidden!important}' });
     await page.waitForTimeout(50);
     const png = (await page.screenshot({ clip: info.clip, fullPage: true })).toString('base64');
     const ratio = await page.evaluate(
       async ({ png, rgb, sel }) => {
         document.querySelector(sel)?.removeAttribute('data-audit-hide');
+        document.querySelectorAll('[data-audit-fixed]').forEach((f) => f.removeAttribute('data-audit-fixed'));
         const img = new Image();
         img.src = `data:image/png;base64,${png}`;
         await img.decode();
@@ -178,7 +189,7 @@ try {
     if (!after?.inMain) fail(`after the skip link, focus went to ${after?.id ?? 'nothing'}, outside main`);
 
     // Walk every stop from the top until focus wraps.
-    await page.goto(`${site.url}?mode=night`, { waitUntil: 'networkidle' });
+    await page.goto(`${site.url}?mode=night${night}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(SETTLE_MS);
     const seen = [];
     for (let i = 0; i < 120; i++) {

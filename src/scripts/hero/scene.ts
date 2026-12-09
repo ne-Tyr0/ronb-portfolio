@@ -7,6 +7,7 @@ import { getMode, onModeChange, reducedMotion, stillMotion } from '../mode';
 import { rgb, token } from '../color';
 import { easing, time } from '../tokens';
 import { whileVisible } from './visible';
+import { lattice } from '../night/lattice';
 
 const E = 0.55; // eccentricity of the drafted orbit
 const TILT = 0.2; // radians, counter-clockwise on screen
@@ -121,6 +122,18 @@ vec4 add(vec4 o, vec3 l){ vec3 c = o.rgb + l; return vec4(c, max(o.a, max(max(c.
 float shadow(float len, float dr, float inner, float outer){ return 1.0 - smoothstep(dr - inner, dr + outer, len); }
 
 #if MODE != 1
+// Night remaster draft A: the page's columns (both edges) and a row every uLat.w, on the stars' plane, so the
+// hole bends them as it bends the stars. GL px: x0, pitch, column width, row. uLatK: columns, strength (0 off).
+uniform vec4 uLat; uniform vec2 uLatK; uniform vec3 uLatC;
+float lattice(vec2 q){
+  vec2 w = max(fwidth(q), vec2(uDpr * 0.8));
+  if (uLatK.y <= 0.0) return 0.0;
+  float x = q.x - uLat.x, ext = uLatK.x * uLat.y - (uLat.y - uLat.z);
+  if (x < -w.x || x > ext + w.x) return 0.0;
+  float f = mod(x, uLat.y), dx = min(min(f, abs(f - uLat.z)), uLat.y - f);
+  float g = mod(uRes.y - q.y, uLat.w), dy = min(g, uLat.w - g);
+  return max(1.0 - smoothstep(0.0, w.x, dx), 1.0 - smoothstep(0.0, w.y, dy)) * uLatK.y;
+}
 uniform sampler2D uMap0; uniform sampler2D uMap1; uniform sampler2D uMap2; uniform sampler2D uHalo;
 uniform float uBake; uniform float uN; uniform float uTime; // the map's texels per Rs and per side; the gas's turn
 // The traced map around the hole. A: where the light came from on the name's plane (xy) and the stars' (zw),
@@ -168,6 +181,7 @@ void main(){
   vec2 src = uLens + A.xy;
   vec4 s = stars(uLens + A.zw);
   o = over(o, s.rgb, s.a * 0.8 * B.w);
+  o = over(o, uLatC, lattice(uLens + A.zw) * B.w);
   float t = 0.0;
   if (inBox(src, uNameBox)) t = texture(uSky, src / uRes).r;
   o = over(o, uTextN, t * B.w);
@@ -203,6 +217,7 @@ void main(){
   vec2 src = uLens + A.xy;
   vec4 s = stars(uLens + A.zw);
   o = over(o, s.rgb, s.a * 0.8 * through * (1.0 - smoothstep(0.0, 0.45, uMix)));
+  o = over(o, uLatC, lattice(uLens + A.zw) * through * (1.0 - smoothstep(0.0, 0.45, uMix)));
 
   // Drafting: a faint ghost plus lamp exposure, revealed outward from the orbit as it develops.
   if (dev > 0.0 && inBox(p, uArtBox)) {
@@ -366,7 +381,7 @@ export function start(hero: HTMLElement): () => void {
   let W = 0, H = 0, dpr = 1, rs = 1, re = 0, glyphTop = 0, mw = 0, mh = 0;
   const orbit = { cx: 0, cy: 0, a: 0, b: 0 };
   // Uniforms that change only on resize, kept so a program compiled later can be brought up to date.
-  const geometry = { ell: [0, 0, 0, 0], focus: [0, 0], lampR: 1, nameBox: [0, 0, 0, 0], artBox: [0, 0, 0, 0] };
+  const geometry = { ell: [0, 0, 0, 0], focus: [0, 0], lampR: 1, nameBox: [0, 0, 0, 0], artBox: [0, 0, 0, 0], lat: [0, 1, 0, 1], latK: [0, 0] };
   // A box in canvas pixels (y down) to GL pixels (y up), padded for antialiasing and clamped to the canvas.
   const glBox = (x0: number, y0: number, x1: number, y1: number, pad: number) => [
     Math.max(0, x0 - pad), Math.max(0, H - y1 - pad), Math.min(W, x1 + pad), Math.min(H, H - y0 + pad),
@@ -391,6 +406,9 @@ export function start(hero: HTMLElement): () => void {
     gl.uniform1f(p.u('uLampR'), geometry.lampR);
     gl.uniform4fv(p.u('uNameBox'), geometry.nameBox);
     gl.uniform4fv(p.u('uArtBox'), geometry.artBox);
+    gl.uniform4fv(p.u('uLat'), geometry.lat);
+    gl.uniform2fv(p.u('uLatK'), geometry.latK);
+    gl.uniform3fv(p.u('uLatC'), rgb('--night-text'));
   };
   const link = (mode: 0 | 1 | 2): Program => (programs[mode] ??= program(`#define MODE ${mode}\n${COMMON}${FS}`));
   const scene = (mode: 0 | 1 | 2): Program => {
@@ -731,6 +749,11 @@ export function start(hero: HTMLElement): () => void {
       fill(mix > 0.5 ? 128 / 255 : 0);
     }
     bake();
+    // Night remaster draft A asks for the page's grid in the sky (--lattice on the hero, its strength).
+    const strength = parseFloat(getComputedStyle(hero).getPropertyValue('--lattice')) || 0;
+    const lat = strength > 0 ? lattice() : null;
+    geometry.lat = lat ? [lat.x0 * dpr, lat.pitch * dpr, lat.col * dpr, lat.row * dpr] : [0, 1, 0, 1];
+    geometry.latK = lat ? [lat.n, strength] : [0, 0];
     update();
   }
 
@@ -778,6 +801,8 @@ export function start(hero: HTMLElement): () => void {
     gl.uniform2f(p.u('uLamp'), lamp[0], lamp[1]);
     gl.uniform1f(p.u('uTime'), still ? 0 : ((now - epoch) / 1000) * SPIN);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // Where the hole is, for the Night remaster drafts that track it (CSS px from the hero's top left).
+    if (mix < 0.5) hero.dispatchEvent(new CustomEvent('lens', { detail: { x: lens[0] / dpr, y: (H - lens[1]) / dpr, r: 2.598 * rs } }));
     if (readout && mix < 0.5 && now - lastText > 100) {
       lastText = now;
       readout.textContent = `θE ${(re / Math.max(W, H)).toFixed(3)} · x ${(lens[0] / W).toFixed(2)} y ${(1 - lens[1] / H).toFixed(2)}`;

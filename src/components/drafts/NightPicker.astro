@@ -1,0 +1,77 @@
+---
+// Review only: picks a Night remaster draft (DESIGN.md "Night remaster drafts"). Night only; the choice is kept,
+// so the other pages follow it. Deleted once the owner picks.
+const drafts = [
+  { id: 'now', name: 'Today' },
+  { id: 'a', name: 'A Spacetime' },
+  { id: 'b', name: 'B Flight director' },
+  { id: 'c', name: 'C Photo lab' },
+];
+---
+
+<nav class="pick" aria-label="Night remaster drafts" data-only="night" data-pick data-review>
+  <p class="label">Night remaster</p>
+  <ul>
+    {
+      drafts.map((d) => (
+        <li>
+          <a class="label" href={`?night=${d.id}`} data-draft={d.id}>
+            {d.name}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  // Mark the draft on show, for screen readers too.
+  const id = document.documentElement.dataset.night;
+  document.querySelector(`[data-pick] [data-draft='${id}']`)?.setAttribute('aria-current', 'page');
+</script>
+
+<style>
+  .pick {
+    position: fixed;
+    inset-inline-end: var(--space-3);
+    inset-block-end: calc(var(--space-3) + var(--console-h, 0px));
+    z-index: 30;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--c-surface);
+    border: var(--border);
+    border-radius: var(--radius);
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  a {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    color: var(--c-text);
+    border: var(--border);
+    text-decoration: none;
+  }
+  a[aria-current] {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    color: var(--c-on-accent);
+  }
+  @media (max-width: 47.99rem) {
+    .pick > .label {
+      display: none;
+    }
+    .pick {
+      padding: var(--space-2);
+    }
+    a {
+      padding: var(--space-2);
+    }
+  }
+</style>

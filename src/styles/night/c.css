@@ -1,0 +1,260 @@
+/*
+  Night remaster draft C, Photo lab (review only; DESIGN.md "Night remaster drafts").
+  Day is the sun print, made in daylight; Night becomes the darkroom where the night plates are developed,
+  under an amber safelight. The page is the warm black bench; the hero is the night plate laid on it, with the
+  Apollo cameras' reseau crosses and edge printing in the rebate; plates are prints with their own reseau
+  under a loupe; titles are captions in the serif italic; the crew card hangs to dry on a line; the tape is
+  paper masking tape. src/scripts/night/c.ts makes the loupe, the line and the reseau. Nothing here applies by Day.
+*/
+:root[data-mode='day'] :is(.c-reseau, .c-edge, .c-loupe, .c-line, .c-clip) {
+  display: none;
+}
+
+/* Reseau crosses: on the hero five by five, on each plate three by three. */
+.c-reseau {
+  position: absolute;
+  inset: var(--paper-edge-sm) var(--paper-edge-sm) var(--space-7);
+  z-index: 1;
+  display: grid;
+  grid-template: repeat(5, 1fr) / repeat(5, 1fr);
+  place-items: center;
+  pointer-events: none;
+}
+.c-reseau.c-small {
+  inset: 0;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+}
+.c-reseau i {
+  position: relative;
+  inline-size: var(--reseau);
+  block-size: var(--reseau);
+}
+/* Small prints (the posts) take small crosses, or nine full ones crowd them. */
+.fig-post:not(.portrait) .c-reseau i {
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+}
+.c-reseau i::before,
+.c-reseau i::after {
+  content: '';
+  position: absolute;
+  background: var(--c-hero-muted);
+  opacity: 0.6;
+}
+.c-small i::before,
+.c-small i::after {
+  background: var(--c-plate-muted);
+}
+.c-reseau i::before {
+  inset: 50% 0 auto;
+  block-size: var(--hair);
+}
+.c-reseau i::after {
+  inset: 0 auto 0 50%;
+  inline-size: var(--hair);
+}
+
+/* Edge printing in the rebate below the night plate. */
+.c-edge {
+  position: absolute;
+  inset: auto var(--paper-edge-sm) 0;
+  z-index: 2;
+  block-size: var(--space-7);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-inline: var(--space-4);
+  pointer-events: none;
+}
+.hero .c-edge {
+  color: var(--c-edge-print);
+}
+
+/* The loupe: a round glass with a steel rim and a crosshair, at the zoom in tokens.css. */
+.c-loupe {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  inline-size: var(--loupe);
+  block-size: var(--loupe);
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--c-plate);
+  box-shadow:
+    0 0 0 var(--hair) var(--c-rule-strong),
+    0 0 0 var(--space-2) var(--c-bench),
+    0 0 0 calc(var(--space-2) + var(--hair)) var(--c-rule-strong),
+    var(--shadow-object);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.c-loupe[data-on] {
+  opacity: 1;
+}
+.c-glass > * {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  margin: 0;
+  transform-origin: 0 0;
+}
+.c-loupe::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--c-edge-print) 0 0) center / var(--space-5) var(--hair) no-repeat,
+    linear-gradient(var(--c-edge-print) 0 0) center / var(--hair) var(--space-5) no-repeat;
+}
+
+/* The drying line and the clip. */
+.c-line {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+  --sag: var(--line-sag);
+}
+.c-line path {
+  fill: none;
+  stroke: var(--c-rule-strong);
+  stroke-width: var(--hair);
+}
+.c-line circle {
+  r: var(--space-1);
+  fill: var(--c-rule-strong);
+}
+.c-clip {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: var(--space-5);
+  block-size: var(--space-6);
+  translate: -50% -60%;
+  background:
+    linear-gradient(var(--c-bench) 0 0) center 70% / 60% var(--hair) no-repeat,
+    var(--c-rule-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-object);
+}
+
+:root[data-mode='night'][data-night='c'] {
+  --c-ground: var(--c-bench);
+  --c-surface: var(--c-bench-raised);
+  --c-rule: var(--c-bench-rule);
+  --c-plate: var(--c-bench-raised);
+
+  /* The night plate on the bench: the bench shows round it, a deeper rebate below for the edge print. */
+  & .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border: var(--paper-edge-sm) solid var(--c-bench);
+    border-block-end-width: var(--space-7);
+    box-shadow: inset 0 0 0 var(--hair) var(--c-bench-rule);
+  }
+  & .hero .stage {
+    padding-block-end: calc(var(--space-6) + var(--space-7));
+  }
+  & .hero .plate {
+    color: var(--c-edge-print);
+  }
+
+  /* Title rows: the frame number in edge print, the title a caption in the serif italic. */
+  & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail,
+  & .contents-sec > .nt {
+    padding-block-end: var(--space-4);
+    border-block-end: var(--border);
+  }
+  & .nt .sn,
+  & .rail > p.label {
+    color: var(--c-edge-print);
+  }
+  & .nt .st,
+  & :is(.missions .name, .toc .entry, .experiments .title, .logbook .title, .experiments .game-title, .card .name) {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: var(--track-serif);
+  }
+  & .toc .entry {
+    font-size: var(--step-2);
+    font-stretch: var(--wdth-body);
+  }
+  & .logbook .title {
+    font-size: var(--step-3);
+    line-height: var(--lh-tight);
+  }
+  & .experiments .title {
+    font-size: var(--step-4);
+    line-height: var(--lh-tight);
+  }
+  & .experiments .game-title {
+    font-size: var(--step-2);
+  }
+  & :is(.logbook .stamp, .missions .head > .label, .fig .ph) {
+    color: var(--c-edge-print);
+  }
+
+  /* Prints: the bench's raised black, a hairline edge, the reseau on top. */
+  & .fig {
+    box-shadow: inset 0 0 0 var(--hair) var(--c-bench-rule);
+    cursor: zoom-in;
+  }
+  & .fig::before {
+    display: none;
+  }
+
+  /* The crew card hangs from its clip: no tilt of its own and no entrance, the swing moves it. */
+  & .profile {
+    position: relative;
+  }
+  & .card {
+    position: relative;
+    z-index: 1;
+    margin-block-start: var(--space-7);
+    transform-origin: 50% 0;
+    animation: none;
+    transform: none;
+    cursor: grab;
+  }
+  & .card[data-held] {
+    cursor: grabbing;
+  }
+
+  /* Paper masking tape across the doorway, lettered by hand in the mono: no stripes, no printed edge. */
+  & .tape {
+    background: var(--c-masking);
+    color: var(--c-on-masking);
+  }
+  & .tape::after {
+    display: none;
+  }
+  & .seg::before {
+    content: '·';
+    inline-size: auto;
+    block-size: auto;
+    background: none;
+  }
+
+  & .foot .base .label {
+    color: var(--c-edge-print);
+  }
+}
+@media (min-width: 48rem) {
+  .c-reseau {
+    inset: var(--paper-edge) var(--paper-edge) var(--space-7);
+  }
+  .c-edge {
+    inset-inline: var(--paper-edge);
+  }
+  :root[data-mode='night'][data-night='c'] .hero::after {
+    border-width: var(--paper-edge);
+    border-block-end-width: var(--space-7);
+  }
+}
