@@ -1,0 +1,371 @@
+---
+// Footer draft E, round 3: after vs-goods.store's footer. Taken from it:
+// - the name set edge to edge between two rules, its letters rising into place one after another once it is
+//   well in view;
+// - a round watch face on the floor above it that rolls sideways after the pointer, on a slightly bouncy
+//   spring, turning as it rolls (dial.ts);
+// - contact at the left edge, links stacked at the right edge, small things in the bottom corners;
+// - labels that roll over on hover, on their curve, cubic-bezier(0.5, 0, 0, 1).
+// Made this site's: the name in the hero's serif (Ron upright, Araneta italic); the watch is the orbit clock
+// (one Kepler orbit a minute); the links are the page's sections. Touch: drag along the floor, or tap it, and
+// the dial rolls there.
+// lit (draft F): the same footer on D's field, dark, and the dial leaves a lit track as it rolls.
+import Dial from './Dial.astro';
+import { sections } from '../../data/sections';
+
+interface Props {
+  lit?: boolean;
+}
+const { lit = false } = Astro.props;
+const year = new Date().getFullYear();
+const first = [...'Ron'];
+const last = [...'Araneta'];
+---
+
+<footer class:list={['foot', { lit }]} data-foot-e>
+  {
+    lit && (
+      <>
+        <canvas class="field" data-field aria-hidden="true" />
+        <div class="grid guides" data-guides aria-hidden="true">
+          {Array.from({ length: 12 }, () => (
+            <span />
+          ))}
+        </div>
+      </>
+    )
+  }
+  <div class="grid top-row">
+    <div class="contact">
+      <p class="label kicker">Contact</p>
+      <a class="send" href="#transmit">
+        <span class="roll" data-label="Send a message"><span>Send a message</span></span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+    <nav class="sec" aria-label="Footer">
+      <ul>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="roll" data-label={s.title}>
+                  <span>{s.title}</span>
+                </span>
+                <span class="n">{s.n}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+
+  <div class="grid floor" data-floor>
+    <p class="label hint" aria-hidden="true">Point along the floor</p>
+    <Dial uid={lit ? 'hatch-f' : 'hatch-e'} />
+  </div>
+
+  <div class="grid wordmark" data-rise>
+    <p class="name">
+      <span class="sr-only">Ron Araneta</span>
+      <span class="w" aria-hidden="true">
+        {first.map((c, i) => <span class="ch" style={`--i:${i}`}>{c}</span>)}
+      </span>
+      <span class="w it" aria-hidden="true">
+        {last.map((c, i) => <span class="ch" style={`--i:${i + first.length + 1}`}>{c}</span>)}
+      </span>
+    </p>
+  </div>
+
+  <div class="grid base">
+    <p class="label">© {year} Ron Araneta</p>
+    <a class="label top" href="#">
+      <span class="roll" data-label="Back to top"><span>Back to top</span></span>
+      <span aria-hidden="true">↑</span>
+    </a>
+  </div>
+</footer>
+
+<script>
+  import { dial } from './dial';
+  import { field } from './field';
+  import { stillMotion } from '../../scripts/mode';
+  import { token } from '../../scripts/tokens';
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-foot-e]')) {
+    const floor = root.querySelector<HTMLElement>('[data-floor]');
+    const el = floor?.querySelector<HTMLElement>('[data-dial]');
+    const rise = root.querySelector<HTMLElement>('[data-rise]');
+    // The name rises each time it comes well into view from below (most of it showing: it is the last thing
+    // on the page, so a fixed distance into view may never come); it is set down again once fully out below,
+    // so it is never seen dropping. Without script, or in still mode, it simply stands.
+    if (rise && !stillMotion()) {
+      rise.dataset.rise = 'down';
+      new IntersectionObserver(
+        ([e]) => {
+          if (e?.isIntersecting) rise.dataset.rise = 'up';
+        },
+        { threshold: 0.6 },
+      ).observe(rise);
+      new IntersectionObserver(([e]) => {
+        if (e && !e.isIntersecting && e.boundingClientRect.top > 0) rise.dataset.rise = 'down';
+      }).observe(rise);
+    }
+    if (!floor || !el) continue;
+    const canvas = root.querySelector<HTMLCanvasElement>('[data-field]');
+    const guides = root.querySelector<HTMLElement>('[data-guides]');
+    if (canvas && guides) {
+      // F: the dial lays a lit track where it touches the floor. The floor's top in the panel's terms.
+      const f = field(root, canvas, guides);
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const r = parseFloat(token('--trail-r')) * rem * 0.6;
+      dial(floor, el, (x0, x1, h) => {
+        const top = floor.offsetTop + h;
+        f?.stamp(x0, top, x1, top, Math.min(0.5, Math.abs(x1 - x0) * 0.05), r);
+      });
+    } else dial(floor, el);
+  }
+</script>
+
+<style>
+  .foot {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    padding-block-start: var(--space-8);
+    overflow: clip;
+    --fg: var(--c-text);
+    --mute: var(--c-muted);
+    --rule: var(--c-rule-strong);
+    --hi: var(--c-accent);
+    color: var(--fg);
+  }
+  .lit {
+    --fg: var(--c-hero-text);
+    --mute: var(--c-hero-muted);
+    --rule: var(--c-hero-muted);
+    --hi: var(--c-hero-accent);
+    background: var(--c-hero-ground);
+    transition:
+      background-color var(--dur-mode) var(--ease-in-out),
+      color var(--dur-mode) var(--ease-in-out);
+  }
+  .field {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+  .guides {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    opacity: var(--field-line);
+  }
+  .guides span {
+    border-inline: var(--hair) solid var(--c-hero-text);
+  }
+  .guides span:nth-child(n + 5) {
+    display: none;
+  }
+  .foot[data-running] .guides {
+    visibility: hidden;
+  }
+
+  /* Contact at the left edge, the sections stacked at the right edge. */
+  .top-row {
+    align-items: start;
+    row-gap: var(--space-6);
+  }
+  .contact {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .kicker,
+  .n {
+    color: var(--mute);
+  }
+  .sec {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+  .sec ul {
+    list-style: none;
+    padding: 0;
+    text-align: end;
+  }
+  .sec a,
+  .send {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding-block: var(--space-2);
+    font-size: var(--step-1);
+    line-height: var(--lh-head);
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .sec a {
+    flex-direction: row-reverse;
+  }
+  .send {
+    white-space: nowrap;
+  }
+  .n {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+  }
+  .foot a:focus-visible {
+    outline-color: var(--hi);
+  }
+
+  /* The rolling label: the word slides up and out while its copy slides up from below. */
+  .roll {
+    position: relative;
+    display: inline-block;
+    overflow: clip;
+    vertical-align: bottom;
+  }
+  .roll > span,
+  .roll::after {
+    display: block;
+    transition: transform var(--dur-reveal) var(--ease-reveal);
+  }
+  .roll::after {
+    content: attr(data-label) / '';
+    position: absolute;
+    inset: 100% 0 auto;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .roll > span,
+    a:hover .roll::after {
+      transform: translateY(-100%);
+    }
+    a:hover .roll::after {
+      transition-delay: calc(var(--stagger) / 2);
+    }
+    .send:hover .arrow {
+      transform: translateX(var(--space-2));
+    }
+  }
+  .arrow {
+    display: inline-block;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  /* The floor: the dial sits on the wordmark's top rule and rolls along it. Up and down still scroll. */
+  .floor {
+    position: relative;
+    padding-block-start: var(--space-5);
+    touch-action: pan-y;
+  }
+  .hint {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    align-self: start;
+  }
+  .floor :global(.dial) {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    margin-block: var(--space-7) calc(var(--hair) * -1);
+  }
+  /* F: on the dark field the face is the light one, like a white watch on a dark table. */
+  .lit .floor :global(.dial) {
+    --c-plate: var(--c-hero-text);
+    --c-on-plate: var(--c-hero-ground);
+    --c-plate-muted: var(--c-hero-ground);
+    --c-rule-strong: var(--c-hero-text);
+  }
+  :global([data-mode='day']) .lit .floor :global(.dial) {
+    --c-hero-accent: var(--c-hero-ground);
+  }
+
+  /* The name, edge to edge between two rules. */
+  /* The name is as wide as the columns: its size is the wordmark's content width over its width in ems. */
+  .wordmark {
+    container-type: inline-size;
+  }
+  .name {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    padding-block: var(--space-2) var(--space-4);
+    border-block: var(--hair) solid var(--rule);
+    font-family: var(--font-serif);
+    font-size: calc(100cqi / var(--name-ems));
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-serif);
+    white-space: nowrap;
+  }
+  .w {
+    display: inline-flex;
+    overflow: clip;
+    overflow-clip-margin: var(--space-2);
+    padding-block-end: 0.12em;
+  }
+  .it {
+    font-style: italic;
+    color: var(--hi);
+  }
+  .ch {
+    display: inline-block;
+  }
+  [data-rise] .ch {
+    transition: transform var(--dur-rise) var(--ease-reveal) calc(var(--i) * var(--stagger));
+  }
+  [data-rise='down'] .ch {
+    transform: translateY(110%);
+    transition: none;
+  }
+
+  .base {
+    align-items: center;
+    padding-block: var(--space-3);
+    color: var(--mute);
+  }
+  .base > * {
+    grid-column: span 2;
+    color: var(--mute);
+  }
+  .kicker,
+  .hint {
+    color: var(--mute);
+  }
+  .top {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    color: var(--fg);
+    text-decoration: none;
+  }
+
+  @media (min-width: 48rem) {
+    .guides span:nth-child(n + 5) {
+      display: block;
+    }
+    .contact {
+      grid-column: 1 / 5;
+    }
+    .sec {
+      grid-column: 9 / -1;
+    }
+    .sec a,
+    .send {
+      font-size: var(--step-2);
+    }
+    .base > * {
+      grid-column: span 6;
+    }
+  }
+</style>

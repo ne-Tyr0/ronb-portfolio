@@ -1,0 +1,140 @@
+---
+// The orbit dial, after vs-goods.store's footer watch: a round face that sits on the footer's floor, rolls
+// after the pointer and keeps time (dial.ts). The face is the site's orbit clock (owner, round 1: "I like the
+// orbit clock idea"): the hero's orbit, e 0.55, with the focus (the black hole's ring) at the centre. A body
+// goes round once a minute in Kepler's time, fast past the focus and slow far out; the twelve marks on the
+// orbit are five seconds apart, so they bunch where it is slow. On the bezel, sixty even ticks and a plain
+// pointer keep even time: the two meet at the near point, 00, every minute. Decorative: the time is no news.
+import { ellipse, conic, marks } from './kepler';
+import raw from '../../assets/ta-mark.svg?raw';
+
+const TAU = Math.PI * 2;
+const A = 52; // drawing units, in a face of radius 100: the far point clears the bezel
+const E = 0.55;
+const MU = (TAU * TAU * A ** 3) / 3600;
+const o = ellipse(MU, A, E, -Math.PI / 2, 1, 0, 0);
+const f = (n: number) => n.toFixed(2);
+const path = conic(o, 400);
+const ticks = marks(o, 12, 3, 5);
+const bezel = Array.from({ length: 60 }, (_, i) => {
+  const a = (i / 60) * TAU - Math.PI / 2;
+  const r0 = i % 5 ? 91 : 86;
+  return { x1: f(Math.cos(a) * r0), y1: f(Math.sin(a) * r0), x2: f(Math.cos(a) * 95), y2: f(Math.sin(a) * 95), major: i % 5 === 0 };
+});
+interface Props {
+  uid: string; // the hatch pattern's id: two dials on one page must not share it
+}
+const { uid } = Astro.props;
+const mark = raw.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+---
+
+<div class="dial" data-dial aria-hidden="true">
+  <svg viewBox="-100 -100 200 200">
+    <defs>
+      <pattern id={uid} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line class="hatch" x1="0" y1="0" x2="0" y2="3"></line>
+      </pattern>
+    </defs>
+    <circle class="face" r="99"></circle>
+    <g class="bezel">
+      {bezel.map((b) => <line class:list={{ major: b.major }} x1={b.x1} y1={b.y1} x2={b.x2} y2={b.y2} />)}
+    </g>
+    <path class="orbit" d={path}></path>
+    <path class="swept" data-swept d="" fill={`url(#${uid})`}></path>
+    <g class="ticks">
+      {
+        ticks.map((m) => (
+          <>
+            <line class:list={{ major: m.k % 3 === 0 }} x1={f(m.x1)} y1={f(m.y1)} x2={f(m.x2)} y2={f(m.y2)} />
+            {m.k % 3 === 0 && (
+              <text x={f(m.x + m.nx * (m.k === 6 ? -10 : 11))} y={f(m.y + m.ny * (m.k === 6 ? -10 : 11))}>
+                {String(m.k * 5).padStart(2, '0')}
+              </text>
+            )}
+          </>
+        ))
+      }
+    </g>
+    <g class="mark" transform="translate(-7.4 -76) scale(0.03125)" set:html={mark} />
+    <text class="say" x="0" y="-48">ONE ORBIT</text>
+    <text class="say" x="0" y="-41">A MINUTE</text>
+    <circle class="focus" r="6"></circle>
+    <path class="mean" data-mean d="M0 -96L-3.2 -88.5L3.2 -88.5Z"></path>
+    <circle class="body" data-body r="3.4" cx="0" cy="-23.4"></circle>
+  </svg>
+</div>
+
+<style>
+  .dial {
+    inline-size: var(--dial);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    will-change: transform;
+  }
+  svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    max-inline-size: none;
+    overflow: visible;
+  }
+  .face {
+    fill: var(--c-plate);
+    stroke: var(--c-rule-strong);
+    stroke-width: var(--hair);
+    vector-effect: non-scaling-stroke;
+  }
+  line,
+  .orbit,
+  .focus {
+    stroke-width: var(--hair);
+    vector-effect: non-scaling-stroke;
+  }
+  .bezel line {
+    stroke: var(--c-plate-muted);
+  }
+  .bezel line.major {
+    stroke: var(--c-on-plate);
+    stroke-width: calc(var(--hair) * 2);
+  }
+  .orbit {
+    fill: none;
+    stroke: var(--c-on-plate);
+  }
+  .ticks line {
+    stroke: var(--c-plate-muted);
+  }
+  .ticks line.major {
+    stroke: var(--c-on-plate);
+  }
+  text {
+    font-family: var(--font-mono);
+    font-size: 6.5px; /* drawing units: the face is 200 across */
+    letter-spacing: var(--track-label);
+    fill: var(--c-plate-muted);
+    text-anchor: middle;
+    dominant-baseline: central;
+  }
+  .say {
+    font-size: 5px;
+  }
+  .mark {
+    color: var(--c-on-plate);
+  }
+  .hatch,
+  .swept {
+    stroke: var(--c-hero-accent);
+    stroke-width: 0.5;
+  }
+  .focus {
+    fill: var(--c-hero-ground);
+    stroke: var(--c-hero-accent);
+    stroke-width: calc(var(--hair) * 2);
+  }
+  .mean {
+    fill: var(--c-hero-accent);
+  }
+  .body {
+    fill: var(--c-on-plate);
+  }
+</style>

@@ -1,0 +1,306 @@
+---
+// Footer draft D, round 3: after pheratech.com's footer (owner: "really utilize the reference websites").
+// Taken from it:
+// - the footer as a dark field whose grid lights up where the pointer passes, in a fading trail of dithered
+//   dots (field.ts);
+// - the hero's line restated at headline scale on the left;
+// - a short paragraph and one big button on the right;
+// - a rule, then the mark, link columns, and a last row with the year and the way back to the top.
+// Made this site's: the grid is the page's own columns; the light is the hero's (amber by Night; by Day the
+// paper showing through the prussian print, like the hero's lamp); the words are the owner's own; the button
+// goes to Transmit. Touch paints where it lands. Without the field (still mode, no WebGL) the grid is drawn by
+// CSS and nothing lights.
+import Mark from '../Mark.astro';
+import { sections } from '../../data/sections';
+import { channels } from '../../data/transmit';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="foot" data-foot-d>
+  <canvas class="field" data-field aria-hidden="true"></canvas>
+  <div class="grid guides" data-guides aria-hidden="true">{Array.from({ length: 12 }, () => <span />)}</div>
+
+  <div class="grid head">
+    <p class="close">A high-school builder making software for <em>space science.</em></p>
+    <div class="side">
+      <p class="say">
+        Web games, creative experiments, and soon open-source Claude skills. Now building: Thwip.
+      </p>
+      <a class="cta" href="#transmit">
+        <span>Transmit</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+
+  <div class="grid links">
+    <p class="who">
+      <Mark size="var(--space-8)" />
+      <span class="name">Ron Araneta</span>
+    </p>
+    <nav class="col sec" aria-label="Footer">
+      <h2 class="label">Sections</h2>
+      <ul>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="n">{s.n}</span>
+                {s.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="col">
+      <h2 class="label">Elsewhere</h2>
+      <ul>
+        {
+          channels.map((c) =>
+            c.href ? (
+              <li>
+                <a href={c.href}>{c.name}</a>
+              </li>
+            ) : (
+              <li>
+                {c.name} <span class="todo">[PLACEHOLDER] link</span>
+              </li>
+            ),
+          )
+        }
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid base">
+    <p class="label">© {year} Ron Araneta</p>
+    <p class="label hint" aria-hidden="true">Move across the grid</p>
+    <a class="label top" href="#">Back to top <span class="up" aria-hidden="true">↑</span></a>
+  </div>
+</footer>
+
+<script>
+  import { field } from './field';
+  const root = document.querySelector<HTMLElement>('[data-foot-d]');
+  const canvas = root?.querySelector<HTMLCanvasElement>('[data-field]');
+  const guides = root?.querySelector<HTMLElement>('[data-guides]');
+  if (root && canvas && guides) {
+    const go = () => field(root, canvas, guides);
+    'requestIdleCallback' in window ? requestIdleCallback(go, { timeout: 1500 }) : setTimeout(go, 300);
+  }
+</script>
+
+<style>
+  .foot {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100svh;
+    padding-block-start: var(--space-9);
+    background: var(--c-hero-ground);
+    color: var(--c-hero-text);
+    overflow: clip;
+    transition:
+      background-color var(--dur-mode) var(--ease-in-out),
+      color var(--dur-mode) var(--ease-in-out);
+  }
+  .field {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+  /* Without the field: the columns' edges, faint, as the field draws them. */
+  .guides {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    opacity: var(--field-line);
+  }
+  .guides span {
+    border-inline: var(--hair) solid var(--c-hero-text);
+  }
+  .guides span:nth-child(n + 5) {
+    display: none;
+  }
+  .foot[data-running] .guides {
+    visibility: hidden;
+  }
+  .foot[data-running] {
+    cursor: crosshair;
+  }
+  .foot[data-running] a {
+    cursor: pointer;
+  }
+  .head {
+    row-gap: var(--space-8);
+    align-items: end;
+  }
+  .close {
+    grid-column: 1 / -1;
+    font-family: var(--font-serif);
+    font-size: var(--close-serif);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--track-serif);
+    text-wrap: balance;
+  }
+  .close em {
+    font-style: italic;
+    color: var(--c-hero-accent);
+  }
+  .side {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-6);
+  }
+  .say {
+    max-inline-size: 30ch;
+    font-size: var(--step-1);
+    line-height: var(--lh-snug);
+    color: var(--c-hero-muted);
+  }
+  /* The one big button: the accent, full width of its columns, the arrow at the far end. */
+  .cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--cta-h);
+    padding-inline: var(--space-5);
+    border-radius: var(--radius);
+    background: var(--c-hero-accent);
+    color: var(--c-hero-ground);
+    font-family: var(--font-mono);
+    font-size: var(--step-0);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .cta:focus-visible {
+    outline: var(--focus-width) solid var(--c-hero-accent);
+    outline-offset: var(--space-1);
+  }
+  .arrow,
+  .up {
+    display: inline-block;
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cta:hover .arrow {
+      transform: translateX(var(--space-2));
+    }
+    .top:hover .up {
+      transform: translateY(calc(var(--space-1) * -1));
+    }
+    .col a:hover {
+      color: var(--c-hero-accent);
+    }
+  }
+  .links {
+    row-gap: var(--space-6);
+    margin-block-start: auto;
+    padding-block: var(--space-6);
+    border-block-start: var(--hair) solid var(--c-hero-muted);
+  }
+  .who {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--c-hero-accent);
+  }
+  .name {
+    font-family: var(--font-serif);
+    font-size: var(--step-4);
+    color: var(--c-hero-text);
+  }
+  .col {
+    grid-column: span 2;
+  }
+  .col .label {
+    margin-block-end: var(--space-3);
+    color: var(--c-hero-muted);
+  }
+  .col ul {
+    list-style: none;
+    padding: 0;
+  }
+  .col li {
+    font-size: var(--step-0);
+  }
+  .col a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding-block: var(--space-2);
+    color: var(--c-hero-text);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .col li:not(:has(a)) {
+    min-block-size: var(--touch);
+    padding-block: var(--space-2);
+  }
+  .n,
+  .todo {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    color: var(--c-hero-muted);
+  }
+  .base {
+    align-items: center;
+    padding-block: var(--space-4);
+    border-block-start: var(--hair) solid var(--c-hero-muted);
+    color: var(--c-hero-muted);
+  }
+  .base > * {
+    grid-column: span 2;
+    color: var(--c-hero-muted);
+  }
+  .hint {
+    display: none;
+  }
+  .top {
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    color: var(--c-hero-text);
+    text-decoration: none;
+  }
+  .foot a:focus-visible {
+    outline-color: var(--c-hero-accent);
+  }
+  @media (min-width: 48rem) {
+    .guides span:nth-child(n + 5) {
+      display: block;
+    }
+    .close {
+      grid-column: 1 / 9;
+    }
+    .side {
+      grid-column: 9 / -1;
+    }
+    .who {
+      grid-column: 1 / 7;
+    }
+    .col {
+      grid-column: span 3;
+    }
+    .base > * {
+      grid-column: span 4;
+    }
+    .foot[data-running] .hint {
+      display: block;
+      justify-self: center;
+    }
+  }
+</style>

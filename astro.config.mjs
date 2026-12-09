@@ -10,7 +10,8 @@ const glsl = {
   name: 'minify-glsl',
   enforce: 'pre',
   transform(code, id) {
-    if (!id.replace(/\\/g, '/').endsWith('/src/scripts/hero/scene.ts')) return null;
+    const file = id.replace(/\\/g, '/');
+    if (!file.endsWith('/src/scripts/hero/scene.ts') && !file.endsWith('/src/components/drafts/field.ts')) return null;
     // Lines split on CRLF too: a Windows checkout can have them, and a comment left in would swallow the rest.
     const minify = (/** @type {string} */ src) =>
       src
