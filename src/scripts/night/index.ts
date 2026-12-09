@@ -1,8 +1,3 @@
-// Night remaster drafts: each draft's moving parts load only when it is the one picked. Day never runs them;
-// each draft pauses itself while the page is in Day.
-const drafts: Record<string, () => Promise<{ start: () => void }>> = {
-  a: () => import('./a'),
-  b: () => import('./b'),
-  c: () => import('./c'),
-};
-drafts[document.documentElement.dataset.night ?? '']?.().then((m) => m.start());
+// Night remaster: the Flight director's moving parts load only when a colourway of it is picked (not for
+// today's Night). Day never runs them; they pause themselves while the page is in Day.
+if (document.documentElement.dataset.night !== 'now') import('./b').then((m) => m.start());

@@ -6,9 +6,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/night/shared.css';
-import '../styles/night/a.css';
 import '../styles/night/b.css';
-import '../styles/night/c.css';
 import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import serifLatin from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
 import { url } from '../lib/url';
@@ -77,16 +75,16 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
-      // Night remaster drafts (DESIGN.md "Night remaster drafts"): ?night= picks one and is remembered; Day
-      // never reads it. 'now' is today's Night, for comparison.
-      const drafts = ['now', 'a', 'b', 'c'];
+      // Night remaster (DESIGN.md "Night remaster, round 2"): ?night= picks a Flight director colourway and
+      // is remembered; Day never reads it. 'now' is today's Night, for comparison.
+      const drafts = ['now', 'white', 'red', 'grey'];
       let night = query.get('night');
       if (drafts.includes(night)) {
         try { localStorage.setItem('night', night); } catch {}
       } else {
         try { night = localStorage.getItem('night'); } catch {}
       }
-      root.dataset.night = drafts.includes(night) ? night : 'a';
+      root.dataset.night = drafts.includes(night) ? night : 'white';
       document.querySelector('meta[name="theme-color"]').content = themes[mode];
       requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
     </script>

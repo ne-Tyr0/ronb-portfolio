@@ -1,40 +1,93 @@
 /*
-  Night remaster draft B, Flight director (review only; DESIGN.md "Night remaster drafts").
-  The page as a flight controller's console, after the 1960s and 70s mission control rooms: titles in the
-  mono like display headers, section codes in boxes, amber readouts with a faint bloom, plates as display
-  screens with a graticule, the hazard stripe as a guard band, a command strip along the bottom
-  (src/scripts/night/b.ts) and brackets that track the hole. No scanlines, no flicker, no green: a console,
-  not a film prop. Nothing here applies by Day.
+  Night remaster, Flight director (review only; DESIGN.md "Night remaster, round 2").
+  The page as a flight controller's console, after the 1960s and 70s mission control rooms: titles in the mono
+  like display headers, section codes in boxes, plates as display screens with a graticule, the hazard stripe
+  as a guard band, a command strip along the bottom (src/scripts/night/b.ts) and brackets that track the hole.
+  No scanlines, no flicker: a console, not a film prop. Nothing here applies by Day, and the hero is laid out
+  exactly as it is by Day (the switch draws the name from that layout).
+
+  One rule for colour: the signal colour marks only what is live (the clock, the prompt, a lit lamp, the
+  tracking brackets, the status dots, the footer's trail). Readouts are in the text colour, labels muted.
+  One rule for type: the mono for the system (titles, labels, readouts), the serif for the owner's own voice
+  (the name, the lead lines), the sans for reading.
+
+  Three colourways (data-night): white (the Apollo control room's black-and-white screens), red (the dim red
+  that keeps an observer's eyes dark-adapted), grey (the consoles' painted grey, with green GO lamps). The
+  black hole keeps its own gold in all three: the scene reads its colours from the primitives, not these roles.
 */
+
+/* Colourways: only roles change, so every component follows. */
+:root[data-mode='night'][data-night='white'] {
+  --c-accent: var(--bw-signal);
+  --c-hero-accent: var(--bw-signal);
+  --b-glow: var(--bw-glow);
+}
+:root[data-mode='night'][data-night='red'] {
+  --c-accent: var(--br-signal);
+  --c-hero-accent: var(--br-signal);
+  --b-glow: var(--br-glow);
+}
+:root[data-mode='night'][data-night='grey'] {
+  --c-accent: var(--bg-signal);
+  --c-hero-accent: var(--bg-signal);
+  --b-glow: var(--bg-glow);
+  --c-ground: var(--bg-ground);
+  --c-surface: var(--bg-panel);
+  --c-plate: var(--bg-panel);
+  --c-rule: var(--bg-rule);
+  --c-rule-strong: var(--bg-rule-strong);
+  --b-ground: var(--bg-bar);
+  --b-panel: var(--bg-panel);
+}
+
+/* The console: the transcript above, the strip below, both on the page's grid. Under the side rail, so the
+   rail's switch stays on top. Below the fold until docked (b.ts), or while anything in it has focus. */
 .b-console {
   position: fixed;
   inset-inline: 0;
   inset-block-end: 0;
-  z-index: 25;
+  z-index: 4;
   pointer-events: none;
+  translate: 0 100%;
+  transition: translate var(--dur-base) var(--ease-out);
+}
+.b-console:is([data-docked], [data-focus]) {
+  translate: 0 0;
+}
+:root[data-motion='still'] .b-console {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .b-console {
+    transition: none;
+  }
 }
 :root[data-mode='day'] :is(.b-console, .b-reticle) {
   display: none;
 }
-.b-strip {
+.b-bar {
   pointer-events: auto;
+  background: var(--b-ground);
+  border-block-start: var(--hair) solid var(--c-rule-strong);
+}
+.b-strip.grid {
   display: flex;
   align-items: center;
   gap: var(--space-5);
   block-size: var(--b-strip);
-  padding-inline: var(--margin);
-  background: var(--b-ground);
-  border-block-start: var(--hair) solid var(--c-rule-strong);
   color: var(--c-muted);
 }
 .b-met {
   color: var(--c-accent);
-  text-shadow: var(--b-phosphor);
+  text-shadow: var(--b-bloom) var(--b-glow);
   font-variant-numeric: tabular-nums;
 }
 .b-loc,
 .b-utc {
   white-space: nowrap;
+}
+.b-utc {
+  font-variant-numeric: tabular-nums;
 }
 .b-line {
   flex: 1;
@@ -69,20 +122,22 @@
   outline-color: var(--c-accent);
   outline-offset: calc(var(--focus-width) * -1);
 }
+.b-outrow {
+  margin-block-end: var(--space-2);
+}
 .b-out {
+  grid-column: 1 / -1;
+  justify-self: start;
   display: grid;
   gap: var(--space-1);
   max-inline-size: var(--measure);
-  margin-inline-start: var(--margin);
-  margin-block-end: var(--space-2);
   padding: var(--space-3) var(--space-4);
   background: var(--b-ground);
   border: var(--hair) solid var(--c-rule-strong);
   font-family: var(--font-mono);
   font-size: var(--step--1);
   line-height: var(--lh-snug);
-  color: var(--c-accent);
-  text-shadow: var(--b-phosphor);
+  color: var(--c-text);
   opacity: 0;
   translate: 0 var(--space-2);
   transition:
@@ -93,21 +148,17 @@
   display: none;
 }
 .b-out[data-on] {
+  pointer-events: auto;
   opacity: 1;
   translate: 0 0;
 }
 .b-out p:first-child {
-  color: var(--c-text);
+  color: var(--c-accent);
 }
 @media (max-width: 47.99rem) {
   .b-loc,
   .b-utc {
     display: none;
-  }
-}
-@media (min-width: 80rem) {
-  .b-console {
-    inset-inline-start: var(--rail);
   }
 }
 
@@ -155,21 +206,11 @@
   color: var(--c-hero-accent);
 }
 
-:root[data-mode='night'][data-night='b'] {
+:root[data-mode='night']:not([data-night='now']) {
   --console-h: var(--b-strip);
   scroll-padding-block-end: var(--b-strip); /* a focused field never scrolls in under the strip */
   & body {
     padding-block-end: var(--b-strip);
-  }
-  & .hero .stage {
-    padding-block-end: calc(var(--space-6) + var(--b-strip));
-  }
-  & .hero :is(.plate, .aux) {
-    color: var(--c-hero-accent);
-  }
-  & .hero .aux [data-readout],
-  & .hero .aux > span {
-    text-shadow: var(--b-phosphor);
   }
 
   /* Title rows: a boxed code, the title in the mono like a display header, a lamp, a double rule. */
@@ -182,9 +223,8 @@
     justify-self: start;
     align-self: start;
     padding: var(--space-1) var(--space-2);
-    border: var(--hair) solid var(--c-accent);
-    color: var(--c-accent);
-    text-shadow: var(--b-phosphor);
+    border: var(--hair) solid var(--c-rule-strong);
+    color: var(--c-text);
   }
   & .nt .st {
     font-family: var(--font-mono);
@@ -211,16 +251,12 @@
   & [data-acq] > .rail > p.label::before {
     background: var(--c-accent);
     border-color: var(--c-accent);
-    box-shadow: var(--b-phosphor);
+    box-shadow: var(--b-bloom) var(--b-glow);
   }
 
-  /* Readouts: every value in amber with its bloom; the labels stay muted. */
-  & :is(.meta, .rows) dd,
-  & .toc .note {
-    color: var(--c-accent);
-    text-shadow: var(--b-phosphor);
-  }
-  & :is(.missions .name, .toc .entry, .experiments .title, .logbook .title, .experiments .game-title) {
+  /* Names of things in the mono, upper case: sections, missions, entries, trays, games, the footer's links. */
+  & :is(.missions .name, .toc .entry, .experiments .title, .logbook .title, .experiments .game-title),
+  & .foot :is(.send, .sec a) {
     font-family: var(--font-mono);
     font-weight: 400;
     font-stretch: var(--wdth-body);
@@ -232,6 +268,17 @@
   }
   & .missions .lead .name {
     font-size: var(--step-5);
+  }
+  & .foot :is(.send, .sec a) {
+    font-size: var(--step-1);
+  }
+  /* Readouts in the mono, in the text colour, beside their muted labels. */
+  & :is(.meta, .rows) dd,
+  & .elsewhere .rows li > :not(.label) {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    color: var(--c-text);
   }
 
   /* Plates: display screens with a graticule (ten by eight, like a scope's), the code at the centre. */
@@ -245,22 +292,26 @@
   & .fig .ph {
     padding: var(--space-2) var(--space-3);
     background: var(--b-panel);
-    color: var(--c-accent);
-    text-shadow: var(--b-phosphor);
+    color: var(--c-muted);
   }
   & .fig::before {
-    --m: var(--c-accent);
+    --m: var(--c-rule-strong);
   }
   & .skill {
     background: var(--b-panel);
     box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
   }
 
-  /* The hazard stripe as a guard band: level, like the stripes painted round a console's critical switches. */
+  /* The hazard stripe as a guard band: level, like the stripes painted round a console's critical switches.
+     It and the Remove before flight tag are warnings, not live signals, so they are printed in the text colour. */
   & .tape,
   & .tape.bottom {
     transform: translateX(-50%);
     box-shadow: none;
+  }
+  & :is(.tape, .transmit .tag) {
+    --c-accent: var(--c-text);
+    --c-on-accent: var(--c-ground);
   }
 
   /* The crew card squared up on the console, a badge in its slot. */
@@ -270,8 +321,9 @@
     box-shadow: inset 0 0 0 var(--hair) var(--c-rule-strong);
   }
 
+  /* The send key, like the console's other keys: a hairline box in the text colour. */
   & .transmit button {
-    border-color: var(--c-accent);
-    color: var(--c-accent);
+    border-color: var(--c-rule-strong);
+    color: var(--c-text);
   }
 }

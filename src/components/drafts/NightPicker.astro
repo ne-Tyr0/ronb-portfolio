@@ -1,16 +1,16 @@
 ---
-// Review only: picks a Night remaster draft (DESIGN.md "Night remaster drafts"). Night only; the choice is kept,
-// so the other pages follow it. Deleted once the owner picks.
+// Review only: picks a Flight director colourway, or today's Night (DESIGN.md "Night remaster, round 2").
+// Night only; the choice is kept, so the other pages follow it. Deleted once the owner picks.
 const drafts = [
   { id: 'now', name: 'Today' },
-  { id: 'a', name: 'A Spacetime' },
-  { id: 'b', name: 'B Flight director' },
-  { id: 'c', name: 'C Photo lab' },
+  { id: 'white', name: 'White phosphor' },
+  { id: 'red', name: 'Red light' },
+  { id: 'grey', name: 'Console grey' },
 ];
 ---
 
-<nav class="pick" aria-label="Night remaster drafts" data-only="night" data-pick data-review>
-  <p class="label">Night remaster</p>
+<nav class="pick" aria-label="Flight director colourways" data-only="night" data-pick data-review>
+  <p class="label">Flight director</p>
   <ul>
     {
       drafts.map((d) => (

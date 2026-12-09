@@ -895,6 +895,32 @@ Checks: `npm run check` (0 errors), `build`, `contrast` (14 pass; the drafts' ow
 
 Fixed on the way: splitting the h2 titles into spans changed Day's text rendering by a few pixels, so the h2 stayed whole and the title row became its own element. C's swing wrote the card's transform by Day too and would have undone Day's tilt; it now writes only by Night. A's hint sat on the collapsed hole; it now steps out by the hole's size. C's drying line ran across the profile sheet and doubled its top rule; it now ends at the sheet between two pegs. The console is now a landmark, its command line shows the site's focus ring, and its transcript folds away when the command line loses focus.
 
+## Night remaster, round 2 (2026-12-09)
+Owner on round 1: "I like Flight director but not the colors, there are inconsistencies in the website, I also noticed an error in the light mode." So A and C are deleted: a.ts, c.ts, lattice.ts, a.css, c.css and their tokens, and the grid in the hero's shader. scene.ts is back to the shipped shader plus one line that reports where the hole is, for B's brackets. Flight director now comes in three colourways, picked with `?night=now|white|red|grey` or the picker (Night only, default white). Not pushed.
+
+The light mode error: switching from Night to Day with B or C showed the name twice in the hero, a ghost just below it. Both gave the hero more bottom padding by Night (B to clear its console strip), so by Night the name sat 48 px higher. The switch moved the name back, but the scene draws it from the layout it measured, so the old copy stayed. Fixed at the root: the hero is laid out the same in both modes, and the console waits below the fold until the hero has scrolled clear of it (or something in it takes focus), then docks. A scripted check confirms the name's box is the same in Night and Day for every colourway at 1440, 768 and 390; with the old B it moved by 48 px. Docking first used a visibility observer, which never fires when one fast scroll carries the hero's foot from below the screen to above it; it now checks once a frame while scrolling.
+
+Inconsistencies fixed in B:
+- Colour. Amber was on almost everything: readouts, the boxed numbers, the plates' codes and corners, the send button, the tape, the tag. Now one rule: the signal colour only on what is live (the elapsed-time clock, the prompt and caret, a lit lamp, the tracking brackets, status dots, the footer's trail and the dial's pointer). Readouts are in the text colour, labels muted, boxes and plate corners in the strong rule. The hazard tape and the Remove before flight tag are warnings, not signals, so they are printed in the text colour.
+- Type. Three faces mixed with no rule: mission names in the mono, the card's name in the serif, the footer's links and every readout in the sans. Now the mono is for the system (section titles; the names of missions, entries, trays and games; labels; readouts; the footer's links), the serif for the owner's own voice (the name in the hero, the footer and the crew card; the lead lines), the sans for reading.
+- Alignment. The strip's text sat on the page margin, 26 px right of the columns at 1440. The strip and its transcript now sit on the page's own grid, under the side rail.
+
+The colourways. Only roles change (the accent, the hero's accent and the bloom; grey also the grounds and rules), so every component follows:
+- White phosphor: signal `--bw-signal` oklch(0.97 0.008 250), after the Apollo control room's black-and-white screens. Monochrome; the black hole's gold is the only colour on the page.
+- Red light: signal `--br-signal` oklch(0.64 0.2 27), the dim red that observers and cockpits use at night to keep their eyes dark-adapted.
+- Console grey: the sections on the consoles' painted grey (`--bg-ground` oklch(0.215 0.005 255)), panels a step lighter, the strip a step darker, and green GO lamps (`--bg-signal` oklch(0.8 0.13 152)). The hero and the footer keep the black of space, so the page reads as a console between two skies.
+In all three the black hole keeps its gold (the scene reads its own primitives), and the footer's dial and lit grid stay; the grid's light and the dial's pointer take the signal colour.
+
+Recommendation: White phosphor. It is the closest to the brief (modern, clean, NASA, terminal-like) and the most restrained: with no other colour on the page, the gold of the black hole is the one thing that glows, and the console reads as an instrument rather than a theme. Red is the most atmospheric but red in an interface reads as an alarm: the In development dot and every lit lamp look like faults. Grey is the most like a real control room, but its green sits close to the terminal-green cliché, and the page then has two grounds.
+
+Weak spots, honestly:
+- All: switching modes still changes the layout below the hero (the title rows come and go). See the perf numbers below.
+- The console is no longer on the first screen; visitors meet it once they scroll past the hero. The `/` key brings it up anywhere.
+- White: a lit lamp is white on black, so the lamps carry less signal than in red or grey.
+- Red and grey: as above, alarm red and terminal green.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (14 pass) and the 24 colourway pairs computed separately (all pass AA; text 5.29:1 at the lowest, red on the panels; borders 3.39:1, grey's strong rule on its panels). `audit` with `NIGHT=now|white|red|grey`: no problems. Day still shots at three widths on home and specimen with each colourway: identical to before the drafts (the same 3 px of raster noise on the specimen at 1440). `perf` on the throttled phone, two runs each: the switch took 176 to 312 ms with White phosphor (over the 200 ms budget in three of four switches) against 144 to 192 ms for today's Night (one run also logged a 1.4 s switch, which says this machine was busy); every other budget is met, JS 18.3 KB gzipped against today's 15.8. The cost is the title rows laid out at the switch; the build-out has to win it back. Played in the browser pane: Night to Day and back with White phosphor, no ghost; a fast scroll docks the console in Red light. Scripted at 1440: whoami and travel to Profile in each colourway; full pages at 1440 for all three, at 768 and 390 for White phosphor, at 390 for Console grey. No console errors.
+
 ## Rejected
 | What | Why |
 |---|---|

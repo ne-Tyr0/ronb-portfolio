@@ -165,36 +165,26 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move or morph on screen */
 }
 
-/* Night remaster drafts (review only; DESIGN.md "Night remaster drafts"). Read only under
+/* Night remaster (review only; DESIGN.md "Night remaster, round 2"). Read only under
    [data-mode='night'][data-night]; Day never uses them. */
 :root {
-  --title-night: clamp(3.5rem, 1.25rem + 7.5vw, 9.5rem); /* section titles, 56 to 152px */
-  --lh-title: 0.88;
-  /* A, Spacetime: the page's grid as one fabric that masses bend. */
-  --a-line: 0.075;           /* the grid's lines below the hero, their opacity */
-  --a-sky-line: 0.07;        /* the grid in the hero's sky, bent by the hole */
-  --a-mass: 2.75rem;         /* the pointer's mass: its Einstein radius */
-  --a-mass-max: 7.5rem;      /* fully collapsed */
-  --a-collapse: 1400ms;      /* holding this long collapses it */
-  --a-evaporate: 800ms;      /* the flash as it goes */
-  --a-glass: oklch(0.135 0.009 273 / 0.72); /* the crew card over the grid: the ground, see-through */
-  /* B, Flight director: the console. */
+  /* Flight director: the console. Its colourways: the signal colour for what is live, and its faint bloom. */
   --b-strip: 3rem;           /* the command strip along the bottom */
+  --b-reticle: 7rem;         /* the tracking brackets' least size around the hole */
   --b-ground: oklch(0.115 0.008 273);
   --b-panel: oklch(0.155 0.01 268);
-  --b-phosphor: 0 0 0.9em oklch(0.806 0.11 77 / 0.28); /* amber readouts, a faint bloom like a lit display */
-  --b-reticle: 7rem;         /* the tracking brackets' least size around the hole */
-  /* C, Photo lab: the darkroom where the night plates are developed, under an amber safelight. */
-  --c-bench: oklch(0.142 0.011 58);
-  --c-bench-raised: oklch(0.182 0.013 58);
-  --c-bench-rule: oklch(0.29 0.014 60);
-  --c-edge-print: oklch(0.806 0.11 77 / 0.78);  /* film edge lettering is printed in the safelight's amber */
-  --c-masking: oklch(0.84 0.035 84 / 0.92);     /* paper masking tape */
-  --c-on-masking: oklch(0.25 0.02 60);
-  --loupe: 11rem;
-  --loupe-zoom: 2.5;
-  --line-sag: 1.25rem;       /* the drying line's sag */
-  --reseau: 1.125rem;        /* a reseau cross, after the Apollo cameras' reseau plate */
+  --b-bloom: 0 0 0.9em;      /* a lit lamp or clock's bloom, in its colourway's glow */
+  --bw-signal: oklch(0.97 0.008 250);     /* white: the Apollo control room's black-and-white screens */
+  --bw-glow: oklch(0.97 0.008 250 / 0.2);
+  --br-signal: oklch(0.64 0.2 27);        /* red: the dim red that keeps an observer's eyes dark-adapted */
+  --br-glow: oklch(0.64 0.2 27 / 0.32);
+  --bg-signal: oklch(0.8 0.13 152);       /* grey: the consoles' green GO lamps */
+  --bg-glow: oklch(0.8 0.13 152 / 0.24);
+  --bg-ground: oklch(0.215 0.005 255);    /* the consoles' painted grey */
+  --bg-panel: oklch(0.255 0.006 255);
+  --bg-bar: oklch(0.18 0.005 255);
+  --bg-rule: oklch(0.33 0.006 255);
+  --bg-rule-strong: oklch(0.56 0.006 255);
 }
 
 /* Hero layers that keep one colour in both modes: the switch fades the night layer over the day print,

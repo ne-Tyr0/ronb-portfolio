@@ -1,5 +1,7 @@
-// Night remaster draft B, Flight director: the page as a flight controller's console.
-// - A command strip along the bottom: mission elapsed time since you arrived, where you are, a command line
+// Night remaster, Flight director: the page as a flight controller's console
+// (DESIGN.md "Night remaster, round 2").
+// - A command strip along the bottom, docked once you leave the hero (so the hero is laid out the same in both
+//   modes): mission elapsed time since you arrived, where you are, a command line
 //   (press / to type; help lists the commands) and UTC. Commands travel to sections, print the crew card, switch
 //   the mode, and print the flight log: what this visit has done, timed from arrival, in the controllers' terms.
 // - Brackets in the hero that track the black hole as you steer it (the scene reports where it is).
@@ -23,18 +25,21 @@ export function start(): void {
   const wrap = document.createElement('aside');
   wrap.className = 'b-console';
   wrap.setAttribute('aria-label', 'Flight console');
+  // Both rows sit on the page's own grid, so the console's text lines up with the columns above it.
   wrap.innerHTML = `
-    <div class="b-out" aria-live="polite"></div>
-    <form class="b-strip" autocomplete="off">
-      <span class="b-met label"></span>
-      <span class="b-loc label"></span>
-      <label class="b-line">
-        <span class="sr-only">Console command</span>
-        <span class="b-prompt" aria-hidden="true">&gt;</span>
-        <input class="b-cmd" name="cmd" spellcheck="false" enterkeyhint="go" placeholder="Type help, or press /" />
-      </label>
-      <span class="b-utc label"></span>
-    </form>`;
+    <div class="b-outrow grid"><div class="b-out" aria-live="polite"></div></div>
+    <div class="b-bar">
+      <form class="b-strip grid" autocomplete="off">
+        <span class="b-met label"></span>
+        <span class="b-loc label"></span>
+        <label class="b-line">
+          <span class="sr-only">Console command</span>
+          <span class="b-prompt" aria-hidden="true">&gt;</span>
+          <input class="b-cmd" name="cmd" spellcheck="false" enterkeyhint="go" placeholder="Type help, or press /" />
+        </label>
+        <span class="b-utc label"></span>
+      </form>
+    </div>`;
   document.body.append(wrap);
   const out = wrap.querySelector<HTMLElement>('.b-out')!;
   const form = wrap.querySelector<HTMLFormElement>('form')!;
@@ -200,5 +205,31 @@ export function start(): void {
       ret.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px)`;
       ret.dataset.on = '';
     });
+  }
+
+  // Docking: the strip stays below the fold while the hero's foot is where it would sit, and comes up once the
+  // hero has scrolled clear of it. Focus inside the console (the / key, or Tab) brings it up at any time.
+  const dock = (up: boolean) => wrap.toggleAttribute('data-docked', up);
+  wrap.addEventListener('focusin', () => wrap.toggleAttribute('data-focus', true));
+  wrap.addEventListener('focusout', () => wrap.toggleAttribute('data-focus', false));
+  if (!hero) dock(true);
+  else {
+    // Checked once a frame while scrolling: a fast scroll can carry the hero's foot from below the screen to
+    // above it in one step, which a visibility observer never reports.
+    const root = getComputedStyle(document.documentElement);
+    const strip = parseFloat(root.getPropertyValue('--b-strip')) * parseFloat(root.fontSize) || 48; // rem to px
+    let queued = false;
+    const check = () => {
+      queued = false;
+      dock(hero.getBoundingClientRect().bottom <= innerHeight - strip + 1);
+    };
+    const queue = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(check);
+    };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    check();
   }
 }
