@@ -11,6 +11,8 @@ import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { serve, channel } from './serve.mjs';
 
+// NIGHT=now|a|b|c measures one Night remaster draft (they are picked by ?night=).
+const night = process.env.NIGHT ? `&night=${process.env.NIGHT}` : '';
 const budget = { lcp: 2500, cls: 0.1, inp: 200, jsKb: 170 };
 const SETTLE_MS = 6000; // effects load at idle, and idle comes late on a 4x-slowed CPU
 const shots = new URL('../design/shots/', import.meta.url);
@@ -75,7 +77,7 @@ async function run({ browser, mode, phone }) {
       js.push({ url: r.url(), gz: gzipSync(await r.body()).length });
     } catch {}
   });
-  await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'load' });
+  await page.goto(`${site.url}?mode=${mode}${night}`, { waitUntil: 'load' });
   await page.waitForTimeout(SETTLE_MS);
   const loaded = await page.evaluate(() => ({ ...window.__perf }));
   return { context, page, loaded, js };
@@ -141,7 +143,7 @@ for (const f of fallbacks) {
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-      await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'networkidle' });
+      await page.goto(`${site.url}?mode=${mode}${night}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(2600);
       const state = await page.evaluate(() => ({
         canvas: Boolean(document.querySelector('.hero canvas')),
@@ -163,7 +165,7 @@ try {
     console.log(`reduced motion, ${mode}`);
     const context = await still.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.goto(`${site.url}?mode=${mode}`, { waitUntil: 'networkidle' });
+    await page.goto(`${site.url}?mode=${mode}${night}`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(2600);
     const s = await page.evaluate(() => ({
       motion: document.documentElement.dataset.motion,
