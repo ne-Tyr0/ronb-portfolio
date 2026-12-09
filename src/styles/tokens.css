@@ -127,15 +127,13 @@
   --glow-tag: 0 0 6px oklch(0.951 0.011 95 / 0.25);
   --grain-opacity: 0.55;     /* day: mottled sun-print texture */
   --card-w: 22rem;           /* profile crew card, about a badge held at reading distance */
-  /* Footer drafts, round 3 (after pheratech.com and vs-goods.store). */
-  --close-serif: clamp(2.75rem, 1.2rem + 6.4vw, 8rem); /* D: the hero's line restated, 44 to 128px */
-  --name-ems: 4.4;           /* E, F: "Ron Araneta" is this many ems wide, so it can be set edge to edge */
-  --dial: clamp(10rem, 7rem + 13vw, 19rem); /* E, F: the rolling orbit dial's diameter, 160 to 304px */
-  --cta-h: var(--space-8);   /* D, F: the one big button's height */
-  --trail-r: 1.75rem;        /* D, F: the pointer's trail, its radius on the grid */
-  --trail-fade: 900ms;       /* D, F: the trail fades by two thirds in this */
-  --field-line: 0.1;         /* D, F: the grid's lines, their opacity where no trail is */
-  --dither: 3;               /* D, F: the trail's dots, one every this many device pixels */
+  /* Footer (after pheratech.com and vs-goods.store). */
+  --name-ems: 4.4;           /* "Ron Araneta" is this many ems wide, so it can be set edge to edge */
+  --dial: clamp(10rem, 7rem + 13vw, 19rem); /* the rolling orbit dial's diameter, 160 to 304px */
+  --trail-r: 1.75rem;        /* the pointer's trail, its radius on the grid */
+  --trail-fade: 900ms;       /* the trail fades by two thirds in this */
+  --field-line: 0.1;         /* the grid's lines, their opacity where no trail is */
+  --dither: 3;               /* the trail's dots, one every this many device pixels */
   --card-tilt: -2deg;        /* laid on the page, not pinned square */
   /* Hazard tape across sections that still hold placeholders. Accent and ground, so it stays in the palette:
      amber and black at night, prussian and paper by day. */
@@ -156,10 +154,10 @@
   --spring-lens: 1400ms;     /* the lens's spring period: it glides after the pointer and settles (WebGL scene) */
   --spring-lens-bounce: 0.25; /* how far that spring overshoots: 0 none, 1 never settles */
   --stagger: 60ms;
-  --ease-reveal: cubic-bezier(0.5, 0, 0, 1); /* footer drafts: rolling labels and the rising name (vs-goods.store's curve) */
-  --dur-reveal: 440ms;       /* footer drafts: a label rolls over in this */
-  --dur-rise: 1000ms;        /* footer drafts: each letter of the name rises in this */
-  --spring-roll: 700ms;      /* footer drafts: the dial's spring period as it rolls after the pointer */
+  --ease-reveal: cubic-bezier(0.5, 0, 0, 1); /* footer: rolling labels and the rising name (vs-goods.store's curve) */
+  --dur-reveal: 440ms;       /* footer: a label rolls over in this */
+  --dur-rise: 1000ms;        /* footer: each letter of the name rises in this */
+  --spring-roll: 700ms;      /* footer: the dial's spring period as it rolls after the pointer */
   --spring-roll-bounce: 0.3; /* how far it overshoots */
   --dur-travel: 300ms;       /* fast travel: an in-page link scrolls a screen or less in this; longer trips take longer */
   --dur-travel-max: 800ms;   /* the longest trip, top to bottom of the page */

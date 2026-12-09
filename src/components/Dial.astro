@@ -1,12 +1,12 @@
 ---
 // The orbit dial, after vs-goods.store's footer watch: a round face that sits on the footer's floor, rolls
-// after the pointer and keeps time (dial.ts). The face is the site's orbit clock (owner, round 1: "I like the
+// after the pointer and keeps time (src/scripts/footer/dial.ts). The face is the site's orbit clock (owner, round 1: "I like the
 // orbit clock idea"): the hero's orbit, e 0.55, with the focus (the black hole's ring) at the centre. A body
 // goes round once a minute in Kepler's time, fast past the focus and slow far out; the twelve marks on the
 // orbit are five seconds apart, so they bunch where it is slow. On the bezel, sixty even ticks and a plain
 // pointer keep even time: the two meet at the near point, 00, every minute. Decorative: the time is no news.
-import { ellipse, conic, marks } from './kepler';
-import raw from '../../assets/ta-mark.svg?raw';
+import { ellipse, conic, marks } from '../scripts/footer/kepler';
+import raw from '../assets/ta-mark.svg?raw';
 
 const TAU = Math.PI * 2;
 const A = 52; // drawing units, in a face of radius 100: the far point clears the bezel
@@ -21,10 +21,7 @@ const bezel = Array.from({ length: 60 }, (_, i) => {
   const r0 = i % 5 ? 91 : 86;
   return { x1: f(Math.cos(a) * r0), y1: f(Math.sin(a) * r0), x2: f(Math.cos(a) * 95), y2: f(Math.sin(a) * 95), major: i % 5 === 0 };
 });
-interface Props {
-  uid: string; // the hatch pattern's id: two dials on one page must not share it
-}
-const { uid } = Astro.props;
+const uid = 'dial-hatch';
 const mark = raw.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 ---
 

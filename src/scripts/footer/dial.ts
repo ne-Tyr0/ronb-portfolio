@@ -5,8 +5,8 @@
 // mean anomaly, solved for Kepler's time, with the slice swept since the last mark hatched; the bezel pointer
 // at the plain second. Runs while on screen; in still mode it does not roll, and the time steps once a second.
 import { ellipse, atMean, sweep } from './kepler';
-import { stillMotion } from '../../scripts/mode';
-import { time, token } from '../../scripts/tokens';
+import { stillMotion } from '../mode';
+import { time, token } from '../tokens';
 
 const TAU = Math.PI * 2;
 const A = 52;
@@ -15,13 +15,12 @@ const MU = (TAU * TAU * A ** 3) / 3600;
 const ORBIT = ellipse(MU, A, E, -Math.PI / 2, 1, 0, 0);
 const STEP = TAU / 12;
 
-/** floor: the strip the dial rolls on (pointer events, width); el: the dial. onRoll is told where the dial
- *  touches the floor, before and after each step, in px from the floor's left and top. */
-export function dial(floor: HTMLElement, el: HTMLElement, onRoll?: (x0: number, x1: number, y: number) => void) {
+/** floor: the strip the dial rolls on (pointer events, width); el: the dial. Returns whether it rolls. */
+export function dial(floor: HTMLElement, el: HTMLElement): boolean {
   const body = el.querySelector<SVGCircleElement>('[data-body]');
   const swept = el.querySelector<SVGPathElement>('[data-swept]');
   const mean = el.querySelector<SVGPathElement>('[data-mean]');
-  if (!body || !swept || !mean) return;
+  if (!body || !swept || !mean) return false;
   const still = stillMotion();
   const w0 = TAU / ((time('--spring-roll') || 700) / 1000);
   const zeta = 1 - (parseFloat(token('--spring-roll-bounce')) || 0);
@@ -59,7 +58,9 @@ export function dial(floor: HTMLElement, el: HTMLElement, onRoll?: (x0: number, 
     swept.setAttribute('d', sweep(ORBIT, Math.floor(m / STEP) * STEP, m));
     mean.setAttribute('transform', `rotate(${((m / TAU) * 360).toFixed(2)})`);
   };
+  let shown = 0; // the x last written to the page: an unmoving dial writes nothing
   const place = () => {
+    shown = x;
     el.style.transform = `translateX(${x.toFixed(2)}px) rotate(${((x / R) * 180) / Math.PI}deg)`;
   };
 
@@ -68,7 +69,6 @@ export function dial(floor: HTMLElement, el: HTMLElement, onRoll?: (x0: number, 
     if (!visible) return;
     const dt = Math.min((t - last) / 1000, 1 / 20);
     last = t;
-    const x0 = x;
     // Semi-implicit Euler in four steps: steady for any frame length up to a twentieth of a second.
     for (let i = 0; i < 4; i++) {
       const h = dt / 4;
@@ -79,10 +79,7 @@ export function dial(floor: HTMLElement, el: HTMLElement, onRoll?: (x0: number, 
       x = target;
       v = 0;
     }
-    if (x !== x0) {
-      place();
-      onRoll?.(home + x0, home + x, floor.clientHeight);
-    }
+    if (x !== shown) place();
     face();
     frame = requestAnimationFrame(loop);
   };
@@ -129,4 +126,5 @@ export function dial(floor: HTMLElement, el: HTMLElement, onRoll?: (x0: number, 
     if (visible) measure();
     run();
   }).observe(floor);
+  return !still;
 }

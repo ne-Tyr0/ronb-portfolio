@@ -6,22 +6,18 @@
 // The trail lives in a small texture (a texel every SCALE px) that each frame fades a little and stamps the
 // pointer's path into, as soft capsules (two textures in turn, WebGL2). The screen pass draws the grid one
 // device pixel wide, takes the trail's colour along its lines, and fills the cells with an ordered dither of
-// dots whose density follows the trail. Anything else can paint too (stamp), so a rolling dial can leave its
-// track. Runs while on screen and while something is lit; in still mode, without WebGL2, or with WebGL only in
-// software, it never starts and the CSS guides stay.
-import { stillMotion, onModeChange } from '../../scripts/mode';
-import { token, time } from '../../scripts/tokens';
-import { rgb } from '../../scripts/color';
-
-export interface Field {
-  /** Paint a stroke from (x0, y0) to (x1, y1), in px from the panel's top left. */
-  stamp(x0: number, y0: number, x1: number, y1: number, strength: number, radius?: number): void;
-}
+// dots whose density follows the trail. It draws only while something is lit: a pointer resting for REST
+// lets its spot fade, and once the trail is gone the loop stops and the last frame (the plain grid) stays.
+// Runs while on screen; in still mode, without WebGL2, or with WebGL only in software, it never starts and
+// the CSS guides stay.
+import { stillMotion, onModeChange } from '../mode';
+import { token, time } from '../tokens';
+import { rgb } from '../color';
 
 const SCALE = 4; // css px per trail texel
 const MAX = 8; // strokes per frame
-const EDGES = 32; // column edges the shader takes
-const HOVER = 0.014; // what a resting pointer adds each frame: a soft lit spot under it, a lamp
+const HOVER = 0.014; // what a pointer adds each frame where it is: a soft lit spot under it, a lamp
+const REST = 1500; // ms: a pointer still for this long stops lighting its spot
 
 const VS = `#version 300 es
 in vec2 a;
@@ -56,8 +52,10 @@ void main() {
 const SCREEN = `precision highp float;
 uniform sampler2D uT;
 uniform float uP;
-uniform float uX[32];
-uniform int uNX;
+uniform float uX0;
+uniform float uPitch;
+uniform float uTrack;
+uniform float uNC;
 uniform float uStep;
 uniform float uDot;
 uniform vec3 uLine;
@@ -74,10 +72,16 @@ float bayer(vec2 c) {
 void main() {
   vec2 f = floor(gl_FragCoord.xy);
   float t = texture(uT, v).r;
+  // The columns are equal tracks a pitch apart: only the edges of this pixel's track and its neighbours can
+  // land on it, so three tracks are checked, not every edge.
+  float k = floor(((f.x + 0.5) / uP - uX0) / uPitch);
   float col = 0.0;
-  for (int i = 0; i < 32; i++) {
-    if (i >= uNX) break;
-    col = max(col, 1.0 - step(0.5, abs(f.x - floor(uX[i] * uP))));
+  for (int j = -1; j <= 1; j++) {
+    float kk = k + float(j);
+    if (kk < 0.0 || kk > uNC - 1.0) continue;
+    float a = uX0 + kk * uPitch;
+    col = max(col, 1.0 - step(0.5, abs(f.x - floor(a * uP))));
+    col = max(col, 1.0 - step(0.5, abs(f.x - floor((a + uTrack) * uP))));
   }
   float row = 1.0 - step(0.5, mod(f.y, floor(uStep * uP + 0.5)));
   float line = max(col, row);
@@ -102,11 +106,11 @@ function inSoftware(gl: WebGL2RenderingContext): boolean {
 
 /** root: the panel (pointer events, size); canvas: inside it, behind everything; grid: the row whose columns
  *  are drawn. Returns null when it does not run. */
-export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLElement): Field | null {
-  if (stillMotion()) return null;
+export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLElement): boolean {
+  if (stillMotion()) return false;
   const opts = { antialias: false, premultipliedAlpha: true, alpha: true, failIfMajorPerformanceCaveat: true };
   const maybe = canvas.getContext('webgl2', opts) as WebGL2RenderingContext | null;
-  if (!maybe || inSoftware(maybe)) return null;
+  if (!maybe || inSoftware(maybe)) return false;
   const gl: WebGL2RenderingContext = maybe;
 
   const shader = (type: number, src: string) => {
@@ -127,7 +131,7 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
   };
   const trail = program(TRAIL);
   const screen = program(SCREEN);
-  if (!trail || !screen) return null;
+  if (!trail || !screen) return false;
 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -148,8 +152,10 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
   let P = 1;
   let TW = 1;
   let TH = 1;
-  const edges = new Float32Array(EDGES);
-  let nEdges = 0;
+  let x0 = 0;
+  let pitch = 1;
+  let track = 0;
+  let nCols = 0;
   let step = 64;
   let radius = 28;
   let tau = 0.45;
@@ -182,20 +188,14 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex[i]!, 0);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    // The page's columns as laid out: both edges of every track, from the panel's left.
+    // The page's columns as laid out (equal tracks), from the panel's left.
     const gs = getComputedStyle(grid);
     const gr = grid.getBoundingClientRect();
     const tracks = gs.gridTemplateColumns.split(' ').map(parseFloat).filter((n) => !Number.isNaN(n));
-    const gap = parseFloat(gs.columnGap) || 0;
-    let x = gr.left - r.left + (parseFloat(gs.paddingLeft) || 0);
-    nEdges = 0;
-    edges.fill(-1e4);
-    for (const t of tracks) {
-      if (nEdges + 2 > EDGES) break;
-      edges[nEdges++] = x;
-      edges[nEdges++] = x + t;
-      x += t + gap;
-    }
+    track = tracks[0] ?? 0;
+    nCols = tracks.length;
+    pitch = track + (parseFloat(gs.columnGap) || 0) || 1;
+    x0 = gr.left - r.left + (parseFloat(gs.paddingLeft) || 0);
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     step = parseFloat(token('--space-8')) * rem;
     radius = parseFloat(token('--trail-r')) * rem;
@@ -206,6 +206,7 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
   // Strokes waiting for the next frame, in css px.
   const queue: { x0: number; y0: number; x1: number; y1: number; s: number; r: number }[] = [];
   let pointer: { x: number; y: number } | null = null;
+  let moved = 0;
   let lastLit = -1e9;
   let frame = 0;
   let last = 0;
@@ -216,7 +217,8 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
 
   const draw = (dt: number) => {
     // Trail: fade, stamp.
-    if (pointer) queue.push({ x0: pointer.x, y0: pointer.y, x1: pointer.x, y1: pointer.y, s: HOVER, r: radius });
+    if (pointer && performance.now() - moved < REST)
+      queue.push({ x0: pointer.x, y0: pointer.y, x1: pointer.x, y1: pointer.y, s: HOVER, r: radius });
     const n = Math.min(queue.length, MAX);
     for (let i = 0; i < n; i++) {
       const q = queue[i]!;
@@ -248,8 +250,10 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
     gl.bindTexture(gl.TEXTURE_2D, tex[cur]!);
     gl.uniform1i(screen.u('uT'), 0);
     gl.uniform1f(screen.u('uP'), P);
-    gl.uniform1fv(screen.u('uX'), edges);
-    gl.uniform1i(screen.u('uNX'), nEdges);
+    gl.uniform1f(screen.u('uX0'), x0);
+    gl.uniform1f(screen.u('uPitch'), pitch);
+    gl.uniform1f(screen.u('uTrack'), track);
+    gl.uniform1f(screen.u('uNC'), nCols);
     gl.uniform1f(screen.u('uStep'), step);
     gl.uniform1f(screen.u('uDot'), dither);
     gl.uniform3fv(screen.u('uLine'), colours.line);
@@ -264,8 +268,9 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
     const dt = Math.min((t - last) / 1000, 1 / 20);
     last = t;
     draw(dt);
-    // Keep going while something is lit: the trail is gone about three time constants after the last stroke.
-    if (pointer || queue.length || t - lastLit < tau * 7000) frame = requestAnimationFrame(loop);
+    // Keep going while something is lit: fading by a share and a step each frame, the brightest trail is gone
+    // within about three and a half time constants of the last stroke.
+    if (queue.length || (pointer && t - moved < REST) || t - lastLit < tau * 3500) frame = requestAnimationFrame(loop);
   };
   const wake = () => {
     if (frame || !visible || lost) return;
@@ -294,6 +299,7 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
   root.addEventListener('pointermove', (e) => {
     const p = local(e);
     if (e.pointerType !== 'touch') pointer = p;
+    moved = performance.now();
     stroke(p, 0.18);
   });
   root.addEventListener('pointerdown', (e) => {
@@ -327,11 +333,5 @@ export function field(root: HTMLElement, canvas: HTMLCanvasElement, grid: HTMLEl
     }
   }).observe(root);
 
-  return {
-    stamp(x0, y0, x1, y1, strength, r = radius) {
-      queue.push({ x0, y0, x1, y1, s: strength, r });
-      if (queue.length > MAX * 4) queue.splice(0, queue.length - MAX * 4);
-      wake();
-    },
-  };
+  return true;
 }

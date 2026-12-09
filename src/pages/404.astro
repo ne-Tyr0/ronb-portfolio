@@ -3,6 +3,7 @@
 // the base), so it renders the same at any depth.
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
 import { url } from '../lib/url';
 ---
 
@@ -16,6 +17,7 @@ import { url } from '../lib/url';
       <a class="go label" href={url()}>Back to the home page <span aria-hidden="true">→</span></a>
     </div>
   </main>
+  <Footer />
 </Base>
 
 <style>

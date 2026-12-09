@@ -1,44 +1,41 @@
 ---
-// Footer draft E, round 3: after vs-goods.store's footer. Taken from it:
-// - the name set edge to edge between two rules, its letters rising into place one after another once it is
-//   well in view;
-// - a round watch face on the floor above it that rolls sideways after the pointer, on a slightly bouncy
-//   spring, turning as it rolls (dial.ts);
-// - contact at the left edge, links stacked at the right edge, small things in the bottom corners;
-// - labels that roll over on hover, on their curve, cubic-bezier(0.5, 0, 0, 1).
+// The footer, on every page (owner picked round 3's F, 2026-12-09, without the track the dial lit along the
+// floor). Two references, used for their own moves:
+// - vs-goods.store: the name set edge to edge between two rules, its letters rising into place one after
+//   another once it is well in view; a round watch face on the floor above it that rolls sideways after the
+//   pointer, on a slightly bouncy spring, turning as it rolls; contact at the left edge, links stacked at the
+//   right edge, small things in the bottom corners; labels that roll over on hover, on its curve.
+// - pheratech.com: the footer as a dark field whose grid lights up where the pointer passes, in a fading trail
+//   of dithered dots.
 // Made this site's: the name in the hero's serif (Ron upright, Araneta italic); the watch is the orbit clock
-// (one Kepler orbit a minute); the links are the page's sections. Touch: drag along the floor, or tap it, and
-// the dial rolls there.
-// lit (draft F): the same footer on D's field, dark, and the dial leaves a lit track as it rolls.
+// (one Kepler orbit a minute, Dial.astro); the grid is the page's own columns and the light the hero's (amber
+// by Night, paper through the print by Day); the links are the page's sections. Touch: drag along the floor,
+// or tap it, and the dial rolls there; up and down still scroll. The moving parts load only as the footer
+// comes near (src/scripts/footer/). Without them (still mode, no script, no WebGL) the footer stands: CSS
+// column guides, the name in place, the dial showing the time it was built.
 import Dial from './Dial.astro';
-import { sections } from '../../data/sections';
+import { sections } from '../data/sections';
+import { url } from '../lib/url';
 
 interface Props {
-  lit?: boolean;
+  home?: boolean;
 }
-const { lit = false } = Astro.props;
+const { home = false } = Astro.props;
+// On the home page a bare hash keeps the trip inside the page; elsewhere the links go to the home page.
+const href = (hash: string) => (home ? hash : url(hash));
 const year = new Date().getFullYear();
 const first = [...'Ron'];
 const last = [...'Araneta'];
 ---
 
-<footer class:list={['foot', { lit }]} data-foot-e>
-  {
-    lit && (
-      <>
-        <canvas class="field" data-field aria-hidden="true" />
-        <div class="grid guides" data-guides aria-hidden="true">
-          {Array.from({ length: 12 }, () => (
-            <span />
-          ))}
-        </div>
-      </>
-    )
-  }
+<footer class="foot" data-footer>
+  <canvas class="field" data-field aria-hidden="true"></canvas>
+  <div class="grid guides" data-guides aria-hidden="true">{Array.from({ length: 12 }, () => <span />)}</div>
+
   <div class="grid top-row">
     <div class="contact">
       <p class="label kicker">Contact</p>
-      <a class="send" href="#transmit">
+      <a class="send" href={href('#transmit')}>
         <span class="roll" data-label="Send a message"><span>Send a message</span></span>
         <span class="arrow" aria-hidden="true">→</span>
       </a>
@@ -48,7 +45,7 @@ const last = [...'Araneta'];
         {
           sections.map((s) => (
             <li>
-              <a href={`#${s.id}`}>
+              <a href={href(`#${s.id}`)}>
                 <span class="roll" data-label={s.title}>
                   <span>{s.title}</span>
                 </span>
@@ -62,8 +59,10 @@ const last = [...'Araneta'];
   </div>
 
   <div class="grid floor" data-floor>
-    <p class="label hint" aria-hidden="true">Point along the floor</p>
-    <Dial uid={lit ? 'hatch-f' : 'hatch-e'} />
+    <p class="label hint" aria-hidden="true">
+      <span class="fine">Point along the floor</span><span class="coarse">Drag along the floor</span>
+    </p>
+    <Dial />
   </div>
 
   <div class="grid wordmark" data-rise>
@@ -88,43 +87,37 @@ const last = [...'Araneta'];
 </footer>
 
 <script>
-  import { dial } from './dial';
-  import { field } from './field';
-  import { stillMotion } from '../../scripts/mode';
-  import { token } from '../../scripts/tokens';
+  import { stillMotion } from '../scripts/mode';
 
-  for (const root of document.querySelectorAll<HTMLElement>('[data-foot-e]')) {
-    const floor = root.querySelector<HTMLElement>('[data-floor]');
-    const el = floor?.querySelector<HTMLElement>('[data-dial]');
-    const rise = root.querySelector<HTMLElement>('[data-rise]');
-    // The name rises each time it comes well into view from below (most of it showing: it is the last thing
-    // on the page, so a fixed distance into view may never come); it is set down again once fully out below,
-    // so it is never seen dropping. Without script, or in still mode, it simply stands.
-    if (rise && !stillMotion()) {
-      rise.dataset.rise = 'down';
-      new IntersectionObserver(
-        ([e]) => {
-          if (e?.isIntersecting) rise.dataset.rise = 'up';
-        },
-        { threshold: 0.6 },
-      ).observe(rise);
-      new IntersectionObserver(([e]) => {
-        if (e && !e.isIntersecting && e.boundingClientRect.top > 0) rise.dataset.rise = 'down';
-      }).observe(rise);
-    }
-    if (!floor || !el) continue;
-    const canvas = root.querySelector<HTMLCanvasElement>('[data-field]');
-    const guides = root.querySelector<HTMLElement>('[data-guides]');
-    if (canvas && guides) {
-      // F: the dial lays a lit track where it touches the floor. The floor's top in the panel's terms.
-      const f = field(root, canvas, guides);
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const r = parseFloat(token('--trail-r')) * rem * 0.6;
-      dial(floor, el, (x0, x1, h) => {
-        const top = floor.offsetTop + h;
-        f?.stamp(x0, top, x1, top, Math.min(0.5, Math.abs(x1 - x0) * 0.05), r);
-      });
-    } else dial(floor, el);
+  const root = document.querySelector<HTMLElement>('[data-footer]');
+  const rise = root?.querySelector<HTMLElement>('[data-rise]');
+  // The name rises each time it comes well into view from below (most of it showing: it is the last thing on
+  // the page, so a fixed distance into view may never come); it is set down again once fully out below, so it
+  // is never seen dropping. Without script, or in still mode, it simply stands.
+  if (rise && !stillMotion()) {
+    rise.dataset.rise = 'down';
+    new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting) rise.dataset.rise = 'up';
+      },
+      { threshold: 0.6 },
+    ).observe(rise);
+    new IntersectionObserver(([e]) => {
+      if (e && !e.isIntersecting && e.boundingClientRect.top > 0) rise.dataset.rise = 'down';
+    }).observe(rise);
+  }
+  // The field and the dial (and their WebGL and orbit maths) load a screen ahead of the footer, never with
+  // the page's first paint.
+  if (root) {
+    const near = new IntersectionObserver(
+      (es) => {
+        if (!es.some((e) => e.isIntersecting)) return;
+        near.disconnect();
+        import('../scripts/footer/start').then((m) => m.start(root));
+      },
+      { rootMargin: '100% 0px' },
+    );
+    near.observe(root);
   }
 </script>
 
@@ -136,17 +129,12 @@ const last = [...'Araneta'];
     flex-direction: column;
     padding-block-start: var(--space-8);
     overflow: clip;
-    --fg: var(--c-text);
-    --mute: var(--c-muted);
-    --rule: var(--c-rule-strong);
-    --hi: var(--c-accent);
-    color: var(--fg);
-  }
-  .lit {
+    /* The hero's colours: the footer is a dark field by Night and the prussian print by Day. */
     --fg: var(--c-hero-text);
     --mute: var(--c-hero-muted);
     --rule: var(--c-hero-muted);
     --hi: var(--c-hero-accent);
+    color: var(--fg);
     background: var(--c-hero-ground);
     transition:
       background-color var(--dur-mode) var(--ease-in-out),
@@ -175,6 +163,12 @@ const last = [...'Araneta'];
   }
   .foot[data-running] .guides {
     visibility: hidden;
+  }
+  .foot[data-running] {
+    cursor: crosshair;
+  }
+  .foot[data-running] a {
+    cursor: pointer;
   }
 
   /* Contact at the left edge, the sections stacked at the right edge. */
@@ -267,10 +261,26 @@ const last = [...'Araneta'];
     padding-block-start: var(--space-5);
     touch-action: pan-y;
   }
+  /* The hint shows only when the dial rolls, and says what to do with the pointer in hand. */
   .hint {
     grid-column: 1 / -1;
     grid-row: 1;
     align-self: start;
+    visibility: hidden;
+  }
+  .foot[data-rolling] .hint {
+    visibility: visible;
+  }
+  .coarse {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .fine {
+      display: none;
+    }
+    .coarse {
+      display: inline;
+    }
   }
   .floor :global(.dial) {
     grid-column: 1 / -1;
@@ -278,14 +288,14 @@ const last = [...'Araneta'];
     justify-self: center;
     margin-block: var(--space-7) calc(var(--hair) * -1);
   }
-  /* F: on the dark field the face is the light one, like a white watch on a dark table. */
-  .lit .floor :global(.dial) {
+  /* On the dark field the face is the light one, like a white watch on a dark table. */
+  .floor :global(.dial) {
     --c-plate: var(--c-hero-text);
     --c-on-plate: var(--c-hero-ground);
     --c-plate-muted: var(--c-hero-ground);
     --c-rule-strong: var(--c-hero-text);
   }
-  :global([data-mode='day']) .lit .floor :global(.dial) {
+  :global([data-mode='day']) .floor :global(.dial) {
     --c-hero-accent: var(--c-hero-ground);
   }
 
@@ -332,9 +342,14 @@ const last = [...'Araneta'];
     padding-block: var(--space-3);
     color: var(--mute);
   }
+  /* Who and the way back share one row, one at each end, on every width. */
   .base > * {
-    grid-column: span 2;
+    grid-column: 1 / -1;
+    grid-row: 1;
     color: var(--mute);
+  }
+  .base p {
+    justify-self: start;
   }
   .kicker,
   .hint {
@@ -363,9 +378,6 @@ const last = [...'Araneta'];
     .sec a,
     .send {
       font-size: var(--step-2);
-    }
-    .base > * {
-      grid-column: span 6;
     }
   }
 </style>

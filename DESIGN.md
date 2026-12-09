@@ -858,6 +858,17 @@ Checks: `npm run check` (0 errors), `build` (the footer's shaders ship minified:
 
 Fixed on the way: the name's rise waited for "200 px into view", which never comes at the bottom of a phone page; it now rises when 60% shows. `aria-label` on the name's paragraph was not allowed (axe); a visually hidden copy reads it instead. The floor and the name used the page margin, not the grid's padding beside the side rail, so they sat 22 px left of the columns; both are on `.grid` now.
 
+## Footer shipped (2026-12-09)
+Owner picked round 3's F: "F, but remove the lit grid that runs below the clock optimize then ship it". So the dial no longer lays a lit track along the floor as it rolls; the pointer's trail is the only light. It ships as src/components/Footer.astro on every page (home, 404, specimen), with Dial.astro and src/scripts/footer/ (start.ts, field.ts, dial.ts, kepler.ts). Off the home page its links go to the home page's sections, as the navigation's do. Deleted: the picker, draft D, the old one-line colophon and the drafts folder.
+
+Optimised:
+- Loaded on approach: the page loads 0.8 KB of footer script (the name's rise and a watcher). The field, the dial and the orbit maths (9.7 KB before gzip) load a screen before the footer comes into view, never with the first paint.
+- The grid's columns in one step: the shader checked every column edge (up to 32) for every pixel of a full-screen canvas; now each pixel checks only its own track and its two neighbours, since the tracks are equal.
+- Stops when nothing moves: a resting pointer's lamp spot fades after `REST` (1.5 s), and the field stops drawing about 3 s after the last stroke (it kept a loop running as long as the pointer was over the footer). Measured: 0 draws in a second with the pointer at rest. The dial writes its position only when it moves.
+- Phones: the year and Back to top share one row at every width (the year wrapped onto two lines). The hint says "Drag along the floor" on touch screens and shows only when the dial actually rolls (it showed in still mode too).
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (14 pass), `audit` (no problems), `perf` (three of four runs met every budget; one missed one budget, in line with this machine's earlier load swings). axe and a footer keyboard check on home, 404 and specimen at 1440, 1280 and 390 in both modes: no violations, all 7 links reachable with a ring. Played with real mouse input on every page (both modes on home at 1440, 768 and 390): the trail lights the grid, the dial rolls and the floor stays dark under it. No console errors.
+
 ## Rejected
 | What | Why |
 |---|---|
@@ -883,3 +894,5 @@ Fixed on the way: the name's rise waited for "200 px into view", which never com
 | Direction A as built (light whiteprint) | Owner, after Phase 2: doesn't match their vibe, too basic, not creative enough. Prefers a dark site. Flat print with no imagery, depth or motion read as a tidy document, not a creative portfolio. |
 | Horizon footer (draft B): the hero's name across the page, rising over a horizon as the end scrolls in | Owner: too plain and simple; scroll-tied motion reads as "static interactive". |
 | Footer round 2: A, a back cover gravity pulls apart; C, an orbit you throw on the figure plate | Owner: "still look too basic"; wanted the reference sites really used, not lessons taken from them. |
+| Footer round 3: D (the lit grid with the restated line and one big button) and E (the rolling dial on the page ground) | Owner picked F, which has both. |
+| The dial lighting a track along the floor as it rolls (footer F) | Owner: remove it. |
