@@ -47,7 +47,7 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner reviews the built Night and gives the go to publish it (push to main, which deploys). If the owner wants the mode switch to keep one layout, Day would take the title rows too, which needs the owner's go.
+1. Published 2026-12-09 (owner: "Yes, publish"): main at 329f9f3, CI and deploy passed, checked live at 1440 and 390. Open: the switch to Night still often reads over 200 ms in perf; the remaining fixes (`content-visibility` on the sections, or one layout in both modes) change Day and need the owner's go.
 2. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
 3. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
 4. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
