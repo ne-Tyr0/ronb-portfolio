@@ -229,16 +229,21 @@ export function start(): void {
   const dock = (up: boolean) => wrap.toggleAttribute('data-docked', up);
   wrap.addEventListener('focusin', () => wrap.toggleAttribute('data-focus', true));
   wrap.addEventListener('focusout', () => wrap.toggleAttribute('data-focus', false));
-  if (!hero) dock(true);
-  else {
+  {
     // Checked once a frame while scrolling: a fast scroll can carry the hero's foot from below the screen to
     // above it in one step, which a visibility observer never reports.
     const root = getComputedStyle(document.documentElement);
     const strip = parseFloat(root.getPropertyValue('--fd-strip')) * parseFloat(root.fontSize) || 48; // rem to px
     let queued = false;
+    // Seam drafts A and B (DESIGN.md "Night seams drafts"): the footer is sky, like the hero, so the strip
+    // steps aside as the footer's top reaches it, and comes back above it.
+    const foot = document.querySelector<HTMLElement>('[data-footer]');
     const check = () => {
       queued = false;
-      dock(hero.getBoundingClientRect().bottom <= innerHeight - strip + 1);
+      const sky = /^[ab]$/.test(document.documentElement.dataset.seam ?? '');
+      const inFoot = sky && !!foot && foot.getBoundingClientRect().top <= innerHeight - strip;
+      const past = !hero || hero.getBoundingClientRect().bottom <= innerHeight - strip + 1;
+      dock(past && !inFoot);
     };
     const queue = () => {
       if (queued) return;

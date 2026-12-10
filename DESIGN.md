@@ -418,7 +418,29 @@ Phone, throttled (`npm run perf`), old and new build back to back in the same se
 - The fade: ground colours sampled at 0, 25, 50, 75 and 100% of the switch track the old build within a few levels, with no flash in either direction.
 - `npm run audit` 0 violations; `npm run contrast` passes; `npm run perf` fallbacks pass; shots at 1440, 768 and 390 without overflow.
 
-### Rejected
+### Night seams drafts (2026-12-10)
+Owner: "Let's smooth the flow of the website and not have it cut or inconsistent, like the transition from hero to body and body to footer, leave out the light mode, it already looks good. Focus on the dark theme." Night only; Day untouched. Not pushed.
+
+What cut, shot in Night at 1440, 768 and 390:
+- Hero to Contents: a hard edge. The sky (oklch 0.135, hue 273) is darker and bluer than the console's graphite (0.18, hue 255), so the page lightens and turns grey in one pixel row, just under the hero's last line.
+- Transmit to footer: the same edge back to the sky, with the footer's grid lines starting at full strength on it.
+- The side rail was clear over the hero but laid a graphite stripe down the footer's field: its ground started at the hero's foot and never stopped.
+- The command strip stayed docked over the footer, a console bar over the sky, on top of the room the page kept for it at the end.
+- After a jump (End, a link, a reload far down) the strip read LOC HERO in the footer; on the 404 page, which has no hero, it always read LOC HERO.
+- The footer set Araneta in the signal blue, which the colour rule keeps for what is live; the hero sets the same name in ivory.
+
+Three drafts, picked with `?seam=now|a|b|c` or the picker at the bottom right (Night only), remembered across pages; B by default. Files: src/styles/night/seams.css, src/scripts/night/seams.ts, src/components/drafts/SeamPicker.astro, a block of tokens.
+- A Dusk: still. The sky dusks into the graphite over the hero's lower third, and the graphite deepens into the sky over the footer's first 16rem. The blends are eased (smoothstep at quarter points) and dithered by the browser, so neither end shows a line and there is no banding (sampled: one level per step, interleaved).
+- B Handover: a shorter dusk at rest (the hero's last 16%), and scrolling hands the sky over: as the hero leaves, the whole sky lifts to the graphite (done when the hero is 65% gone), and the footer arrives as graphite and deepens into the sky as it fills the screen. Opacity on a scroll timeline, run by the compositor. Where scroll-driven animation is missing (Firefox today) it stays at the short dusk, still without an edge.
+- C One ground: the sky is the console's graphite too; the night is only round the black hole, a wide pool that follows the hole as you steer it and always closes before the hero's foot (a layer moved by transform from the scene's lens event, like the tracking brackets). The footer is the console's last panel: the page's ground, phosphor text, the command strip still docked.
+- All three: the footer's grid fades in over its first 16rem, and the footer's name is in the text colour. A and B also: the rail is clear over the footer as over the hero, and the strip steps aside as the footer's head reaches it, so the page keeps no room for it at the end and the footer is sky from edge to edge.
+- Fixed for every option (bugs, not drafts): the strip's location settles on the last section crossed once scrolling stops, and a page without a hero names itself (LOC 404 OFF COURSE, LOC SPECIMEN, from its main's `data-loc`).
+
+Recommendation: B. It keeps the hero's night almost whole at rest, and no edge is ever on screen while scrolling: the page reads as one surface handed from sky to console and back. A is the still version and changes the hero at rest more (its lower third lifts). C is the most consistent, one ground everywhere, but it gives up the deep night that makes the hero, and the pool round the hole is subtle at these values; it would need a darker core to read.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (24 pass) plus the new pairs by hand: hero text on graphite 15.6:1, hero labels on graphite 6.5:1, the blue on graphite 9.4:1; `audit` (no problems, with B and the picker). Day still shots at three widths on home identical to before for every draft (C's first run differed in 152 px of the scene's lamp; a re-shoot matched exactly); the specimen differs only in its text, as before. Switching modes at either seam, with each draft, ends in the right state and Day looks as before. The 404 page with each draft. Switch latency, CDP profile of one tap on the throttled phone, four runs each: the published build read 136 ms to Day and 148 to Night at the start, B 160 and 156; later a control run of the published build had drifted to 216 and 288 to 336, and B beside it read 256 and 288, so B's cost is inside this machine's drift. `npm run perf` (one tap each) on the drafts build missed the switch budget (328 and 544 ms to Night, one 6.7 s stall to Day) while the published build passed beside it (144 to 176 ms); the profile does not reproduce that, so it stays open until a re-run on an idle machine. JS 19.2 KB gzipped (18.3 before).
+
+## Rejected
 | What | Why |
 | --- | --- |
 | Baking the starfield into a texture | Planned, then measured: on this GPU a texture read costs more than computing the stars. It would have made Night slower. |
