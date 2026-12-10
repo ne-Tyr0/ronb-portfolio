@@ -158,8 +158,10 @@ export function start(): void {
 
   // Where you are: the section across the reading line. Each is logged and lit the first time.
   const seen = new Set<string>();
+  // Above the sections: the hero, or on a page without one, the page's own name (its main's data-loc).
+  const home = document.querySelector('[data-hero]') ? 'Hero' : (document.querySelector<HTMLElement>('main[data-loc]')?.dataset.loc ?? '');
   const loc = (s: (typeof all)[number] | undefined) => {
-    locEl.textContent = s ? `LOC ${s.n} ${s.title.toUpperCase()}` : 'LOC HERO';
+    locEl.textContent = s ? `LOC ${s.n} ${s.title.toUpperCase()}` : `LOC ${home.toUpperCase()}`.trim();
   };
   loc(undefined);
   const io = new IntersectionObserver(
@@ -182,6 +184,21 @@ export function start(): void {
     if (el) io.observe(el);
   });
   addEventListener('scroll', () => scrollY < innerHeight * 0.5 && loc(undefined), { passive: true });
+  // A jump (End, a link, a reload far down) can carry every section past the reading line between two frames,
+  // which the observer never reports: the strip read LOC HERO in the footer. Once the page is still, the
+  // location is the last section whose top has crossed the reading line.
+  const settle = () => {
+    if (scrollY < innerHeight * 0.5) return loc(undefined);
+    const line = innerHeight * 0.45;
+    let at: (typeof all)[number] | undefined;
+    for (const s of all) {
+      const top = document.getElementById(s.id)?.getBoundingClientRect().top;
+      if (top !== undefined && top <= line) at = s;
+    }
+    if (at) loc(at);
+  };
+  settle();
+  addEventListener('scrollend', settle);
   onModeChange((m) => record(`MODE ${m.toUpperCase()}`));
 
   // The tracking brackets: sized to the disk around the hole, placed where the scene says it is.
