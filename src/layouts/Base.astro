@@ -77,16 +77,6 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
-      // Night seams drafts (DESIGN.md "Night seams drafts"): ?seam= picks one and is remembered; Day never
-      // shows any of them. 'now' is today's Night, for comparison; B, the recommendation, by default. Review only.
-      const seams = ['now', 'a', 'b', 'c'];
-      let seam = query.get('seam');
-      if (seams.includes(seam)) {
-        try { localStorage.setItem('seam', seam); } catch {}
-      } else {
-        try { seam = localStorage.getItem('seam'); } catch {}
-      }
-      root.dataset.seam = seams.includes(seam) ? seam : 'b';
       document.querySelector('meta[name="theme-color"]').content = themes[mode];
       requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
     </script>

@@ -185,12 +185,10 @@
 }
 
 /* The sections set as a console. Keyed on data-layout, which follows the mode a frame after a switch
-   (src/scripts/mode.ts), so the switch paints first and this relayout comes after. */
+   (src/scripts/mode.ts), so the switch paints first and this relayout comes after. The page keeps no room
+   for the strip at its end: the strip steps aside over the footer (console.ts). */
 :root[data-layout='night'] {
   scroll-padding-block-end: var(--fd-strip); /* a focused field never scrolls in under the strip */
-  & body {
-    padding-block-end: var(--fd-strip);
-  }
 
   /* Title rows: a boxed code, the title in the mono like a display header, a lamp, a double rule. */
   & :is(.missions, .logbook, .experiments, .profile, .transmit) > .rail,

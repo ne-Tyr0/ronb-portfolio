@@ -224,8 +224,8 @@ export function start(): void {
     });
   }
 
-  // Docking: the strip stays below the fold while the hero's foot is where it would sit, and comes up once the
-  // hero has scrolled clear of it. Focus inside the console (the / key, or Tab) brings it up at any time.
+  // Docking: the strip stays below the fold while the hero's foot is where it would sit, comes up once the
+  // hero has scrolled clear of it, and steps aside again over the footer. Focus inside the console (the / key, or Tab) brings it up at any time.
   const dock = (up: boolean) => wrap.toggleAttribute('data-docked', up);
   wrap.addEventListener('focusin', () => wrap.toggleAttribute('data-focus', true));
   wrap.addEventListener('focusout', () => wrap.toggleAttribute('data-focus', false));
@@ -235,13 +235,12 @@ export function start(): void {
     const root = getComputedStyle(document.documentElement);
     const strip = parseFloat(root.getPropertyValue('--fd-strip')) * parseFloat(root.fontSize) || 48; // rem to px
     let queued = false;
-    // Seam drafts A and B (DESIGN.md "Night seams drafts"): the footer is sky, like the hero, so the strip
-    // steps aside as the footer's top reaches it, and comes back above it.
+    // The footer is sky, like the hero (src/styles/night/seams.css), so the strip steps aside as the footer's
+    // top reaches it and comes back above it: the console only ever sits over the console.
     const foot = document.querySelector<HTMLElement>('[data-footer]');
     const check = () => {
       queued = false;
-      const sky = /^[ab]$/.test(document.documentElement.dataset.seam ?? '');
-      const inFoot = sky && !!foot && foot.getBoundingClientRect().top <= innerHeight - strip;
+      const inFoot = !!foot && foot.getBoundingClientRect().top <= innerHeight - strip;
       const past = !hero || hero.getBoundingClientRect().bottom <= innerHeight - strip + 1;
       dock(past && !inFoot);
     };

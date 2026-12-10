@@ -1,50 +1,39 @@
 /*
-  Night seams, drafts (DESIGN.md "Night seams drafts"). Review only: picked with ?seam=now|a|b|c or the picker,
-  folded in or deleted once the owner picks. Day never shows any of it: every rule keys on Night, or sits in the
-  night layer, which Day fades out.
-
-  Today the sky (hero, footer) and the console (the sections) meet at hard edges: the sky is darker and bluer
-  (0.135, hue 273) than the graphite (0.18, hue 255), so the page reads as three boxes stacked.
-  A Dusk       the sky dusks into the graphite at the hero's foot, and the graphite deepens into the sky at the
-               footer's head, with the footer's grid fading in. Still; nothing moves.
-  B Handover   a shorter dusk at rest; scrolling lifts the whole sky to the graphite as the hero leaves, and the
-               footer arrives as graphite and deepens into the sky as it fills the screen. No edge is ever on
-               screen, mid-scroll included.
-  C One ground the sky is the console's graphite too; the night is only round the black hole, a darkness that
-               follows it as you steer it and closes before the hero's foot (src/scripts/night/seams.ts). The
-               footer is the console's last panel, its grid fading in.
-  All three: the footer's name in the sky's text colour, not the signal blue (it is not live); in A and B the
-  side rail is clear over the footer as it is over the hero, and the command strip steps aside there
+  Night: where the sky meets the console (DESIGN.md "Night seams, built"; the owner picked B, Handover).
+  The sky (hero, footer) is darker and bluer than the console's graphite (the sections). They used to meet at
+  hard edges, so the page read as three boxes stacked. Now the sky hands over to the console:
+  - at rest, the hero's foot dusks into the graphite, so the hero meets the sections on one colour;
+  - scrolling, the whole sky lifts to the graphite as the hero leaves, and the footer arrives as graphite and
+    deepens into the sky as it fills the screen, so no edge is ever on screen, mid-scroll included;
+  - the footer's grid fades in below its head instead of starting at the edge.
+  The rail is clear over the footer as over the hero (Nav.astro), and the command strip steps aside there
   (src/scripts/night/console.ts), so the footer is sky from edge to edge.
-
+  Day never shows any of it: the hero's layers sit in the night layer, which Day fades out, and the rest keys
+  on Night. The lift is opacity on a scroll timeline, run by the compositor; where scroll-driven animation is
+  missing, the dusks alone still leave no hard edge.
   The blends are eased (smoothstep at quarter points: 0, 16, 50, 84, 100 %), so neither end shows a line.
 */
 
-/* A and B: the sky dusks into the graphite at the hero's foot. The night layer fades out by Day, and this
-   with it. */
-:root:is([data-seam='a'], [data-seam='b']) .hero .night {
-  --band: var(--seam-hero);
+/* The hero's foot dusks into the graphite. */
+.hero .night {
   background-image: linear-gradient(
     to bottom,
-    transparent calc(100% - var(--band)),
-    color-mix(in oklab, var(--c-hero-console) 16%, transparent) calc(100% - var(--band) * 0.75),
-    color-mix(in oklab, var(--c-hero-console) 50%, transparent) calc(100% - var(--band) * 0.5),
-    color-mix(in oklab, var(--c-hero-console) 84%, transparent) calc(100% - var(--band) * 0.25),
+    transparent calc(100% - var(--dusk-hero)),
+    color-mix(in oklab, var(--c-hero-console) 16%, transparent) calc(100% - var(--dusk-hero) * 0.75),
+    color-mix(in oklab, var(--c-hero-console) 50%, transparent) calc(100% - var(--dusk-hero) * 0.5),
+    color-mix(in oklab, var(--c-hero-console) 84%, transparent) calc(100% - var(--dusk-hero) * 0.25),
     var(--c-hero-console)
   );
 }
-:root[data-seam='b'] .hero .night {
-  --band: var(--seam-hero-b);
-}
 
-/* A and B: the graphite deepens into the sky at the footer's head. Faded out by Day with the footer's ground. */
-:root:is([data-seam='a'], [data-seam='b']) .foot::before {
+/* The footer's head deepens from the graphite into the sky. Faded out by Day with the footer's ground. */
+.foot::before {
   content: '';
   position: absolute;
   inset-inline: 0;
   inset-block-start: 0;
   z-index: -3;
-  block-size: var(--seam-foot);
+  block-size: var(--dusk-foot);
   pointer-events: none;
   background: linear-gradient(
     to bottom,
@@ -56,117 +45,60 @@
   );
   transition: opacity var(--dur-mode) var(--ease-in-out);
 }
-:root:is([data-seam='a'], [data-seam='b'])[data-mode='day'] .foot::before {
+:root[data-mode='day'] .foot::before {
   opacity: 0;
 }
 
-/* A, B and C: the footer's grid fades in below its head instead of starting at the edge. The mask reads only
-   alpha; the colour is any opaque one. */
-:root:is([data-seam='a'], [data-seam='b'], [data-seam='c'])[data-mode='night'] .foot :is(.field, .guides) {
-  mask-image: linear-gradient(to bottom, transparent, var(--c-hero-text) var(--seam-foot));
+/* The footer's grid fades in below its head. The mask reads only alpha; the colour is any opaque one. */
+:root[data-mode='night'] .foot :is(.field, .guides) {
+  mask-image: linear-gradient(to bottom, transparent, var(--c-hero-text) var(--dusk-foot));
 }
 
-/* A, B and C: the footer's name is the sky's text, as in the hero; the signal blue is only for what is live. */
-:root:is([data-seam='a'], [data-seam='b'], [data-seam='c'])[data-mode='night'] .foot .it {
-  color: var(--fg);
-}
-
-/* A and B: the side rail is clear over the footer as over the hero (src/scripts/night/seams.ts sets the edge),
-   and the strip steps aside there, so the page needs no room kept for it at the end. */
-:root:is([data-seam='a'], [data-seam='b'])[data-mode='night'] {
-  & [data-rail]::before {
-    background: linear-gradient(to bottom, var(--c-ground) calc(100% - var(--foot-edge, 0px)), transparent 0);
-  }
-  & [data-rail] [data-item][data-on-foot] {
-    --fg: var(--c-hero-text);
-    --fg-muted: var(--c-hero-muted);
-    --fg-on: var(--c-hero-ground);
-    --mark-accent: var(--c-hero-accent);
-  }
-}
-:root:is([data-seam='a'], [data-seam='b'])[data-layout='night'] body {
-  padding-block-end: 0;
-}
-
-/* B: scrolling hands the sky over. Where scroll-driven animation is missing it stays at A's dusk, shorter. */
+/* The handover, on scroll. */
 @supports (animation-timeline: view()) {
-  :root[data-seam='b'] .hero {
+  /* The hero clips its overflow, which makes it a scroll container of its own, so its layers follow a timeline
+     the hero names rather than view(). */
+  .hero {
     view-timeline: --hero-tl block;
   }
-  :root[data-seam='b'] .hero .night::after {
+  .hero .night::after {
     content: '';
     position: absolute;
     inset: 0;
     background: var(--c-hero-console);
     opacity: 0;
-    animation: seam-lift linear both;
+    animation: sky-lift linear both;
     animation-timeline: --hero-tl;
-    animation-range: exit 0% exit var(--seam-lift);
+    animation-range: exit 0% exit var(--handover);
   }
-  :root[data-seam='b'] .foot {
+  .foot {
     view-timeline: --foot-tl block;
   }
-  :root[data-seam='b'] .foot::after {
+  .foot::after {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -3;
     pointer-events: none;
     background: var(--c-hero-console);
-    animation: seam-deepen linear both;
+    animation: sky-deepen linear both;
     animation-timeline: --foot-tl;
     animation-range: entry 0% entry 100%;
   }
-  :root[data-seam='b'][data-mode='day'] .foot::after {
+  :root[data-mode='day'] .foot::after {
     visibility: hidden;
   }
 }
-@keyframes seam-lift {
+@keyframes sky-lift {
   to {
     opacity: 1;
   }
 }
-@keyframes seam-deepen {
+@keyframes sky-deepen {
   from {
     opacity: 1;
   }
   to {
     opacity: 0;
   }
-}
-
-/* C: one ground. The sky is the graphite; the night pools round the hole. */
-:root[data-seam='c'] .hero .night {
-  background-color: var(--c-hero-console);
-}
-.seam-well {
-  display: none;
-}
-:root[data-seam='c'] .seam-well {
-  display: block;
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  pointer-events: none;
-  opacity: 0;
-  transform-origin: center;
-  will-change: transform;
-  background: radial-gradient(
-    closest-side,
-    var(--c-hero-night) 20%,
-    color-mix(in oklab, var(--c-hero-night) 84%, transparent) 40%,
-    color-mix(in oklab, var(--c-hero-night) 50%, transparent) 60%,
-    color-mix(in oklab, var(--c-hero-night) 16%, transparent) 80%,
-    transparent
-  );
-  transition: opacity var(--dur-slow) var(--ease-out);
-}
-:root[data-seam='c'] .seam-well[data-on] {
-  opacity: 1;
-}
-:root[data-seam='c'][data-mode='night'] .foot {
-  --fg: var(--c-text);
-  --mute: var(--c-muted);
-  --rule: var(--c-rule-strong);
-  background-color: var(--c-ground);
 }

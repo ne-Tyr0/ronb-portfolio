@@ -442,6 +442,21 @@ Checks: `npm run check` (0 errors), `build`, `contrast` (24 pass) plus the new p
 
 Owner, on the drafts: "still cut", with a shot of the black hole steered down onto the hero's foot, its disk sliced by the hero's edge. The lens followed the pointer anywhere, even below the hero when pointing at the sections, and the hero clips what it draws, so the seam could cut the hole itself, in every draft and today. Now the hole has a floor (src/scripts/hero/scene.ts, `FLOOR`): its centre stops 9 Rs above the hero's foot, the goal and the spring's overshoot alike, while it still follows the pointer sideways. Measured on the phone with the labels hidden: the hole's light ends about 5 Rs below its centre and a faint glow reaches 8, so 9 leaves about 4 Rs of clear sky below the light (about 60 px at 1440, 25 at 390; the centre sits 139 and 55 px above the foot) and keeps the tracking brackets inside too. The hole can still pass over the name at 1440, where the name sits low. Steered to the foot and pointed at the sections below, at 1440, 768 and 390, with today and B: whole every time. Day: the lens is not drawn at rest, and the still shots are as before (a box of the drawing's exposure at 1440 varies between runs with the frames the lamp got; it did before this change too).
 
+## Night seams, built (2026-12-10)
+Owner: "go with B". Handover is now how Night's sky meets the console on every page; A, C, the picker and `?seam=` are gone. Not pushed.
+
+What is in the site:
+- src/styles/night/seams.css: the hero's foot dusks into the graphite over its last 16% (in the night layer, so Day fades it with the rest of the night); the whole sky lifts to the graphite as the hero leaves (done at 65% gone), and the footer arrives as graphite and deepens into the sky over one screen of scroll (opacity on scroll timelines, compositor only, behind `@supports`); the footer's head dusks over 16rem and its grid fades in there. Tokens: `--dusk-hero`, `--dusk-foot`, `--handover`, and the hero layer `--c-hero-console`.
+- The side rail is clear over the footer by Night, as over the hero: Nav.astro's own scroll handler now also sets the footer's edge (`--foot-edge`, `data-on-foot`), so the draft's second listener is gone. By Day the rail keeps its ground over the footer, as before.
+- The command strip steps aside as the footer's head reaches it (console.ts), so the page keeps no room for it at the end (console.css no longer pads the body).
+- The footer's name in the text colour (Footer.astro): ivory by Night, as in the hero; by Day the accent there was already the text colour, so nothing changes.
+- Kept from the drafts round: the black hole's floor above the hero's foot, and the strip naming where you are after a jump and on pages without a hero.
+- The contrast check covers the dusk: the sky's text and labels on the graphite (15.58:1, 6.53:1); 26 pairs pass.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no problems). Day still shots at three widths on home and specimen, taken beside the live build in the same session: identical (the old baseline differs from both in a box of the drawing's exposure, which varies with the frames the lamp got). Night shot at 1440, 768 and 390 at rest, a quarter scrolled, at each seam and at the end: no edge anywhere. Switching at either seam ends in the right state; the hole stops 9 Rs above the foot at every width.
+
+Timing. This machine carried 15 to 25% background load all session, and under the 4x throttle that swung single taps by hundreds of ms: `npm run perf`, three runs each alternating, missed on both builds alike (the live build: LCP up to 4.6 s, a switch at 1.5 s). The CDP profile of the switch, ten runs each in two pairs with the order reversed: whichever build ran first got the slow window; over all ten, median 284 ms to Day and 252 ms to Night for this build, 308 and 352 for the live one. No sign of a cost from the seams; neither build meets the 200 ms switch budget on this machine today, so the drafts' single-tap misses were the machine. JS 18.5 KB gzipped (18.3 live).
+
 ## Rejected
 | What | Why |
 | --- | --- |
@@ -1017,3 +1032,4 @@ Checks: `npm run check` (0 errors), `build`, `contrast` (24 pass), `audit` (no p
 | Footer round 2: A, a back cover gravity pulls apart; C, an orbit you throw on the figure plate | Owner: "still look too basic"; wanted the reference sites really used, not lessons taken from them. |
 | Footer round 3: D (the lit grid with the restated line and one big button) and E (the rolling dial on the page ground) | Owner picked F, which has both. |
 | The dial lighting a track along the floor as it rolls (footer F) | Owner: remove it. |
+| Night seams A Dusk (still blends) and C One ground (graphite everywhere, the night pooled round the hole) | Owner picked B, Handover. A lifted the hero's lower third at rest; C gave up the hero's deep night. |

@@ -192,16 +192,11 @@
   --c-hero-console: var(--night-console); /* the console's graphite, for the sky's seams (fades with the night layer) */
 }
 
-/* Night seams, drafts (DESIGN.md "Night seams drafts"). Review only: folded in or deleted once the owner picks.
-   A Dusk and B Handover blend the sky into the console where they meet; C One ground keeps the night only
-   round the black hole. */
+/* Night: where the sky meets the console (src/styles/night/seams.css, DESIGN.md "Night seams, built"). */
 :root {
-  --seam-hero: 34%;          /* A: the hero's lower part over which the sky dusks into the console */
-  --seam-hero-b: 16%;        /* B: the same at rest, shorter: scrolling lifts the rest */
-  --seam-foot: 16rem;        /* A, B, C: the footer's top, over which the console deepens into the sky and the grid fades in */
-  --seam-lift: 65%;          /* B: the sky has lifted to the console when the hero is this far gone */
-  --well-x: 1.7;             /* C: the darkness round the hole, this many times wider than tall */
-  --well-max: 34rem;         /* C: its greatest height from the hole's centre */
+  --dusk-hero: 16%;          /* the hero's foot, over which the sky dusks into the console at rest */
+  --dusk-foot: 16rem;        /* the footer's head, over which the console deepens into the sky and the grid fades in */
+  --handover: 65%;           /* scrolling: the sky has lifted to the console when the hero is this far gone */
 }
 
 /* Semantic roles per mode. Night is the default when no script has run. */

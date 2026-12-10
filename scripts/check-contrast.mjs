@@ -12,6 +12,8 @@ const pairs = [
   ['night-text', 'night-ground', 4.5, 'night sky: text'],
   ['night-muted', 'night-ground', 4.5, 'night sky: labels'],
   ['night-signal', 'night-ground', 4.5, 'night sky: live (tracking label)'],
+  ['night-text', 'night-console', 4.5, 'night sky: text where it dusks into the console'],
+  ['night-muted', 'night-console', 4.5, 'night sky: labels where it dusks into the console'],
   ['night-phosphor', 'night-console', 4.5, 'night: text'],
   ['night-label', 'night-console', 4.5, 'night: labels'],
   ['night-phosphor', 'night-panel', 4.5, 'night: text on panels'],

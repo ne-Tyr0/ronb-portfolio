@@ -141,15 +141,22 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
     // Phones and tablets: clear over the hero, chips of the page's ground past it, out of the way going down.
     track(root, { headroom: true });
 
-    // The rail: its ground starts at the hero's bottom edge; each part takes the hero's colours above it.
+    // The rail: its ground starts at the hero's bottom edge; each part takes the hero's colours above it. By
+    // Night the footer is sky too, so the ground also stops at the footer's top edge (styles below).
+    const foot = document.querySelector<HTMLElement>('[data-footer]');
     const items = [...rail.querySelectorAll<HTMLElement>('[data-item]')];
     let mids: number[] = [];
     let raf = 0;
     const paint = () => {
       raf = 0;
       const edge = hero ? Math.min(Math.max(hero.getBoundingClientRect().bottom, 0), innerHeight) : 0;
+      const end = foot ? Math.min(Math.max(foot.getBoundingClientRect().top, 0), innerHeight) : innerHeight;
       rail.style.setProperty('--edge', `${edge}px`);
-      items.forEach((el, i) => el.toggleAttribute('data-on-hero', (mids[i] ?? 0) < edge));
+      rail.style.setProperty('--foot-edge', `${innerHeight - end}px`);
+      items.forEach((el, i) => {
+        el.toggleAttribute('data-on-hero', (mids[i] ?? 0) < edge);
+        el.toggleAttribute('data-on-foot', (mids[i] ?? 0) > end);
+      });
     };
     // Names down the tabs as far as the screen allows: all of them; on a short screen only the current one
     // (the longest name stands in for it while measuring); on a very short one none. Pointing names any tab.
@@ -320,7 +327,13 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
     --mark-accent: var(--c-accent);
     color: var(--fg);
   }
-  .rail [data-item][data-on-hero] {
+  /* By Night the footer is sky as well (src/styles/night/seams.css): clear over it, as over the hero. By Day
+     the footer is the print and the rail keeps its ground, as before. */
+  :global([data-mode='night']) .rail::before {
+    background: linear-gradient(to bottom, var(--c-ground) calc(100% - var(--foot-edge, 0px)), transparent 0);
+  }
+  .rail [data-item][data-on-hero],
+  :global([data-mode='night']) .rail [data-item][data-on-foot] {
     --fg: var(--c-hero-text);
     --fg-muted: var(--c-hero-muted);
     --fg-on: var(--c-hero-ground);
