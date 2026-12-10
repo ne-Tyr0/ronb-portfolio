@@ -17,6 +17,9 @@ const NU = 2.05; // true anomaly of the marked position, radians (117 degrees)
 // 3.5 Rs above the letter tops: the disk lies across the sky and the letters behind it bend instead of vanishing.
 const RS_EM = 0.0648;
 const LIFT = 3.5;
+// The hole's centre never comes nearer the hero's foot than this (Rs): wherever it is steered, even from the
+// sections below, its disk and glow stay inside the hero, so the seam with the page never cuts them.
+const FLOOR = 9;
 const RB = 12.5; // light is traced inside this radius (Rs); outside it, the weak-field bend (GLSL RB too)
 const SPIN = 3.6; // the gas's turn in radians per second at 1 Rs; Kepler makes it slower outward, as r^-1.5
 
@@ -756,7 +759,9 @@ export function start(hero: HTMLElement): () => void {
       if (k >= 1) anim = null;
     }
     const t = still ? 0 : now, steering = now - lastPointer < 4000 && target;
-    const lensGoal = steering && target ? target : idleLens(t);
+    const aim = steering && target ? target : idleLens(t);
+    const floor = FLOOR * rs * dpr; // GL y runs bottom up: the hero's foot is 0
+    const lensGoal: [number, number] = [aim[0], Math.max(aim[1], floor)];
     const lampGoal = steering && target ? target : idleLamp(t);
     if (!lens || still) (lens = [...lensGoal]), (lensV[0] = lensV[1] = 0);
     if (!lamp || still) lamp = [...lampGoal];
@@ -767,6 +772,8 @@ export function start(hero: HTMLElement): () => void {
       lensV[i] += ((lensGoal[i] - lens[i]) * spring.k - lensV[i] * spring.c) * dt;
       lens[i] += lensV[i] * dt;
     }
+    // The spring's overshoot stops at the floor too.
+    if (lens[1] < floor) (lens[1] = floor), (lensV[1] = Math.max(lensV[1], 0));
     const kp = 1 - Math.exp(-dt * 7);
     lamp[0] += (lampGoal[0] - lamp[0]) * kp;
     lamp[1] += (lampGoal[1] - lamp[1]) * kp;
