@@ -466,6 +466,9 @@ The first timing comparison ("Night seams, built") ran on a build without the ha
 
 Lesson for this site: anything that depends on what the minifier does (scroll timelines, new shorthands) is checked on `npm run build` output, not only on the dev server.
 
+Owner: "Yes, push it". Pushed 948ceec; CI's check failed and the deploy was skipped, so the live site stayed at 0e889ba. With the handover running at last, the perf gate's reduced-motion case found it: still mode must leave nothing animating, and sky-lift and sky-deepen ran. The site's other scroll reveals (contents rows, missions, logbook, experiments, profile) already sit in `@media (prefers-reduced-motion: no-preference)`; the handover now does too, layers and timelines with it, so a visitor who asks for reduced motion gets the dusks alone, the same as a browser without scroll timelines (hero layer absent, the footer's head dusk, sky at the end: 7,8,12). Checked on the build: `perf`'s reduced-motion case passes in both modes, the handover still runs otherwise (the footer's layer 1 to 0 through the entry), `check`, `contrast` (26), `audit` pass. In that failed CI run, with the handover running, the switch passed on the runner: 112 ms to Day and 128 ms to Night; this machine's misses are its load.
+
+
 ## Rejected
 | What | Why |
 | --- | --- |
