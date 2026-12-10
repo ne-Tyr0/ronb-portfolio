@@ -27,7 +27,7 @@
 }
 
 /* The footer's head deepens from the graphite into the sky. Faded out by Day with the footer's ground. */
-.foot::before {
+[data-footer]::before {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -45,12 +45,12 @@
   );
   transition: opacity var(--dur-mode) var(--ease-in-out);
 }
-:root[data-mode='day'] .foot::before {
+:root[data-mode='day'] [data-footer]::before {
   opacity: 0;
 }
 
 /* The footer's grid fades in below its head. The mask reads only alpha; the colour is any opaque one. */
-:root[data-mode='night'] .foot :is(.field, .guides) {
+:root[data-mode='night'] [data-footer] :is(.field, .guides) {
   mask-image: linear-gradient(to bottom, transparent, var(--c-hero-text) var(--dusk-foot));
 }
 
@@ -68,13 +68,11 @@
     background: var(--c-hero-console);
     opacity: 0;
     animation: sky-lift linear both;
-    animation-timeline: --hero-tl;
-    animation-range: exit 0% exit var(--handover);
   }
-  .foot {
+  [data-footer] {
     view-timeline: --foot-tl block;
   }
-  .foot::after {
+  [data-footer]::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -82,11 +80,20 @@
     pointer-events: none;
     background: var(--c-hero-console);
     animation: sky-deepen linear both;
+  }
+  :root[data-mode='day'] [data-footer]::after {
+    visibility: hidden;
+  }
+  /* The timelines in rules of their own, more specific than the shorthand above (which resets them). Beside the
+     shorthand, the build's CSS minifier folds them into it (animation: linear both sky-lift --hero-tl), a form
+     browsers reject, and the handover never ran on the published site. */
+  :root .hero .night::after {
+    animation-timeline: --hero-tl;
+    animation-range: exit 0% exit var(--handover);
+  }
+  :root [data-footer]::after {
     animation-timeline: --foot-tl;
     animation-range: entry 0% entry 100%;
-  }
-  :root[data-mode='day'] .foot::after {
-    visibility: hidden;
   }
 }
 @keyframes sky-lift {

@@ -457,6 +457,15 @@ Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no p
 
 Timing. This machine carried 15 to 25% background load all session, and under the 4x throttle that swung single taps by hundreds of ms: `npm run perf`, three runs each alternating, missed on both builds alike (the live build: LCP up to 4.6 s, a switch at 1.5 s). The CDP profile of the switch, ten runs each in two pairs with the order reversed: whichever build ran first got the slow window; over all ten, median 284 ms to Day and 252 ms to Night for this build, 308 and 352 for the live one. No sign of a cost from the seams; neither build meets the 200 ms switch budget on this machine today, so the drafts' single-tap misses were the machine. JS 18.5 KB gzipped (18.3 live).
 
+## Night seams, published and fixed (2026-12-10)
+Owner: "Yes, publish". Pushed 0e889ba to main; CI and deploy passed. Checking the live site found two faults the dev server had hidden, because it serves the CSS unminified:
+- The handover never ran on the live site. Beside the `animation` shorthand, the build's CSS minifier folded `animation-timeline` into it (`animation: linear both sky-lift --hero-tl`), a form browsers reject, so both scroll animations were dropped: the hero kept only its dusk, and the footer's graphite layer stayed at full strength, so the footer was graphite all the way down (16,18,19 at the page end where the sky is 7,8,12). Fix: the timelines and ranges sit in rules of their own, more specific than the shorthand, which the minifier leaves apart. Checked on the build, not the dev server: the sky's lift reads 0.75 with the hero's foot mid-screen, and the footer's layer 1, 0.95, 0.69, 0.32, 0 as its head comes in from the bottom to the top of the screen.
+- `.foot` was not the footer's own class: the index panel's foot (Nav.astro) has it too, so it got the footer's gradient and graphite layer. Its ground is graphite already, so nothing showed (the open panel, live against fixed: only text antialiasing differs), but the rules now key on `[data-footer]`.
+
+The first timing comparison ("Night seams, built") ran on a build without the handover. Again with it running, ten profiled switches each, two orders: median 296 ms to Day and 256 ms to Night, the live build 280 and 256. No cost from the seams. Day unchanged (home and specimen at three widths against the live build; the one box at 768 is the drawing's exposure). `check`, `build`, `audit` pass.
+
+Lesson for this site: anything that depends on what the minifier does (scroll timelines, new shorthands) is checked on `npm run build` output, not only on the dev server.
+
 ## Rejected
 | What | Why |
 | --- | --- |
