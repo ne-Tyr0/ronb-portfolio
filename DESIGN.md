@@ -568,6 +568,33 @@ Rules: the owner lifted the design rules that limit creativity (the Phase 0 mood
 
 Next: drafts of the new hero with the arm in its four looks, side by side.
 
+## Robot arm drafts (2026-12-11)
+Owner: "I want to see all 4 as mockup drafts to decide on it." Draft page /drafts/arm/ (not linked from the site, `noindex`). `?look=a|b|c|d` opens a look; the strip at the top, or the keys A to D, switch it; 1 to 3 change the tool. Only the arm's drawing changes between looks; the frame is the same. Stills: `npm run build`, then `node scripts/arm-shots.mjs [width] [height]` (design/shots/arm, not committed).
+
+The frame: a drawing sheet at night. A header of cells (the ident, the five sections numbered); a crosshair at every 3rem; zone marks 1 to 8 and A to D along the edges; a hatched wall on the left with the arm bolted to it. The title block along the bottom is the bench the arm works on: the name on a 5 x 7 dot-matrix display (built into the page as lit and unlit dots), the lede, the joint angles on a smaller dot-matrix readout, three tool keys with LEDs, a status light (green while it follows, orange while it acts, dark when parked), the sheet number, the aim in px, the commit and the build date. Every readout is real data. Workshop tokens: `--ws-*` in tokens.css.
+
+The arm (src/scripts/arm/rig.ts): a planar four-joint arm. Inverse kinematics with an elbow that does not flip back and forth; every joint a servo with its own speed and acceleration limits and a little flex, so the base lags and the wrist snaps. It runs only while something moves and draws nothing at rest.
+- Follows the pointer (mouse or pen), or the arrow keys on the focused sheet (Shift for larger steps). Parks 3.2 s after the last input.
+- A click, a tap, Space or Enter: it goes there and grips. On the SD card it picks the card up; the next click sets it down there, and it falls to the bench and settles flat.
+- Tools from the owner's sketch (gripper, claw, hand): a change retracts the tool, swaps it and extends the new one; a held card is let go first.
+- Hovering or focusing a section link: it reaches for the link and taps once. At 1440 only the first link is in reach; it points at the others.
+- Reduced motion and `?motion=still`: parked, no motion; a tool change is instant.
+
+| Look | How it is drawn | Notes |
+| --- | --- | --- |
+| A CAD | SVG. Parts filled with the ground so they hide what is behind; hidden edges dashed under the housings; centre lines; each joint's angle as an arc with its value; the upper arm's length; the reach envelope; the target's X and Y; the gap still to close | A value moves round to clear space, on a leader, when the arc's middle is covered |
+| B Ink | SVG. The same parts as pen lines that wobble and run past their start, a lighter second pass, hatched hubs, ribs on the base, shading along the links, a thick hose | The lines boil every 125 ms while it moves and hold still at rest |
+| C Halftone | WebGL. The solid arm raymarched from distance functions into one texel per 6 px cell, then one dot per cell sized by its light; the target ringed in the display blue | Cells line up with the wall and the bench |
+| D Render | WebGL. The same scene lit: key, fill and sky light, specular, ambient occlusion, soft shadows, and its shadow on the sheet | Rendered at up to 1.25x |
+
+One WebGL context, made only when C or D is first opened; without WebGL, C and D show A.
+
+Checks: `npm run check` and `tsc` clean, build passes. A scripted run (park, follow, grab the card, carry it, reach for the nav, drop it, change to the hand) recorded in all four looks at 1440 x 900, 1024 x 768 and 390 x 844. A live probe with a real pointer, the keys, the idle park and still mode: no console errors. Not measured: frame rate on a real GPU (the headless runs use a software renderer).
+
+Fixed while drafting: the solid looks drew through the wall and below the bench, and D's shadow fell on the title block (now clipped to the sheet); halftone dots hung over both edges (the cells now line up with them); A's angle values sat on the links (now placed in clear space); the reach envelope crossed the title block (clipped). On a phone the look switch covered the card and the block took most of the screen: the switch moved to its own strip at the top, and below 48rem the block keeps the name, the lede and the tools.
+
+Critique: A is the most engineering and carries the most information; at 390 its labels crowd. B is the warmest and closest to the owner's hand, and the least robotic at a glance. C is the most distinctive and ties the arm to the dot-matrix name and readouts; it reads as a display showing the arm. D reads at once as a real machine, and is the most generic of the four and the heaviest on the GPU. My pick: C with A's callouts drawn over it, the board's halftone over wireframe.
+
 ## Rejected
 | What | Why |
 | --- | --- |

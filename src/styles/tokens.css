@@ -209,6 +209,55 @@
   --handover: 65%;           /* scrolling: the sky has lifted to the console when the hero is this far gone */
 }
 
+/* Workshop: the redesign's Night, in drafts (DESIGN.md "Redesign brief: the engineering workshop", 2026-12-11).
+   A drawing set at night: lines for what is designed, dots for what is displayed. Mono, with colour only as
+   hardware signal lights, one state each: green live, orange an action, blue a display's glow. */
+:root {
+  --ws-ground: oklch(0.155 0.004 265);      /* the sheet: near-black, a breath of blue like a CAD viewport */
+  --ws-panel: oklch(0.19 0.004 265);        /* keys and cells */
+  --ws-line: oklch(0.93 0.004 265);         /* drawn outlines */
+  --ws-thin: oklch(0.7 0.006 265);          /* thin lines: centre lines, dimensions, the wall's face */
+  --ws-grid: oklch(0.34 0.005 265);         /* the crosshair grid, the wall's hatching */
+  --ws-text: oklch(0.95 0.003 265);
+  --ws-muted: oklch(0.68 0.006 265);
+  --ws-rule: oklch(0.3 0.005 265);
+  --ws-ink: oklch(0.93 0.025 85);           /* the owner's ink style by night: a warm white pen */
+  --ws-led-live: oklch(0.84 0.19 150);      /* green: tracking */
+  --ws-led-act: oklch(0.74 0.17 50);        /* orange: the grip, a tool change */
+  --ws-glow: oklch(0.66 0.17 255);          /* blue: the halftone display's ring */
+  --ws-dot-off: oklch(0.24 0.004 265);      /* an unlit LCD dot */
+  /* The render's materials (read by the WebGL looks): painted links, dark housings, machined steel, rubber. */
+  --ws-paint: oklch(0.76 0.004 265);
+  --ws-housing: oklch(0.42 0.004 265);
+  --ws-steel: oklch(0.88 0.006 265);
+  --ws-rubber: oklch(0.2 0.004 265);
+  /* Sizes. */
+  --ws-bar-h: 3.5rem;
+  --ws-cell: 3rem;            /* the crosshair grid's pitch */
+  --ws-cross: 0.4375rem;      /* a crosshair's half-length, 7px */
+  --ws-hatch: 0.4375rem;      /* the wall's section hatching, line to line */
+  --ws-stroke: 1.25px;        /* drawn outlines */
+  --ws-stroke-thin: 0.75px;   /* centre lines, dimensions, hidden edges */
+  --ws-dash-hidden: 4 3;      /* drafting conventions: hidden edges, centre lines, phantom (the hose) */
+  --ws-dash-centre: 14 3 2 3;
+  --ws-dash-phantom: 18 3 3 3 3 3;
+  --ws-label: 0.6875rem;      /* 11px drawing labels */
+  --ws-lcd-gap: 0.16;         /* the gap between LCD dots, in dots */
+  --ws-name-max: 44rem;       /* the LCD name's widest */
+  --ws-lcd-read: 0.1875rem;   /* the live readout's dot pitch, 3px */
+  --ws-ink-w: 1.6px;          /* the ink look: its main stroke, the echo, hatching, the hose */
+  --ws-ink-echo: 0.8px;
+  --ws-ink-hatch: 0.7px;
+  --ws-ink-hose: 3px;
+  --ws-echo: 0.55;            /* the echo stroke's opacity */
+  --ws-hatch-o: 0.85;
+  --ws-wobble: 1.5px;         /* how far the ink look's pen strays from the line */
+  --ws-halftone: 0.375rem;    /* the halftone look's dot pitch, 6px */
+  --ws-shadow: 0.5;           /* the render look's shadow on the sheet, at its darkest */
+  /* Motion. */
+  --ws-idle: 3200ms;          /* the arm parks after the pointer rests this long */
+  --ws-boil: 125ms;           /* the ink look redraws its wobble this often, like hand-drawn animation */
+}
 /* Semantic roles per mode. Night is the default when no script has run. */
 :root,
 [data-mode='night'] {

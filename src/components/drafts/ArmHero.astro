@@ -1,0 +1,615 @@
+---
+// The redesign's hero, as a draft (DESIGN.md "Redesign brief: the engineering workshop"): a robot arm bolted to the
+// left wall of a night drawing sheet, the owner's name on a dot-matrix display in the title block. The frame is the
+// same in all four looks; only the arm's drawing changes (A CAD, B ink, C halftone, D render).
+import { execSync } from 'node:child_process';
+import Mark from '../Mark.astro';
+import { sections } from '../../data/sections';
+import { url } from '../../lib/url';
+import { matrix } from '../../scripts/arm/lcd';
+
+// Real data only: the commit this page was built from, and the day it was built.
+let rev = '[PLACEHOLDER]';
+try {
+  rev = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+} catch {
+  // not a git checkout
+}
+const built = new Date().toISOString().slice(0, 10);
+const name = matrix('RON ARANETA');
+const looks = [
+  { id: 'a', label: 'CAD' },
+  { id: 'b', label: 'Ink' },
+  { id: 'c', label: 'Halftone' },
+  { id: 'd', label: 'Render' },
+];
+const tools = [
+  { id: 'gripper', key: '1', label: 'Grip' },
+  { id: 'claw', key: '2', label: 'Claw' },
+  { id: 'hand', key: '3', label: 'Hand' },
+];
+const zones = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const rows = ['A', 'B', 'C', 'D'];
+---
+
+<section class="ws" data-arm data-look="a" aria-labelledby="ws-name">
+  <!-- The draft's own control, not part of the design: which of the four looks draws the arm. -->
+  <div class="ws-draft" role="group" aria-label="Draft look">
+    <span class="ws-label">Draft look</span>
+    {
+      looks.map((l) => (
+        <button type="button" class="ws-key ws-look-key" data-look-id={l.id} aria-pressed={l.id === 'a' ? 'true' : 'false'}>
+          <kbd>{l.id.toUpperCase()}</kbd>
+          {l.label}
+        </button>
+      ))
+    }
+  </div>
+  <header class="ws-bar">
+    <a class="ws-ident" href={url()}><Mark /><span>Ron Araneta</span></a>
+    <nav class="ws-nav" aria-label="Sections">
+      <ol>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={url(`#${s.id}`)} data-reach>
+                <span class="ws-nav-n">{s.n}</span>
+                <span>{s.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </header>
+
+  <div
+    class="ws-sheet"
+    tabindex="0"
+    aria-label="Robot arm. Arrow keys move it, Shift for bigger steps; Space or Enter grips and lets go; 1, 2 and 3 change the tool."
+  >
+    <div class="ws-wall"></div>
+    <ol class="ws-zones ws-zones-x" aria-hidden="true">{zones.map((z) => <li>{z}</li>)}</ol>
+    <ol class="ws-zones ws-zones-y" aria-hidden="true">{rows.map((z) => <li>{z}</li>)}</ol>
+  </div>
+
+  <div class="ws-block">
+    <div class="ws-cell ws-title">
+      <span class="ws-label">Title</span>
+      <h1 id="ws-name" class="ws-lcd ws-name">
+        <span class="sr-only">Ron Araneta</span>
+        <svg viewBox={`-0.5 -0.5 ${name.w + 1} ${name.h + 1}`} aria-hidden="true">
+          <path class="off" d={name.off}></path>
+          <path class="on" d={name.on}></path>
+        </svg>
+      </h1>
+      <p class="ws-lede">A high-school builder making software for space science.</p>
+    </div>
+    <div class="ws-cell ws-read">
+      <span class="ws-label">Joints, degrees</span>
+      <div class="ws-lcd"><canvas class="ws-readout" aria-hidden="true"></canvas></div>
+    </div>
+    <div class="ws-cell ws-tools" role="group" aria-label="Tool">
+      <span class="ws-label">Tool</span>
+      <div class="ws-keys">
+        {
+          tools.map((t) => (
+            <button type="button" class="ws-key" data-tool={t.id} aria-pressed={t.id === 'gripper' ? 'true' : 'false'}>
+              <span class="ws-key-led" />
+              <kbd>{t.key}</kbd>
+              {t.label}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+    <div class="ws-cell ws-meta">
+      <p class="ws-status"><span class="ws-led" data-state="off"></span><span class="ws-status-text">Parked</span></p>
+      <dl>
+        <div><dt>Sheet</dt><dd>01/05</dd></div>
+        <div><dt>Aim</dt><dd data-aim>0000, 0000</dd></div>
+        <div><dt>Rev</dt><dd>{rev}</dd></div>
+        <div><dt>Built</dt><dd>{built}</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <div class="ws-arm" aria-hidden="true"></div>
+</section>
+
+<script>
+  import '../../scripts/arm/index';
+</script>
+
+<style is:global>
+  .ws {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    min-height: 100svh;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--ws-ground);
+    color: var(--ws-text);
+    font-family: var(--font-sans);
+  }
+  .ws :focus-visible {
+    outline: var(--focus-width) solid var(--ws-text);
+    outline-offset: var(--focus-offset);
+  }
+  .ws kbd {
+    font: inherit;
+    color: var(--ws-muted);
+  }
+  .ws-label,
+  .ws-nav a,
+  .ws-key,
+  .ws-status,
+  .ws-meta dt,
+  .ws-meta dd,
+  .ws-zones {
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .ws-label {
+    color: var(--ws-muted);
+  }
+
+  /* The header: the ident and the five sections, as a strip of cells. */
+  .ws-bar {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    min-height: var(--ws-bar-h);
+    border-bottom: var(--hair) solid var(--ws-rule);
+    background: var(--ws-ground);
+  }
+  .ws-ident {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--ws-bar-h);
+    padding-inline: var(--margin);
+    color: var(--ws-text);
+    font-size: var(--step-0);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .ws-nav ol {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .ws-nav a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 100%;
+    min-height: var(--touch);
+    padding-inline: var(--space-5);
+    border-left: var(--hair) solid var(--ws-rule);
+    color: var(--ws-muted);
+    text-decoration: none;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .ws-nav-n {
+    color: var(--ws-thin);
+  }
+  .ws-nav a:hover,
+  .ws-nav a:focus-visible {
+    color: var(--ws-text);
+    background: var(--ws-panel);
+  }
+
+  /* The sheet: a crosshair grid (two layers of grid lines, each masked down to short arms at every crossing), the
+     hatched wall the arm is bolted to, and zone marks along two edges, as on a drawing sheet. */
+  .ws-sheet {
+    position: relative;
+    min-height: calc(var(--ws-cell) * 6);
+  }
+  /* The sheet's focus: a dashed selection frame, as a CAD program draws one. */
+  .ws-sheet:focus-visible {
+    outline-style: dashed;
+    outline-color: var(--ws-thin);
+    outline-offset: calc(-1 * var(--space-2));
+  }
+  .ws-sheet::before,
+  .ws-sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .ws-sheet::before {
+    background: linear-gradient(to bottom, var(--ws-grid) var(--hair), transparent var(--hair)) 0 calc(var(--ws-cell) / 2) / 100% var(--ws-cell);
+    mask: linear-gradient(
+        to right,
+        var(--ws-grid) var(--ws-cross),
+        transparent var(--ws-cross) calc(var(--ws-cell) - var(--ws-cross)),
+        var(--ws-grid) calc(var(--ws-cell) - var(--ws-cross))
+      )
+      calc(var(--ws-cell) / 2) 0 / var(--ws-cell) 100%;
+  }
+  .ws-sheet::after {
+    background: linear-gradient(to right, var(--ws-grid) var(--hair), transparent var(--hair)) calc(var(--ws-cell) / 2) 0 / var(--ws-cell) 100%;
+    mask: linear-gradient(
+        to bottom,
+        var(--ws-grid) var(--ws-cross),
+        transparent var(--ws-cross) calc(var(--ws-cell) - var(--ws-cross)),
+        var(--ws-grid) calc(var(--ws-cell) - var(--ws-cross))
+      )
+      0 calc(var(--ws-cell) / 2) / 100% var(--ws-cell);
+  }
+  .ws-wall {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    z-index: 1;
+    width: var(--ws-wall, 0);
+    background: repeating-linear-gradient(-45deg, var(--ws-grid) 0 var(--hair), transparent var(--hair) var(--ws-hatch));
+    border-right: var(--hair) solid var(--ws-thin);
+  }
+  .ws-zones {
+    position: absolute;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ws-thin);
+    pointer-events: none;
+  }
+  .ws-zones-x {
+    top: 0;
+    right: 0;
+    left: var(--ws-wall, 0);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .ws-zones-x li {
+    padding-block: var(--space-1);
+    border-left: var(--hair) solid var(--ws-rule);
+    text-align: center;
+  }
+  .ws-zones-y {
+    inset-block: 0;
+    right: 0;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+  .ws-zones-y li {
+    display: grid;
+    align-items: center;
+    padding-inline: var(--space-2);
+    border-top: var(--hair) solid var(--ws-rule);
+  }
+  .ws-draft {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--margin);
+    border-bottom: var(--hair) solid var(--ws-rule);
+    background: var(--ws-panel);
+  }
+  .ws-draft .ws-label {
+    margin-right: var(--space-2);
+  }
+
+  /* Keys, like a calculator's: a panel, a hairline, a press. */
+  .ws-key {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--touch);
+    padding-inline: var(--space-3);
+    border: var(--hair) solid var(--ws-rule);
+    border-radius: var(--radius);
+    background: var(--ws-panel);
+    color: var(--ws-text);
+    cursor: pointer;
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ws-key:hover {
+      border-color: var(--ws-muted);
+    }
+  }
+  .ws-key:active {
+    transform: translateY(var(--hair));
+  }
+  .ws-key-led {
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: 50%;
+    background: var(--ws-dot-off);
+  }
+  .ws-key[aria-pressed='true'] {
+    border-color: var(--ws-thin);
+  }
+  .ws-key[aria-pressed='true'] .ws-key-led {
+    background: var(--ws-led-live);
+    box-shadow: 0 0 var(--space-2) var(--ws-led-live);
+  }
+  .ws-look-key[aria-pressed='true'] {
+    background: var(--ws-line);
+    color: var(--ws-ground);
+  }
+  .ws-look-key[aria-pressed='true'] kbd {
+    color: var(--ws-ground);
+  }
+
+  /* The title block along the bottom: the name on a dot-matrix display, the readouts, the tools, the sheet's data. */
+  .ws-block {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'title read tools'
+      'title read meta';
+    border-top: var(--hair) solid var(--ws-line);
+    background: var(--ws-ground);
+  }
+  .ws-cell {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border-left: var(--hair) solid var(--ws-rule);
+  }
+  .ws-title {
+    grid-area: title;
+    gap: var(--space-3);
+    padding-left: var(--margin);
+    border-left: 0;
+  }
+  .ws-read {
+    grid-area: read;
+  }
+  .ws-tools {
+    grid-area: tools;
+    border-bottom: var(--hair) solid var(--ws-rule);
+  }
+  .ws-meta {
+    grid-area: meta;
+  }
+  .ws-lcd {
+    margin: 0;
+    padding: var(--space-3);
+    border: var(--hair) solid var(--ws-rule);
+    border-radius: var(--radius);
+    background: var(--ws-panel);
+  }
+  .ws-name {
+    max-width: var(--ws-name-max);
+  }
+  .ws-name svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .ws-name path {
+    stroke: var(--ws-panel);
+    stroke-width: var(--ws-lcd-gap);
+  }
+  .ws-name .on {
+    fill: var(--ws-text);
+  }
+  .ws-name .off {
+    fill: var(--ws-dot-off);
+  }
+  .ws-lede {
+    max-width: var(--measure);
+    margin: 0;
+    color: var(--ws-muted);
+    font-size: var(--step-0);
+    line-height: var(--lh-body);
+  }
+  .ws-readout {
+    display: block;
+  }
+  .ws-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .ws-status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  .ws-led {
+    width: var(--space-3);
+    height: var(--space-3);
+    border-radius: 50%;
+    background: var(--ws-dot-off);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .ws-led[data-state='live'] {
+    background: var(--ws-led-live);
+    box-shadow: 0 0 var(--space-3) var(--ws-led-live);
+  }
+  .ws-led[data-state='act'] {
+    background: var(--ws-led-act);
+    box-shadow: 0 0 var(--space-3) var(--ws-led-act);
+  }
+  .ws-meta dl {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: var(--space-2) var(--space-5);
+    margin: 0;
+  }
+  .ws-meta dt {
+    color: var(--ws-muted);
+  }
+  .ws-meta dd {
+    margin: 0;
+    color: var(--ws-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The arm, over everything but the draft switch. Each look shows only when picked. */
+  .ws-arm {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .ws-look {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .ws[data-look='a'] .ws-cad,
+  .ws[data-look='b'] .ws-ink,
+  .ws[data-look='c'] .ws-gl,
+  .ws[data-look='d'] .ws-gl,
+  .ws[data-nogl][data-look='c'] .ws-cad,
+  .ws[data-nogl][data-look='d'] .ws-cad {
+    display: block;
+  }
+
+  /* A: CAD. Parts filled with the sheet so they hide what is behind them; drafting dashes for the rest. */
+  .ws-cad .ws-p {
+    fill: var(--ws-ground);
+    stroke: var(--ws-line);
+    stroke-width: var(--ws-stroke);
+    stroke-linejoin: round;
+  }
+  .ws-cad .ws-hidden,
+  .ws-cad .ws-centre,
+  .ws-cad .ws-dim,
+  .ws-cad .ws-env,
+  .ws-cad .ws-phantom,
+  .ws-cad .ws-gap,
+  .ws-cad .ws-aim {
+    fill: none;
+    stroke: var(--ws-thin);
+    stroke-width: var(--ws-stroke-thin);
+  }
+  .ws-cad .ws-hidden {
+    stroke-dasharray: var(--ws-dash-hidden);
+  }
+  .ws-cad .ws-centre {
+    stroke-dasharray: var(--ws-dash-centre);
+  }
+  .ws-cad .ws-env {
+    stroke: var(--ws-grid);
+    stroke-dasharray: var(--ws-dash-hidden);
+  }
+  .ws-cad .ws-phantom {
+    stroke-dasharray: var(--ws-dash-phantom);
+  }
+  .ws-cad .ws-gap {
+    stroke-dasharray: var(--ws-dash-hidden);
+  }
+  .ws-cad .ws-aim {
+    stroke: var(--ws-text);
+  }
+  .ws-cad .ws-head {
+    fill: var(--ws-thin);
+  }
+  .ws-cad text {
+    fill: var(--ws-muted);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    dominant-baseline: central;
+  }
+
+  /* B: ink. */
+  .ws-ink .ws-fill {
+    fill: var(--ws-ground);
+  }
+  .ws-ink .ws-line,
+  .ws-ink .ws-echo,
+  .ws-ink .ws-hatch,
+  .ws-ink .ws-hose {
+    fill: none;
+    stroke: var(--ws-ink);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ws-ink .ws-line {
+    stroke-width: var(--ws-ink-w);
+  }
+  .ws-ink .ws-echo {
+    stroke-width: var(--ws-ink-echo);
+    opacity: var(--ws-echo);
+  }
+  .ws-ink .ws-hatch {
+    stroke-width: var(--ws-ink-hatch);
+    opacity: var(--ws-hatch-o);
+  }
+  .ws-ink .ws-hose {
+    stroke-width: var(--ws-ink-hose);
+  }
+
+  @media (width < 48rem) {
+    .ws-nav {
+      flex-basis: 100%;
+      border-top: var(--hair) solid var(--ws-rule);
+    }
+    .ws-nav ol {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .ws-nav a {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      padding-inline: var(--space-1);
+      letter-spacing: 0;
+    }
+    .ws-nav li:first-child a {
+      border-left: 0;
+    }
+    /* On a phone the arm gets the room: the block keeps the name and the tools; the readouts are for larger screens. */
+    .ws-block {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        'title'
+        'tools';
+    }
+    .ws-read,
+    .ws-meta {
+      display: none;
+    }
+    .ws-title {
+      padding-inline: var(--margin);
+      border-bottom: var(--hair) solid var(--ws-rule);
+    }
+    .ws-tools {
+      padding-inline: var(--margin);
+      border-left: 0;
+      border-bottom: 0;
+    }
+    .ws-draft {
+      flex-wrap: nowrap;
+    }
+    .ws-draft .ws-label,
+    .ws-draft kbd {
+      display: none;
+    }
+    .ws-draft .ws-key {
+      flex: 1 1 auto;
+      justify-content: center;
+      padding-inline: var(--space-2);
+    }
+  }
+</style>

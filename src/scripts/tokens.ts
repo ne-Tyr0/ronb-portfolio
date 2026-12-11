@@ -8,6 +8,12 @@ export const time = (name: string): number => {
   return v.endsWith('ms') ? n : n * 1000;
 };
 
+/** A length token in CSS px ('6px' or '0.375rem'). */
+export const px = (name: string): number => {
+  const v = token(name), n = parseFloat(v) || 0;
+  return v.endsWith('rem') ? n * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) : n;
+};
+
 /** CSS cubic-bezier as a function of progress, solved by bisection (x is monotonic for valid curves). */
 function cubicBezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
   const bx = (t: number) => 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3;
