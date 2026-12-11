@@ -3,7 +3,7 @@
 Working brief: see DESIGN.md "Process". Phases are gated; nothing advances without approval.
 
 ## Current phase
-Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
+Phase 5 (2026-12-11): redesign, drafts first. The black hole retires; Night becomes an engineering workshop with a robot arm, and Day its light print with its hero kept. Brief: DESIGN.md "Redesign brief". The live site at https://ne-tyr0.github.io/ronb-portfolio/ stays as it is until the owner approves a build; every push to main runs the checks and deploys only if they pass. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
 - 2026-12-11 Logo intro Seam built (owner: "Build Seam"; Night, home page, pushed 2026-12-11): the pen draws the mark, runs on into a horizon line, and the night parts along it. Plays once per visit, only when the visit starts on the home page by Night with full motion; never on a reload, a return, or a link to a section. `?intro` replays it for review. The other exits, the picker and the drafts folder deleted. Check, contrast, audit, perf pass (LCP still the name); visit rules tested; Day identical. Details in DESIGN.md "Logo intro: Seam".
@@ -56,12 +56,13 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner reviews the logo intro once it is live (or now at `?intro` on the home page by Night). The owner also said they are considering a redesign of the whole site (2026-12-11).
-2. Owner reviews the Night seams live (the hero to the sections, the sections to the footer).
-3. Published 2026-12-11 (owner: "Yes, push it"): main at 05535f7, CI and deploy passed. Checked live at 1440 and 390: the intro plays on a first visit by Night and not on a reload, the hole forms after it, no errors; Day identical to the build. Open: the switch to Night still often reads over 200 ms in perf; the remaining fixes (`content-visibility` on the sections, or one layout in both modes) change Day and need the owner's go.
-4. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
-5. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
-6. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+1. Redesign drafts: the new Night hero with the robot arm in four looks (CAD drawing, the owner's ink style, halftone 3D, shaded 3D), side by side, for the owner to pick.
+2. Owner reviews the Seam intro live (a first visit by Night, or `?intro`).
+3. Owner reviews the Night seams live (the hero to the sections, the sections to the footer).
+4. Published 2026-12-11 (owner: "Yes, push it"): main at 05535f7, CI and deploy passed. Checked live at 1440 and 390: the intro plays on a first visit by Night and not on a reload, the hole forms after it, no errors; Day identical to the build. Open: the switch to Night still often reads over 200 ms in perf; the remaining fixes (`content-visibility` on the sections, or one layout in both modes) change Day and need the owner's go.
+5. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
+6. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
+7. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
 ## Open decisions
 - Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.

@@ -27,7 +27,7 @@ Decision log for the portfolio of Ron Araneta. Every decision gets a one-line re
 Owner accepted all defaults except content:
 - Remember: "A high-school builder making software for space science." Action: see work, then contact. No resume yet.
 - Audience: space-tech founders and researchers, then internship recruiters, then freelance clients.
-- Mood: modern, clean, stylish, NASA-inspired, terminal-like. Never sci-fi or gamer, never cute.
+- Mood: modern, clean, stylish, NASA-inspired, terminal-like. Never sci-fi or gamer, never cute. (Lifted by the owner on 2026-12-11 for the redesign: see "Redesign brief".)
 - NASA flavour: 1975 NASA Graphics Standards Manual as the system, mission-control terminal as the voice.
 - Blue is a candidate, not required. One fast site plus one optional heavy moment (no two-mode split).
 - Content: mark supplied as two SVGs (design/source/). Photo on hold. The placeholder image (black-hole figure) turned out not to be the owner's work: deleted in Phase 2, never ships. Project details still [PLACEHOLDER].
@@ -548,6 +548,25 @@ Deleted: Dock, Lift, Aperture, Recede, the picker and `src/components/drafts/`; 
 Known and kept: on a phone the name sits where the mark's lower half travels, so for about two frames that half passes right over the top of the "R" as the name is uncovered. It comes with the split; at full speed it reads as the night wiping past the name.
 
 Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no problems; 18 keyboard stops now that the picker is gone), `perf`: LCP still the name (2.0 to 2.4 s on the throttled phone, about 0.2 s on desktop), reduced motion: nothing animating, no WebGL and software WebGL: no errors. The mode switch on the throttled phone: 120 to 320 ms over four runs, one miss each way, the open item in PROGRESS. The visit rules, tested on the build with fresh browser sessions: first visit plays; reload, return from another page, a visit started elsewhere, by Day or by a section link, and reduced motion do not; `?intro` does; a click mid-intro ends it a quarter of a second later; no errors. Frames through the parting at 16 to 18 ms at 1440 and 390. Day identical to the last build on home and specimen at three widths; against the live build, only the drawing's known exposure box.
+
+## Redesign brief: the engineering workshop (2026-12-11)
+Owner, with a board of 20 references and a sketch: the robot arm should "follow your cursor, be built on the side of the website like how I drew it and have it move like a robot"; "light mode was like blueprint, this one should feel something like a step-up tenfold"; they like the scientific calculator font, ASCII, SIM cards, error 404s, pixelated JPEGs, stamp-like designs and radios; "don't strictly follow the rules for the website design because I feel like its also limiting the creativity I expect."
+
+The board, kept locally in `design/refs/2026-12-11/` and never committed (the sketch is the owner's; the rest is other people's work): a dark CAD isometric drawing with a tool palette and dimension lines; a black grid of crosshair ticks with dashed construction lines; a Casio fx-991EX LCD; halftone hands and a halftone eye over wireframes and orbit circles; hardware objects (an SD card with a terminal-style label, a barcode folder, a translucent document folder, a floppy, an encrypted TXT file with a chip, a perforated stamp); pixel artefacts (a "SAVE YOUR PROGRESS?" LCD, a pixel 404 with a dead file, a pixelated JPEG icon); devices (a weather radio with a dot-matrix LCD and a green LED, a pixel LCD music player, a turntable); a grey industrial robot arm render; and the owner's pen sketch: an arm bolted to a wall on the left, with three end tools (a two-finger gripper, a claw, a jointed hand).
+
+My read: drawings and displays. Everything on the board is either a line (CAD hairlines, dimension lines, crosshairs, wireframes, orbit circles) or a dot (dot-matrix LCD, halftone, pixels). The new Night is an engineering drawing set at night: lines for what is designed, dots for what is displayed or measured. The objects become parts and instruments of that set, not props on a desk (Kenza) or icons on a fake desktop (Mitch Ivin), both ruled out at Phase 0. Radios appear as objects (Transmit), not as the navigation (the radio navigation was rejected on 2026-12-07).
+
+Decided with the owner:
+- The black hole retires: the lens, the amber ring and the Mass reveal go. The robot arm and its workshop are the hero. The Seam logo intro is not tied to the hole and carries over unless the drafts show otherwise.
+- Day becomes the light print of the new system but keeps its hero: the equation notes and the blueprint paper feel, the part of Day the owner loves. If the new Night is strong enough, the owner may drop Day.
+- The arm: mounted on the left like the sketch's wall base; follows the cursor joint by joint like a servo and parks when the cursor stops; grips on click, carries things (an SD card into a reader, a stamp onto a page), swaps between the three tools drawn, reaches for the navigation item under the cursor, and any other interaction that fits. Its look is drafted four ways before anything is built: a CAD drawing with live joint angles, the owner's ink style, halftone 3D and shaded 3D.
+- Type: consistency first. LCD or dot-matrix type wherever it pairs well with the rest (labels, readouts, the name, the objects), chosen as one family system; free fonts only.
+- Colour: taken from the dark references: black, white and greys, with colour only as hardware signal lights (a green LED, an orange button, a blue display glow), each meaning one state.
+- Music player: left out for now. If it comes back, no live "now playing", which would show when the owner is online.
+
+Rules: the owner lifted the design rules that limit creativity (the Phase 0 mood rule and keeping changes inside the existing look). Still binding: privacy (no school, location or formal name; a contact form, not an email); only facts the owner supplies, [PLACEHOLDER] otherwise, and readouts show real data (the build date, the commit, the cursor position, the arm's joint angles), never invented codes; free static hosting and free fonts; a keyboard way in and a still version for reduced motion; the performance budgets; no em dashes; no 1:1 copies of a reference.
+
+Next: drafts of the new hero with the arm in its four looks, side by side.
 
 ## Rejected
 | What | Why |

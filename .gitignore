@@ -22,3 +22,6 @@ Thumbs.db
 /design/navigation/fonts
 /design/look/fonts
 /design/nav-mockup/fonts
+
+# Reference boards: other people's work, kept locally, never committed
+/design/refs
