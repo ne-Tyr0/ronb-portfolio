@@ -17,7 +17,7 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
-  intro?: boolean; // the home page's logo intro (src/components/drafts/Intro.astro)
+  intro?: boolean; // the home page's logo intro (src/components/Intro.astro)
 }
 const { title, description, noindex = false, intro = false } = Astro.props;
 // theme-color cannot read CSS variables, so the two hero grounds are repeated here as hex (DESIGN.md).
@@ -78,31 +78,28 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
-      // The logo intro (DESIGN.md "Logo intro: Dock's exits"): the home page, by Night, with full motion. ?intro=
-      // picks a draft and is remembered; while drafting it plays on every load.
-      if (intro && mode === 'night' && !root.dataset.motion) {
-        const drafts = ['off', 'dock', 'a', 'b', 'c', 'd'];
-        let pick = query.get('intro');
-        if (drafts.includes(pick)) {
-          try { localStorage.setItem('intro', pick); } catch {}
-        } else {
-          try { pick = localStorage.getItem('intro'); } catch {}
-        }
-        if (!drafts.includes(pick)) pick = 'a';
-        if (pick !== 'off') {
-          root.dataset.intro = pick;
-          // A safety net: if the intro's script never ends it (it failed to load), the hero is not held for good.
-          addEventListener('load', () => {
-            // In ms or s: the build's minifier writes 4000ms as 4s.
-            const v = getComputedStyle(root).getPropertyValue('--intro-limit').trim();
-            const limit = parseFloat(v) * (v.endsWith('ms') ? 1 : 1000);
-            if (limit) setTimeout(() => {
-              if (root.dataset.intro === 'done') return;
-              root.dataset.intro = 'done';
-              document.dispatchEvent(new CustomEvent('intro-end'));
-            }, limit);
-          });
-        }
+      // The logo intro (DESIGN.md "Logo intro: Seam"): a greeting, so once per visit, and only when the visit
+      // starts on the home page, by Night, with full motion; never on a reload, a return from another page or a
+      // link to one of its sections. Every page marks the visit (this tab's session). ?intro (review link) plays
+      // it regardless of the visit.
+      let first = false;
+      try {
+        first = !sessionStorage.getItem('visit');
+        sessionStorage.setItem('visit', '1');
+      } catch {}
+      if (intro && mode === 'night' && !root.dataset.motion && ((first && !location.hash) || query.has('intro'))) {
+        root.dataset.intro = 'play';
+        // A safety net: if the intro's script never ends it (it failed to load), the hero is not held for good.
+        addEventListener('load', () => {
+          // In ms or s: the build's minifier writes 4000ms as 4s.
+          const v = getComputedStyle(root).getPropertyValue('--intro-limit').trim();
+          const limit = parseFloat(v) * (v.endsWith('ms') ? 1 : 1000);
+          if (limit) setTimeout(() => {
+            if (root.dataset.intro === 'done') return;
+            root.dataset.intro = 'done';
+            document.dispatchEvent(new CustomEvent('intro-end'));
+          }, limit);
+        });
       }
       document.querySelector('meta[name="theme-color"]').content = themes[mode];
       requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));

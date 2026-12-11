@@ -18,7 +18,6 @@
   --night-muted: oklch(0.68 0.014 87);
   --night-accent: oklch(0.806 0.11 77);         /* the ring's amber, read by the scene */
   --night-console: oklch(0.18 0.004 255);       /* graphite: a dark grey, not black */
-  --night-void: oklch(0 0 0);                   /* black: the hole's shadow, as the scene draws it; the logo intro's cast shadow */
   --night-panel: oklch(0.215 0.005 255);        /* a step up: plates, cards */
   --night-bar: oklch(0.15 0.004 255);           /* a step down: the command strip */
   --night-phosphor: oklch(0.94 0.006 250);      /* white phosphor: the console's text */
@@ -163,14 +162,12 @@
   --spring-lens: 1400ms;     /* the lens's spring period: it glides after the pointer and settles (WebGL scene) */
   --spring-lens-bounce: 0.25; /* how far that spring overshoots: 0 none, 1 never settles */
   --reveal-grow: 1800ms;     /* the hole's mass grows from nothing as the scene starts (WebGL scene) */
-  /* Logo intro (DESIGN.md "Logo intro: Dock's exits"): the TA mark draws itself, then the night gives way to the
-     hero. Home page, Night, first load. */
+  /* Logo intro (DESIGN.md "Logo intro: Seam"): the TA mark draws itself, the pen runs on into a horizon line and
+     the night parts along it. Home page, Night, the first page of a visit. */
   --intro-draw: 900ms;       /* the pen draws the mark */
-  --intro-in: 300ms;         /* the ink fills it; in Aperture, drains out of it */
-  --intro-hold: 300ms;       /* it is read */
-  --intro-move: 700ms;       /* today's Dock: the flight to the navigation */
-  --intro-line: 450ms;       /* Seam: the pen runs on into a horizon line */
-  --intro-reveal: 1000ms;    /* the exits: the night gives way to the hero in one stroke */
+  --intro-in: 300ms;         /* the ink fills it */
+  --intro-line: 450ms;       /* the pen runs on into a horizon line, edge to edge */
+  --intro-reveal: 1000ms;    /* the night parts along the line, in one stroke */
   --intro-limit: 4000ms;     /* past the page's load, an intro still up is ended (its script failed) */
   --intro-mark: clamp(5.5rem, 16vmin, 10rem); /* the mark's size at the centre of the screen */
   --ease-intro: cubic-bezier(0.83, 0, 0.17, 1);  /* one slow, fast, slow stroke across the screen (easings.net, easeInOutQuint) */

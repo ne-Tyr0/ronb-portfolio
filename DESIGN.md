@@ -533,6 +533,22 @@ Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no p
 
 After this round the owner narrowed it to Lift or Seam.
 
+## Logo intro: Seam (2026-12-11)
+Owner: "Build Seam", after narrowing it to Lift or Seam. I had recommended Lift (the mark stays whole, one calm move); the owner chose the more distinctive one, where the pen that drew the mark goes on to open the night. Built as drafted, same timing, now `src/components/Intro.astro`:
+- The pen draws the mark's outline (`--intro-draw`, 900 ms) and the ink fills it over the draw's last 300 ms (`--intro-in`).
+- From 750 ms the pen runs on into a horizon line, edge to edge (`--intro-line`, 450 ms).
+- From 1.17 s the night parts along the line in one stroke (`--intro-reveal`, 1 s, `--ease-intro`), each half carrying its half of the mark a mark's height past the screen's edge. Over about 2.3 to 2.5 s after navigation.
+
+When it plays: once per visit, on the first page of the visit only, and only if that is the home page by Night with full motion. Never on a reload, a return from another page, a visit that starts on another page or by Day, or a link to a section (any `#`). Every page marks the visit in `sessionStorage` (this tab's session, so a new tab is a new visit). If storage is blocked it does not play: a greeting that cannot remember would greet on every load. `?intro` is a review link that plays it regardless of the visit (still only on the home page by Night with full motion). Still mode and reduced motion: never.
+
+As in the drafts: any click, key, wheel or touch, or a switch to Day, makes it step aside and the click still lands; the overlay never takes a click; the hero's labels and the black hole wait for it; Base.astro takes it down `--intro-limit` after load if its script failed.
+
+Deleted: Dock, Lift, Aperture, Recede, the picker and `src/components/drafts/`; the remembered pick. Tokens removed: `--intro-hold` (Seam's hold is the line), `--intro-move`, `--night-void`. The keyframes are prefixed (`pen-`, `seam-`): Astro scopes class names, not keyframe names, so a plain `fill` or `line` could collide with another component's.
+
+Known and kept: on a phone the name sits where the mark's lower half travels, so for about two frames that half passes right over the top of the "R" as the name is uncovered. It comes with the split; at full speed it reads as the night wiping past the name.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no problems; 18 keyboard stops now that the picker is gone), `perf`: LCP still the name (2.0 to 2.4 s on the throttled phone, about 0.2 s on desktop), reduced motion: nothing animating, no WebGL and software WebGL: no errors. The mode switch on the throttled phone: 120 to 320 ms over four runs, one miss each way, the open item in PROGRESS. The visit rules, tested on the build with fresh browser sessions: first visit plays; reload, return from another page, a visit started elsewhere, by Day or by a section link, and reduced motion do not; `?intro` does; a click mid-intro ends it a quarter of a second later; no errors. Frames through the parting at 16 to 18 ms at 1440 and 390. Day identical to the last build on home and specimen at three widths; against the live build, only the drawing's known exposure box.
+
 ## Rejected
 | What | Why |
 | --- | --- |
