@@ -161,6 +161,10 @@
   --dur-morph: 1500ms;       /* the scene: lens to orbit and back (read by the WebGL scene) */
   --spring-lens: 1400ms;     /* the lens's spring period: it glides after the pointer and settles (WebGL scene) */
   --spring-lens-bounce: 0.25; /* how far that spring overshoots: 0 none, 1 never settles */
+  /* Hero reveal drafts (DESIGN.md "Hero reveal drafts"), read by the WebGL scene. */
+  --reveal-grow: 1800ms;     /* A: the hole's mass grows from nothing where it rests */
+  --reveal-ring: 700ms;      /* C: the hole forms in front of the name */
+  --reveal-hold: 500ms;      /* C: the Einstein ring holds before the hole rises */
   --stagger: 60ms;
   --ease-reveal: cubic-bezier(0.5, 0, 0, 1); /* footer: rolling labels and the rising name (vs-goods.store's curve) */
   --dur-reveal: 440ms;       /* footer: a label rolls over in this */

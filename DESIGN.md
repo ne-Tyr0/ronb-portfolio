@@ -469,6 +469,22 @@ Lesson for this site: anything that depends on what the minifier does (scroll ti
 Owner: "Yes, push it". Pushed 948ceec; CI's check failed and the deploy was skipped, so the live site stayed at 0e889ba. With the handover running at last, the perf gate's reduced-motion case found it: still mode must leave nothing animating, and sky-lift and sky-deepen ran. The site's other scroll reveals (contents rows, missions, logbook, experiments, profile) already sit in `@media (prefers-reduced-motion: no-preference)`; the handover now does too, layers and timelines with it, so a visitor who asks for reduced motion gets the dusks alone, the same as a browser without scroll timelines (hero layer absent, the footer's head dusk, sky at the end: 7,8,12). Checked on the build: `perf`'s reduced-motion case passes in both modes, the handover still runs otherwise (the footer's layer 1 to 0 through the entry), `check`, `contrast` (26), `audit` pass. In that failed CI run, with the handover running, the switch passed on the runner: 112 ms to Day and 128 ms to Night; this machine's misses are its load.
 
 
+## Hero reveal drafts (2026-12-11)
+Owner: "I want to build a hero reveal; make multiple versions for me to choose from." Read as how the hero first appears on load, by Night. Day keeps its own entrance (the lamp exposing the drawing) and is untouched.
+
+What today's load does wrong: the scene fades in over the DOM name already bent, and the lens's weak-field pull reaches every letter, so for the canvas's 400 ms fade and the DOM name's 200 ms fade after it, the whole name shows twice. Every draft holds a first pose that draws the same flat name as the DOM, so the hand-over is invisible, and only moves once the scene has the name.
+
+The mechanism is one the scene already had: the hole's mass. Rs scales the shadow, the disk and the bend together, as a lighter hole would look, not a smaller picture of one (the morph to Day already relaxes the lens this way).
+- A, Mass: the hole forms where it rests. Its mass grows from nothing over 1.8 s on the strong ease-out; the θE readout counts up with it. Quiet and physical; the least to look at.
+- B, Passage (recommended): the hole comes in from 16 Rs off the left edge on the lens's own spring (1400 ms period, 0.25 bounce), the spring it follows the pointer with. The spring does its accelerating off screen, so on screen the hole only decelerates; it runs along the letter tops, each letter leaning toward it as it passes, and settles in about 1.7 s with 24 px of overshoot at 1440. It gains its mass over its first 400 ms (`--dur-slow`): parked off screen at full mass, its pull bent the whole name by about 10 px and the hand-over doubled the name again. Why recommended: it moves exactly as the hole does when a visitor steers it, so the reveal is also the instruction, and the owner wants things a visitor can play with.
+- C, Alignment: the hole forms in front of the name's centre over 700 ms and pulls the letters into an Einstein ring, the picture lensing is known for; holds 500 ms; then the spring lifts it to its place (about 1 s). The most striking, but the name is not readable for over a second on first sight, and on phones the ring forms between the two lines.
+- All three: the pointer takes the hole at any moment (C lets it go at once); a mode switch ends the reveal; still mode (Save-Data, reduced motion) and Day get none, only today's fade. The tracking bracket waits until the hole has half its mass, so it never marks an empty sky. The DOM name stays the largest paint, so LCP is unchanged.
+- Frequency: while drafting it plays on every load. Built, it would play once per session (the first visit), with today's quiet fade after: a page reload should not replay a show.
+
+Review: `?reveal=now|a|b|c` (remembered) or the picker at the bottom right of the home page by Night, with Replay. Tokens: `--reveal-grow`, `--reveal-ring`, `--reveal-hold`; B's start (16 Rs) is a constant in scene.ts beside LIFT and FLOOR.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no problems), `perf` (every budget met: LCP 2060 and 1752 ms on the throttled phone, 168 and 220 ms on desktop, the name both times; reduced motion: nothing animating). Day identical to the live build at three widths (home and specimen), apart from the drawing's known exposure boxes. Filmed on the build at 1440 and 390 from every repainted frame (CDP screencast), lined up on the hand-over.
+
 ## Rejected
 | What | Why |
 | --- | --- |

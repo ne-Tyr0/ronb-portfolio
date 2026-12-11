@@ -77,6 +77,15 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
+      // Hero reveal drafts (DESIGN.md "Hero reveal drafts"): ?reveal= picks one and is remembered. Night only.
+      const reveals = ['now', 'a', 'b', 'c'];
+      let reveal = query.get('reveal');
+      if (reveals.includes(reveal)) {
+        try { localStorage.setItem('reveal', reveal); } catch {}
+      } else {
+        try { reveal = localStorage.getItem('reveal'); } catch {}
+      }
+      root.dataset.reveal = reveals.includes(reveal) ? reveal : 'b';
       document.querySelector('meta[name="theme-color"]').content = themes[mode];
       requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
     </script>

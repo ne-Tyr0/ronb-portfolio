@@ -6,6 +6,7 @@ Working brief: see DESIGN.md "Process". Phases are gated; nothing advances witho
 Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-portfolio/ with placeholders. Every push to main runs the checks and deploys only if they pass. Next: owner review of Phase 3 and real content. Checks: `npm run build`, then `npm run audit` and `npm run perf`; shots: `npm run shoot -- home:night home:day`.
 
 ## Done
+- 2026-12-11 Hero reveal drafts (owner: "make multiple versions for me to choose from"; Night only, not pushed): A Mass (the hole forms in place), B Passage (it comes in from the left on the lens's spring, recommended), C Alignment (it forms in front of the name as an Einstein ring, then rises). All three end today's doubled name at the hand-over. Picker and `?reveal=` on the home page by Night. Check, contrast, audit, perf pass; Day identical. Details in DESIGN.md "Hero reveal drafts".
 - 2026-12-10 Night seams live in full (owner: "Yes, push it"): main at 1ef0526, CI met every budget (switch 128 ms to Day, 104 ms to Night; reduced motion: nothing animating) and the deploy passed. Checked live at 1440 and 390: the sky lifts as the hero leaves (0.75 with its foot mid-screen), the footer deepens from graphite into the sky (1 to 0 through its entry; sky 7,8,12 at the end), the hole stops 9 Rs above the foot, the rail is clear and the strip steps aside over the footer, the name is ivory, Day unchanged, no errors.
 - 2026-12-10 Handover fix pushed (owner: "Yes, push it"): main at 948ceec, but CI's perf gate failed (reduced motion: the scroll handover ran, and still mode must leave nothing animating), so the deploy was skipped and the live site is still 0e889ba. Fixed here: the handover sits behind `prefers-reduced-motion: no-preference`, like the site's other scroll reveals; all CI steps pass locally except the switch timing, which this machine's load misses (it passed in CI). Not pushed. Details in DESIGN.md "Night seams, published and fixed".
 - 2026-12-10 Night seams published (owner: "Yes, publish"): main at 0e889ba, CI and deploy passed. The live check found the scroll handover dropped by the CSS minifier (the footer stays graphite to the bottom; the hero keeps only its dusk) and the footer's rules also styling the index panel's foot (nothing visible). Both fixed on this branch and checked on the build output; switch timing and Day unchanged. Not pushed. Details in DESIGN.md "Night seams, published and fixed".
@@ -52,11 +53,12 @@ Phase 4 (2026-12-06): shipped to GitHub Pages at https://ne-tyr0.github.io/ronb-
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner reviews the Night seams live (the hero to the sections, the sections to the footer).
-2. Published 2026-12-09 (owner: "Yes, publish"): main at 329f9f3, CI and deploy passed, checked live at 1440 and 390. Open: the switch to Night still often reads over 200 ms in perf; the remaining fixes (`content-visibility` on the sections, or one layout in both modes) change Day and need the owner's go.
-3. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
-4. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
-5. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
+1. Owner picks a hero reveal draft (`?reveal=now|a|b|c`, or the picker at the bottom right of the home page by Night); the pick is built out to play once per session, the rest and the picker deleted.
+2. Owner reviews the Night seams live (the hero to the sections, the sections to the footer).
+3. Published 2026-12-09 (owner: "Yes, publish"): main at 329f9f3, CI and deploy passed, checked live at 1440 and 390. Open: the switch to Night still often reads over 200 ms in perf; the remaining fixes (`content-visibility` on the sections, or one layout in both modes) change Day and need the owner's go.
+4. Owner reviews the live site and Phase 3. Still open from the navigation, if the owner wants them: the rail on the right, or an index that stays open and pushes the page.
+5. Re-measure `npm run perf` with the machine idle: the switch latency should be back near 100 ms.
+6. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER], and the hazard tape goes when Missions has none.
 
 ## Open decisions
 - Missions content: for Thwip, Abante Minds and ORBIT, a one-liner, role, stack, outcome, repo link and a screenshot; Abante Minds and ORBIT status. [PLACEHOLDER] until supplied.

@@ -20,6 +20,7 @@ const LIFT = 3.5;
 // The hole's centre never comes nearer the hero's foot than this (Rs): wherever it is steered, even from the
 // sections below, its disk and glow stay inside the hero, so the seam with the page never cuts them.
 const FLOOR = 9;
+const ENTER = 16; // Rs: reveal B's hole waits this far off the left edge, its disk and glow out of sight
 const RB = 12.5; // light is traced inside this radius (Rs); outside it, the weak-field bend (GLSL RB too)
 const SPIN = 3.6; // the gas's turn in radians per second at 1 Rs; Kepler makes it slower outward, as r^-1.5
 
@@ -352,6 +353,17 @@ export function start(hero: HTMLElement): () => void {
   const omega = (2 * Math.PI * 1000) / (time('--spring-lens') || 1400);
   const spring = { k: omega * omega, c: 2 * (1 - (parseFloat(token('--spring-lens-bounce')) || 0)) * omega };
   const still = stillMotion(), reduce = reducedMotion();
+  // Hero reveal drafts (DESIGN.md "Hero reveal drafts"): how the hole first appears by Night. Each holds its
+  // first pose until the scene has taken the name over, so the hand-over goes from a flat name to a flat name
+  // (today the name is handed over already bent, and the letters by the hole show twice for a moment).
+  //   a, Mass: the hole forms where it rests, its mass (Rs: its shadow, disk and bend) growing from nothing.
+  //   b, Passage: it comes in from off the left edge on the lens's own spring, bending each letter it passes.
+  //   c, Alignment: it forms in front of the name, pulling it into an Einstein ring, then rises to its place.
+  // Not in still mode (Save-Data, reduced motion) and not by Day; a switch ends it, the pointer takes the hole.
+  const pick = document.documentElement.dataset.reveal;
+  let reveal: { kind: 'a' | 'b' | 'c'; at: number } | null =
+    !still && getMode() === 'night' && (pick === 'a' || pick === 'b' || pick === 'c') ? { kind: pick, at: Infinity } : null;
+  const grow = easing('--ease-out');
   const colours: [string, [number, number, number]][] = [
     ['uTextN', rgb('--night-text')],
     ['uTextD', rgb('--day-on-print')],
@@ -774,6 +786,27 @@ export function start(hero: HTMLElement): () => void {
     }
     // The spring's overshoot stops at the floor too.
     if (lens[1] < floor) (lens[1] = floor), (lensV[1] = Math.max(lensV[1], 0));
+    // The reveal: the hole's share of its mass, and where it is held until it is let go.
+    let mass = 1;
+    if (reveal) {
+      const e = now - reveal.at; // ms since the name was handed over; before that, the first pose
+      if (reveal.kind === 'a') {
+        mass = grow(Math.min(1, Math.max(0, e / time('--reveal-grow'))));
+        if (mass >= 1) reveal = null;
+      } else if (reveal.kind === 'b') {
+        // Held off the left edge without mass: even there its pull would bend the whole name a little, and the
+        // hand-over would show the name twice. Let go, it comes in on the spring, exactly as it follows the
+        // pointer, gaining its mass as it reaches the edge, so the name leans toward it as it arrives.
+        if (e < 0) (lens = [-ENTER * rs * dpr, lensGoal[1]]), (lensV[0] = lensV[1] = 0);
+        mass = grow(Math.min(1, Math.max(0, e / time('--dur-slow'))));
+        if (mass >= 1) reveal = null;
+      } else if (e < time('--reveal-ring') + time('--reveal-hold') && lastPointer < reveal.at) {
+        const b = geometry.nameBox;
+        lens = [((b[0] ?? 0) + (b[2] ?? 0)) / 2, Math.max(((b[1] ?? 0) + (b[3] ?? 0)) / 2, floor)];
+        lensV[0] = lensV[1] = 0;
+        mass = grow(Math.min(1, Math.max(0, e / time('--reveal-ring'))));
+      } else reveal = null; // let go, or taken by the pointer: the spring lifts it to its place
+    }
     const kp = 1 - Math.exp(-dt * 7);
     lamp[0] += (lampGoal[0] - lamp[0]) * kp;
     lamp[1] += (lampGoal[1] - lamp[1]) * kp;
@@ -781,15 +814,17 @@ export function start(hero: HTMLElement): () => void {
     const p = scene(mix <= 0 ? 0 : mix >= 1 ? 1 : 2);
     gl.useProgram(p.p);
     gl.uniform1f(p.u('uMix'), mix);
+    gl.uniform1f(p.u('uRs'), rs * Math.max(mass, 1e-3));
     gl.uniform2f(p.u('uLens'), lens[0], lens[1]);
     gl.uniform2f(p.u('uLamp'), lamp[0], lamp[1]);
     gl.uniform1f(p.u('uTime'), still ? 0 : ((now - epoch) / 1000) * SPIN);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // Where the hole is, for Night's tracking brackets (src/scripts/night/console.ts; CSS px from the hero's top left).
-    if (mix < 0.5) hero.dispatchEvent(new CustomEvent('lens', { detail: { x: lens[0] / dpr, y: (H - lens[1]) / dpr, r: 2.598 * rs } }));
+    // The bracket waits for the reveal to give the hole half its mass: until then there is nothing to track.
+    if (mix < 0.5 && mass > 0.5) hero.dispatchEvent(new CustomEvent('lens', { detail: { x: lens[0] / dpr, y: (H - lens[1]) / dpr, r: 2.598 * rs * mass } }));
     if (readout && mix < 0.5 && now - lastText > 100) {
       lastText = now;
-      readout.textContent = `θE ${(re / Math.max(W, H)).toFixed(3)} · x ${(lens[0] / W).toFixed(2)} y ${(1 - lens[1] / H).toFixed(2)}`;
+      readout.textContent = `θE ${((re * mass) / Math.max(W, H)).toFixed(3)} · x ${(lens[0] / W).toFixed(2)} y ${(1 - lens[1] / H).toFixed(2)}`;
     }
     if (anim || (!still && visible)) raf = requestAnimationFrame(frame);
   }
@@ -798,6 +833,7 @@ export function start(hero: HTMLElement): () => void {
   };
 
   const onMode = (mode: 'night' | 'day') => {
+    reveal = null; // a switch finishes the reveal: the morph starts from the hole at rest
     const to = mode === 'day' ? 1 : 0;
     if (to === 1 && mix < 0.05) developed();
     if (reduce) {
@@ -868,7 +904,10 @@ export function start(hero: HTMLElement): () => void {
       if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
       else setTimeout(warm, 1000);
       requestAnimationFrame(() => canvas.classList.add('on'));
-      handover = window.setTimeout(() => hero.classList.add('gl-on'), time('--dur-slow') + 50);
+      handover = window.setTimeout(() => {
+        hero.classList.add('gl-on');
+        if (reveal) reveal.at = performance.now(); // the name is the scene's now: the reveal can move
+      }, time('--dur-slow') + 50);
     });
   };
 

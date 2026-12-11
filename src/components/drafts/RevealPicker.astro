@@ -1,0 +1,93 @@
+---
+// Review only: picks how the hole first appears by Night (DESIGN.md "Hero reveal drafts"). The choice is kept;
+// Replay plays it again from the top. Deleted once the owner picks.
+const drafts = [
+  { id: 'now', name: 'Today' },
+  { id: 'a', name: 'A Mass' },
+  { id: 'b', name: 'B Passage' },
+  { id: 'c', name: 'C Alignment' },
+];
+---
+
+<nav class="pick" aria-label="Hero reveal drafts" data-only="night" data-pick>
+  <p class="label">Reveal</p>
+  <ul>
+    {
+      drafts.map((d) => (
+        <li>
+          <a class="label" href={`?reveal=${d.id}`} data-draft={d.id}>
+            {d.name}
+          </a>
+        </li>
+      ))
+    }
+    <li>
+      <button class="label" type="button" data-replay>Replay</button>
+    </li>
+  </ul>
+</nav>
+
+<script>
+  // Mark the draft on show, for screen readers too. Every pick and Replay start from the top of the page.
+  const id = document.documentElement.dataset.reveal;
+  document.querySelector(`[data-pick] [data-draft='${id}']`)?.setAttribute('aria-current', 'page');
+  const top = () => {
+    history.scrollRestoration = 'manual';
+    scrollTo(0, 0);
+  };
+  document.querySelectorAll('[data-pick] [data-draft]').forEach((a) => a.addEventListener('click', top));
+  document.querySelector('[data-pick] [data-replay]')?.addEventListener('click', () => {
+    top();
+    location.reload();
+  });
+</script>
+
+<style>
+  .pick {
+    position: fixed;
+    inset-inline-end: var(--space-3);
+    inset-block-end: calc(var(--space-3) + var(--fd-strip));
+    z-index: 30;
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    background: var(--c-surface);
+    border: var(--border);
+    border-radius: var(--radius);
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+  a,
+  button {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    color: var(--c-text);
+    background: none;
+    border: var(--border);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  a[aria-current] {
+    background: var(--c-accent);
+    border-color: var(--c-accent);
+    color: var(--c-on-accent);
+  }
+  @media (max-width: 47.99rem) {
+    .pick > .label {
+      display: none;
+    }
+    .pick {
+      padding: var(--space-2);
+    }
+    a,
+    button {
+      padding: var(--space-2);
+    }
+  }
+</style>
