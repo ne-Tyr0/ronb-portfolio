@@ -17,8 +17,9 @@ interface Props {
   title: string;
   description: string;
   noindex?: boolean;
+  intro?: boolean; // the home page's logo intro (src/components/drafts/Intro.astro)
 }
-const { title, description, noindex = false } = Astro.props;
+const { title, description, noindex = false, intro = false } = Astro.props;
 // theme-color cannot read CSS variables, so the two hero grounds are repeated here as hex (DESIGN.md).
 const themes = { night: '#07080c', day: '#13335f' };
 // Absolute URLs need the public origin, so canonical and the share image appear once SITE is set.
@@ -61,7 +62,7 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       and the motion level. Save-Data, a 2G connection or reduced motion give data-motion="still": the same
       scene, drawn on demand only. data-ready, two frames later, turns on the hero's crossfades.
     -->
-    <script is:inline define:vars={{ themes }}>
+    <script is:inline define:vars={{ themes, intro }}>
       const root = document.documentElement;
       const query = new URLSearchParams(location.search);
       const modes = ['night', 'day'];
@@ -77,15 +78,19 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
-      // Hero reveal drafts (DESIGN.md "Hero reveal drafts"): ?reveal= picks one and is remembered. Night only.
-      const reveals = ['now', 'a', 'b', 'c'];
-      let reveal = query.get('reveal');
-      if (reveals.includes(reveal)) {
-        try { localStorage.setItem('reveal', reveal); } catch {}
-      } else {
-        try { reveal = localStorage.getItem('reveal'); } catch {}
+      // The logo intro (DESIGN.md "Logo intro drafts"): the home page, by Night, with full motion. ?intro= picks a
+      // draft and is remembered; while drafting it plays on every load.
+      if (intro && mode === 'night' && !root.dataset.motion) {
+        const drafts = ['off', '1', '2', '3', '4', '5'];
+        let pick = query.get('intro');
+        if (drafts.includes(pick)) {
+          try { localStorage.setItem('intro', pick); } catch {}
+        } else {
+          try { pick = localStorage.getItem('intro'); } catch {}
+        }
+        if (!drafts.includes(pick)) pick = '4';
+        if (pick !== 'off') root.dataset.intro = pick;
       }
-      root.dataset.reveal = reveals.includes(reveal) ? reveal : 'b';
       document.querySelector('meta[name="theme-color"]').content = themes[mode];
       requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.ready = ''; }));
     </script>

@@ -1,0 +1,689 @@
+---
+// Review only until the owner picks (DESIGN.md "Logo intro drafts"): the TA mark, then the hero. Home page, by
+// Night, with full motion. Base.astro's inline script sets data-intro before first paint, so the overlay is up
+// from the first frame and the hero is never seen first. It never takes a click (pointer-events: none): a click,
+// key, wheel or touch makes it step aside, and the click still lands. If the script below never runs, each
+// draft's CSS still ends on its own.
+//   1 Infall: the mark falls into itself, a point of mass; the photon ring flashes out and the night clears.
+//   2 Horizon: a black disc eclipses the mark, its rim flares, and the horizon opens into a window on the hero.
+//   3 Liftoff: the last second of the count in hundredths; the night lifts off and the strip's clock starts.
+//   4 Dock: the mark draws itself in one pen line, then flies into its seat in the navigation.
+//   5 Plate: the mark develops out of grain inside a plate's frame; the frame opens to the hero, the plate clears.
+// The hero's labels wait for the intro to end, and so does the black hole forming (src/scripts/hero/scene.ts).
+import raw from '../../assets/ta-mark.svg?raw';
+const mark = raw.replace('<path ', '<path pathLength="1" ');
+---
+
+<div class="intro" aria-hidden="true" data-intro-root>
+  <div class="ground" data-ground></div>
+  <canvas class="grain" data-grain></canvas>
+  <div class="window"></div>
+  <div class="rim"></div>
+  <div class="frame" data-frame>
+    <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+    <p class="plate-label label">Plate 01 · Night exposure<br />Thin disk, traced</p>
+  </div>
+  <div class="fly" data-fly>
+    <span class="mark" set:html={mark} />
+    <canvas class="ink" data-ink></canvas>
+  </div>
+  <div class="disc"></div>
+  <div class="ring"></div>
+  <p class="count label" data-count>T−00:00:01.00</p>
+</div>
+
+<script>
+  import { time, token } from '../../scripts/tokens';
+
+  const root = document.documentElement;
+  const el = document.querySelector<HTMLElement>('[data-intro-root]');
+  const draft = root.dataset.intro;
+  const now = () => Number(document.timeline.currentTime ?? performance.now());
+  if (el && draft && draft !== 'done') run(el, draft);
+
+  function run(el: HTMLElement, draft: string) {
+    let over = false;
+    const kinds = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    const watch = new MutationObserver(() => root.dataset.mode !== 'night' && skip());
+    const end = () => {
+      if (over) return;
+      over = true;
+      kinds.forEach((k) => removeEventListener(k, skip, { capture: true }));
+      watch.disconnect();
+      root.dataset.intro = 'done';
+      document.dispatchEvent(new CustomEvent('intro-end', { detail: { draft } }));
+      delete root.dataset.introSkip;
+    };
+    // A click, key, wheel or touch, or a switch to Day: the intro steps aside at once.
+    const skip = () => {
+      if (over || 'introSkip' in root.dataset) return;
+      root.dataset.introSkip = '';
+      setTimeout(end, time('--dur-base'));
+    };
+    kinds.forEach((k) => addEventListener(k, skip, { capture: true, passive: true }));
+    watch.observe(root, { attributes: true, attributeFilter: ['data-mode'] });
+    if (draft === '1') infall(el);
+    if (draft === '3') count(el);
+    if (draft === '4') dock(el);
+    if (draft === '5') plate(el);
+    Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)).then(end, end);
+  }
+
+  // 1 Infall: when the mark has fallen into its point, the hole starts forming there. The fall waits, up to
+  // --intro-wait past the hold, for the scene to come up, so the hole forms as the mark falls in, not after.
+  function infall(el: HTMLElement) {
+    const fly = el.querySelector<HTMLElement>('[data-fly]');
+    const all = el.getAnimations({ subtree: true });
+    const named = (n: string) => all.find((a) => a instanceof CSSAnimation && a.animationName === n);
+    const fall = named('i1-fall'), rise = named('i1-in');
+    if (!fly || !fall) return;
+    const r = fly.getBoundingClientRect();
+    const at = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    fall.finished.then(
+      () => document.dispatchEvent(new CustomEvent('intro-mass', { detail: at })),
+      () => {},
+    );
+    const hero = document.querySelector<HTMLElement>('[data-hero]');
+    const on = () => !hero || hero.classList.contains('gl-on') || !!hero.querySelector('canvas.on');
+    if (on()) return;
+    const exits = all.filter((a) => a !== rise);
+    exits.forEach((a) => a.pause());
+    const hold = time('--intro-in') + time('--intro-hold');
+    const go = () => {
+      watch.disconnect();
+      clearTimeout(cap);
+      const since = now() - Number(rise?.startTime ?? now() - hold);
+      exits.forEach((a) => {
+        a.currentTime = Math.min(since, hold);
+        a.play();
+      });
+    };
+    const watch = new MutationObserver(() => on() && go());
+    watch.observe(hero!, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    const cap = setTimeout(go, hold + time('--intro-wait'));
+  }
+
+  // 3 Liftoff: the count runs to the launch's start, then the strip's mission clock starts from it.
+  function count(el: HTMLElement) {
+    const out = el.querySelector<HTMLElement>('[data-count]');
+    const launch = el.querySelector('[data-ground]')?.getAnimations()[0];
+    if (!out || !launch) return;
+    const zero = Number(launch.startTime ?? now()) + time('--intro-in') + time('--intro-count');
+    const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
+    const tick = () => {
+      const left = Math.max(0, zero - now());
+      out.textContent = `T−00:00:${pad(left / 1000)}.${pad((left % 1000) / 10)}`;
+      if (left > 0) requestAnimationFrame(tick);
+      else document.dispatchEvent(new CustomEvent('intro-liftoff'));
+    };
+    tick();
+  }
+
+  // 4 Dock: where the mark's seat is (the rail by a wide screen, the index chip otherwise), from the centre.
+  function dock(el: HTMLElement) {
+    const fly = el.querySelector<HTMLElement>('[data-fly]');
+    const seat = Array.from(document.querySelectorAll<Element>('.side .home .mark, .side .chip.open svg')).find(
+      (e) => e.getBoundingClientRect().width > 0,
+    );
+    if (!fly || !seat) return;
+    const a = fly.getBoundingClientRect(), b = seat.getBoundingClientRect();
+    el.style.setProperty('--dock-x', `${b.left + b.width / 2 - (a.left + a.width / 2)}px`);
+    el.style.setProperty('--dock-y', `${b.top + b.height / 2 - (a.top + a.height / 2)}px`);
+    el.style.setProperty('--dock-s', `${b.width / a.width}`);
+  }
+
+  // 5 Plate: the frame opens onto the hero's own frame, its label onto the hero's plate label; the mark and
+  // the plate develop and clear in grain, drawn on two small canvases and scaled up soft.
+  function plate(el: HTMLElement) {
+    const grain = el.querySelector<HTMLCanvasElement>('[data-grain]');
+    const ink = el.querySelector<HTMLCanvasElement>('[data-ink]');
+    const fly = el.querySelector<HTMLElement>('[data-fly]');
+    const frame = el.querySelector<HTMLElement>('[data-frame]');
+    const ground = el.querySelector<HTMLElement>('[data-ground]');
+    const d = el.querySelector('.mark path')?.getAttribute('d');
+    const stage = document.querySelector<HTMLElement>('[data-hero] .stage');
+    const g = grain?.getContext('2d'), k = ink?.getContext('2d');
+    if (!grain || !ink || !fly || !frame || !ground || !d || !g || !k) return;
+
+    // Where the frame opens to and the label lands, measured again once the fonts are in: they move the hero.
+    const label = stage?.querySelector<HTMLElement>('.plate');
+    const measure = () => {
+      // From the overlay's own centre: it stops short of a scrollbar, the window's size does not.
+      const o = frame.getBoundingClientRect(), cx = o.left + o.width / 2, cy = o.top + o.height / 2;
+      if (label) {
+        // The hero's label at rest: its Night text's box less the entrance's offset, held at its start.
+        const text = label.querySelector("[data-for='night']") ?? label;
+        const r = text.getBoundingClientRect(), m = new DOMMatrix(getComputedStyle(label).transform);
+        frame.style.setProperty('--lab-x', `${r.left - m.m41 - cx}px`);
+        frame.style.setProperty('--lab-y', `${r.top - m.m42 - cy}px`);
+      }
+      if (stage) {
+        const r = stage.getBoundingClientRect(), cs = getComputedStyle(stage);
+        const rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+        const s3 = (parseFloat(token('--space-3')) || 0.75) * rem;
+        const l = r.left + parseFloat(cs.paddingLeft), t = r.top + parseFloat(cs.paddingTop);
+        const rr = r.right - parseFloat(cs.paddingRight), b = r.bottom - parseFloat(cs.paddingBottom);
+        frame.style.setProperty('--open-w', `${(rr - l) / 2 + s3}px`);
+        frame.style.setProperty('--open-h', `${(b - t) / 2 + s3}px`);
+        frame.style.setProperty('--open-x', `${(l + rr) / 2 - cx}px`);
+        frame.style.setProperty('--open-y', `${(t + b) / 2 - cy}px`);
+      }
+    };
+    measure();
+    document.fonts.ready.then(measure);
+    // The label has landed on the hero's: the hero's shows at once, without its entrance.
+    if (label)
+      document.addEventListener(
+        'intro-end',
+        () => 'introSkip' in root.dataset || label.getAnimations().forEach((a) => a.finish()),
+        { once: true },
+      );
+
+    const rgb = (css: string): number[] => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      if (!x) return [0, 0, 0];
+      x.fillStyle = css;
+      x.fillRect(0, 0, 1, 1);
+      return Array.from(x.getImageData(0, 0, 1, 1).data);
+    };
+    const [gr = 0, gg = 0, gb = 0] = rgb(getComputedStyle(ground).backgroundColor);
+    const inkColour = getComputedStyle(el).color;
+
+    // The plate: a quarter of the screen's pixels. Each holds grain plus its distance from the centre, so the
+    // plate clears from the middle out.
+    const GW = Math.ceil(innerWidth / 4), GH = Math.ceil(innerHeight / 4);
+    grain.width = GW;
+    grain.height = GH;
+    const gImg = g.createImageData(GW, GH);
+    const gN = new Float32Array(GW * GH);
+    for (let y = 0; y < GH; y++)
+      for (let x = 0; x < GW; x++) {
+        const dx = (x + 0.5) / GW - 0.5, dy = ((y + 0.5) / GH - 0.5) * (GH / GW);
+        gN[y * GW + x] = Math.random() * 0.6 + Math.min(1, Math.hypot(dx, dy) / 0.6) * 0.4;
+      }
+    // The mark: its own box at the screen's density, its grain at a third of that.
+    const box = fly.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    ink.width = Math.round(box.width * dpr);
+    ink.height = Math.round(box.height * dpr);
+    const mask = document.createElement('canvas');
+    mask.width = Math.ceil(ink.width / 3);
+    mask.height = Math.ceil(ink.height / 3);
+    const m = mask.getContext('2d');
+    if (!m) return;
+    const mImg = m.createImageData(mask.width, mask.height);
+    const mN = Float32Array.from({ length: mask.width * mask.height }, () => Math.random());
+    const shape = new Path2D(d);
+    el.toggleAttribute('data-canvas', true);
+
+    const t0 = Number(frame.getAnimations()[0]?.startTime ?? now());
+    const IN = time('--intro-in'), DEV = time('--intro-develop'), MOVE = time('--intro-move');
+    const clamp = (v: number) => Math.min(1, Math.max(0, v));
+    const draw = () => {
+      const t = now() - t0;
+      const a = clamp((t - IN / 2) / DEV); // developing
+      const c = clamp((t - IN - DEV) / MOVE); // clearing
+      const cut = c * 1.15 - 0.05;
+      for (let i = 0; i < gN.length; i++) {
+        const o = i * 4;
+        gImg.data[o] = gr;
+        gImg.data[o + 1] = gg;
+        gImg.data[o + 2] = gb;
+        gImg.data[o + 3] = clamp(((gN[i] ?? 0) - cut) / 0.08 + 0.5) * 255;
+      }
+      g.putImageData(gImg, 0, 0);
+      for (let i = 0; i < mN.length; i++) {
+        const v = mN[i] ?? 0, o = i * 4;
+        mImg.data[o] = mImg.data[o + 1] = mImg.data[o + 2] = 255;
+        // The mark is gone by the time the plate has cleared past it.
+        mImg.data[o + 3] = clamp((a * 1.2 - v) / 0.12 + 0.5) * clamp((v - (c * 1.9 - 0.1)) / 0.12 + 0.5) * 255;
+      }
+      m.putImageData(mImg, 0, 0);
+      k.globalCompositeOperation = 'source-over';
+      k.setTransform(1, 0, 0, 1, 0, 0);
+      k.clearRect(0, 0, ink.width, ink.height);
+      k.setTransform(ink.width / 473, 0, 0, ink.height / 512, 0, 0); // the mark's viewBox
+      k.fillStyle = inkColour;
+      k.fill(shape, 'evenodd');
+      k.setTransform(1, 0, 0, 1, 0, 0);
+      k.globalCompositeOperation = 'destination-in';
+      k.drawImage(mask, 0, 0, ink.width, ink.height);
+      if (c < 1 && root.dataset.intro === '5') requestAnimationFrame(draw);
+    };
+    draw();
+  }
+</script>
+
+<style>
+  @property --win {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --fw {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --fh {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --ox {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+  @property --oy {
+    syntax: '<length>';
+    inherits: true;
+    initial-value: 0px;
+  }
+
+  .intro {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    color: var(--c-hero-text);
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+  :global(:root[data-intro]:not([data-intro='done'])) .intro {
+    display: block;
+  }
+  :global(:root[data-intro-skip]) .intro {
+    opacity: 0;
+  }
+  /* The hero's labels come in once the intro has handed over. */
+  :global(:root[data-intro]:not([data-intro='done']) [data-hero] .enter) {
+    animation-play-state: paused;
+  }
+  .intro > * {
+    display: none;
+  }
+
+  .ground,
+  .window,
+  .rim,
+  .frame,
+  .grain {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .ground,
+  .window {
+    background: var(--c-hero-night);
+  }
+  .fly {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: var(--intro-mark);
+    aspect-ratio: 473 / 512; /* the mark's viewBox */
+    translate: -50% -50%;
+  }
+  .mark {
+    display: block;
+    line-height: 0;
+  }
+  .mark :global(svg) {
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+  .ink {
+    display: none;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  @keyframes i-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes i-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* 1 Infall. The mark turns and falls into a point, gathering speed as infall does; the point burns amber,
+     the photon ring flashes out from it, and the night clears behind the ring. */
+  :global(:root[data-intro='1']) :is(.ground, .fly, .ring) {
+    display: block;
+  }
+  :global(:root[data-intro='1']) .fly {
+    animation:
+      i1-in var(--intro-in) var(--ease-out) both,
+      i1-fall var(--intro-move) var(--ease-infall) calc(var(--intro-in) + var(--intro-hold)) forwards,
+      i-out var(--dur-base) var(--ease-out) calc(var(--intro-in) + var(--intro-hold) + var(--intro-move) * 0.9) forwards;
+  }
+  @keyframes i1-in {
+    from {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+  @keyframes i1-fall {
+    from {
+      rotate: 0deg;
+      scale: 1;
+      color: var(--c-hero-text);
+    }
+    to {
+      rotate: 240deg;
+      scale: 0.02;
+      color: var(--night-accent);
+    }
+  }
+  .ring {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 70vmin;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border: calc(var(--hair) * 2) solid var(--night-accent);
+    border-radius: 50%;
+    box-shadow:
+      0 0 var(--space-5) color-mix(in oklch, var(--night-accent) 60%, transparent),
+      inset 0 0 var(--space-5) color-mix(in oklch, var(--night-accent) 45%, transparent);
+    opacity: 0;
+  }
+  :global(:root[data-intro='1']) .ring {
+    animation: i1-ring var(--intro-move) var(--ease-out) calc(var(--intro-in) + var(--intro-hold) + var(--intro-move) * 0.9) forwards;
+  }
+  @keyframes i1-ring {
+    from {
+      opacity: 1;
+      scale: 0.02;
+    }
+    45% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      scale: 1;
+    }
+  }
+  :global(:root[data-intro='1']) .ground {
+    animation: i-out var(--intro-move) var(--ease-out) calc(var(--intro-in) + var(--intro-hold) + var(--intro-move) * 0.9) forwards;
+  }
+
+  /* 2 Horizon. A black disc slides in front of the mark, its rim flares at totality, and the horizon opens:
+     the disc becomes a window on the hero that grows past the screen's corners, its rim riding the edge. */
+  :global(:root[data-intro='2']) :is(.window, .rim, .fly, .disc) {
+    display: block;
+  }
+  :global(:root[data-intro='2']) .intro {
+    animation: i2-open var(--intro-move) var(--ease-in-out) calc(var(--intro-in) + var(--intro-move) + var(--dur-swap)) forwards;
+  }
+  @keyframes i2-open {
+    from {
+      --win: calc(var(--intro-mark) * 0.75);
+    }
+    to {
+      --win: 75vmax;
+    }
+  }
+  .window {
+    mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--win) - var(--hair)), var(--c-hero-text) var(--win));
+  }
+  .rim {
+    opacity: 0;
+    background: radial-gradient(
+      circle at 50% 50%,
+      transparent calc(var(--win) - var(--hair) * 2),
+      var(--night-accent) var(--win),
+      transparent calc(var(--win) + var(--hair) * 2)
+    );
+  }
+  :global(:root[data-intro='2']) .rim {
+    animation: i2-rim var(--intro-move) var(--ease-in-out) calc(var(--intro-in) + var(--intro-move) + var(--dur-swap)) forwards;
+  }
+  @keyframes i2-rim {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  :global(:root[data-intro='2']) .fly {
+    animation:
+      i-in var(--intro-in) var(--ease-out) both,
+      i-out 1ms linear calc(var(--intro-in) + var(--intro-move)) forwards;
+  }
+  .disc {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: calc(var(--intro-mark) * 1.5);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: var(--night-void);
+    box-shadow:
+      0 0 0 var(--hair) var(--night-accent),
+      0 0 var(--space-5) color-mix(in oklch, var(--night-accent) 30%, transparent);
+  }
+  :global(:root[data-intro='2']) .disc {
+    animation:
+      i2-eclipse var(--intro-move) var(--ease-out) var(--intro-in) both,
+      i2-flare var(--dur-slow) ease calc(var(--intro-in) + var(--intro-move)) forwards,
+      i-out var(--dur-base) var(--ease-out) calc(var(--intro-in) + var(--intro-move) + var(--dur-swap)) forwards;
+  }
+  @keyframes i2-eclipse {
+    from {
+      transform: translateX(60vmax);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes i2-flare {
+    40% {
+      box-shadow:
+        0 0 0 calc(var(--hair) * 2) var(--night-accent),
+        0 0 var(--space-7) color-mix(in oklch, var(--night-accent) 55%, transparent);
+    }
+  }
+
+  /* 3 Liftoff. The mark over the last second of the count, in hundredths, in the console's live blue; at zero
+     the whole night lifts off, gathering speed, an amber line along its foot, and the strip's clock starts. */
+  :global(:root[data-intro='3']) :is(.ground, .fly, .count) {
+    display: block;
+  }
+  :global(:root[data-intro='3']) .fly {
+    inline-size: calc(var(--intro-mark) * 0.45);
+    translate: -50% calc(-100% - var(--space-3));
+  }
+  .count {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    margin: 0;
+    translate: -50% var(--space-3);
+    font-size: var(--step-3);
+    letter-spacing: var(--track-head);
+    color: var(--night-signal);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  :global(:root[data-intro='3']) .ground {
+    box-shadow: 0 var(--hair) 0 var(--night-accent);
+    animation: i3-lift var(--intro-move) var(--ease-infall) calc(var(--intro-in) + var(--intro-count)) forwards;
+  }
+  :global(:root[data-intro='3']) :is(.fly, .count) {
+    animation:
+      i-in var(--intro-in) var(--ease-out) both,
+      i3-lift-mark var(--intro-move) var(--ease-infall) calc(var(--intro-in) + var(--intro-count)) forwards;
+  }
+  @keyframes i3-lift {
+    to {
+      transform: translateY(calc(-100% - var(--space-2)));
+    }
+  }
+  @keyframes i3-lift-mark {
+    to {
+      transform: translateY(-100vh);
+    }
+  }
+
+  /* 4 Dock. A pen draws the mark's outline in one line, the ink fills it, and the mark flies to its seat in the
+     navigation, shrinking, as the night fades: the brand ends where it lives. */
+  :global(:root[data-intro='4']) :is(.ground, .fly) {
+    display: block;
+  }
+  :global(:root[data-intro='4']) .mark :global(path) {
+    fill-opacity: 0;
+    stroke: currentColor;
+    stroke-width: calc(var(--hair) * 1.25);
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation:
+      i4-draw var(--intro-draw) var(--ease-in-out) both,
+      i4-fill var(--intro-in) var(--ease-out) calc(var(--intro-draw) - var(--intro-in)) forwards;
+  }
+  @keyframes i4-draw {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes i4-fill {
+    from {
+      fill-opacity: 0;
+      stroke-opacity: 1;
+    }
+    to {
+      fill-opacity: 1;
+      stroke-opacity: 0;
+    }
+  }
+  :global(:root[data-intro='4']) .fly {
+    animation: i4-dock var(--intro-move) var(--ease-in-out) calc(var(--intro-draw) + var(--intro-hold)) forwards;
+  }
+  @keyframes i4-dock {
+    from {
+      transform: none;
+    }
+    to {
+      transform: translate(var(--dock-x, calc(-50vw + var(--space-5))), var(--dock-y, calc(-50vh + var(--space-5))))
+        scale(var(--dock-s, 0.2));
+    }
+  }
+  :global(:root[data-intro='4']) .ground {
+    animation: i-out var(--intro-move) var(--ease-in-out) calc(var(--intro-draw) + var(--intro-hold)) forwards;
+  }
+  /* The rail's own mark waits for the flying one; below the rail's width the seat is the index chip, and the
+     mark fades into it as it lands. */
+  :global(:root[data-intro='4'] .side .home .mark) {
+    opacity: 0;
+  }
+  @media (max-width: 79.99rem) {
+    :global(:root[data-intro='4']) .fly {
+      animation:
+        i4-dock var(--intro-move) var(--ease-in-out) calc(var(--intro-draw) + var(--intro-hold)) forwards,
+        i-out calc(var(--intro-move) * 0.4) var(--ease-out) calc(var(--intro-draw) + var(--intro-hold) + var(--intro-move) * 0.6)
+          forwards;
+    }
+  }
+
+  /* 5 Plate. A plate's frame, labelled as the hero's is; the mark develops inside it out of grain; then the
+     frame opens onto the hero's own edges, its label onto the hero's label, and the plate clears in grain from
+     the middle out. Without the script, the mark and the plate simply fade. */
+  :global(:root[data-intro='5']) :is(.ground, .frame, .fly) {
+    display: block;
+  }
+  .frame {
+    --fw: calc(var(--intro-mark) * 1.3);
+    --fh: var(--intro-mark);
+    --ox: 0px;
+    --oy: 0px;
+  }
+  :global(:root[data-intro='5']) .frame {
+    animation:
+      i-in var(--intro-in) var(--ease-out) both,
+      i5-open var(--intro-move) var(--ease-in-out) calc(var(--intro-in) + var(--intro-develop)) forwards;
+  }
+  :global(:root[data-intro='5']) .c {
+    animation: i-out calc(var(--intro-move) * 0.5) var(--ease-out) calc(var(--intro-in) + var(--intro-develop) + var(--intro-move) * 0.5)
+      forwards;
+  }
+  :global(:root[data-intro='5']) .plate-label {
+    animation: i5-label var(--intro-move) var(--ease-in-out) calc(var(--intro-in) + var(--intro-develop)) forwards;
+  }
+  @keyframes i5-label {
+    to {
+      translate: var(--lab-x, calc(var(--ox) - var(--fw) + var(--space-3))) var(--lab-y, calc(var(--oy) - var(--fh) + var(--space-3)));
+    }
+  }
+  @keyframes i5-open {
+    to {
+      --fw: var(--open-w, calc(50vw - var(--space-5)));
+      --fh: var(--open-h, calc(50vh - var(--space-5)));
+      --ox: var(--open-x, 0px);
+      --oy: var(--open-y, 0px);
+    }
+  }
+  .c {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    border: 0 solid var(--c-hero-muted);
+  }
+  .tl {
+    border-width: var(--hair) 0 0 var(--hair);
+    translate: calc(var(--ox) - var(--fw)) calc(var(--oy) - var(--fh));
+  }
+  .tr {
+    border-width: var(--hair) var(--hair) 0 0;
+    translate: calc(var(--ox) + var(--fw) - 100%) calc(var(--oy) - var(--fh));
+  }
+  .bl {
+    border-width: 0 0 var(--hair) var(--hair);
+    translate: calc(var(--ox) - var(--fw)) calc(var(--oy) + var(--fh) - 100%);
+  }
+  .br {
+    border-width: 0 var(--hair) var(--hair) 0;
+    translate: calc(var(--ox) + var(--fw) - 100%) calc(var(--oy) + var(--fh) - 100%);
+  }
+  .plate-label {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    margin: 0;
+    white-space: nowrap;
+    color: var(--c-hero-label-night);
+    translate: calc(var(--ox) - var(--fw) + var(--space-3)) calc(var(--oy) - var(--fh) + var(--space-3));
+  }
+  :global(:root[data-intro='5']) .fly {
+    animation:
+      i-in var(--intro-in) var(--ease-out) calc(var(--intro-in) / 2) both,
+      i-out calc(var(--intro-move) / 2) var(--ease-out) calc(var(--intro-in) + var(--intro-develop)) forwards;
+  }
+  :global(:root[data-intro='5']) .ground {
+    animation: i-out var(--intro-move) var(--ease-in-out) calc(var(--intro-in) + var(--intro-develop)) forwards;
+  }
+  /* With the script: the grain canvases take over the plate and the mark. */
+  :global(:root[data-intro='5']) .intro[data-canvas] :is(.grain, .ink) {
+    display: block;
+  }
+  :global(:root[data-intro='5']) .intro[data-canvas] :is(.ground, .mark) {
+    display: none;
+  }
+  :global(:root[data-intro='5']) .intro[data-canvas] .fly {
+    animation: none;
+  }
+</style>

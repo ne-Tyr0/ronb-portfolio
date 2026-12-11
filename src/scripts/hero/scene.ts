@@ -20,7 +20,6 @@ const LIFT = 3.5;
 // The hole's centre never comes nearer the hero's foot than this (Rs): wherever it is steered, even from the
 // sections below, its disk and glow stay inside the hero, so the seam with the page never cuts them.
 const FLOOR = 9;
-const ENTER = 16; // Rs: reveal B's hole waits this far off the left edge, its disk and glow out of sight
 const RB = 12.5; // light is traced inside this radius (Rs); outside it, the weak-field bend (GLSL RB too)
 const SPIN = 3.6; // the gas's turn in radians per second at 1 Rs; Kepler makes it slower outward, as r^-1.5
 
@@ -353,17 +352,28 @@ export function start(hero: HTMLElement): () => void {
   const omega = (2 * Math.PI * 1000) / (time('--spring-lens') || 1400);
   const spring = { k: omega * omega, c: 2 * (1 - (parseFloat(token('--spring-lens-bounce')) || 0)) * omega };
   const still = stillMotion(), reduce = reducedMotion();
-  // Hero reveal drafts (DESIGN.md "Hero reveal drafts"): how the hole first appears by Night. Each holds its
-  // first pose until the scene has taken the name over, so the hand-over goes from a flat name to a flat name
-  // (today the name is handed over already bent, and the letters by the hole show twice for a moment).
-  //   a, Mass: the hole forms where it rests, its mass (Rs: its shadow, disk and bend) growing from nothing.
-  //   b, Passage: it comes in from off the left edge on the lens's own spring, bending each letter it passes.
-  //   c, Alignment: it forms in front of the name, pulling it into an Einstein ring, then rises to its place.
-  // Not in still mode (Save-Data, reduced motion) and not by Day; a switch ends it, the pointer takes the hole.
-  const pick = document.documentElement.dataset.reveal;
-  let reveal: { kind: 'a' | 'b' | 'c'; at: number } | null =
-    !still && getMode() === 'night' && (pick === 'a' || pick === 'b' || pick === 'c') ? { kind: pick, at: Infinity } : null;
+  // The hole forms (DESIGN.md "Hero reveal: Mass"): by Night the scene takes the name over without a hole, so
+  // the hand-over goes from a flat name to the same flat name, and only then does the hole's mass (Rs: its
+  // shadow, disk and bend together) grow from nothing where it rests. Handed over already bent, the name
+  // showed twice for half a second. After a logo intro, the hole waits for the intro to end. Not in still
+  // mode (Save-Data, reduced motion) and not by Day; a switch finishes it at once.
+  let reveal: { at: number } | null = !still && getMode() === 'night' ? { at: Infinity } : null;
   const grow = easing('--ease-out');
+  // It starts once the scene has the name and no logo intro is up. An intro can end early on the hole's account
+  // ('intro-mass', draft 1 Infall): the mark fell in at a point, and the hole forms there, then drifts to its path.
+  let ready = false, seed: { x: number; y: number } | null = null;
+  let held = ((i) => !!i && i !== 'done')(document.documentElement.dataset.intro);
+  const begin = () => {
+    if (!ready || held || !reveal || reveal.at !== Infinity) return;
+    if (seed) {
+      const b = hero.getBoundingClientRect();
+      lens = [(seed.x - b.left) * dpr, H - (seed.y - b.top) * dpr];
+      lensV[0] = lensV[1] = 0;
+    }
+    reveal.at = performance.now();
+  };
+  document.addEventListener('intro-mass', (e) => ((seed = (e as CustomEvent).detail ?? null), (held = false), begin()), { once: true });
+  document.addEventListener('intro-end', () => ((held = false), begin()), { once: true });
   const colours: [string, [number, number, number]][] = [
     ['uTextN', rgb('--night-text')],
     ['uTextD', rgb('--day-on-print')],
@@ -786,26 +796,11 @@ export function start(hero: HTMLElement): () => void {
     }
     // The spring's overshoot stops at the floor too.
     if (lens[1] < floor) (lens[1] = floor), (lensV[1] = Math.max(lensV[1], 0));
-    // The reveal: the hole's share of its mass, and where it is held until it is let go.
+    // The hole's share of its mass: nothing until the reveal starts, then growing to all of it.
     let mass = 1;
     if (reveal) {
-      const e = now - reveal.at; // ms since the name was handed over; before that, the first pose
-      if (reveal.kind === 'a') {
-        mass = grow(Math.min(1, Math.max(0, e / time('--reveal-grow'))));
-        if (mass >= 1) reveal = null;
-      } else if (reveal.kind === 'b') {
-        // Held off the left edge without mass: even there its pull would bend the whole name a little, and the
-        // hand-over would show the name twice. Let go, it comes in on the spring, exactly as it follows the
-        // pointer, gaining its mass as it reaches the edge, so the name leans toward it as it arrives.
-        if (e < 0) (lens = [-ENTER * rs * dpr, lensGoal[1]]), (lensV[0] = lensV[1] = 0);
-        mass = grow(Math.min(1, Math.max(0, e / time('--dur-slow'))));
-        if (mass >= 1) reveal = null;
-      } else if (e < time('--reveal-ring') + time('--reveal-hold') && lastPointer < reveal.at) {
-        const b = geometry.nameBox;
-        lens = [((b[0] ?? 0) + (b[2] ?? 0)) / 2, Math.max(((b[1] ?? 0) + (b[3] ?? 0)) / 2, floor)];
-        lensV[0] = lensV[1] = 0;
-        mass = grow(Math.min(1, Math.max(0, e / time('--reveal-ring'))));
-      } else reveal = null; // let go, or taken by the pointer: the spring lifts it to its place
+      mass = grow(Math.min(1, Math.max(0, (now - reveal.at) / time('--reveal-grow'))));
+      if (mass >= 1) reveal = null;
     }
     const kp = 1 - Math.exp(-dt * 7);
     lamp[0] += (lampGoal[0] - lamp[0]) * kp;
@@ -906,7 +901,9 @@ export function start(hero: HTMLElement): () => void {
       requestAnimationFrame(() => canvas.classList.add('on'));
       handover = window.setTimeout(() => {
         hero.classList.add('gl-on');
-        if (reveal) reveal.at = performance.now(); // the name is the scene's now: the reveal can move
+        // The name is the scene's now: the hole can form, once a logo intro has let it.
+        ready = true;
+        begin();
       }, time('--dur-slow') + 50);
     });
   };

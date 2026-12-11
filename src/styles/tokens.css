@@ -18,6 +18,7 @@
   --night-muted: oklch(0.68 0.014 87);
   --night-accent: oklch(0.806 0.11 77);         /* the ring's amber, read by the scene */
   --night-console: oklch(0.18 0.004 255);       /* graphite: a dark grey, not black */
+  --night-void: oklch(0 0 0);                   /* the hole's shadow, as the scene draws it: black */
   --night-panel: oklch(0.215 0.005 255);        /* a step up: plates, cards */
   --night-bar: oklch(0.15 0.004 255);           /* a step down: the command strip */
   --night-phosphor: oklch(0.94 0.006 250);      /* white phosphor: the console's text */
@@ -161,10 +162,17 @@
   --dur-morph: 1500ms;       /* the scene: lens to orbit and back (read by the WebGL scene) */
   --spring-lens: 1400ms;     /* the lens's spring period: it glides after the pointer and settles (WebGL scene) */
   --spring-lens-bounce: 0.25; /* how far that spring overshoots: 0 none, 1 never settles */
-  /* Hero reveal drafts (DESIGN.md "Hero reveal drafts"), read by the WebGL scene. */
-  --reveal-grow: 1800ms;     /* A: the hole's mass grows from nothing where it rests */
-  --reveal-ring: 700ms;      /* C: the hole forms in front of the name */
-  --reveal-hold: 500ms;      /* C: the Einstein ring holds before the hole rises */
+  --reveal-grow: 1800ms;     /* the hole's mass grows from nothing as the scene starts (WebGL scene) */
+  /* Logo intro drafts (DESIGN.md "Logo intro drafts"): the TA mark, then the hero. Home page, Night, first load. */
+  --intro-in: 300ms;         /* the mark comes up */
+  --intro-hold: 300ms;       /* it is read */
+  --intro-move: 700ms;       /* it falls in, docks, lifts off, or the night opens */
+  --intro-draw: 900ms;       /* 4 Dock: the pen draws the mark */
+  --intro-count: 900ms;      /* 3 Liftoff: the last second of the count */
+  --intro-wait: 1500ms;      /* 1 Infall: the most the mark waits for the scene, so the hole forms as it falls in */
+  --intro-develop: 800ms;    /* 5 Plate: the mark develops out of the grain */
+  --intro-mark: clamp(5.5rem, 16vmin, 10rem); /* the mark's size at the centre of the screen */
+  --ease-infall: cubic-bezier(0.55, 0, 1, 0.45); /* motion that gathers speed from a cause: infall, a launch (easings.net, easeInCirc) */
   --stagger: 60ms;
   --ease-reveal: cubic-bezier(0.5, 0, 0, 1); /* footer: rolling labels and the rising name (vs-goods.store's curve) */
   --dur-reveal: 440ms;       /* footer: a label rolls over in this */

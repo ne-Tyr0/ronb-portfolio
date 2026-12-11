@@ -1,21 +1,23 @@
 ---
-// Review only: picks how the hole first appears by Night (DESIGN.md "Hero reveal drafts"). The choice is kept;
-// Replay plays it again from the top. Deleted once the owner picks.
+// Review only: picks the logo intro (DESIGN.md "Logo intro drafts"). The choice is kept; Replay plays it again
+// from the top. Deleted once the owner picks.
 const drafts = [
-  { id: 'now', name: 'Today' },
-  { id: 'a', name: 'A Mass' },
-  { id: 'b', name: 'B Passage' },
-  { id: 'c', name: 'C Alignment' },
+  { id: 'off', name: 'Off' },
+  { id: '1', name: '1 Infall' },
+  { id: '2', name: '2 Horizon' },
+  { id: '3', name: '3 Liftoff' },
+  { id: '4', name: '4 Dock' },
+  { id: '5', name: '5 Plate' },
 ];
 ---
 
-<nav class="pick" aria-label="Hero reveal drafts" data-only="night" data-pick>
-  <p class="label">Reveal</p>
+<nav class="pick" aria-label="Logo intro drafts" data-only="night" data-pick>
+  <p class="label">Intro</p>
   <ul>
     {
       drafts.map((d) => (
         <li>
-          <a class="label" href={`?reveal=${d.id}`} data-draft={d.id}>
+          <a class="label" href={`?intro=${d.id}`} data-draft={d.id}>
             {d.name}
           </a>
         </li>
@@ -29,8 +31,11 @@ const drafts = [
 
 <script>
   // Mark the draft on show, for screen readers too. Every pick and Replay start from the top of the page.
-  const id = document.documentElement.dataset.reveal;
-  document.querySelector(`[data-pick] [data-draft='${id}']`)?.setAttribute('aria-current', 'page');
+  let id: string | null = new URLSearchParams(location.search).get('intro');
+  try {
+    id ??= localStorage.getItem('intro');
+  } catch {}
+  document.querySelector(`[data-pick] [data-draft='${id ?? '4'}']`)?.setAttribute('aria-current', 'page');
   const top = () => {
     history.scrollRestoration = 'manual';
     scrollTo(0, 0);
@@ -50,6 +55,7 @@ const drafts = [
     z-index: 30;
     display: grid;
     gap: var(--space-2);
+    max-inline-size: calc(100vw - var(--space-3) * 2);
     padding: var(--space-3);
     background: var(--c-surface);
     border: var(--border);
