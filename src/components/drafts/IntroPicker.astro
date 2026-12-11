@@ -1,13 +1,13 @@
 ---
-// Review only: picks the logo intro (DESIGN.md "Logo intro drafts"). The choice is kept; Replay plays it again
+// Review only: picks the logo intro's exit (DESIGN.md "Logo intro: Dock's exits"). The choice is kept; Replay plays it again
 // from the top. Deleted once the owner picks.
 const drafts = [
   { id: 'off', name: 'Off' },
-  { id: '1', name: '1 Infall' },
-  { id: '2', name: '2 Horizon' },
-  { id: '3', name: '3 Liftoff' },
-  { id: '4', name: '4 Dock' },
-  { id: '5', name: '5 Plate' },
+  { id: 'dock', name: 'Dock (now)' },
+  { id: 'a', name: 'A Lift' },
+  { id: 'b', name: 'B Seam' },
+  { id: 'c', name: 'C Aperture' },
+  { id: 'd', name: 'D Recede' },
 ];
 ---
 
@@ -35,7 +35,7 @@ const drafts = [
   try {
     id ??= localStorage.getItem('intro');
   } catch {}
-  document.querySelector(`[data-pick] [data-draft='${id ?? '4'}']`)?.setAttribute('aria-current', 'page');
+  document.querySelector(`[data-pick] [data-draft='${id ?? 'a'}']`)?.setAttribute('aria-current', 'page');
   const top = () => {
     history.scrollRestoration = 'manual';
     scrollTo(0, 0);

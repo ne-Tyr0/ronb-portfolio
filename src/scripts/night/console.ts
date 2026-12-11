@@ -16,9 +16,7 @@ const pad = (n: number) => String(Math.floor(n)).padStart(2, '0');
 const clock = (ms: number) => `${pad(ms / 3600000)}:${pad((ms / 60000) % 60)}:${pad((ms / 1000) % 60)}`;
 
 export function start(): void {
-  // Mission time counts from the page's start, or from liftoff when the logo intro counts down to it.
-  let t0 = performance.now();
-  document.addEventListener('intro-liftoff', () => (t0 = performance.now()));
+  const t0 = performance.now();
   const met = () => `T+${clock(performance.now() - t0)}`;
   const utc = () => new Date().toISOString().slice(11, 19);
   const all = [{ n: '00', title: 'Contents', id: 'contents' }, ...sections];

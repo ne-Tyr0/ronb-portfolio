@@ -508,6 +508,31 @@ Review: `?intro=off|1|2|3|4|5` (remembered) or the picker at the bottom right of
 
 Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no problems; the picker's links in the keyboard order), `perf` (every budget met, with the default draft playing by Night: LCP 2064 ms on the throttled phone and 176 ms on desktop, the name both times, so the overlay neither becomes nor delays the largest paint; reduced motion: nothing animating; no WebGL and software WebGL: no errors). Day identical to the live build on home and specimen at three widths, apart from the drawing's known exposure box, the same box as the last two builds. Filmed on the build at 1440 and 390, every repainted frame from navigation (CDP screencast), all six in one run after a warm-up.
 
+## Logo intro: Dock's exits (2026-12-11)
+Owner: "I like the dock entrance animation when it shows the logo, but not the way it transitions. I want a premium feel." Kept: Dock's entrance (the pen draws the mark's outline in one line, the ink fills it, it is read). Replaced: its exit, where the mark flew to the navigation while the night faded out. Why the fade read cheap: a cross-fade is two pictures blended, nothing moves, and the hero arrives from nowhere. A premium exit is one physical event with weight: a surface that moves on one long slow, fast, slow curve, with something solid (an edge, a shadow) for the eye to follow. Drafts 1, 2, 3 and 5 are deleted (the owner chose Dock's direction); Dock stays in the picker unchanged, to compare against.
+
+Four exits, each after the same entrance and hold, each one stroke over `--intro-reveal` (1 s) on `--ease-intro` (easeInOutQuint, easings.net):
+- A Lift (recommended): the whole night lifts away as a sheet with the mark on it, a hairline and a soft cast shadow at its foot, and the hero rises a short way into place beneath it. A cover taken off: the plainest, the most solid, and the hero is the thing revealed rather than something that fades up.
+- B Seam: the pen runs on past the mark into a horizon line across the screen; the night splits along it and the halves part up and down, each carrying its half of the mark, with the hero between them. The most graphic; the mark is cut in two, which some will not like for a logo.
+- C Aperture: the ink drains out of the mark and leaves its outline; the outline becomes a window on the hero and the view flies into it through the mark's widest point (the centre of its largest inscribed circle, computed from the path) until the window is past the corners. The most memorable; also the costliest (the mask is repainted every frame) and the longest (2.5 s).
+- D Recede: the night draws in around the mark into a card with a hairline edge that shrinks into the mark's seat in the navigation, and the mark lands as the seat's own. Dock's idea kept, with the night doing the moving instead of fading.
+
+Not done: scaling the hero. The scene sizes its canvas from the hero's box, so a scaled hero would draw the lens stretched or soft; the hero only ever translates (Lift).
+
+Fixed on the way:
+- A token name collision. The footer already owned `--ease-reveal` (its rolling labels), defined two lines after the new one, so the later one won and every exit first ran on the footer's curve. Renamed to `--ease-intro`. Search for a token's name before adding it.
+- Recede's card was first an animated clip-path, then animated insets. In both, the screen showed the card a few frames behind the mark: the mark's transform runs off the main thread, the card's layout on it. Now everything moves by transform, as the mark does: the fill scales (a flat colour scales cleanly) and each hairline is its own element stretched only along its length, so it stays a hairline.
+- Recede's card could not be seen against the hero (both are the same night); hence the hairline edge.
+- Seam's halves, on the quint's slow tail, left slivers of the mark at the screen's edges; they now travel the mark's size further.
+- Aperture failed at load: after bundling, a constant was used before its declaration. The end watcher is now set before anything is measured, and a failed measurement skips the intro.
+- A safety net in Base.astro: an intro still up `--intro-limit` (4 s) after the page's load is ended, so a failed script can never hold the hero. The minifier writes `4000ms` as `4s`; the net reads both units (its first version read 4 ms and ended every intro at load).
+
+Review: `?intro=off|dock|a|b|c|d` (remembered) or the picker at the bottom right of the home page by Night, with Replay. Tokens: `--intro-draw`, `--intro-in`, `--intro-hold`, `--intro-move` (Dock), `--intro-line` (Seam), `--intro-reveal`, `--intro-limit`, `--intro-mark`, `--ease-intro`, `--night-void`; removed `--intro-count`, `--intro-develop`, `--intro-wait`, `--ease-infall`.
+
+Checks: `npm run check` (0 errors), `build`, `contrast` (26 pass), `audit` (no problems), `perf` with Lift playing by Night: LCP still the name (2.1 to 2.3 s on the throttled phone, about 0.2 s on desktop), so the overlay neither becomes nor delays the largest paint; reduced motion: nothing animating; no WebGL and software WebGL: no errors. The mode switch on the throttled phone missed its 200 ms budget in 3 of 8 taps, against 1 of 8 for the last commit, run in turns; the switch to Night, which no intro can touch (one plays only on a Night load), missed in both, so this is the open item in PROGRESS, not this change. Main-thread frames through every exit at 1440 and 390 stay at 16 to 18 ms (Aperture once 34 ms at 1440). Day identical to the last build on home and specimen at three widths; against the live build, only the drawing's known exposure box. Filmed on the build at 1440 and 390 after a warm-up: the intro is over 2.1 s (Dock) to 2.55 s (Aperture) after navigation, Lift and Seam about 2.35 s.
+
+After this round the owner narrowed it to Lift or Seam.
+
 ## Rejected
 | What | Why |
 | --- | --- |

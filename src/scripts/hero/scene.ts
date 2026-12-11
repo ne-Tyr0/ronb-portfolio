@@ -359,20 +359,13 @@ export function start(hero: HTMLElement): () => void {
   // mode (Save-Data, reduced motion) and not by Day; a switch finishes it at once.
   let reveal: { at: number } | null = !still && getMode() === 'night' ? { at: Infinity } : null;
   const grow = easing('--ease-out');
-  // It starts once the scene has the name and no logo intro is up. An intro can end early on the hole's account
-  // ('intro-mass', draft 1 Infall): the mark fell in at a point, and the hole forms there, then drifts to its path.
-  let ready = false, seed: { x: number; y: number } | null = null;
+  // It starts once the scene has the name and no logo intro is up.
+  let ready = false;
   let held = ((i) => !!i && i !== 'done')(document.documentElement.dataset.intro);
   const begin = () => {
     if (!ready || held || !reveal || reveal.at !== Infinity) return;
-    if (seed) {
-      const b = hero.getBoundingClientRect();
-      lens = [(seed.x - b.left) * dpr, H - (seed.y - b.top) * dpr];
-      lensV[0] = lensV[1] = 0;
-    }
     reveal.at = performance.now();
   };
-  document.addEventListener('intro-mass', (e) => ((seed = (e as CustomEvent).detail ?? null), (held = false), begin()), { once: true });
   document.addEventListener('intro-end', () => ((held = false), begin()), { once: true });
   const colours: [string, [number, number, number]][] = [
     ['uTextN', rgb('--night-text')],
