@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/components/drafts/ArmHero.astro"
+        ],
+        "createdAt": "2026-12-11T15:42:20.489Z",
+        "reason": "1px neutral hairline dividers between the title block's cells (drafting-sheet convention), square corners, rule grey, not an accent tab"
+      }
+    ]
+  }
+}

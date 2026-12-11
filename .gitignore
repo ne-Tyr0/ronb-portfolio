@@ -25,3 +25,6 @@ Thumbs.db
 
 # Reference boards: other people's work, kept locally, never committed
 /design/refs
+
+# Design hook cache, regenerated on every run
+/.impeccable/hook.cache.json
