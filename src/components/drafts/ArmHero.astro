@@ -1,7 +1,7 @@
 ---
-// The redesign's hero, as a draft (DESIGN.md "Redesign brief: the engineering workshop"): a robot arm bolted to the
-// left wall of a night drawing sheet, the owner's name on a dot-matrix display in the title block. The frame is the
-// same in all four looks; only the arm's drawing changes (A CAD, B ink, C halftone, D render).
+// The redesign's hero, as a draft (DESIGN.md "Robot arm: the ink claw"): a robot arm bolted to the left wall of a
+// night drawing sheet, drawn live in the owner's ink style, with a SIM card on the bench it can pick up, carry and
+// drop. The owner's name sits on a dot-matrix display in the title block.
 import { execSync } from 'node:child_process';
 import Mark from '../Mark.astro';
 import { sections } from '../../data/sections';
@@ -17,34 +17,11 @@ try {
 }
 const built = new Date().toISOString().slice(0, 10);
 const name = matrix('RON ARANETA');
-const looks = [
-  { id: 'a', label: 'CAD' },
-  { id: 'b', label: 'Ink' },
-  { id: 'c', label: 'Halftone' },
-  { id: 'd', label: 'Render' },
-];
-const tools = [
-  { id: 'gripper', key: '1', label: 'Grip' },
-  { id: 'claw', key: '2', label: 'Claw' },
-  { id: 'hand', key: '3', label: 'Hand' },
-];
 const zones = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const rows = ['A', 'B', 'C', 'D'];
 ---
 
-<section class="ws" data-arm data-look="a" aria-labelledby="ws-name">
-  <!-- The draft's own control, not part of the design: which of the four looks draws the arm. -->
-  <div class="ws-draft" role="group" aria-label="Draft look">
-    <span class="ws-label">Draft look</span>
-    {
-      looks.map((l) => (
-        <button type="button" class="ws-key ws-look-key" data-look-id={l.id} aria-pressed={l.id === 'a' ? 'true' : 'false'}>
-          <kbd>{l.id.toUpperCase()}</kbd>
-          {l.label}
-        </button>
-      ))
-    }
-  </div>
+<section class="ws" data-arm aria-labelledby="ws-name">
   <header class="ws-bar">
     <a class="ws-ident" href={url()}><Mark /><span>Ron Araneta</span></a>
     <nav class="ws-nav" aria-label="Sections">
@@ -66,7 +43,7 @@ const rows = ['A', 'B', 'C', 'D'];
   <div
     class="ws-sheet"
     tabindex="0"
-    aria-label="Robot arm. Arrow keys move it, Shift for bigger steps; Space or Enter grips and lets go; 1, 2 and 3 change the tool."
+    aria-label="Robot arm with a claw. Arrow keys move it, Shift for bigger steps; Space or Enter closes the claw, picks up the SIM card from the bench and puts it down again."
   >
     <div class="ws-wall"></div>
     <ol class="ws-zones ws-zones-x" aria-hidden="true">{zones.map((z) => <li>{z}</li>)}</ol>
@@ -88,20 +65,6 @@ const rows = ['A', 'B', 'C', 'D'];
     <div class="ws-cell ws-read">
       <span class="ws-label">Joints, degrees</span>
       <div class="ws-lcd"><canvas class="ws-readout" aria-hidden="true"></canvas></div>
-    </div>
-    <div class="ws-cell ws-tools" role="group" aria-label="Tool">
-      <span class="ws-label">Tool</span>
-      <div class="ws-keys">
-        {
-          tools.map((t) => (
-            <button type="button" class="ws-key" data-tool={t.id} aria-pressed={t.id === 'gripper' ? 'true' : 'false'}>
-              <span class="ws-key-led" />
-              <kbd>{t.key}</kbd>
-              {t.label}
-            </button>
-          ))
-        }
-      </div>
     </div>
     <div class="ws-cell ws-meta">
       <p class="ws-status"><span class="ws-led" data-state="off"></span><span class="ws-status-text">Parked</span></p>
@@ -125,7 +88,7 @@ const rows = ['A', 'B', 'C', 'D'];
   .ws {
     position: relative;
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     min-height: 100svh;
     overflow: hidden;
     isolation: isolate;
@@ -137,13 +100,8 @@ const rows = ['A', 'B', 'C', 'D'];
     outline: var(--focus-width) solid var(--ws-text);
     outline-offset: var(--focus-offset);
   }
-  .ws kbd {
-    font: inherit;
-    color: var(--ws-muted);
-  }
   .ws-label,
   .ws-nav a,
-  .ws-key,
   .ws-status,
   .ws-meta dt,
   .ws-meta dd,
@@ -215,6 +173,7 @@ const rows = ['A', 'B', 'C', 'D'];
   .ws-sheet {
     position: relative;
     min-height: calc(var(--ws-cell) * 6);
+    cursor: crosshair;
   }
   /* The sheet's focus: a dashed selection frame, as a CAD program draws one. */
   .ws-sheet:focus-visible {
@@ -289,75 +248,14 @@ const rows = ['A', 'B', 'C', 'D'];
     padding-inline: var(--space-2);
     border-top: var(--hair) solid var(--ws-rule);
   }
-  .ws-draft {
-    position: relative;
-    z-index: 5;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--margin);
-    border-bottom: var(--hair) solid var(--ws-rule);
-    background: var(--ws-panel);
-  }
-  .ws-draft .ws-label {
-    margin-right: var(--space-2);
-  }
 
-  /* Keys, like a calculator's: a panel, a hairline, a press. */
-  .ws-key {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--touch);
-    padding-inline: var(--space-3);
-    border: var(--hair) solid var(--ws-rule);
-    border-radius: var(--radius);
-    background: var(--ws-panel);
-    color: var(--ws-text);
-    cursor: pointer;
-    transition:
-      transform var(--dur-fast) var(--ease-out),
-      border-color var(--dur-fast) var(--ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .ws-key:hover {
-      border-color: var(--ws-muted);
-    }
-  }
-  .ws-key:active {
-    transform: translateY(var(--hair));
-  }
-  .ws-key-led {
-    width: var(--space-2);
-    height: var(--space-2);
-    border-radius: 50%;
-    background: var(--ws-dot-off);
-  }
-  .ws-key[aria-pressed='true'] {
-    border-color: var(--ws-thin);
-  }
-  .ws-key[aria-pressed='true'] .ws-key-led {
-    background: var(--ws-led-live);
-    box-shadow: 0 0 var(--space-2) var(--ws-led-live);
-  }
-  .ws-look-key[aria-pressed='true'] {
-    background: var(--ws-line);
-    color: var(--ws-ground);
-  }
-  .ws-look-key[aria-pressed='true'] kbd {
-    color: var(--ws-ground);
-  }
-
-  /* The title block along the bottom: the name on a dot-matrix display, the readouts, the tools, the sheet's data. */
+  /* The title block along the bottom: the name on a dot-matrix display, the joint readout, the sheet's data. */
   .ws-block {
     position: relative;
     z-index: 1;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas:
-      'title read tools'
-      'title read meta';
+    grid-template-areas: 'title read meta';
     border-top: var(--hair) solid var(--ws-line);
     background: var(--ws-ground);
   }
@@ -376,10 +274,6 @@ const rows = ['A', 'B', 'C', 'D'];
   }
   .ws-read {
     grid-area: read;
-  }
-  .ws-tools {
-    grid-area: tools;
-    border-bottom: var(--hair) solid var(--ws-rule);
   }
   .ws-meta {
     grid-area: meta;
@@ -419,11 +313,6 @@ const rows = ['A', 'B', 'C', 'D'];
   .ws-readout {
     display: block;
   }
-  .ws-keys {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
   .ws-status {
     display: flex;
     align-items: center;
@@ -462,103 +351,17 @@ const rows = ['A', 'B', 'C', 'D'];
     font-variant-numeric: tabular-nums;
   }
 
-  /* The arm, over everything but the draft switch. Each look shows only when picked. */
+  /* The arm, drawn over the whole hero: it reaches up into the header for the nav. */
   .ws-arm {
     position: absolute;
     inset: 0;
     z-index: 4;
     pointer-events: none;
   }
-  .ws-look {
+  .ws-ink {
     position: absolute;
     inset: 0;
-    display: none;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-  .ws[data-look='a'] .ws-cad,
-  .ws[data-look='b'] .ws-ink,
-  .ws[data-look='c'] .ws-gl,
-  .ws[data-look='d'] .ws-gl,
-  .ws[data-nogl][data-look='c'] .ws-cad,
-  .ws[data-nogl][data-look='d'] .ws-cad {
     display: block;
-  }
-
-  /* A: CAD. Parts filled with the sheet so they hide what is behind them; drafting dashes for the rest. */
-  .ws-cad .ws-p {
-    fill: var(--ws-ground);
-    stroke: var(--ws-line);
-    stroke-width: var(--ws-stroke);
-    stroke-linejoin: round;
-  }
-  .ws-cad .ws-hidden,
-  .ws-cad .ws-centre,
-  .ws-cad .ws-dim,
-  .ws-cad .ws-env,
-  .ws-cad .ws-phantom,
-  .ws-cad .ws-gap,
-  .ws-cad .ws-aim {
-    fill: none;
-    stroke: var(--ws-thin);
-    stroke-width: var(--ws-stroke-thin);
-  }
-  .ws-cad .ws-hidden {
-    stroke-dasharray: var(--ws-dash-hidden);
-  }
-  .ws-cad .ws-centre {
-    stroke-dasharray: var(--ws-dash-centre);
-  }
-  .ws-cad .ws-env {
-    stroke: var(--ws-grid);
-    stroke-dasharray: var(--ws-dash-hidden);
-  }
-  .ws-cad .ws-phantom {
-    stroke-dasharray: var(--ws-dash-phantom);
-  }
-  .ws-cad .ws-gap {
-    stroke-dasharray: var(--ws-dash-hidden);
-  }
-  .ws-cad .ws-aim {
-    stroke: var(--ws-text);
-  }
-  .ws-cad .ws-head {
-    fill: var(--ws-thin);
-  }
-  .ws-cad text {
-    fill: var(--ws-muted);
-    font-family: var(--font-mono);
-    font-size: var(--ws-label);
-    dominant-baseline: central;
-  }
-
-  /* B: ink. */
-  .ws-ink .ws-fill {
-    fill: var(--ws-ground);
-  }
-  .ws-ink .ws-line,
-  .ws-ink .ws-echo,
-  .ws-ink .ws-hatch,
-  .ws-ink .ws-hose {
-    fill: none;
-    stroke: var(--ws-ink);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .ws-ink .ws-line {
-    stroke-width: var(--ws-ink-w);
-  }
-  .ws-ink .ws-echo {
-    stroke-width: var(--ws-ink-echo);
-    opacity: var(--ws-echo);
-  }
-  .ws-ink .ws-hatch {
-    stroke-width: var(--ws-ink-hatch);
-    opacity: var(--ws-hatch-o);
-  }
-  .ws-ink .ws-hose {
-    stroke-width: var(--ws-ink-hose);
   }
 
   @media (width < 48rem) {
@@ -579,37 +382,31 @@ const rows = ['A', 'B', 'C', 'D'];
     .ws-nav li:first-child a {
       border-left: 0;
     }
-    /* On a phone the arm gets the room: the block keeps the name and the tools; the readouts are for larger screens. */
+    /* On a phone the arm gets the room: the block keeps the name and the sheet's data; the joint readout is for
+       larger screens. */
     .ws-block {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
         'title'
-        'tools';
+        'meta';
     }
-    .ws-read,
-    .ws-meta {
+    .ws-read {
       display: none;
     }
     .ws-title {
       padding-inline: var(--margin);
       border-bottom: var(--hair) solid var(--ws-rule);
     }
-    .ws-tools {
+    .ws-meta {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: center;
+      gap: var(--space-5);
       padding-inline: var(--margin);
       border-left: 0;
-      border-bottom: 0;
     }
-    .ws-draft {
-      flex-wrap: nowrap;
-    }
-    .ws-draft .ws-label,
-    .ws-draft kbd {
-      display: none;
-    }
-    .ws-draft .ws-key {
-      flex: 1 1 auto;
-      justify-content: center;
-      padding-inline: var(--space-2);
+    .ws-meta dl {
+      grid-template-columns: repeat(2, auto);
+      justify-content: end;
     }
   }
 </style>

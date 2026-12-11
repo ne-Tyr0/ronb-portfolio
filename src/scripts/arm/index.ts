@@ -1,16 +1,11 @@
-// The robot arm drafts (DESIGN.md "Redesign brief: the engineering workshop"): mounts the arm on the hero, feeds it the
-// pointer, the keyboard and the nav, runs it only while something moves, and hands each frame to the look that is
-// showing. ?look=a|b|c|d picks the look. ?rec stops the clock and exposes window.__arm, so a script can drive the arm
-// frame by frame for recordings.
-import { Arm, TOOLS, degrees, geometry, type Frame, type Status, type Tool, type Vec } from './rig';
-import { createCad } from './cad';
+// The robot arm (DESIGN.md "Robot arm: the ink claw"): mounts the arm on the hero, feeds it the pointer, the keyboard
+// and the nav, runs it only while something moves, and draws each frame in ink. ?rec stops the clock and exposes
+// window.__arm, so a script can drive the arm frame by frame for stills.
+import { Arm, degrees, geometry, type Frame, type Status, type Vec } from './rig';
 import { createInk } from './ink';
-import { createGl, type GlLook } from './gl';
 import { paint } from './lcd';
 import { px, time, token } from '../tokens';
 
-type LookId = 'a' | 'b' | 'c' | 'd';
-const LOOKS: readonly string[] = ['a', 'b', 'c', 'd'];
 const WORDS: Record<Status, string> = {
   parked: 'Parked',
   parking: 'Parking',
@@ -18,10 +13,9 @@ const WORDS: Record<Status, string> = {
   reach: 'Reaching',
   grip: 'Grip',
   holding: 'Holding',
-  tool: 'Tool change',
 };
-// The status light: green while the arm follows, orange while it acts, dark when parked.
-const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act', tool: 'act' };
+// The status light: green while the arm follows, orange while it grips or holds, dark when parked.
+const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act' };
 
 const root = document.querySelector<HTMLElement>('[data-arm]');
 if (root) mount(root);
@@ -40,18 +34,12 @@ function mount(root: HTMLElement): void {
   const light = one<HTMLElement>('.ws-led');
   const word = one<HTMLElement>('.ws-status-text');
   const aimOut = one<HTMLElement>('[data-aim]');
-  const toolKeys = [...root.querySelectorAll<HTMLButtonElement>('[data-tool]')];
-  const lookKeys = [...root.querySelectorAll<HTMLButtonElement>('[data-look-id]')];
   const navLinks = [...root.querySelectorAll<HTMLElement>('[data-reach]')];
-  const params = new URLSearchParams(location.search);
-  const rec = params.has('rec');
+  const rec = new URLSearchParams(location.search).has('rec');
   const still = document.documentElement.dataset.motion === 'still';
   const idleAfter = time('--ws-idle') / 1000;
   const arm = new Arm(idleAfter);
-  const cad = createCad(layer);
   const ink = createInk(layer, time('--ws-boil') / 1000);
-  let gl: GlLook | null | undefined;
-  let look: LookId = 'a';
   let g = arm.g;
   let recClock = 0;
   const clock = (): number => (rec ? recClock : performance.now());
@@ -89,9 +77,7 @@ function mount(root: HTMLElement): void {
 
   const draw = (): Frame => {
     const f = arm.frame();
-    if (look === 'b') ink.draw(f);
-    else if ((look === 'c' || look === 'd') && gl) gl.draw(f, look === 'c' ? 'halftone' : 'render');
-    else cad.draw(f);
+    ink.draw(f);
     readout(f);
     return f;
   };
@@ -140,10 +126,9 @@ function mount(root: HTMLElement): void {
     g = next;
     arm.resize(g);
     root.style.setProperty('--ws-wall', `${g.wall}px`);
-    cad.size(g);
     ink.size(g);
-    gl?.size(g);
     draw();
+    wake();
   };
   const ro = new ResizeObserver(measure);
   for (const e of [root, bar, block]) ro.observe(e);
@@ -167,7 +152,7 @@ function mount(root: HTMLElement): void {
       arm.point(null);
       wake();
     });
-    // A click or a tap anywhere but a control: the arm goes there and grips.
+    // A click or a tap anywhere but a control: the claw goes there and grips; on the card, it picks it up.
     root.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('a, button')) return;
       arm.click(local(e.clientX, e.clientY));
@@ -201,34 +186,6 @@ function mount(root: HTMLElement): void {
     });
   }
 
-  const setTool = (t: Tool): void => {
-    arm.setTool(t, still);
-    for (const k of toolKeys) k.setAttribute('aria-pressed', String(k.dataset.tool === t));
-    wake();
-  };
-  for (const k of toolKeys) k.addEventListener('click', () => setTool(k.dataset.tool as Tool));
-
-  const setLook = (id: LookId): void => {
-    if ((id === 'c' || id === 'd') && gl === undefined) {
-      gl = createGl(layer, rec);
-      if (gl) gl.size(g);
-      else root.dataset.nogl = '';
-    }
-    look = id;
-    root.dataset.look = id;
-    for (const k of lookKeys) k.setAttribute('aria-pressed', String(k.dataset.lookId === id));
-    draw();
-  };
-  for (const k of lookKeys) k.addEventListener('click', () => setLook(k.dataset.lookId as LookId));
-  document.addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const k = e.key.toLowerCase();
-    if (LOOKS.includes(k)) setLook(k as LookId);
-    else if (k === '1' || k === '2' || k === '3') setTool(TOOLS[Number(k) - 1]);
-  });
-
-  const first = params.get('look') ?? '';
-  setLook(LOOKS.includes(first) ? (first as LookId) : 'a');
   measure();
 
   if (rec) {
@@ -237,6 +194,8 @@ function mount(root: HTMLElement): void {
     };
     Object.assign(window, {
       __arm: {
+        // The machine itself, for scripts that inspect its state.
+        rig: arm,
         aim: (x: number, y: number) => (arm.point({ x, y }), at()),
         click: (x: number, y: number) => (arm.click({ x, y }), at()),
         leave: () => arm.point(null),
@@ -245,15 +204,13 @@ function mount(root: HTMLElement): void {
           arm.reach(a ? centre(a) : null);
           at();
         },
-        tool: (t: Tool) => setTool(t),
-        look: (id: LookId) => setLook(id),
         tick: (ms: number) => {
           for (let n = Math.round(ms / (1000 / 60)); n > 0; n--) {
             recClock += 1000 / 60;
             arm.step(1 / 60, (recClock - lastInput) / 1000);
           }
           const f = draw();
-          return { status: f.status, moving: f.moving, card: f.card, tcp: f.tcp, u: f.g.u, bench: f.g.bench, w: f.g.w, h: f.g.h };
+          return { status: f.status, moving: f.moving, card: f.card, tcp: f.tcp, q: f.q, u: f.g.u, bench: f.g.bench, w: f.g.w, h: f.g.h, j0: f.g.j0 };
         },
       },
     });
