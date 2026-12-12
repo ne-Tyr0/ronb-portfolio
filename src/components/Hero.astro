@@ -1,9 +1,9 @@
 ---
-// The hero: one composition in both modes. The name, lede, status and labels never move; the WebGL scene
-// above them morphs between the night lens and the day orbit drawing, and the colours cross over with it.
-// Labels that differ by mode sit in the same grid cell and cross-fade (.swap).
-// The grounds never change colour: a night layer fades over the day print, so the switch repaints nothing
-// under the scene (DESIGN.md "Hero performance pass").
+// The hero. Night is the workshop sheet with the robot arm (Workshop.astro), laid over everything; by Day it slides
+// off and the blueprint print under it shows: the name, lede and status, with the orbit drawing the lamp exposes
+// (the WebGL scene). The print is always Day, so nothing under the sheet changes colour as it slides.
+// The print never repaints: it is painted once (DESIGN.md "Hero performance pass").
+import Workshop from './Workshop.astro';
 ---
 
 <section class="hero" data-hero aria-labelledby="hero-name">
@@ -22,22 +22,16 @@
       <feColorMatrix type="saturate" values="0"></feColorMatrix>
     </filter>
   </svg>
-  <div class="night" aria-hidden="true"></div>
   <div class="fx" data-hero-fx aria-hidden="true"></div>
 
   <div class="stage">
-    <p class="plate label swap enter">
-      <span data-for="night">Plate 01 · Night exposure<br />Thin disk, traced</span>
-      <span data-for="day">Plate 01 · Day exposure<br />Orbit, drawn to scale</span>
-    </p>
+    <p class="plate label enter">Plate 01 · Day exposure<br />Orbit, drawn to scale</p>
     <h1 class="name" id="hero-name" data-hero-name><span class="n1">Ron</span> <span class="n2">Araneta</span></h1>
     <p class="lede enter">A high-school builder making software for space science.</p>
     <p class="status label enter"><a href="#m-thwip"><span class="live" aria-hidden="true"></span>Now building: Thwip</a></p>
-    <p class="aux label swap enter" aria-hidden="true">
-      <span data-for="night">Move to steer the lens<br /><span data-readout>θE · settling</span></span>
-      <span data-for="day">Move the lamp to expose the drawing<br />e 0.55 · ν 117°</span>
-    </p>
+    <p class="aux label enter" aria-hidden="true">Move the lamp to expose the drawing<br />e 0.55 · ν 117°</p>
   </div>
+  <Workshop layer home />
 </section>
 
 <script>
@@ -45,7 +39,11 @@
 </script>
 
 <style>
+  /* The print is Day's in both modes: by Night the sheet covers it. */
   .hero {
+    --c-hero-text: var(--day-on-print);
+    --c-hero-muted: var(--day-print-muted);
+    --c-hero-accent: var(--day-on-print);
     position: relative;
     block-size: 100svh;
     min-block-size: 40rem;
@@ -78,19 +76,6 @@
     opacity: var(--grain-opacity);
     pointer-events: none;
   }
-  .night {
-    position: absolute;
-    inset: 0;
-    background: var(--c-hero-night);
-    will-change: opacity; /* its own layer: fading it never touches the filtered print beneath */
-  }
-  :global([data-mode='day']) .night {
-    opacity: 0;
-  }
-  :global([data-ready]) .night {
-    transition: opacity var(--dur-mode) var(--ease-in-out);
-  }
-
   .fx {
     position: absolute;
     inset: 0;
@@ -123,6 +108,13 @@
     padding: var(--space-9) calc(var(--margin) + var(--paper-edge-sm)) var(--space-6);
     pointer-events: none;
   }
+  /* Under the sheet by Night: hidden once it has slid over, so its heading and link leave the page until Day. */
+  :global([data-mode='night']) .stage {
+    visibility: hidden;
+  }
+  :global([data-ready][data-mode='night']) .stage {
+    transition: visibility 0s linear var(--dur-sheet);
+  }
   .plate {
     grid-area: plate;
   }
@@ -136,36 +128,14 @@
     line-height: var(--lh-display);
     letter-spacing: var(--track-serif);
     text-wrap: nowrap;
-    text-shadow: var(--glow-none);
+    text-shadow: var(--glow-print); /* the photogram glow */
   }
   .n2 {
     font-style: italic;
   }
-  /* Day: the photogram glow. Without the scene it lands as the grounds finish crossing over: one step,
-     not a repaint of the largest text on every frame. */
-  :global([data-mode='day']) .name {
-    text-shadow: var(--glow-print);
-  }
-  :global([data-ready][data-mode='day']) .hero:not(:global(.gl-on)) .name {
-    transition: text-shadow 0s linear var(--dur-mode);
-  }
-  /* With the scene running the DOM text is transparent and only the glow shows, faded as a layer. The glow
-     traces the straight letters, so it must not show while the lens still bends them: into Day it waits for
-     the lens to let go (half the morph); back to Night it clears fast, before the lens forms. */
+  /* With the scene running it draws the letters; the DOM text is transparent and only its glow shows. */
   .hero:global(.gl-on) .name {
     color: transparent;
-    text-shadow: var(--glow-print);
-    opacity: 0;
-    will-change: opacity;
-  }
-  :global([data-mode='day']) .hero:global(.gl-on) .name {
-    opacity: 1;
-  }
-  :global([data-ready][data-mode='day']) .hero:global(.gl-on) .name {
-    transition: opacity var(--dur-mode) var(--ease-in-out) calc(var(--dur-morph) / 2);
-  }
-  :global([data-ready][data-mode='night']) .hero:global(.gl-on) .name {
-    transition: opacity var(--dur-swap) ease;
   }
   .lede {
     grid-area: lede;
@@ -200,47 +170,12 @@
   .hero .live {
     background: var(--c-hero-accent);
   }
-  :global([data-ready]) .hero .live {
-    transition: background-color var(--dur-mode) var(--ease-in-out);
-  }
   .aux {
     grid-area: aux;
     align-self: end;
     justify-self: end;
     text-align: end;
     line-height: var(--lh-body);
-  }
-
-  /* Per-mode labels: both in one cell. The old one fades out, then the new one fades in, so they never
-     overlap as mush. visibility follows opacity so screen readers only meet the current one. */
-  .swap {
-    display: grid;
-  }
-  .swap > * {
-    grid-area: 1 / 1;
-  }
-  /* Each label keeps its own mode's colour, so the colour change rides on the cross-fade. */
-  .swap > [data-for='night'] {
-    color: var(--c-hero-label-night);
-  }
-  .swap > [data-for='day'] {
-    color: var(--c-hero-label-day);
-  }
-  :global([data-mode='night']) .swap > [data-for='day'],
-  :global([data-mode='day']) .swap > [data-for='night'] {
-    opacity: 0;
-    visibility: hidden;
-  }
-  :global([data-ready]) .swap > * {
-    transition:
-      opacity var(--dur-swap) ease,
-      visibility 0s linear var(--dur-swap);
-  }
-  :global([data-ready][data-mode='night']) .swap > [data-for='night'],
-  :global([data-ready][data-mode='day']) .swap > [data-for='day'] {
-    transition:
-      opacity var(--dur-swap) ease var(--dur-swap),
-      visibility 0s linear var(--dur-swap);
   }
 
   /* One-time entrance for the small text. The name does not animate: it is the largest paint. */

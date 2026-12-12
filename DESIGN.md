@@ -637,6 +637,17 @@ Tried and dropped: solving every place on its own (more seams, because the best 
 
 Open: the paths still bend gently (most within 0.3 u), because the joints lag their targets by different amounts. The wrist still reaches its top speed on three moves. The corner by the shoulder stays awkward. The elbow touches the top of the sheet when the claw reaches for the nav, as before.
 
+## The new Night (2026-12-12)
+
+Owner: "Build the night, tune later", then picked, from four questions: the sheet slides off for the switch; the sections get the full workshop look; the header the arm reaches is the Night navigation; the intro and the footer are adapted, not dropped. Built in stages, each committed locally; nothing pushed.
+
+### Stage 1: the hero
+- The arm's workshop sheet (src/components/Workshop.astro, from the draft) is laid over the home page's hero. The hero under it is Day's print, always: name, lede, status, plate and the orbit drawing. Nothing under the sheet changes colour, so the switch repaints nothing but the sheet's position.
+- The switch: by Day the sheet slides off upward, the arm riding on it, its bottom edge casting a shadow on the print; by Night it slides back down (`--dur-sheet` 1100 ms, `--ease-in-out`). Once off it is hidden, so its links leave the tab order. Reduced motion: it dissolves in 300 ms instead.
+- One h1 at a time: each mode hides the other's heading once the sheet has finished moving.
+- The sheet's header carries the five sections and its own Night / Day switch. Over the hero by Night the side navigation steps aside; into Day it returns once the sheet has gone, so it never lies on the sheet.
+- The black hole retires: the scene draws Day only and rests while the sheet covers it; the trace worker, the lens and the Mass reveal no longer run. Their code is still in scene.ts and bake.ts, to be removed in the cleanup stage.
+
 ## Rejected
 | What | Why |
 | --- | --- |

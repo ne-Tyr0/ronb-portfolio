@@ -1,12 +1,25 @@
 ---
-// The redesign's hero, as a draft (DESIGN.md "Robot arm: the ink claw"): a robot arm bolted to the left wall of a
+// The Night hero (DESIGN.md "Robot arm: the ink claw", "The new Night"): a robot arm bolted to the left wall of a
 // night drawing sheet, drawn live in the owner's ink style, with a SIM card on the bench it can pick up, carry and
-// drop. The owner's name sits on a dot-matrix display in the title block.
+// drop. The owner's name sits on a dot-matrix display in the title block; the header strip holds the sections, which
+// the arm reaches for, and Night / Day.
+// layer: laid over the home page's hero, whose Day print lies under it. By Day the sheet slides off upward and the
+// print shows; by Night it slides back down. Each mode hides the other's heading, so the page has one h1 at a time.
 import { execSync } from 'node:child_process';
-import Mark from '../Mark.astro';
-import { sections } from '../../data/sections';
-import { url } from '../../lib/url';
-import { matrix } from '../../scripts/arm/lcd';
+import Mark from './Mark.astro';
+import ModeSwitch from './ModeSwitch.astro';
+import { sections } from '../data/sections';
+import { url } from '../lib/url';
+import { matrix } from '../scripts/arm/lcd';
+
+interface Props {
+  layer?: boolean;
+  home?: boolean;
+}
+const { layer = false, home = false } = Astro.props;
+// On the home page a bare hash keeps the trip inside the page.
+const href = (hash: string) => (home ? hash : url(hash));
+const Root = layer ? 'div' : 'section';
 
 // Real data only: the commit this page was built from, and the day it was built.
 let rev = '[PLACEHOLDER]';
@@ -21,15 +34,15 @@ const zones = ['1', '2', '3', '4', '5', '6', '7', '8'];
 const rows = ['A', 'B', 'C', 'D'];
 ---
 
-<section class="ws" data-arm aria-labelledby="ws-name">
+<Root class:list={['ws', { 'ws-layer': layer }]} data-arm aria-labelledby={layer ? undefined : 'ws-name'}>
   <header class="ws-bar">
-    <a class="ws-ident" href={url()}><Mark /><span>Ron Araneta</span></a>
+    <a class="ws-ident" href={home ? '#' : url()}><Mark /><span>Ron Araneta</span></a>
     <nav class="ws-nav" aria-label="Sections">
       <ol>
         {
           sections.map((s) => (
             <li>
-              <a href={url(`#${s.id}`)} data-reach>
+              <a href={href(`#${s.id}`)} data-reach>
                 <span class="ws-nav-n">{s.n}</span>
                 <span>{s.title}</span>
               </a>
@@ -38,6 +51,7 @@ const rows = ['A', 'B', 'C', 'D'];
         }
       </ol>
     </nav>
+    <div class="ws-switch"><ModeSwitch name="mode-ws" /></div>
   </header>
 
   <div
@@ -78,10 +92,10 @@ const rows = ['A', 'B', 'C', 'D'];
   </div>
 
   <div class="ws-arm" aria-hidden="true"></div>
-</section>
+</Root>
 
 <script>
-  import '../../scripts/arm/index';
+  import '../scripts/arm/index';
 </script>
 
 <style is:global>
@@ -95,6 +109,41 @@ const rows = ['A', 'B', 'C', 'D'];
     background: var(--ws-ground);
     color: var(--ws-text);
     font-family: var(--font-sans);
+  }
+  /* Over the home page's hero the whole sheet is one surface. By Day it slides off upward, the arm with it, and the
+     print under it shows; by Night it slides back down: a moving surface with weight, never a fade. Its edge casts
+     a shadow on the print as it goes. Once it is off it is hidden, so its links and the arm leave the tab order. */
+  .ws-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    min-height: 0;
+    box-shadow: var(--ws-lift);
+  }
+  [data-mode='day'] .ws-layer {
+    transform: translateY(calc(-100% - var(--ws-lift-reach)));
+    visibility: hidden;
+  }
+  [data-ready] .ws-layer {
+    transition:
+      transform var(--dur-sheet) var(--ease-in-out),
+      visibility 0s linear;
+  }
+  [data-ready][data-mode='day'] .ws-layer {
+    transition:
+      transform var(--dur-sheet) var(--ease-in-out),
+      visibility 0s linear var(--dur-sheet);
+  }
+  /* Reduced motion: nothing travels. The sheet dissolves instead, because the change still needs explaining. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-mode='day'] .ws-layer {
+      transform: none;
+      opacity: 0;
+    }
+    [data-ready] .ws-layer,
+    [data-ready][data-mode='day'] .ws-layer {
+      transition-property: opacity, visibility;
+    }
   }
   .ws :focus-visible {
     outline: var(--focus-width) solid var(--ws-text);
@@ -136,6 +185,18 @@ const rows = ['A', 'B', 'C', 'D'];
     font-size: var(--step-0);
     font-weight: 600;
     text-decoration: none;
+  }
+  .ws-nav {
+    margin-left: auto;
+  }
+  .ws-switch {
+    --fg: var(--ws-text);
+    --fg-muted: var(--ws-muted);
+    --fg-on: var(--ws-ground);
+    display: flex;
+    align-items: center;
+    padding-inline: var(--space-4) var(--margin);
+    border-left: var(--hair) solid var(--ws-rule);
   }
   .ws-nav ol {
     display: grid;
@@ -366,8 +427,13 @@ const rows = ['A', 'B', 'C', 'D'];
 
   @media (width < 48rem) {
     .ws-nav {
+      order: 2;
       flex-basis: 100%;
+      margin-left: 0;
       border-top: var(--hair) solid var(--ws-rule);
+    }
+    .ws-switch {
+      border-left: 0;
     }
     .ws-nav ol {
       grid-template-columns: repeat(5, minmax(0, 1fr));

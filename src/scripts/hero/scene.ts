@@ -357,7 +357,8 @@ export function start(hero: HTMLElement): () => void {
   // shadow, disk and bend together) grow from nothing where it rests. Handed over already bent, the name
   // showed twice for half a second. After a logo intro, the hole waits for the intro to end. Not in still
   // mode (Save-Data, reduced motion) and not by Day; a switch finishes it at once.
-  let reveal: { at: number } | null = !still && getMode() === 'night' ? { at: Infinity } : null;
+  // The black hole is retired: by Night the workshop sheet covers the hero, so the scene draws Day only.
+  let reveal: { at: number } | null = null;
   const grow = easing('--ease-out');
   // It starts once the scene has the name and no logo intro is up.
   let ready = false;
@@ -421,7 +422,7 @@ export function start(hero: HTMLElement): () => void {
   };
   const update = () => programs.forEach((p) => p?.set && prepare(p));
   // The current rest links while the black hole is traced.
-  link(getMode() === 'day' ? 1 : 0);
+  link(1);
   const exposer = program(EXPOSE_FS);
 
   const texture = (unit: number) => {
@@ -712,7 +713,10 @@ export function start(hero: HTMLElement): () => void {
   let prev = performance.now(), lastText = 0, raf = 0, visible = true;
   const epoch = prev; // the gas's turn counts from here
 
-  let mix = getMode() === 'day' ? 1 : 0;
+  // Always Day: the black hole and the morph into it are retired (DESIGN.md "The new Night"). By Night the sheet
+  // covers the print, so the loop rests until Day.
+  const mix = 1;
+  let day = getMode() === 'day', live = false;
   function resize() {
     const base = Math.min(devicePixelRatio || 1, 2);
     if (base !== adapt.base) {
@@ -748,7 +752,6 @@ export function start(hero: HTMLElement): () => void {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, maskTex, 0);
       fill(mix > 0.5 ? 128 / 255 : 0);
     }
-    bake();
     update();
   }
 
@@ -768,11 +771,6 @@ export function start(hero: HTMLElement): () => void {
     const dt = Math.min(gap, 50) / 1000;
     prev = now;
     judge(gap, now);
-    if (anim) {
-      const k = anim.dur > 0 ? Math.min(1, (now - anim.start) / anim.dur) : 1;
-      mix = anim.from + (anim.to - anim.from) * ease(k);
-      if (k >= 1) anim = null;
-    }
     const t = still ? 0 : now, steering = now - lastPointer < 4000 && target;
     const aim = steering && target ? target : idleLens(t);
     const floor = FLOOR * rs * dpr; // GL y runs bottom up: the hero's foot is 0
@@ -799,7 +797,7 @@ export function start(hero: HTMLElement): () => void {
     lamp[0] += (lampGoal[0] - lamp[0]) * kp;
     lamp[1] += (lampGoal[1] - lamp[1]) * kp;
     if (mix > 0) expose(lamp[0], lamp[1], !still);
-    const p = scene(mix <= 0 ? 0 : mix >= 1 ? 1 : 2);
+    const p = scene(1);
     gl.useProgram(p.p);
     gl.uniform1f(p.u('uMix'), mix);
     gl.uniform1f(p.u('uRs'), rs * Math.max(mass, 1e-3));
@@ -807,37 +805,18 @@ export function start(hero: HTMLElement): () => void {
     gl.uniform2f(p.u('uLamp'), lamp[0], lamp[1]);
     gl.uniform1f(p.u('uTime'), still ? 0 : ((now - epoch) / 1000) * SPIN);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    // Where the hole is, for Night's tracking brackets (src/scripts/night/console.ts; CSS px from the hero's top left).
-    // The bracket waits for the reveal to give the hole half its mass: until then there is nothing to track.
-    if (mix < 0.5 && mass > 0.5) hero.dispatchEvent(new CustomEvent('lens', { detail: { x: lens[0] / dpr, y: (H - lens[1]) / dpr, r: 2.598 * rs * mass } }));
-    if (readout && mix < 0.5 && now - lastText > 100) {
-      lastText = now;
-      readout.textContent = `θE ${((re * mass) / Math.max(W, H)).toFixed(3)} · x ${(lens[0] / W).toFixed(2)} y ${(1 - lens[1] / H).toFixed(2)}`;
-    }
-    if (anim || (!still && visible)) raf = requestAnimationFrame(frame);
+    if (day && !still && visible) raf = requestAnimationFrame(frame);
   }
   const kick = () => {
-    if (!raf && baked.n) raf = requestAnimationFrame(frame);
+    if (!raf && live) raf = requestAnimationFrame(frame);
   };
 
+  // Into Day the drawing arrives half developed as the sheet slides off it; by Night the loop rests under the sheet.
   const onMode = (mode: 'night' | 'day') => {
-    reveal = null; // a switch finishes the reveal: the morph starts from the hole at rest
-    const to = mode === 'day' ? 1 : 0;
-    if (to === 1 && mix < 0.05) developed();
-    if (reduce) {
-      // Nothing travels: dip the canvas out, swap to the other still, bring it back.
-      const half = time('--dur-mode') / 2;
-      canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: half, easing: 'ease', fill: 'forwards' }).finished.then(() => {
-        anim = null;
-        mix = to;
-        kick();
-        canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: half, easing: 'ease', fill: 'forwards' });
-      });
-      return;
-    }
-    // Retargets from wherever the morph is, so a quick double switch reverses smoothly.
-    anim = { from: mix, to, start: performance.now(), dur: time('--dur-morph') * Math.abs(to - mix) };
-    lastPointer = -1e9; // the pointer is on the switch: let the figure settle on its own path, not chase it
+    day = mode === 'day';
+    if (!day) return;
+    developed();
+    lastPointer = -1e9; // the pointer is on the switch: let the lamp settle on its own path, not chase it
     kick();
   };
   const onMove = (e: PointerEvent) => {
@@ -881,14 +860,12 @@ export function start(hero: HTMLElement): () => void {
   };
   onBaked = () => {
     onBaked = kick;
+    live = true;
     settle(() => {
       adapt.since = performance.now() + 1500; // past the fade-in and the first frames
       kick();
       // The other two programs link while the page is idle, so the first switch never waits on a compiler.
-      const warm = () => {
-        ([0, 1, 2] as const).forEach(link);
-        settle();
-      };
+      const warm = () => settle();
       if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 3000 });
       else setTimeout(warm, 1000);
       requestAnimationFrame(() => canvas.classList.add('on'));
@@ -916,5 +893,6 @@ export function start(hero: HTMLElement): () => void {
     canvas.remove();
   }
   resize();
+  onBaked(); // nothing to trace now the black hole is gone: the scene starts once its program links
   return stop;
 }

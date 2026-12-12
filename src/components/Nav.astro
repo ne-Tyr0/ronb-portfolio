@@ -255,6 +255,15 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
     --fg-on: var(--c-hero-ground);
     --chip: transparent;
   }
+  /* By Night the hero is the workshop sheet, whose header carries the sections and Night / Day: over it the side
+     navigation steps aside, unless its index is open. */
+  :global([data-mode='night']) .side[data-over]:not([data-open]) {
+    visibility: hidden;
+  }
+  /* Into Day it comes back once the sheet has slid off, so it never lies over the sheet as it goes. */
+  :global([data-ready][data-mode='day']) .side[data-over] {
+    transition: visibility 0s linear var(--dur-sheet);
+  }
   .side:not([data-over]) {
     --fg: var(--c-text);
     --fg-muted: var(--c-muted);
