@@ -264,6 +264,28 @@
   --ws-stamp-w: 2px;          /* section drafts: a rubber stamp's ruled box */
   --ws-stamp-tilt: -3deg;
   --ws-screw: 0.75rem;        /* section drafts: a rack panel's screw heads */
+  /* Objects on black (section drafts, after the owner's reference board): each section is one object, matte
+     plastic lit from above, on a black ground. Object geometry is set in em from --obj-unit. */
+  --obj-ground: oklch(0.1 0 0);
+  --obj-body-hi: oklch(0.3 0.003 265);      /* matte black plastic, where the light falls */
+  --obj-body-lo: oklch(0.17 0.003 265);     /* and where it turns away */
+  --obj-recess: oklch(0.13 0.003 265);      /* a moulded label well */
+  --obj-lip: oklch(1 0 0 / 0.12);           /* the lit top edge */
+  --obj-shade: oklch(0 0 0 / 0.6);          /* the lower edge, a recess's inner shadow */
+  --obj-drop: drop-shadow(0 1.75rem 2.5rem oklch(0 0 0 / 0.75)) drop-shadow(0 0.375rem 0.5rem oklch(0 0 0 / 0.5));
+  --obj-print: oklch(0.8 0.004 265);        /* pad-printed text on the plastic */
+  --obj-emboss: oklch(0.34 0.003 265);      /* moulded lettering */
+  --obj-white-hi: oklch(0.97 0.004 95);     /* white plastic (the floppy) */
+  --obj-white-lo: oklch(0.86 0.005 95);
+  --obj-metal-hi: oklch(0.62 0.004 265);    /* the floppy's shutter */
+  --obj-metal-lo: oklch(0.4 0.004 265);
+  --obj-paper: oklch(0.78 0.004 90);        /* the stamp */
+  --obj-paper-ink: oklch(0.16 0.003 265);
+  --obj-screen: oklch(0.12 0.012 255);      /* a display, its glass faintly blue */
+  --obj-unit: 1rem;
+  --obj-micro: 0.5625rem;     /* 9px spec text, as printed on a card */
+  --obj-hole: 0.3em;          /* the stamp's perforation: hole radius, pitch */
+  --obj-pitch: 0.75em;
   --ws-idle: 3200ms;          /* the arm parks after the pointer rests this long */
   --ws-boil: 125ms;           /* the ink look redraws its wobble this often, like hand-drawn animation */
 }

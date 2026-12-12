@@ -1,0 +1,744 @@
+---
+// Redesign draft D: objects on black, after the owner's reference board (design/refs/2026-12-11, gitignored).
+// The board's vibe: one physical object per frame, matte plastic lit from above, on a black ground with room
+// around it; small pad-printed spec text; dot-matrix screens; one signal light each (green LED, orange button,
+// blue display glow). Missions in full: the mission cards are SD cards, the one being built sits in a reader
+// whose screen shows its file. Below it, the set: the object each other section would be.
+// Content: owner-supplied facts only, [PLACEHOLDER] for the rest. Nothing here is a copy of a board image.
+import Draft from '../../layouts/Draft.astro';
+import Dots from '../../components/drafts/Dots.astro';
+import { missions } from '../../data/missions';
+
+const TBD = '[PLACEHOLDER]';
+const [lead, ...rest] = missions;
+const pad = (n: number) => String(n).padStart(2, '0');
+const spec = (m: (typeof missions)[number], i: number) => [
+  `M-${pad(i + 1)}${m.alias ? ` / ${m.alias}` : ''}`,
+  m.name,
+  `Status: ${m.status}`,
+  `Repo: ${m.repo ?? TBD}`,
+];
+// An eight-spoke mark, moulded into each card.
+const spokes = [0, 45, 90, 135];
+---
+
+<Draft title="Section draft D: objects on black">
+  <section class="obj" aria-labelledby="o-t">
+    <p class="tag">D · Objects on black: after the reference board</p>
+
+    <header class="o-head">
+      <p class="micro o-chrome">
+        <span>Section 01/05</span><i>|</i><span>Missions</span><i>|</i><span>On file: {missions.length}</span><i>|</i><span
+          >Slot A: {lead?.name}</span
+        >
+      </p>
+      <h2 id="o-t" class="o-title"><span class="sr-only">Missions</span><Dots text="Missions" /></h2>
+    </header>
+
+    <div class="o-stage">
+      {
+        lead && (
+          <div class="o-bay">
+            <div class="sd-wrap in" aria-hidden="true">
+              <div class="sd">
+                <span class="sd-lock" />
+                <div class="sd-well">
+                  <svg class="sd-mark" viewBox="-10 -10 20 20">
+                    {spokes.map((a) => (
+                      <path d={`M0 -8V8`} transform={`rotate(${a})`} />
+                    ))}
+                  </svg>
+                </div>
+              </div>
+            </div>
+            <article class="reader" aria-labelledby="o-lead">
+              <span class="reader-slot" aria-hidden="true" />
+              <div class="reader-top" aria-hidden="true">
+                <span class="grille" />
+                <span class="led live" />
+              </div>
+              <div class="screen">
+                <p class="micro row">
+                  <span>Slot A · read</span>
+                  <span>M-01</span>
+                </p>
+                <h3 id="o-lead" class="screen-name">
+                  <span class="sr-only">{lead.name}</span>
+                  <Dots text={lead.name} />
+                </h3>
+                <p class="micro screen-status">
+                  <span class="led live" aria-hidden="true" />
+                  {lead.status}
+                </p>
+                <p class="screen-line">{lead.line}</p>
+                <dl class="micro screen-rows">
+                  {[
+                    ['Role', lead.role],
+                    ['Stack', lead.stack],
+                    ['Outcome', lead.outcome],
+                    ['Repo', lead.repo ?? TBD],
+                  ].map(([k, v]) => (
+                    <div>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div class="reader-keys" aria-hidden="true">
+                <span class="key">‹</span>
+                <span class="key">›</span>
+                <span class="key wide" />
+                <span class="micro key-t">Eject</span>
+              </div>
+              <span class="side-btn" aria-hidden="true" />
+            </article>
+          </div>
+        )
+      }
+
+      <div class="o-shelf">
+        {
+          rest.map((m, i) => (
+            <article class="o-card" aria-labelledby={`o-m${i}`}>
+              <div class="sd-wrap">
+                <div class="sd">
+                  <span class="sd-lock" aria-hidden="true" />
+                  <div class="sd-well">
+                    <svg class="sd-mark" viewBox="-10 -10 20 20" aria-hidden="true">
+                      {spokes.map((a) => (
+                        <path d="M0 -8V8" transform={`rotate(${a})`} />
+                      ))}
+                    </svg>
+                    <dl class="micro sd-spec">
+                      {spec(m, i + 1).map((line, k) =>
+                        k === 1 ? (
+                          <dt id={`o-m${i}`}>{line}</dt>
+                        ) : (
+                          <dd>{line}</dd>
+                        ),
+                      )}
+                    </dl>
+                  </div>
+                </div>
+              </div>
+              <p class="o-line">{m.line}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="o-set">
+      <p class="micro o-chrome"><span>The set</span><i>|</i><span>One object per section</span></p>
+      <ul class="set">
+        <li>
+          <div class="floppy" aria-hidden="true">
+            <span class="fl-arrow" />
+            <span class="fl-shutter"><span /></span>
+            <span class="fl-label">
+              <b>02</b>
+              <span class="micro">Logbook<br />{TBD} entries</span>
+            </span>
+            <span class="fl-hole l" /><span class="fl-hole r" />
+          </div>
+          <p class="micro set-t">02 Logbook · floppy disks</p>
+        </li>
+        <li>
+          <div class="file" aria-hidden="true">
+            <span class="file-emboss">Exp</span>
+            <span class="file-win">
+              <Dots text="3" />
+              <span class="micro">Trays</span>
+              <span class="led live" />
+            </span>
+            <span class="file-emboss low">Files</span>
+          </div>
+          <p class="micro set-t">03 Experiments · files</p>
+        </li>
+        <li>
+          <div class="stamp" aria-hidden="true">
+            <span class="st-in">
+              <span class="st-head"><b>Crew<br />card</b><b class="st-n">04</b></span>
+              <span class="st-pic" />
+              <span class="micro st-foot">Romeo Alpha</span>
+            </span>
+          </div>
+          <p class="micro set-t">04 Profile · a stamp</p>
+        </li>
+        <li>
+          <div class="radio" aria-hidden="true">
+            <span class="ra-aerial" />
+            <span class="ra-top"><span class="grille" /><span class="led live" /></span>
+            <span class="ra-screen">
+              <span class="micro row"><span>Ch 05</span><span>Contact</span></span>
+              <Dots text="TX" />
+              <span class="micro">Message · ready</span>
+            </span>
+            <span class="ra-keys"><span class="key" /><span class="key" /><span class="key wide" /></span>
+            <span class="side-btn" />
+          </div>
+          <p class="micro set-t">05 Transmit · a radio</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+</Draft>
+
+<style>
+  .obj {
+    position: relative;
+    min-block-size: 100svh;
+    padding: var(--space-9) var(--margin) var(--space-9);
+    background: var(--obj-ground);
+    color: var(--ws-text);
+    font-family: var(--font-sans);
+  }
+  .tag {
+    position: absolute;
+    inset: var(--space-4) auto auto var(--margin);
+    margin: 0;
+    color: var(--ws-led-act);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  h2,
+  h3,
+  p,
+  dl,
+  dd,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+  .micro {
+    font-family: var(--font-mono);
+    font-size: var(--obj-micro);
+    letter-spacing: var(--track-label);
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+  .led {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border-radius: 50%;
+    background: var(--ws-dot-off);
+  }
+  .led.live {
+    background: var(--ws-led-live);
+    box-shadow: 0 0 0.6em var(--ws-led-live);
+  }
+
+  /* The header: a strip of spec text, as a program's status line, and the title on a dot-matrix display. */
+  .o-head {
+    display: grid;
+    gap: var(--space-5);
+    margin-block-end: var(--space-9);
+  }
+  .o-chrome {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    color: var(--ws-muted);
+  }
+  .o-chrome i {
+    color: var(--ws-grid);
+    font-style: normal;
+  }
+  .o-title {
+    --dots-h: 2.75rem;
+    --dots-ground: var(--obj-ground);
+    --dots-off: oklch(0.17 0 0);
+  }
+
+  .o-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-9);
+    align-items: end;
+  }
+
+  /* Matte plastic: lit from above, a light lip on the top edge, shade under the bottom one. */
+  .sd,
+  .reader,
+  .file,
+  .radio {
+    background: linear-gradient(170deg, var(--obj-body-hi), var(--obj-body-lo) 70%);
+    box-shadow:
+      inset 0 1px 0 var(--obj-lip),
+      inset 0 -2px 2px var(--obj-shade);
+  }
+
+  /* SD card: 24 by 32 with the cut corner; a moulded label well, grip ridges at the foot, the lock slider on
+     the left edge. The cut is clipped, so the shadow goes on the wrapper. */
+  .sd-wrap {
+    font-size: var(--obj-unit);
+    filter: var(--obj-drop);
+  }
+  .sd {
+    position: relative;
+    inline-size: 12em;
+    aspect-ratio: 24 / 32;
+    clip-path: polygon(0 0, calc(100% - 2em) 0, 100% 2em, 100% 100%, 0 100%);
+  }
+  .sd::after {
+    content: '';
+    position: absolute;
+    inset: auto 1em 0.9em;
+    block-size: 2.1em;
+    background: repeating-linear-gradient(to right, var(--obj-shade) 0 1px, var(--obj-lip) 1px 2px, transparent 2px 0.55em);
+    opacity: 0.8;
+  }
+  .sd-lock {
+    position: absolute;
+    inset: 3.2em auto auto 0;
+    inline-size: 0.35em;
+    block-size: 2.2em;
+    background: var(--obj-recess);
+    box-shadow: inset -1px 0 0 var(--obj-lip);
+  }
+  .sd-well {
+    position: absolute;
+    inset: 1.6em 1em 3.6em;
+    display: grid;
+    align-content: space-between;
+    padding: 1em;
+    border-radius: 0.5em;
+    background: var(--obj-recess);
+    box-shadow:
+      inset 0 2px 4px var(--obj-shade),
+      0 1px 0 var(--obj-lip);
+    color: var(--obj-print);
+  }
+  .sd-mark {
+    justify-self: center;
+    inline-size: 1.6em;
+    margin-block-start: 1.4em;
+    stroke: var(--obj-print);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .sd-spec {
+    display: grid;
+    font-size: 0.5625em;
+  }
+  .sd-spec dt {
+    color: var(--ws-text);
+    font-weight: 600;
+  }
+
+  /* The bay: the reader, with the lead card half in its slot. */
+  .o-bay {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    font-size: var(--obj-unit);
+    padding-block-start: 7em;
+  }
+  .sd-wrap.in {
+    position: absolute;
+    inset-block-start: 0;
+    z-index: 0;
+  }
+  .reader {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    gap: 1.25em;
+    inline-size: min(100%, 34em);
+    padding: 1.5em;
+    border-radius: 1.25em;
+    filter: var(--obj-drop);
+  }
+  .reader-slot {
+    position: absolute;
+    inset: 0 auto auto 50%;
+    inline-size: 13em;
+    block-size: 0.5em;
+    translate: -50% -0.1em;
+    border-radius: 0 0 0.3em 0.3em;
+    background: var(--obj-ground);
+    box-shadow: inset 0 -1px 0 var(--obj-lip);
+  }
+  .reader-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .grille {
+    inline-size: 9em;
+    block-size: 0.9em;
+    background: radial-gradient(circle, var(--obj-shade) 0 40%, transparent 45%) 0 0 / 0.45em 0.45em;
+  }
+  /* The screen: black glass, faint blue at its rim. */
+  .screen {
+    --dots-ground: var(--obj-screen);
+    --dots-off: oklch(0.17 0.01 255);
+    display: grid;
+    gap: 0.75em;
+    padding: 1.25em;
+    border-radius: 0.5em;
+    background: var(--obj-screen);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--ws-glow) 35%, transparent),
+      inset 0 0 2em color-mix(in oklch, var(--ws-glow) 12%, transparent),
+      0 1px 0 var(--obj-lip);
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    color: var(--ws-muted);
+  }
+  .screen-name {
+    --dots-h: 2.6em;
+  }
+  .screen-status {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  .screen-line {
+    color: var(--ws-muted);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+  }
+  .screen-rows {
+    display: grid;
+    gap: 0.3em;
+    padding-block-start: 0.6em;
+    border-block-start: 1px dotted var(--ws-grid);
+  }
+  .screen-rows div {
+    display: flex;
+    justify-content: space-between;
+  }
+  .screen-rows dt {
+    color: var(--ws-muted);
+  }
+  .reader-keys {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+  }
+  .key {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5em;
+    block-size: 2.5em;
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--obj-body-hi), var(--obj-body-lo));
+    box-shadow:
+      inset 0 1px 0 var(--obj-lip),
+      0 2px 3px var(--obj-shade);
+    color: var(--obj-print);
+    font-family: var(--font-mono);
+  }
+  .key.wide {
+    inline-size: 3.25em;
+    block-size: 3.25em;
+    margin-inline-start: auto;
+  }
+  .key-t {
+    color: var(--ws-muted);
+  }
+  /* The one orange part: a button on the right edge, the reader's action. */
+  .side-btn {
+    position: absolute;
+    inset: 40% -0.3em auto auto;
+    inline-size: 0.45em;
+    block-size: 3.5em;
+    border-radius: 0.2em;
+    background: linear-gradient(90deg, var(--ws-led-act), color-mix(in oklch, var(--ws-led-act) 70%, black));
+  }
+
+  .o-shelf {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-7);
+    align-items: end;
+  }
+  .o-card {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+  .o-card .sd-wrap {
+    font-size: calc(var(--obj-unit) * 0.95);
+  }
+  .o-line {
+    max-inline-size: 26ch;
+    color: var(--ws-muted);
+    font-size: var(--step--1);
+    line-height: var(--lh-body);
+  }
+
+  /* The set: the other sections' objects, smaller, in a row. */
+  .o-set {
+    display: grid;
+    gap: var(--space-7);
+    margin-block-start: var(--space-9);
+    padding-block-start: var(--space-7);
+    border-block-start: var(--hair) solid var(--ws-rule);
+  }
+  .set {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-6);
+    list-style: none;
+    align-items: end;
+  }
+  .set li {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: center;
+    font-size: var(--obj-unit);
+  }
+  .set-t {
+    color: var(--ws-muted);
+  }
+
+  /* Floppy: white plastic, the metal shutter, a label with one big number. */
+  .floppy {
+    position: relative;
+    inline-size: 11em;
+    aspect-ratio: 1;
+    border-radius: 0.3em;
+    background: linear-gradient(170deg, var(--obj-white-hi), var(--obj-white-lo));
+    box-shadow:
+      inset 0 1px 0 white,
+      inset 0 -2px 2px oklch(0 0 0 / 0.15);
+    filter: var(--obj-drop);
+    clip-path: polygon(0 0, calc(100% - 0.8em) 0, 100% 0.8em, 100% 100%, 0 100%);
+  }
+  .fl-shutter {
+    position: absolute;
+    inset: 0 auto auto 26%;
+    inline-size: 50%;
+    block-size: 32%;
+    background: linear-gradient(90deg, var(--obj-metal-lo), var(--obj-metal-hi) 40%, var(--obj-metal-lo));
+  }
+  .fl-shutter span {
+    position: absolute;
+    inset: 18% 14% 18% auto;
+    inline-size: 22%;
+    background: var(--obj-white-lo);
+  }
+  .fl-arrow {
+    position: absolute;
+    inset: 0.7em auto auto 0.7em;
+    border: 0.35em solid transparent;
+    border-block-end-color: var(--obj-white-lo);
+    filter: brightness(0.85);
+  }
+  .fl-label {
+    position: absolute;
+    inset: auto 0.7em 0.7em;
+    block-size: 54%;
+    display: grid;
+    align-content: space-between;
+    padding: 0.7em 0.8em;
+    border-radius: 0.2em;
+    background: var(--obj-white-hi);
+    box-shadow: inset 0 0 0 1px oklch(0 0 0 / 0.08);
+    color: var(--obj-paper-ink);
+  }
+  .fl-label b {
+    font-size: 2.6em;
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 0.9;
+  }
+  .fl-label .micro {
+    font-size: 0.5em;
+  }
+  .fl-hole {
+    position: absolute;
+    inset-block-end: 0.3em;
+    inline-size: 0.45em;
+    block-size: 0.45em;
+    background: var(--obj-paper-ink);
+  }
+  .fl-hole.l {
+    inset-inline-start: 0.3em;
+  }
+  .fl-hole.r {
+    inset-inline-end: 0.3em;
+  }
+
+  /* File: a moulded document with its corner folded, a window with a small display. */
+  .file {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: space-between;
+    inline-size: 9em;
+    aspect-ratio: 3 / 4;
+    padding: 1em 0.9em;
+    clip-path: polygon(0 0, calc(100% - 2.2em) 0, 100% 2.2em, 100% 100%, 0 100%);
+    filter: var(--obj-drop);
+  }
+  .file::after {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto auto;
+    inline-size: 2.2em;
+    block-size: 2.2em;
+    background: linear-gradient(225deg, transparent 50%, var(--obj-emboss) 50%);
+  }
+  .file-emboss {
+    color: var(--obj-emboss);
+    font-size: 1.5em;
+    font-stretch: 62%;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 0 var(--obj-lip), 0 -1px 0 var(--obj-shade);
+  }
+  .file-emboss.low {
+    font-size: 1.1em;
+  }
+  .file-win {
+    --dots-h: 1.6em;
+    --dots-ground: var(--obj-screen);
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.4em;
+    inline-size: 100%;
+    padding: 0.8em;
+    border-radius: 0.35em;
+    background: var(--obj-screen);
+    box-shadow: inset 0 2px 4px var(--obj-shade);
+  }
+  .file-win .micro {
+    color: var(--ws-muted);
+  }
+  .file-win .led {
+    position: absolute;
+    inset: 0.5em 0.5em auto auto;
+    font-size: 0.7em;
+  }
+
+  /* Stamp: perforated paper (holes bitten from the margin only), a halftone field, a bold condensed head. */
+  /* The holes sit on the edge itself, one radius deep, so each bites a half circle out of it; round spaces
+     them evenly along each side. */
+  .stamp {
+    display: grid;
+    inline-size: 8.5em;
+    aspect-ratio: 3 / 4.2;
+    padding: var(--obj-hole);
+    background: var(--obj-paper);
+    color: var(--obj-paper-ink);
+    mask:
+      radial-gradient(circle var(--obj-hole), transparent 98%, black) calc(var(--obj-pitch) / -2) calc(var(--obj-pitch) / -2) / var(--obj-pitch) var(--obj-pitch) round,
+      linear-gradient(black 0 0) content-box;
+    filter: var(--obj-drop);
+  }
+  .st-in {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 0.5em;
+    padding: 0.55em;
+  }
+  .st-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    font-size: 0.95em;
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+  .st-n {
+    font-size: 1.25em;
+  }
+  .st-pic {
+    background: radial-gradient(circle, var(--obj-paper-ink) 0 38%, transparent 42%) 0 0 / 0.32em 0.32em;
+    mask: radial-gradient(ellipse 60% 70% at 50% 60%, black 30%, transparent 75%);
+  }
+  .st-foot {
+    font-size: 0.5em;
+  }
+
+  /* Radio: matte body, aerial, grille and light, a screen, round keys, the orange side button. */
+  .radio {
+    position: relative;
+    display: grid;
+    gap: 0.8em;
+    inline-size: 9.5em;
+    padding: 0.9em;
+    border-radius: 0.9em;
+    filter: var(--obj-drop);
+  }
+  .ra-aerial {
+    position: absolute;
+    inset: -1.8em auto auto 1em;
+    inline-size: 0.7em;
+    block-size: 2em;
+    border-radius: 0.3em 0.3em 0 0;
+    background: linear-gradient(90deg, var(--obj-body-lo), var(--obj-body-hi), var(--obj-body-lo));
+  }
+  .ra-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ra-top .grille {
+    inline-size: 5em;
+    block-size: 0.6em;
+  }
+  .ra-screen {
+    --dots-h: 2em;
+    --dots-ground: var(--obj-screen);
+    display: grid;
+    gap: 0.5em;
+    padding: 0.7em;
+    border-radius: 0.35em;
+    background: var(--obj-screen);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ws-glow) 35%, transparent);
+  }
+  .ra-screen .micro {
+    font-size: 0.45em;
+  }
+  .ra-keys {
+    display: flex;
+    gap: 0.4em;
+    font-size: 0.6em;
+  }
+
+  @media (max-width: 47.99rem) {
+    .o-stage {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .o-bay,
+    .set li {
+      font-size: calc(var(--obj-unit) * 0.85);
+    }
+    .o-shelf {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-7);
+    }
+    .o-card {
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: end;
+    }
+    .o-card .sd-wrap {
+      font-size: calc(var(--obj-unit) * 0.8);
+    }
+    .o-title {
+      --dots-h: 1.75rem;
+    }
+    .set {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: var(--space-8);
+    }
+    .set li {
+      font-size: calc(var(--obj-unit) * 0.7);
+    }
+  }
+</style>

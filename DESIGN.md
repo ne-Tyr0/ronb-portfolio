@@ -660,6 +660,15 @@ Owner: "Build the night, tune later", then picked, from four questions: the shee
 - B Parts tray, the work as hardware: a label-maker strip for the title; the missions are cards in a tray's recessed slots, the lead a SIM card with its chip and a screenshot window, the rest SD cards with ridges and a lock slider; status as a rubber stamp set a few degrees off.
 - C Instrument panel, dots for what is displayed: a rack panel with screw heads, the title on a dot-matrix screen with the blue display glow, a row of LEDs, one per mission; each mission a channel module with its name on a display, a halftone screen for the screenshot, and readout rows with dotted leaders.
 
+Owner: "recall the reference photos I sent, find that type of vibe". A, B and C were drawn: outlines and ruled panels. The board (design/refs/2026-12-11) is something else:
+- One physical object per frame, centred on black with room around it: an SD card, a barcode folder, an encrypted TXT file, a floppy, a translucent folder, a stamp, a weather radio, an LCD player.
+- Rendered, not drawn: matte plastic lit from above, a light lip on the top edge, moulded wells, embossed lettering, soft shadows.
+- Small pad-printed spec text on the objects (codes, modes, states), dot-matrix screens with their unlit dots showing, pixel icons.
+- Mono, with one signal each: a green LED, an orange side button, a blue display glow.
+- Halftone where a picture would be (the hand, the eye, the stamp's figure), and the CAD sheets and the crosshair grid behind it all.
+
+/drafts/objects/, D Objects on black: Missions in full. The missions are SD cards; the one being built sits half in a reader whose screen shows its file (name on the dot-matrix display, status with its LED, the facts), with arrow keys and Eject, and the orange button on its edge. The other two lie beside it, their spec printed on the card. Below, the set: the object each other section would be. Logbook floppy disks, Experiments moulded files with a small display, Profile a perforated stamp with a halftone field, Transmit a radio. All CSS, no images; geometry in em from `--obj-unit`, colours in the `--obj-*` tokens. Not yet: the objects do nothing on hover or click (the reader's keys and Eject would cycle and swap the cards).
+
 ## Rejected
 | What | Why |
 | --- | --- |
