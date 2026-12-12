@@ -283,6 +283,14 @@
   --obj-paper-ink: oklch(0.16 0.003 265);
   --obj-screen: oklch(0.12 0.012 255);      /* a display, its glass faintly blue */
   --obj-unit: 1rem;
+  --obj-felt: oklch(0.075 0 0);             /* the table's top, round the sheet */
+  --obj-card: oklch(0.36 0.003 265);        /* the folder's polypropylene, faintly see-through */
+  --dur-flip: 600ms;                        /* a part turned over on the table */
+  --obj-lift: drop-shadow(0 3rem 3.5rem oklch(0 0 0 / 0.8)) drop-shadow(0 0.75rem 1rem oklch(0 0 0 / 0.5)); /* a part held up */
+  --obj-screen-off: oklch(0.17 0.01 255);   /* a screen's unlit dots */
+  --obj-paper-rule: oklch(0 0 0 / 0.1);     /* ruled lines on a label */
+  --obj-paper-back: oklch(0.81 0.004 90);   /* the back of a paper part, a little lighter */
+  --obj-paper-muted: oklch(0.4 0.004 265);  /* small print on paper */
   --obj-micro: 0.5625rem;     /* 9px spec text, as printed on a card */
   --obj-hole: 0.3em;          /* the stamp's perforation: hole radius, pitch */
   --obj-pitch: 0.75em;
@@ -351,6 +359,7 @@
     --dur-morph: 0ms;
     --dur-mode: 300ms;
     --dur-sheet: 300ms;
+    --dur-flip: 0ms;
     --stagger: 0ms;
     --dur-reveal: 0ms;
     --dur-rise: 0ms;

@@ -1,0 +1,1290 @@
+---
+// Redesign draft D2: the engineering table (DESIGN.md "The new Night"). The owner liked D's objects but not as
+// copies of the board, and wants a table you can play with. Here the sections are parts lying on the night sheet,
+// each on its own traced outline, as on a shadow board: pick one up and it lifts and swings with your hand, throw
+// it and it slides to rest; tap it to turn it over and read its section on the back; slide a mission card into the
+// reader and its screen shows that mission. The parts are this site's own: the dot-matrix display, the sheet's
+// drafting marks, the Day orbit, real data where there is any (the build date, standard media sizes).
+// Content: owner-supplied facts only, [PLACEHOLDER] for the rest.
+import { execSync } from 'node:child_process';
+import Draft from '../../layouts/Draft.astro';
+import Dots from '../../components/drafts/Dots.astro';
+import Mark from '../../components/Mark.astro';
+import { missions } from '../../data/missions';
+import { sheet } from '../../data/profile';
+import { url } from '../../lib/url';
+
+let rev = '[PLACEHOLDER]';
+try {
+  rev = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+} catch {
+  // not a git checkout
+}
+const built = new Date().toISOString().slice(0, 10);
+const TBD = '[PLACEHOLDER]';
+const pad = (n: number) => String(n).padStart(2, '0');
+const fact = (label: string) => sheet.find((s) => s.label === label)?.value ?? TBD;
+// Where each part lies: x, y as shares of the table (wide), then mx, my (phone); rest is its angle at rest.
+const cards = [
+  { x: 0.03, y: 0.5, mx: 0.04, my: 0.71, rest: -3 },
+  { x: 0.15, y: 0.58, mx: 0.36, my: 0.73, rest: 5 },
+  { x: 0.56, y: 0.56, mx: 0.68, my: 0.71, rest: -4 },
+];
+---
+
+<Draft title="Section draft D2: the engineering table">
+  <section class="tbl" aria-labelledby="t-t">
+    <p class="tag">D2 · The engineering table: the board's objects, made this site's own parts</p>
+    <h1 id="t-t" class="sr-only">The engineering table</h1>
+    <p class="micro t-hint">Pick up a part · tap it to turn it over · slide a card into the reader</p>
+
+    <div class="t-sheet" data-table>
+      <!-- The reader: bolted to the table. Its screen shows whichever card is in the slot. -->
+      <div class="reader" data-reader aria-live="polite">
+        <span class="rd-slot" aria-hidden="true"></span>
+        <div class="rd-screen">
+          <div class="rd-show" data-show="">
+            <p class="micro rd-row"><span>Slot A</span><span>Empty</span></p>
+            <Dots text="Insert card" />
+          </div>
+          {
+            missions.map((m, i) => (
+              <div class="rd-show" data-show={m.id} hidden>
+                <p class="micro rd-row">
+                  <span>Slot A · read</span>
+                  <span>M-{pad(i + 1)}</span>
+                </p>
+                <p class="rd-name">
+                  <span class="sr-only">Reading {m.name}</span>
+                  <Dots text={m.name} />
+                </p>
+                <p class="micro rd-status">
+                  <span class:list={['led', { live: m.live }]} aria-hidden="true" />
+                  {m.status}
+                </p>
+              </div>
+            ))
+          }
+        </div>
+        <p class="micro rd-foot"><span>Card reader</span><span class="led" data-reader-led aria-hidden="true"></span></p>
+      </div>
+
+      <!-- 01 Missions: SD cards. -->
+      {
+        missions.map((m, i) => (
+          <div
+            class="part sd"
+            role="group"
+            aria-label={`Mission card: ${m.name}`}
+            data-part
+            data-kind="sd"
+            data-id={m.id}
+            data-label={`M-${pad(i + 1)} · SD 24×32`}
+            data-x={cards[i]?.x}
+            data-y={cards[i]?.y}
+            data-mx={cards[i]?.mx}
+            data-my={cards[i]?.my}
+            data-rest={cards[i]?.rest}
+            data-start={i === 0 ? 'slot' : undefined}
+          >
+            <div class="flip">
+              <div class="face front">
+                <button class="turn" type="button" aria-label={`${m.name}: turn the card over. Arrow keys move it; R puts it in the reader.`} />
+                <span class="sd-top">
+                  <Mark size="1.1em" />
+                  <span class="micro">M-{pad(i + 1)}</span>
+                </span>
+                <span class:list={['sd-name', { two: m.name.length > 7 }]}>
+                  <Dots text={m.name.length > 7 ? m.name.split(' ').join('|') : m.name} />
+                </span>
+                <span class="micro sd-status">
+                  <span class:list={['led', { live: m.live }]} />
+                  {m.status}
+                </span>
+                <span class="sd-dim" aria-hidden="true">
+                  <span class="micro">24</span>
+                </span>
+              </div>
+              <div class="face back" inert>
+                <button class="turn" type="button" aria-label={`${m.name}: turn the card back`} />
+                <span class="sd-pins" aria-hidden="true" />
+                <dl class="micro spec">
+                  <div><dt>Status</dt><dd>{m.status}</dd></div>
+                  <div><dt>Role</dt><dd>{m.role}</dd></div>
+                  <div><dt>Stack</dt><dd>{m.stack}</dd></div>
+                  <div><dt>Repo</dt><dd>{m.repo ?? TBD}</dd></div>
+                </dl>
+                <a class="micro open" href={url(`#m-${m.id}`)}>Open M-{pad(i + 1)}</a>
+              </div>
+            </div>
+          </div>
+        ))
+      }
+
+      <!-- 02 Logbook: a floppy disk. -->
+      <div
+        class="part floppy"
+        role="group"
+        aria-label="Logbook: a floppy disk"
+        data-part
+        data-kind="floppy"
+        data-id="logbook"
+        data-label="02 · 3.5 in disk"
+        data-x="0.03"
+        data-y="0.05"
+        data-mx="0.04"
+        data-my="0.02"
+        data-rest="-4"
+      >
+        <div class="flip">
+          <div class="face front">
+            <button class="turn" type="button" aria-label="Logbook: turn the disk over"></button>
+            <span class="fl-shutter" aria-hidden="true"><span></span></span>
+            <span class="fl-tab" aria-hidden="true"></span>
+            <span class="fl-label">
+              <span class="fl-n">02</span>
+              <span class="fl-dots"><Dots text="Logbook" /></span>
+              <span class="micro fl-lines">{TBD} entries</span>
+            </span>
+          </div>
+          <div class="face back" inert>
+            <button class="turn" type="button" aria-label="Logbook: turn the disk back"></button>
+            <span class="fl-hub" aria-hidden="true"></span>
+            <p class="micro back-t">02 Logbook<br />{TBD} entries</p>
+            <a class="micro open" href={url('#logbook')}>Open 02</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 03 Experiments: a folder with three tabs, one per tray. -->
+      <div
+        class="part folder"
+        role="group"
+        aria-label="Experiments: a folder of three trays"
+        data-part
+        data-kind="folder"
+        data-id="experiments"
+        data-label="03 · folder, 3 tabs"
+        data-x="0.27"
+        data-y="0.07"
+        data-mx="0.05"
+        data-my="0.21"
+        data-rest="2"
+      >
+        <div class="flip">
+          <div class="face front">
+            <button class="turn" type="button" aria-label="Experiments: turn the folder over"></button>
+            <span class="fo-tabs micro" aria-hidden="true"><span>Posts</span><span>Games</span><span>Skills</span></span>
+            <span class="fo-body">
+              <span class="fo-sheet" aria-hidden="true"></span>
+              <span class="fo-sheet two" aria-hidden="true"></span>
+              <span class="fo-title">03<br />Experiments</span>
+              <span class="micro fo-count">3 trays</span>
+            </span>
+          </div>
+          <div class="face back" inert>
+            <button class="turn" type="button" aria-label="Experiments: turn the folder back"></button>
+            <ul class="micro back-list">
+              <li>Creative posts</li>
+              <li>Web games</li>
+              <li>Claude skills</li>
+            </ul>
+            <a class="micro open" href={url('#experiments')}>Open 03</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 04 Profile: a stamp, the Day orbit over a halftone planet, postmarked with the build date. -->
+      <div
+        class="part stamp"
+        role="group"
+        aria-label="Profile: a stamp"
+        data-part
+        data-kind="stamp"
+        data-id="profile"
+        data-label="04 · stamp"
+        data-x="0.55"
+        data-y="0.08"
+        data-mx="0.56"
+        data-my="0.03"
+        data-rest="6"
+      >
+        <div class="flip">
+          <div class="face front">
+            <button class="turn" type="button" aria-label="Profile: turn the stamp over"></button>
+            <span class="st-paper">
+            <span class="st-in">
+              <span class="st-art" aria-hidden="true"></span>
+              <span class="st-foot">
+                <span class="st-n">04</span>
+                <span class="micro">Romeo Alpha</span>
+              </span>
+            </span>
+            </span>
+            <span class="st-post micro" aria-hidden="true"><span>Built</span><span>{built}</span></span>
+          </div>
+          <div class="face back" inert>
+            <button class="turn" type="button" aria-label="Profile: turn the stamp back"></button>
+            <span class="st-paper st-back">
+              <dl class="micro spec">
+                <div><dt>Education</dt><dd>{fact('Education')}</dd></div>
+                <div><dt>Mission</dt><dd>{fact('Long mission')}</dd></div>
+              </dl>
+              <a class="micro open" href={url('#profile')}>Open 04</a>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 05 Transmit: a handheld radio. The orange press-to-talk button is its one action. -->
+      <div
+        class="part radio"
+        role="group"
+        aria-label="Transmit: a radio"
+        data-part
+        data-kind="radio"
+        data-id="transmit"
+        data-label="05 · handheld"
+        data-x="0.81"
+        data-y="0.24"
+        data-mx="0.64"
+        data-my="0.23"
+        data-rest="-7"
+      >
+        <div class="flip">
+          <div class="face front">
+            <button class="turn" type="button" aria-label="Transmit: turn the radio over"></button>
+            <span class="ra-aerial" aria-hidden="true"></span>
+            <span class="ra-knob" aria-hidden="true"></span>
+            <span class="ra-screen">
+              <span class="micro">Ch</span>
+              <Dots text="05" />
+            </span>
+            <span class="ra-grille" aria-hidden="true"></span>
+            <span class="micro ra-t">Transmit</span>
+            <span class="ra-ptt" aria-hidden="true"></span>
+          </div>
+          <div class="face back" inert>
+            <button class="turn" type="button" aria-label="Transmit: turn the radio back"></button>
+            <span class="ra-batt" aria-hidden="true"></span>
+            <p class="micro back-t">05 Transmit<br />Message form</p>
+            <a class="micro open" href={url('#transmit')}>Open 05</a>
+          </div>
+        </div>
+      </div>
+
+      <dl class="t-block micro">
+        <div class="wide"><dt>Title</dt><dd>Workshop table</dd></div>
+        <div><dt>Sheet</dt><dd>02/06</dd></div>
+        <div><dt>Built</dt><dd>{built}</dd></div>
+        <div><dt>Rev</dt><dd>{rev}</dd></div>
+      </dl>
+    </div>
+  </section>
+</Draft>
+
+<script>
+  import { time } from '../../scripts/tokens';
+
+  // The table's physics: each part is a flat body. Held, it follows the hand and swings with its speed; let go, it
+  // keeps its speed and slows on the felt, bounces off the table's edge, and settles to its resting angle. Dropped
+  // near its outline it slides home; a card dropped at the reader's slot goes in, and the card already in comes out.
+  const table = document.querySelector<HTMLElement>('[data-table]');
+  const reader = document.querySelector<HTMLElement>('[data-reader]');
+  const still = document.documentElement.dataset.motion === 'still';
+  type Body = {
+    el: HTMLElement;
+    id: string;
+    kind: string;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    a: number;
+    tilt: number;
+    rest: number;
+    w: number;
+    h: number;
+    home: { x: number; y: number };
+    to: { x: number; y: number } | null;
+    held: boolean;
+    slot: boolean;
+    outline: HTMLElement;
+  };
+
+  if (table && reader) {
+    const bodies: Body[] = [];
+    let z = 10;
+    let raf = 0;
+    let last = 0;
+    let inSlot: Body | null = null;
+
+    const render = (b: Body): void => {
+      b.el.style.transform = `translate(${b.x}px, ${b.y}px) rotate(${b.a}deg)`;
+    };
+    const lift = (b: Body): void => {
+      b.el.style.zIndex = String(b.slot ? 40 : ++z + 60);
+    };
+
+    // The slot: where a card's top edge sits when it is in, half of it hidden behind the reader's face.
+    const slotAt = (b: Body): { x: number; y: number } => ({
+      x: reader.offsetLeft + reader.offsetWidth / 2 - b.w / 2,
+      y: reader.offsetTop - b.h * 0.52,
+    });
+    const show = (id: string): void => {
+      for (const s of reader.querySelectorAll<HTMLElement>('[data-show]')) s.hidden = s.dataset.show !== id;
+      reader.querySelector<HTMLElement>('[data-reader-led]')?.classList.toggle('live', !!id);
+    };
+    const insert = (b: Body): void => {
+      if (inSlot && inSlot !== b) {
+        const out = inSlot;
+        out.slot = false;
+        out.to = { ...out.home };
+        out.vx = out.vy = 0;
+        lift(out);
+      }
+      inSlot = b;
+      b.slot = true;
+      b.to = slotAt(b);
+      b.rest = 0;
+      lift(b);
+      show(b.id);
+    };
+    const eject = (b: Body): void => {
+      if (inSlot !== b) return;
+      inSlot = null;
+      b.slot = false;
+      b.rest = Number(b.el.dataset.rest) || 0;
+      show('');
+    };
+    const nearSlot = (b: Body): boolean => {
+      const s = slotAt(b);
+      return Math.abs(b.x - s.x) < b.w * 0.7 && b.y > s.y - b.h * 0.6 && b.y < s.y + b.h * 0.45;
+    };
+
+    let size = { w: 0, h: 0 };
+    const place = (reset: boolean): void => {
+      const phone = table.clientWidth < 768;
+      const sx = size.w ? table.clientWidth / size.w : 1;
+      const sy = size.h ? table.clientHeight / size.h : 1;
+      size = { w: table.clientWidth, h: table.clientHeight };
+      for (const b of bodies) {
+        b.w = b.el.offsetWidth;
+        b.h = b.el.offsetHeight;
+        const fx = Number(b.el.dataset[phone ? 'mx' : 'x']) || 0;
+        const fy = Number(b.el.dataset[phone ? 'my' : 'y']) || 0;
+        b.home = { x: fx * table.clientWidth, y: fy * table.clientHeight };
+        // The outline it was traced from: the same box at its home and resting angle.
+        Object.assign(b.outline.style, {
+          width: `${b.w}px`,
+          height: `${b.h}px`,
+          transform: `translate(${b.home.x}px, ${b.home.y}px) rotate(${Number(b.el.dataset.rest) || 0}deg)`,
+        });
+        if (!reset && !b.slot) {
+          // A new size keeps where each part lies, scaled with the table.
+          b.x = Math.min(Math.max(b.x * sx, 0), table.clientWidth - b.w);
+          b.y = Math.min(Math.max(b.y * sy, 0), table.clientHeight - b.h);
+          if (b.to) b.to = { ...b.home };
+          render(b);
+        }
+        if (reset || b.slot) {
+          if (reset) {
+            b.x = b.home.x;
+            b.y = b.home.y;
+            b.a = b.rest;
+          }
+          b.vx = b.vy = 0;
+          b.to = null;
+          if (b.slot) {
+            const s = slotAt(b);
+            b.x = s.x;
+            b.y = s.y;
+          }
+          if (b.slot) b.a = 0;
+          render(b);
+        }
+      }
+    };
+
+    for (const el of table.querySelectorAll<HTMLElement>('[data-part]')) {
+      const outline = document.createElement('div');
+      outline.className = `outline outline-${el.dataset.kind}`;
+      outline.setAttribute('aria-hidden', 'true');
+      outline.innerHTML = `<span class="micro">${el.dataset.label ?? ''}</span>`;
+      table.prepend(outline);
+      const b: Body = {
+        el,
+        id: el.dataset.id ?? '',
+        kind: el.dataset.kind ?? '',
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        a: 0,
+        tilt: 0,
+        rest: Number(el.dataset.rest) || 0,
+        w: 0,
+        h: 0,
+        home: { x: 0, y: 0 },
+        to: null,
+        held: false,
+        slot: false,
+        outline,
+      };
+      bodies.push(b);
+      el.style.zIndex = String(++z);
+    }
+    place(true);
+    const first = bodies.find((b) => b.el.dataset.start === 'slot');
+    if (first) {
+      insert(first);
+      const s = slotAt(first);
+      first.x = s.x;
+      first.y = s.y;
+      first.a = 0;
+      first.to = null;
+      render(first);
+    }
+    new ResizeObserver(() => place(false)).observe(table);
+
+    const step = (now: number): void => {
+      raf = 0;
+      const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+      last = now;
+      let moving = false;
+      const W = table.clientWidth;
+      const H = table.clientHeight;
+      for (const b of bodies) {
+        if (b.held) {
+          // In the hand: it hangs back against the way it moves, a few degrees, and swings as that changes.
+          b.a += (b.rest + b.tilt - b.a) * (1 - Math.exp(-dt * 14));
+          moving = true;
+          render(b);
+          continue;
+        }
+        if (b.to) {
+          // A spring to its outline or the slot, critically damped: it arrives without bouncing.
+          const k = 140;
+          const c = 2 * Math.sqrt(k);
+          b.vx += ((b.to.x - b.x) * k - b.vx * c) * dt;
+          b.vy += ((b.to.y - b.y) * k - b.vy * c) * dt;
+          if (Math.hypot(b.to.x - b.x, b.to.y - b.y) < 0.5 && Math.hypot(b.vx, b.vy) < 5) {
+            b.x = b.to.x;
+            b.y = b.to.y;
+            b.vx = b.vy = 0;
+            b.to = null;
+          }
+        } else {
+          // Sliding on the felt: friction takes its speed; the table's edge turns it back, softly.
+          const f = Math.exp(-dt * 3.2);
+          b.vx *= f;
+          b.vy *= f;
+          if (b.x < 0 || b.x > W - b.w) {
+            b.x = Math.min(Math.max(b.x, 0), W - b.w);
+            b.vx *= -0.35;
+          }
+          if (b.y < 0 || b.y > H - b.h) {
+            b.y = Math.min(Math.max(b.y, 0), H - b.h);
+            b.vy *= -0.35;
+          }
+          if (Math.hypot(b.vx, b.vy) < 4) b.vx = b.vy = 0;
+        }
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.a += (b.rest - b.a) * (1 - Math.exp(-dt * 7));
+        if (Math.abs(b.rest - b.a) < 0.05) b.a = b.rest;
+        if (b.to || b.vx || b.vy || b.a !== b.rest) moving = true;
+        render(b);
+      }
+      if (moving) raf = requestAnimationFrame(step);
+      else last = 0;
+    };
+    const kick = (): void => {
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+
+    for (const b of bodies) {
+      let grab = { x: 0, y: 0 };
+      let start = { x: 0, y: 0 };
+      let prev = { x: 0, y: 0, t: 0 };
+      let moved = false;
+      let swallow = false;
+      const local = (e: PointerEvent): { x: number; y: number } => {
+        const r = table.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      // The press is followed on the window, not captured by the part: captured, a tap's click would land on the
+      // part instead of its turn button.
+      let pressing = -1;
+      b.el.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || (e.target instanceof Element && e.target.closest('a'))) return;
+        const p = local(e);
+        grab = { x: p.x - b.x, y: p.y - b.y };
+        start = p;
+        prev = { ...p, t: performance.now() };
+        moved = false;
+        swallow = false;
+        pressing = e.pointerId;
+        addEventListener('pointermove', follow);
+        addEventListener('pointerup', drop);
+        addEventListener('pointercancel', drop);
+      });
+      const follow = (e: PointerEvent): void => {
+        if (e.pointerId !== pressing) return;
+        const p = local(e);
+        if (!moved && Math.hypot(p.x - start.x, p.y - start.y) < 6) return;
+        if (!moved) {
+          moved = true;
+          b.held = true;
+          b.to = null;
+          b.el.toggleAttribute('data-held', true);
+          eject(b);
+          lift(b);
+        }
+        const now = performance.now();
+        const dt = Math.max(1, now - prev.t) / 1000;
+        // Speed, smoothed over a few frames, so a throw keeps the hand's last motion and not one twitch.
+        b.vx += ((p.x - prev.x) / dt - b.vx) * 0.35;
+        b.vy += ((p.y - prev.y) / dt - b.vy) * 0.35;
+        prev = { ...p, t: now };
+        b.x = p.x - grab.x;
+        b.y = p.y - grab.y;
+        b.tilt = still ? 0 : Math.max(-14, Math.min(14, b.vx * 0.012));
+        if (still) render(b);
+        else kick();
+      };
+      const drop = (e: PointerEvent): void => {
+        if (e.pointerId !== pressing) return;
+        pressing = -1;
+        removeEventListener('pointermove', follow);
+        removeEventListener('pointerup', drop);
+        removeEventListener('pointercancel', drop);
+        if (!moved) return;
+        swallow = true; // the click that ends a drag is not a tap
+        b.held = false;
+        b.tilt = 0;
+        b.el.removeAttribute('data-held');
+        const cap = 2000;
+        const s = Math.hypot(b.vx, b.vy);
+        if (s > cap) {
+          b.vx *= cap / s;
+          b.vy *= cap / s;
+        }
+        if (still) b.vx = b.vy = 0;
+        if (b.kind === 'sd' && nearSlot(b)) insert(b);
+        else if (Math.hypot(b.x - b.home.x, b.y - b.home.y) < Math.max(b.w, b.h) * 0.35 && s < 400) b.to = { ...b.home };
+        lift(b);
+        kick();
+      };
+      b.el.addEventListener(
+        'click',
+        (e) => {
+          if (!swallow) return;
+          swallow = false;
+          e.preventDefault();
+          e.stopPropagation();
+        },
+        true,
+      );
+      // Tap: turn it over. The face away from you leaves the tab order; focus goes to the one that came up.
+      const faces = [...b.el.querySelectorAll<HTMLElement>('.face')];
+      for (const t of b.el.querySelectorAll<HTMLButtonElement>('.turn')) {
+        t.addEventListener('click', () => {
+          const over = b.el.toggleAttribute('data-flipped');
+          faces.forEach((f) => (f.inert = f.classList.contains('back') !== over));
+          lift(b);
+          const up = faces.find((f) => !f.inert);
+          window.setTimeout(() => up?.querySelector<HTMLElement>('.turn')?.focus(), still ? 0 : time('--dur-flip') / 2);
+        });
+        // The keyboard moves it too: arrows, Shift for bigger steps; M on a card puts it in the reader.
+        t.addEventListener('keydown', (e) => {
+          const s = e.shiftKey ? 64 : 16;
+          const m: Record<string, [number, number]> = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] };
+          const d = m[e.key];
+          if (d) {
+            eject(b);
+            b.to = null;
+            b.x = Math.min(Math.max(b.x + d[0], 0), table.clientWidth - b.w);
+            b.y = Math.min(Math.max(b.y + d[1], 0), table.clientHeight - b.h);
+            lift(b);
+            render(b);
+            kick();
+          } else if (e.key.toLowerCase() === 'r' && b.kind === 'sd') {
+            insert(b);
+            kick();
+          } else return;
+          e.preventDefault();
+        });
+      }
+    }
+  }
+</script>
+
+<style>
+  .tbl {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: var(--space-3);
+    min-block-size: 100svh;
+    padding: var(--space-8) var(--margin) var(--margin);
+    background: var(--obj-felt);
+    color: var(--ws-text);
+    font-family: var(--font-sans);
+  }
+  .tag {
+    position: absolute;
+    inset: var(--space-4) auto auto var(--margin);
+    margin: 0;
+    color: var(--ws-led-act);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  p,
+  dl,
+  dd,
+  ul {
+    margin: 0;
+    padding: 0;
+  }
+  .micro {
+    font-family: var(--font-mono);
+    font-size: var(--obj-micro);
+    letter-spacing: var(--track-label);
+    line-height: 1.5;
+    text-transform: uppercase;
+  }
+  .t-hint {
+    color: var(--ws-muted);
+  }
+  .led {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.6em;
+    block-size: 0.6em;
+    border-radius: 50%;
+    background: var(--ws-dot-off);
+  }
+  .led.live,
+  :global(.led.live) {
+    background: var(--ws-led-live);
+    box-shadow: 0 0 0.7em var(--ws-led-live);
+  }
+
+  /* The table: the night sheet laid on the felt, with the hero's crosshair grid. */
+  .t-sheet {
+    position: relative;
+    min-block-size: calc(100svh - var(--space-9) - var(--space-6));
+    font-size: var(--obj-unit);
+    overflow: hidden;
+    border: var(--hair) solid var(--ws-rule);
+    background: var(--ws-ground);
+    touch-action: pan-y;
+  }
+  .t-sheet::before,
+  .t-sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .t-sheet::before {
+    background: linear-gradient(to bottom, var(--ws-grid) var(--hair), transparent var(--hair)) 0 calc(var(--ws-cell) / 2) / 100% var(--ws-cell);
+    mask: linear-gradient(
+        to right,
+        black var(--ws-cross),
+        transparent var(--ws-cross) calc(var(--ws-cell) - var(--ws-cross)),
+        black calc(var(--ws-cell) - var(--ws-cross))
+      )
+      calc(var(--ws-cell) / 2) 0 / var(--ws-cell) 100%;
+  }
+  .t-sheet::after {
+    background: linear-gradient(to right, var(--ws-grid) var(--hair), transparent var(--hair)) calc(var(--ws-cell) / 2) 0 / var(--ws-cell) 100%;
+    mask: linear-gradient(
+        to bottom,
+        black var(--ws-cross),
+        transparent var(--ws-cross) calc(var(--ws-cell) - var(--ws-cross)),
+        black calc(var(--ws-cell) - var(--ws-cross))
+      )
+      0 calc(var(--ws-cell) / 2) / 100% var(--ws-cell);
+  }
+
+  /* Each part's outline, traced on the sheet where it belongs, with what it is: it shows once the part is moved. */
+  .t-sheet :global(.outline) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 1;
+    border: var(--ws-stroke-thin) dashed var(--ws-thin);
+    border-radius: 0.4em;
+    transform-origin: center;
+  }
+  .t-sheet :global(.outline .micro) {
+    font-family: var(--font-mono);
+    font-size: var(--obj-micro);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    position: absolute;
+    inset: calc(100% + 0.5em) auto auto 0;
+    white-space: nowrap;
+    color: var(--ws-muted);
+  }
+
+  /* A part: moved by the script (translate and rotate), lifted while held, turned over by its flip. */
+  .part {
+    position: absolute;
+    inset: 0 auto auto 0;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    transform-origin: center;
+    filter: var(--obj-drop);
+  }
+  .part[data-held] {
+    cursor: grabbing;
+    filter: var(--obj-lift);
+  }
+  .flip {
+    position: relative;
+    display: grid;
+    transform-style: preserve-3d;
+    transform: perspective(60em) rotateY(0deg) scale(1);
+    transition: transform var(--dur-flip) var(--ease-in-out);
+  }
+  .part[data-held] .flip {
+    transform: perspective(60em) rotateY(0deg) scale(1.04);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .part[data-flipped] .flip {
+    transform: perspective(60em) rotateY(180deg);
+  }
+  .part[data-flipped][data-held] .flip {
+    transform: perspective(60em) rotateY(180deg) scale(1.04);
+  }
+  .face {
+    position: relative;
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+  }
+  .back {
+    transform: rotateY(180deg);
+  }
+  /* The tap target: the whole face. Its ring shows on keyboard focus. */
+  .turn {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: inherit;
+  }
+  .turn:focus-visible {
+    outline: var(--focus-width) solid var(--ws-text);
+    outline-offset: var(--focus-offset);
+  }
+  .open {
+    position: relative;
+    z-index: 3;
+    color: var(--ws-text);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  /* Matte plastic, as in D. */
+  .sd .face,
+  .reader,
+  .radio .face {
+    background: linear-gradient(170deg, var(--obj-body-hi), var(--obj-body-lo) 70%);
+    box-shadow:
+      inset 0 1px 0 var(--obj-lip),
+      inset 0 -2px 2px var(--obj-shade);
+  }
+
+  /* The reader. */
+  .reader {
+    position: absolute;
+    inset: 66% auto auto 26%;
+    z-index: 50;
+    display: grid;
+    gap: 0.8em;
+    inline-size: 22em;
+    padding: 1em 1.2em 0.8em;
+    border-radius: 0.9em;
+    filter: var(--obj-drop);
+  }
+  .rd-slot {
+    position: absolute;
+    inset: 0 auto auto 50%;
+    inline-size: 9.4em;
+    block-size: 0.45em;
+    translate: -50% 0;
+    border-radius: 0 0 0.3em 0.3em;
+    background: var(--obj-ground);
+    box-shadow: inset 0 -1px 0 var(--obj-lip);
+  }
+  .rd-screen {
+    --dots-ground: var(--obj-screen);
+    --dots-off: var(--obj-screen-off);
+    margin-block-start: 0.5em;
+    padding: 0.9em 1em;
+    border-radius: 0.4em;
+    background: var(--obj-screen);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in oklch, var(--ws-glow) 35%, transparent),
+      inset 0 0 1.5em color-mix(in oklch, var(--ws-glow) 12%, transparent);
+  }
+  .rd-show {
+    --dots-h: 1.5em;
+    display: grid;
+    gap: 0.5em;
+  }
+  .rd-show[hidden] {
+    display: none;
+  }
+  .rd-row,
+  .rd-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--ws-muted);
+  }
+  .rd-name {
+    --dots-h: 2em;
+  }
+  .rd-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+  }
+
+  /* SD card: the cut corner, the site's mark, the name on the display, a dimension line along the foot. */
+  .sd .face {
+    display: grid;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 0.5em;
+    inline-size: 8em;
+    aspect-ratio: 24 / 32;
+    padding: 0.8em 0.8em 0.7em;
+    clip-path: polygon(0 0, calc(100% - 1.4em) 0, 100% 1.4em, 100% 100%, 0 100%);
+    color: var(--obj-print);
+  }
+  .sd-top {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    color: var(--obj-print);
+  }
+  .sd-name {
+    --dots-h: 1.1em;
+    --dots-ground: var(--obj-recess);
+    --dots-off: transparent;
+    align-self: center;
+    padding: 0.55em 0.5em;
+    border-radius: 0.3em;
+    background: var(--obj-recess);
+    box-shadow: inset 0 1px 3px var(--obj-shade);
+  }
+  .sd-name.two {
+    --dots-h: 1.9em;
+  }
+  .sd-status {
+    display: flex;
+    align-items: center;
+    gap: 0.45em;
+    font-size: 0.48em;
+  }
+  .sd-dim {
+    position: relative;
+    display: grid;
+    place-items: center;
+    block-size: 0.9em;
+    border-block-end: var(--hair) solid var(--obj-print);
+  }
+  .sd-dim::before,
+  .sd-dim::after {
+    content: '';
+    position: absolute;
+    inset-block-end: -0.25em;
+    block-size: 0.5em;
+    border-inline-start: var(--hair) solid var(--obj-print);
+  }
+  .sd-dim::before {
+    inset-inline-start: 0;
+  }
+  .sd-dim::after {
+    inset-inline-end: 0;
+  }
+  .sd-dim .micro {
+    font-size: 0.45em;
+    padding-inline: 0.4em;
+    translate: 0 50%;
+    background: var(--obj-body-lo);
+  }
+  .sd .back {
+    grid-template-rows: auto 1fr auto;
+  }
+  .sd-pins {
+    block-size: 1.6em;
+    margin-inline-end: 0.8em;
+    background: repeating-linear-gradient(to right, var(--obj-metal-lo) 0 0.5em, transparent 0.5em 0.72em);
+    mask: linear-gradient(black, black);
+  }
+  .spec {
+    display: grid;
+    gap: 0.3em;
+    align-content: start;
+    font-size: 0.48em;
+  }
+  .spec dt {
+    color: var(--ws-muted);
+  }
+
+  /* Floppy: dark, the shutter, a write-protect tab, a paper label with ruled lines. */
+  .floppy .face {
+    inline-size: 11em;
+    aspect-ratio: 90 / 94;
+    border-radius: 0.25em;
+    background: linear-gradient(170deg, var(--obj-body-hi), var(--obj-body-lo) 70%);
+    box-shadow:
+      inset 0 1px 0 var(--obj-lip),
+      inset 0 -2px 2px var(--obj-shade);
+    clip-path: polygon(0 0, calc(100% - 0.7em) 0, 100% 0.7em, 100% 100%, 0 100%);
+  }
+  .fl-shutter {
+    position: absolute;
+    inset: 0 auto auto 24%;
+    inline-size: 54%;
+    block-size: 31%;
+    background: linear-gradient(90deg, var(--obj-metal-lo), var(--obj-metal-hi) 40%, var(--obj-metal-lo));
+  }
+  .fl-shutter span {
+    position: absolute;
+    inset: 16% 12% 16% auto;
+    inline-size: 20%;
+    background: var(--obj-ground);
+  }
+  .fl-tab {
+    position: absolute;
+    inset: auto auto 0.5em 0.5em;
+    inline-size: 0.7em;
+    block-size: 0.7em;
+    background: var(--obj-ground);
+  }
+  .fl-label {
+    position: absolute;
+    inset: auto 0.8em 0.8em;
+    block-size: 53%;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 0.4em 0.7em;
+    padding: 0.6em 0.7em;
+    border-radius: 0.15em;
+    background: repeating-linear-gradient(to bottom, transparent 0 1.1em, var(--obj-paper-rule) 1.1em calc(1.1em + 1px)), var(--obj-paper);
+    color: var(--obj-paper-ink);
+  }
+  .fl-n {
+    grid-row: span 2;
+    font-size: 2.6em;
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 0.85;
+  }
+  .fl-dots {
+    --dots-h: 0.9em;
+    --dots-on: var(--obj-paper-ink);
+    --dots-off: transparent;
+    --dots-ground: var(--obj-paper);
+    align-self: start;
+  }
+  .fl-lines {
+    align-self: end;
+    font-size: 0.5em;
+  }
+  .floppy .back {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 0.7em;
+    text-align: center;
+  }
+  .fl-hub {
+    inline-size: 3em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--obj-ground) 0 22%, var(--obj-metal-hi) 24% 60%, var(--obj-metal-lo) 62%);
+  }
+  .back-t {
+    color: var(--obj-print);
+  }
+
+  /* Folder: polypropylene with two sheets showing through, three tabs along the top, one per tray. */
+  .folder .face {
+    inline-size: 15em;
+  }
+  .fo-tabs {
+    display: flex;
+    gap: 0.3em;
+    padding-inline-start: 1em;
+    font-size: 0.5em;
+  }
+  .fo-tabs span {
+    padding: 0.4em 1em 0.3em;
+    border-radius: 0.5em 0.5em 0 0;
+    background: var(--obj-card);
+    color: var(--obj-print);
+  }
+  .fo-body {
+    position: relative;
+    display: grid;
+    align-content: space-between;
+    block-size: 10em;
+    padding: 1em 1.1em;
+    border-radius: 0 0.3em 0.3em;
+    background: linear-gradient(170deg, color-mix(in oklch, var(--obj-card) 92%, transparent), color-mix(in oklch, var(--obj-body-lo) 92%, transparent));
+    box-shadow: inset 0 1px 0 var(--obj-lip);
+    overflow: hidden;
+  }
+  .fo-sheet {
+    position: absolute;
+    inset: 0.7em 1.2em auto 2.5em;
+    block-size: 120%;
+    background: var(--obj-paper);
+    opacity: 0.16;
+    rotate: 2deg;
+  }
+  .fo-sheet.two {
+    inset-inline: 1.6em 2.4em;
+    rotate: -1.5deg;
+    opacity: 0.12;
+  }
+  .fo-title {
+    position: relative;
+    font-size: 1.5em;
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 0.95;
+    text-transform: uppercase;
+  }
+  .fo-count {
+    position: relative;
+    color: var(--obj-print);
+  }
+  .folder .back {
+    display: grid;
+    align-content: space-between;
+    padding: 1.6em 1.1em 1em;
+    border-radius: 0.3em;
+    background: linear-gradient(170deg, var(--obj-card), var(--obj-body-lo));
+  }
+  .back-list {
+    display: grid;
+    gap: 0.4em;
+    list-style: none;
+    color: var(--obj-print);
+  }
+
+  /* Stamp: perforated, a halftone planet under the Day orbit, the number and the callsign, a postmark with the
+     build date. */
+  .stamp .face {
+    display: grid;
+    color: var(--obj-paper-ink);
+  }
+  .st-paper {
+    display: grid;
+    inline-size: 8.5em;
+    aspect-ratio: 3 / 4;
+    padding: var(--obj-hole);
+    background: var(--obj-paper);
+    mask:
+      radial-gradient(circle var(--obj-hole), transparent 98%, black) calc(var(--obj-pitch) / -2) calc(var(--obj-pitch) / -2) / var(--obj-pitch) var(--obj-pitch) round,
+      linear-gradient(black 0 0) content-box;
+  }
+  .st-in {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    margin: 0.45em;
+    border: var(--hair) solid var(--obj-paper-ink);
+  }
+  /* The planet: halftone dots inside a circle. The orbit is a sibling ring over it, tilted and flattened. */
+  .st-art {
+    grid-area: 1 / 1;
+    background: radial-gradient(circle, var(--obj-paper-ink) 0 36%, transparent 40%) 0 0 / 0.3em 0.3em;
+    mask: radial-gradient(circle at 45% 55%, black 0 34%, transparent 36%);
+  }
+  .st-in::before {
+    content: '';
+    grid-area: 1 / 1;
+    margin: 12% 4%;
+    border: 1.5px solid var(--obj-paper-ink);
+    border-radius: 50%;
+    rotate: -18deg;
+    scale: 1 0.45;
+  }
+  .st-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    padding: 0.3em 0.4em;
+  }
+  .st-n {
+    font-size: 1.3em;
+    font-stretch: 62%;
+    font-weight: 800;
+    line-height: 0.9;
+  }
+  .st-foot .micro {
+    font-size: 0.45em;
+  }
+  /* The postmark: a ring with the build date, struck across the corner. */
+  .st-post {
+    position: absolute;
+    inset: -2em -2.6em auto auto;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    inline-size: 11em;
+    letter-spacing: 0.04em;
+    aspect-ratio: 1;
+    border: 1.5px solid var(--ws-led-act);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 0.35em transparent, inset 0 0 0 calc(0.35em + 1px) var(--ws-led-act);
+    color: var(--ws-led-act);
+    font-size: 0.5em;
+    rotate: -14deg;
+    line-height: 1.3;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  /* The back keeps the paper's padding (one row of holes); its text sits in from the edge by margin. */
+  .st-paper.st-back {
+    align-content: space-between;
+    background: var(--obj-paper-back);
+  }
+  .st-back > * {
+    margin: 0.7em 0.55em;
+  }
+  .stamp .spec dt {
+    color: var(--obj-paper-muted);
+  }
+  .stamp .open {
+    color: var(--obj-paper-ink);
+  }
+
+  /* Radio: a tall handheld with its aerial, a channel knob, a small display, slot grille, and the orange
+     press-to-talk button on its left side. */
+  .radio .face {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 0.8em;
+    inline-size: 6.5em;
+    block-size: 15em;
+    padding: 1.6em 0.7em 0.9em;
+    border-radius: 1em 1em 1.4em 1.4em;
+  }
+  .ra-aerial {
+    position: absolute;
+    inset: -2.6em auto auto 1em;
+    inline-size: 0.8em;
+    block-size: 3em;
+    border-radius: 0.4em 0.4em 0 0;
+    background: linear-gradient(90deg, var(--obj-body-lo), var(--obj-body-hi), var(--obj-body-lo));
+  }
+  .ra-knob {
+    position: absolute;
+    inset: -0.9em 0.9em auto auto;
+    inline-size: 1.8em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle, var(--obj-body-hi) 0 45%, transparent 47%),
+      repeating-conic-gradient(var(--obj-body-lo) 0 8deg, var(--obj-body-hi) 8deg 16deg);
+  }
+  .ra-screen {
+    --dots-h: 1.6em;
+    --dots-ground: var(--obj-screen);
+    display: flex;
+    align-items: end;
+    gap: 0.4em;
+    padding: 0.6em 0.7em;
+    border-radius: 0.3em;
+    background: var(--obj-screen);
+    box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--ws-glow) 35%, transparent);
+    color: var(--ws-muted);
+  }
+  .ra-grille {
+    inline-size: 70%;
+    block-size: 5.2em;
+    background: repeating-linear-gradient(to bottom, var(--obj-ground) 0 0.28em, transparent 0.28em 0.62em);
+    border-radius: 0.3em;
+    opacity: 0.85;
+  }
+  .ra-t {
+    color: var(--obj-print);
+    font-size: 0.5em;
+  }
+  .ra-ptt {
+    position: absolute;
+    inset: 4.4em auto auto -0.35em;
+    inline-size: 0.5em;
+    block-size: 3em;
+    border-radius: 0.25em;
+    background: linear-gradient(90deg, color-mix(in oklch, var(--ws-led-act) 70%, black), var(--ws-led-act));
+  }
+  .radio .back {
+    display: grid;
+    align-content: space-between;
+    justify-items: center;
+    text-align: center;
+  }
+  .ra-batt {
+    inline-size: 80%;
+    block-size: 7em;
+    border-radius: 0.3em;
+    box-shadow:
+      inset 0 0 0 1px var(--obj-lip),
+      inset 0 2px 3px var(--obj-shade);
+  }
+
+  .t-block {
+    position: absolute;
+    inset: auto 0 0 auto;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    border-block-start: var(--hair) solid var(--ws-line);
+    border-inline-start: var(--hair) solid var(--ws-line);
+    background: var(--ws-ground);
+  }
+  .t-block > div {
+    display: grid;
+    gap: 0.2em;
+    padding: var(--space-2) var(--space-4);
+    border-inline-start: var(--hair) solid var(--ws-rule);
+    border-block-start: var(--hair) solid var(--ws-rule);
+  }
+  .t-block .wide {
+    grid-column: 1 / -1;
+    border: 0;
+  }
+  .t-block > div:nth-child(2) {
+    border-inline-start: 0;
+  }
+  .t-block dt {
+    color: var(--ws-muted);
+  }
+
+  @media (max-width: 47.99rem) {
+    .t-sheet {
+      --obj-unit: 0.8rem;
+      min-block-size: 80rem;
+    }
+    .reader {
+      inset: 46% auto auto 4%;
+    }
+  }
+</style>
