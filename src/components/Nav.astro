@@ -9,6 +9,10 @@
 // Below 1280 px the margin is too narrow for a rail: the Sections button (top left) names the section you
 // are in and slides the same index in from the left; Night / Day sits top right.
 // Every in-page link travels to its place instead of jumping (src/scripts/travel.ts).
+// By Night none of that shows: the navigation is the workshop sheet's header strip (DESIGN.md "The new Night"). Over
+// the hero the sheet carries its own; once that has scrolled away a fixed copy slides down from the top: the mark,
+// the five sections as cells, each with a reading line along its foot, and Night / Day. On a phone the cells fold
+// into one button that names the section you are in and opens the same index.
 import Mark from './Mark.astro';
 import ModeSwitch from './ModeSwitch.astro';
 import { url } from '../lib/url';
@@ -73,6 +77,29 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
       }
     </ol>
     <div class="rail-switch" data-item><ModeSwitch name="mode-rail" labels={false} vertical /></div>
+  </div>
+
+  <div class="bar" data-bar>
+    <a class="bar-home" href={home ? '#' : url()} aria-label={`Ron Araneta, ${home ? 'back to top' : 'home'}`}>
+      <Mark /><span class="bar-name" aria-hidden="true">Ron Araneta</span>
+    </a>
+    <ol class="cells">
+      {
+        sections.map((s) => (
+          <li>
+            <a class="cell" href={href(`#${s.id}`)} data-sec={s.id}>
+              <span class="cell-n">{s.n}</span> <span>{s.title}</span>
+              <span class="cell-fill" aria-hidden="true" />
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <button class="cell bar-index" type="button" popovertarget="side-panel">
+      <span class="sr-only">Index: </span><span class="cell-n" data-chip-n></span>{' '}<span data-chip-t>Sections</span>
+      <span class="cell-fill" data-chip-fill aria-hidden="true"></span>
+    </button>
+    <div class="bar-switch"><ModeSwitch name="mode-bar" /></div>
   </div>
 
   <div class="chips" data-strip>
@@ -147,8 +174,11 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
     const items = [...rail.querySelectorAll<HTMLElement>('[data-item]')];
     let mids: number[] = [];
     let raf = 0;
+    // By Night: while the sheet's own header is on screen, the fixed bar stays up out of the way.
+    const sheetBar = hero?.querySelector<HTMLElement>('.ws-bar');
     const paint = () => {
       raf = 0;
+      root.toggleAttribute('data-sheet', !!hero && !!sheetBar && hero.getBoundingClientRect().top > -sheetBar.offsetHeight);
       const edge = hero ? Math.min(Math.max(hero.getBoundingClientRect().bottom, 0), innerHeight) : 0;
       const end = foot ? Math.min(Math.max(foot.getBoundingClientRect().top, 0), innerHeight) : innerHeight;
       rail.style.setProperty('--edge', `${edge}px`);
@@ -194,10 +224,11 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
 
     // The reading line: sections read are full, the current one fills as you go, the rest wait.
     const fills = [...rail.querySelectorAll<HTMLElement>('.tab .fill')];
+    const cellFills = [...root.querySelectorAll<HTMLElement>('.cells .cell-fill')];
     const targets = sections.map((s) => document.getElementById(s.id));
-    const chipN = root.querySelector<HTMLElement>('[data-chip-n]');
-    const chipT = root.querySelector<HTMLElement>('[data-chip-t]');
-    const chipFill = root.querySelector<HTMLElement>('[data-chip-fill]');
+    const chipN = [...root.querySelectorAll<HTMLElement>('[data-chip-n]')];
+    const chipT = [...root.querySelectorAll<HTMLElement>('[data-chip-t]')];
+    const chipFill = [...root.querySelectorAll<HTMLElement>('[data-chip-fill]')];
     let was: string | undefined;
     watch(({ id, index, progress }) => {
       if (id !== was) {
@@ -212,10 +243,12 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
         const above = (targets[i]?.getBoundingClientRect().bottom ?? Infinity) <= line;
         const p = i < index ? 1 : i === index ? progress : index < 0 && above ? 1 : 0;
         f.style.setProperty('--p', String(p));
+        cellFills[i]?.style.setProperty('--p', String(p));
       });
       const s = sections[index];
-      if (chipN && chipT) [chipN.textContent, chipT.textContent] = s ? [s.n, s.title] : ['', 'Sections'];
-      chipFill?.style.setProperty('--p', String(s ? progress : 0));
+      chipN.forEach((e) => (e.textContent = s ? s.n : ''));
+      chipT.forEach((e) => (e.textContent = s ? s.title : 'Sections'));
+      chipFill.forEach((e) => e.style.setProperty('--p', String(s ? progress : 0)));
     });
 
     // Without popover support the toggles go to the page's contents list, as the old Menu button did.
@@ -236,6 +269,16 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
 </script>
 
 <style is:global>
+  /* By Night the bar is the navigation at every width: links land below it, and the page's columns need no room
+     for the rail. */
+  :root[data-mode='night'] {
+    scroll-padding-block-start: calc(var(--ws-bar-h) + var(--space-4));
+  }
+  @media (min-width: 80rem) {
+    :root[data-layout='night'] .grid {
+      padding-inline-start: var(--margin);
+    }
+  }
   @media (min-width: 80rem) {
     /* No bar across the top on wide screens: links land near the top. */
     html {
@@ -255,14 +298,142 @@ const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).jo
     --fg-on: var(--c-hero-ground);
     --chip: transparent;
   }
-  /* By Night the hero is the workshop sheet, whose header carries the sections and Night / Day: over it the side
-     navigation steps aside, unless its index is open. */
-  :global([data-mode='night']) .side[data-over]:not([data-open]) {
+  /* By Night the rail and the chips step aside for the bar (visibility, so they keep their size for measuring). */
+  :global([data-mode='night']) :is(.rail, .chips) {
     visibility: hidden;
   }
-  /* Into Day it comes back once the sheet has slid off, so it never lies over the sheet as it goes. */
-  :global([data-ready][data-mode='day']) .side[data-over] {
+  /* Into Day they come back once the sheet has slid off the hero, so they never lie over the sheet as it goes. */
+  :global([data-ready][data-mode='day']) .side[data-over] :is(.rail, .chips) {
     transition: visibility 0s linear var(--dur-sheet);
+  }
+
+  /* The Night bar: the sheet's header strip, fixed. Hidden by Day. Over the hero it waits above the screen while
+     the sheet's own header shows, and slides down once that has scrolled away. On a phone it steps up out of the
+     way going down, as the chips do. */
+  .bar {
+    display: none;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 6;
+    align-items: stretch;
+    min-block-size: var(--ws-bar-h);
+    border-block-end: var(--hair) solid var(--ws-rule);
+    background: var(--ws-ground);
+    color: var(--ws-text);
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      visibility 0s linear;
+  }
+  :global([data-mode='night']) .bar {
+    display: flex;
+  }
+  .side[data-sheet] .bar {
+    translate: 0 -100%;
+    visibility: hidden;
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+  .bar :focus-visible {
+    outline: var(--focus-width) solid var(--ws-text);
+    outline-offset: calc(-1 * var(--focus-width) - var(--hair));
+  }
+  .bar-home {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding-inline: var(--margin) var(--space-5);
+    color: var(--ws-text);
+    font-size: var(--step-0);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(5, auto);
+    margin: 0 0 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+  .cell {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: 100%;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-5);
+    border: 0;
+    border-inline-start: var(--hair) solid var(--ws-rule);
+    background: transparent;
+    color: var(--ws-muted);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out);
+  }
+  .cell-n {
+    color: var(--ws-thin);
+  }
+  .cell[aria-current] {
+    color: var(--ws-text);
+    background: var(--ws-panel);
+  }
+  /* The reading line along each cell's foot: full for sections read, filling for the current one. */
+  .cell-fill {
+    position: absolute;
+    inset: auto 0 calc(-1 * var(--hair));
+    block-size: var(--ws-read-line);
+    background: var(--ws-line);
+    transform: scaleX(var(--p, 0));
+    transform-origin: left;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cell:hover {
+      color: var(--ws-text);
+      background: var(--ws-panel);
+    }
+  }
+  .bar-index {
+    display: none;
+    margin-inline-start: auto;
+  }
+  .bar-switch {
+    --fg: var(--ws-text);
+    --fg-muted: var(--ws-muted);
+    --fg-on: var(--ws-ground);
+    display: flex;
+    align-items: center;
+    padding-inline: var(--space-4) var(--margin);
+    border-inline-start: var(--hair) solid var(--ws-rule);
+  }
+  @media (max-width: 47.99rem) {
+    .bar-name,
+    .cells {
+      display: none;
+    }
+    .bar-home {
+      padding-inline-end: var(--space-3);
+    }
+    .bar-index {
+      display: flex;
+      flex: 1;
+      padding-inline: var(--space-3);
+    }
+    .cell-n:empty {
+      display: none;
+    }
+    .bar-switch {
+      padding-inline-start: var(--space-3);
+    }
+    .side[data-hidden] .bar {
+      translate: 0 -100%;
+    }
   }
   .side:not([data-over]) {
     --fg: var(--c-text);

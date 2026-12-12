@@ -648,6 +648,12 @@ Owner: "Build the night, tune later", then picked, from four questions: the shee
 - The sheet's header carries the five sections and its own Night / Day switch. Over the hero by Night the side navigation steps aside; into Day it returns once the sheet has gone, so it never lies on the sheet.
 - The black hole retires: the scene draws Day only and rests while the sheet covers it; the trace worker, the lens and the Mass reveal no longer run. Their code is still in scene.ts and bake.ts, to be removed in the cleanup stage.
 
+### Stage 2: the header
+- By Night the navigation is the sheet's header strip at every width and on every page. On the home page it waits above the screen while the sheet's own header shows, then slides down (`--dur-base`, `--ease-out`) once that has scrolled away, and goes back up when you return to the top.
+- The bar: the mark and name, the five sections as cells (number and name), Night / Day. The current section's cell is lit (panel ground, bright text, `aria-current`); a reading line along each cell's foot is full for sections read and fills for the current one, as the rail's did.
+- On a phone the cells fold into one button that names the current section, with its reading line, and opens the same index panel. Going down it steps up out of the way; any scroll up or focus brings it back.
+- The side rail and the chips are Day's only. By Night the page's columns no longer leave room for the rail, and links land below the bar.
+
 ## Rejected
 | What | Why |
 | --- | --- |

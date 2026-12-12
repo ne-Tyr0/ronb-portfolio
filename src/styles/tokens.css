@@ -233,6 +233,7 @@
   --ws-rubber: oklch(0.2 0.004 265);
   /* Sizes. */
   --ws-bar-h: 3.5rem;
+  --ws-read-line: 2px;        /* the reading line along a header cell's foot */
   --ws-cell: 3rem;            /* the crosshair grid's pitch */
   --ws-cross: 0.4375rem;      /* a crosshair's half-length, 7px */
   --ws-hatch: 0.4375rem;      /* the wall's section hatching, line to line */
