@@ -619,6 +619,24 @@ Checks: `npm run check` and `tsc` clean; build and contrast pass; no em dashes i
 
 Open: at two spots near the shoulder the claw stops 15 to 28 px short, where its angle and the top of the sheet compete. Moves along the top curve up to 1.4 u off the straight line (the joints take the easier way round). Carrying near the top, the arm stops short where it could only reach by tipping the card. Not measured: frame rate on a real GPU.
 
+### Tuning (2026-12-12)
+Owner: "Tune the arm first". Measured with twelve pointer jumps across the sheet, empty and then carrying the card, at 1440 x 900; each move's path plotted over the sheet. Before: the base and shoulder hit their top speed on most moves, so the claw fell behind its glide and the 0.5 u leash dragged the glide off its line; the claw's angle came from a coarse search (12 leans by 15 angles), so it swung up to 220 degrees in one move; and a straight line through the gap by the shoulder, where the claw cannot reach, sent it wandering up to 3.3 u off course.
+
+Now (rig.ts, Field):
+- The posture is mapped once per size: for every place the claw can reach, the joint angles that reach it, each solved starting from the places already solved next to it, so neighbouring places are reached the same way. A place counts when the claw gets there exactly with its angle within 1.2 rad of the natural one (0.45 carrying), the elbow up and inside the sheet, wrist and claw clear. At 1440, 381 of 627 places (302 carrying).
+- Every step the joint targets are that posture at the glide, put exactly on it by two steps of inverse kinematics.
+- The glide goes straight when the line stays in reach, else round the gap by the shortest way.
+- The glide is never faster than the joints can follow: no joint is asked for more than 70% of its top speed, here or a little ahead (never below 1.2 u/s).
+- Where two neighbouring places are still reached different ways (a seam), the jump is eased out over about a third of a second instead of snapped.
+- Taking over from parking, or picking up and putting down the card, the posture eases from where the joints are into the field's.
+- Carrying high, the claw may lean out half as far as it does empty, so the card can go higher.
+
+Result over the same 24 moves: the worst stray off the straight line 0.8 u empty and 1.0 u carrying, both on the move into the corner by the shoulder (was 3.3 u); the others 0.5 u at most, most under 0.3 u. No overshoot past the goal except 0.46 u on that corner move. 22 of 24 arrive; the two that do not are out of reach and stop within 0.11 u of the nearest place in reach.
+
+Tried and dropped: solving every place on its own (more seams, because the best pose jumps between neighbours); solving the posture only from where the joints are, with the glide capped by the arm's Jacobian (the posture corrections still drove the joints to their limits); feeding each target's speed forward into its servo (the claw ran past and strayed 3.5 u).
+
+Open: the paths still bend gently (most within 0.3 u), because the joints lag their targets by different amounts. The wrist still reaches its top speed on three moves. The corner by the shoulder stays awkward. The elbow touches the top of the sheet when the claw reaches for the nav, as before.
+
 ## Rejected
 | What | Why |
 | --- | --- |
