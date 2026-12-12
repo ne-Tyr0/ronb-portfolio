@@ -1,0 +1,879 @@
+---
+// Redesign drafts: the sections' workshop look (DESIGN.md "The new Night"). One section, Missions, with the same
+// owner-supplied content in three looks, so only the look changes:
+//   A Drawing set: lines for what is designed. The section is a drawing sheet; the work is drawn parts with callouts.
+//   B Parts tray: the work as hardware. Missions are cards in a tray: a SIM card for the lead, SD cards for the rest.
+//   C Instrument panel: dots for what is displayed. A rack panel with dot-matrix displays, LEDs and halftone screens.
+import { execSync } from 'node:child_process';
+import Draft from '../../layouts/Draft.astro';
+import Dots from '../../components/drafts/Dots.astro';
+import { missions } from '../../data/missions';
+
+let rev = '[PLACEHOLDER]';
+try {
+  rev = execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+} catch {
+  // not a git checkout
+}
+const TBD = '[PLACEHOLDER]';
+const count = `${missions.length} on file`;
+const [lead, ...rest] = missions;
+const pad = (n: number) => String(n).padStart(2, '0');
+const facts = (m: (typeof missions)[number]) => [
+  ['Role', m.role],
+  ['Stack', m.stack],
+  ['Outcome', m.outcome],
+  ['Repo', m.repo ?? TBD],
+];
+const zones = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const rows = ['A', 'B', 'C', 'D'];
+---
+
+<Draft title="Section drafts: the workshop look">
+  <!-- A · Drawing set -->
+  <section class="look a" aria-labelledby="a-t">
+    <p class="tag">A · Drawing set: lines for what is designed</p>
+    <div class="a-sheet">
+      <ol class="a-zx" aria-hidden="true">{zones.map((z) => <li>{z}</li>)}</ol>
+      <ol class="a-zy" aria-hidden="true">{rows.map((z) => <li>{z}</li>)}</ol>
+      <header class="a-head">
+        <span class="a-sn">01</span>
+        <h2 id="a-t" class="a-title"><span class="sr-only">Missions</span><Dots text="Missions" /></h2>
+        <p class="a-dim"><span>{count}</span></p>
+      </header>
+      {
+        lead && (
+          <article class="a-lead">
+            <figure class="a-shot">
+              <svg class="a-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 0L100 100M100 0L0 100" />
+              </svg>
+              <span class="label">[Screenshot] {lead.name}</span>
+            </figure>
+            <div class="a-notes">
+              <p class="label">Part M-01</p>
+              <h3 class="a-name">{lead.name}</h3>
+              <p class="a-line">{lead.line}</p>
+              <dl class="a-calls">
+                <div class="a-call">
+                  <dt>Status</dt>
+                  <dd>
+                    <span class:list={['led', { live: lead.live }]} />
+                    {lead.status}
+                  </dd>
+                </div>
+                {facts(lead).map(([k, v]) => (
+                  <div class="a-call">
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </article>
+        )
+      }
+      <div class="a-rest">
+        {
+          rest.map((m, i) => (
+            <article class="a-part">
+              <figure class="a-shot small">
+                <svg class="a-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 0L100 100M100 0L0 100" />
+                </svg>
+              </figure>
+              <div>
+                <p class="label">Part M-{pad(i + 2)}{m.alias && ` · ${m.alias}`}</p>
+                <h3 class="a-name small">{m.name}</h3>
+                <p class="a-line">{m.line}</p>
+                <p class="label">Status {m.status}</p>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+      <dl class="a-block">
+        <div class="wide"><dt>Title</dt><dd>Missions</dd></div>
+        <div><dt>Section</dt><dd>01/05</dd></div>
+        <div><dt>Scale</dt><dd>1:1</dd></div>
+        <div><dt>Rev</dt><dd>{rev}</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- B · Parts tray -->
+  <section class="look b" aria-labelledby="b-t">
+    <p class="tag">B · Parts tray: the work as hardware</p>
+    <header class="b-head">
+      <h2 id="b-t" class="b-tape">01 Missions</h2>
+      <p class="label">{count}</p>
+    </header>
+    <div class="b-tray">
+      {
+        lead && (
+          <div class="b-slot lead">
+            <article class="b-card b-sim">
+              <div class="b-face">
+                <svg class="b-chip" viewBox="0 0 64 52" aria-hidden="true">
+                  <rect x="1" y="1" width="62" height="50" rx="8" />
+                  <path d="M1 17.5h20M1 34.5h20M43 17.5h20M43 34.5h20M21 1v50M43 1v50M21 26h22" />
+                </svg>
+                <figure class="b-window">
+                  <span class="label">[Screenshot] {lead.name}</span>
+                </figure>
+                <div class="b-body">
+                  <p class="label">M-01 · Mission card</p>
+                  <h3 class="b-name">{lead.name}</h3>
+                  <p class="b-stamp">
+                    <span class:list={['led', { live: lead.live }]} />
+                    {lead.status}
+                  </p>
+                  <p class="b-line">{lead.line}</p>
+                  <dl class="b-facts">
+                    {facts(lead).map(([k, v]) => (
+                      <div>
+                        <dt>{k}</dt>
+                        <dd>{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </div>
+            </article>
+          </div>
+        )
+      }
+      {
+        rest.map((m, i) => (
+          <div class="b-slot">
+            <article class="b-card b-sd">
+              <div class="b-face">
+                <span class="b-ridges" aria-hidden="true" />
+                <span class="b-lock" aria-hidden="true" />
+                <div class="b-label">
+                  <p class="label">M-{pad(i + 2)}{m.alias && ` · ${m.alias}`}</p>
+                  <h3 class="b-name small">{m.name}</h3>
+                  <p class="b-stamp muted">{m.status}</p>
+                  <p class="b-line">{m.line}</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- C · Instrument panel -->
+  <section class="look c" aria-labelledby="c-t">
+    <p class="tag">C · Instrument panel: dots for what is displayed</p>
+    <div class="c-rack">
+      <span class="c-screw tl" aria-hidden="true"></span><span class="c-screw tr" aria-hidden="true"></span>
+      <span class="c-screw bl" aria-hidden="true"></span><span class="c-screw br" aria-hidden="true"></span>
+      <div class="c-display">
+        <h2 id="c-t"><span class="sr-only">01 Missions</span><Dots text="01 Missions" /></h2>
+        <p><span class="sr-only">{count}</span><Dots text={count} class="c-sub" /></p>
+      </div>
+      <ul class="c-leds">
+        {
+          missions.map((m) => (
+            <li>
+              <span class:list={['led', { live: m.live }]} />
+              <span class="label">{m.name}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="c-channels">
+      {
+        missions.map((m, i) => (
+          <article class:list={['c-ch', { lead: i === 0 }]}>
+            <div class="c-ch-head">
+              <span class="label">Ch {pad(i + 1)}{m.alias && ` · ${m.alias}`}</span>
+              <span class:list={['led', { live: m.live }]} />
+            </div>
+            <h3 class="c-lcd">
+              <span class="sr-only">{m.name}</span>
+              <Dots text={m.name} />
+            </h3>
+            <figure class="c-screen">
+              <span class="label">[Screenshot]</span>
+            </figure>
+            <p class="c-line">{m.line}</p>
+            <dl class="c-rows">
+              <div>
+                <dt>Status</dt>
+                <dd>{m.status}</dd>
+              </div>
+              {(i === 0 ? facts(m) : facts(m).slice(0, 2)).map(([k, v]) => (
+                <div>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+</Draft>
+
+<style>
+  .look {
+    position: relative;
+    min-block-size: 100svh;
+    padding: var(--space-8) var(--margin);
+    background: var(--ws-ground);
+    color: var(--ws-text);
+    font-family: var(--font-sans);
+    border-block-end: var(--hair) solid var(--ws-rule);
+  }
+  .tag {
+    position: absolute;
+    inset: var(--space-4) auto auto var(--margin);
+    margin: 0;
+    color: var(--ws-led-act);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .label,
+  dt {
+    margin: 0;
+    color: var(--ws-muted);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  dd {
+    margin: 0;
+  }
+  h2,
+  h3,
+  p,
+  figure {
+    margin: 0;
+  }
+  .led {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    border-radius: 50%;
+    background: var(--ws-dot-off);
+  }
+  .led.live {
+    background: var(--ws-led-live);
+    box-shadow: 0 0 var(--space-3) var(--ws-led-live);
+  }
+
+  /* A · Drawing set */
+  .a-sheet {
+    position: relative;
+    display: grid;
+    gap: var(--space-7);
+    padding: var(--space-8) var(--space-8) var(--space-7);
+    border: var(--hair) solid var(--ws-thin);
+  }
+  .a-sheet::before,
+  .a-sheet::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  /* The crosshair grid, as on the hero's sheet: grid lines in two layers, each masked down to short arms. */
+  .a-sheet::before {
+    background: linear-gradient(to bottom, var(--ws-grid) var(--hair), transparent var(--hair)) 0 calc(var(--ws-cell) / 2) / 100% var(--ws-cell);
+    mask: linear-gradient(
+        to right,
+        black var(--ws-cross),
+        transparent var(--ws-cross) calc(var(--ws-cell) - var(--ws-cross)),
+        black calc(var(--ws-cell) - var(--ws-cross))
+      )
+      calc(var(--ws-cell) / 2) 0 / var(--ws-cell) 100%;
+  }
+  .a-sheet::after {
+    background: linear-gradient(to right, var(--ws-grid) var(--hair), transparent var(--hair)) calc(var(--ws-cell) / 2) 0 / var(--ws-cell) 100%;
+    mask: linear-gradient(
+        to bottom,
+        black var(--ws-cross),
+        transparent var(--ws-cross) calc(var(--ws-cell) - var(--ws-cross)),
+        black calc(var(--ws-cell) - var(--ws-cross))
+      )
+      0 calc(var(--ws-cell) / 2) / 100% var(--ws-cell);
+  }
+  :is(.a-head, .a-lead, .a-rest, .a-block) {
+    position: relative;
+    z-index: 1;
+  }
+  .a-zx,
+  .a-zy {
+    position: absolute;
+    z-index: 1;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ws-thin);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+  }
+  .a-zx {
+    inset: 0 0 auto;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    border-block-end: var(--hair) solid var(--ws-rule);
+  }
+  .a-zx li {
+    padding-block: var(--space-1);
+    text-align: center;
+    border-inline-start: var(--hair) solid var(--ws-rule);
+  }
+  .a-zy {
+    inset: 0 0 0 auto;
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    border-inline-start: var(--hair) solid var(--ws-rule);
+  }
+  .a-zy li {
+    display: grid;
+    align-items: center;
+    padding-inline: var(--space-2);
+    border-block-start: var(--hair) solid var(--ws-rule);
+  }
+  .a-head {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: end;
+    gap: var(--space-5);
+  }
+  .a-sn {
+    padding: var(--space-1) var(--space-2);
+    border: var(--hair) solid var(--ws-line);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+  }
+  .a-title {
+    --dots-h: 3.5rem;
+    --dots-ground: var(--ws-ground);
+    --dots-off: transparent;
+  }
+  /* A dimension line: arrows' ticks at both ends, the count set on the line. */
+  .a-dim {
+    position: relative;
+    display: grid;
+    place-items: center;
+    block-size: var(--space-6);
+    margin-block-end: var(--space-2);
+    border-block-end: var(--hair) solid var(--ws-thin);
+  }
+  .a-dim::before,
+  .a-dim::after {
+    content: '';
+    position: absolute;
+    inset-block-end: calc(-1 * var(--space-2));
+    block-size: var(--space-4);
+    border-inline-start: var(--hair) solid var(--ws-thin);
+  }
+  .a-dim::before {
+    inset-inline-start: 0;
+  }
+  .a-dim::after {
+    inset-inline-end: 0;
+  }
+  .a-dim span {
+    padding-inline: var(--space-3);
+    translate: 0 50%;
+    background: var(--ws-ground);
+    color: var(--ws-thin);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .a-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-8);
+    align-items: start;
+  }
+  .a-shot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    border: var(--ws-stroke) solid var(--ws-line);
+    background: var(--ws-ground);
+  }
+  .a-shot.small {
+    aspect-ratio: 4 / 3;
+  }
+  .a-x {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .a-x path {
+    fill: none;
+    stroke: var(--ws-grid);
+    stroke-width: var(--ws-stroke-thin);
+    vector-effect: non-scaling-stroke;
+  }
+  .a-shot .label {
+    position: relative;
+    padding-inline: var(--space-2);
+    background: var(--ws-ground);
+  }
+  .a-notes {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .a-name {
+    font-size: var(--step-4);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+  .a-name.small {
+    font-size: var(--step-2);
+  }
+  .a-line {
+    max-inline-size: var(--measure);
+    color: var(--ws-muted);
+    line-height: var(--lh-body);
+  }
+  .a-calls {
+    display: grid;
+    margin: var(--space-3) 0 0;
+  }
+  /* Each fact is a callout: a leader runs from it back toward the part, ending in a dot. */
+  .a-call {
+    position: relative;
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: center;
+    padding-block: var(--space-2);
+    border-block-end: var(--hair) solid var(--ws-rule);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .a-call::before {
+    content: '';
+    position: absolute;
+    inset-inline-end: 100%;
+    inset-block-start: 50%;
+    inline-size: var(--space-7);
+    border-block-start: var(--hair) solid var(--ws-thin);
+  }
+  .a-call::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: calc(100% + var(--space-7) - var(--space-1));
+    inset-block-start: calc(50% - var(--space-1) + var(--hair) / 2);
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    border-radius: 50%;
+    background: var(--ws-thin);
+  }
+  .a-call dd {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .a-rest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-8);
+    padding-block-start: var(--space-6);
+    border-block-start: var(--hair) dashed var(--ws-rule);
+  }
+  .a-part {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+  .a-part > div {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .a-block {
+    justify-self: end;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    margin: 0;
+    border: var(--hair) solid var(--ws-line);
+    background: var(--ws-ground);
+  }
+  .a-block > div {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-2) var(--space-4);
+    border-inline-start: var(--hair) solid var(--ws-rule);
+    border-block-start: var(--hair) solid var(--ws-rule);
+  }
+  .a-block .wide {
+    grid-column: 1 / -1;
+    border-block-start: 0;
+    border-inline-start: 0;
+  }
+  .a-block > div:nth-child(2) {
+    border-inline-start: 0;
+  }
+  .a-block dd {
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .a-block .wide dd {
+    font-family: var(--font-sans);
+    font-size: var(--step-1);
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* B · Parts tray */
+  .b-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-5);
+    margin-block: var(--space-6) var(--space-7);
+  }
+  /* A label-maker strip: white tape, black embossed capitals. */
+  .b-tape {
+    padding: var(--space-2) var(--space-5);
+    border-radius: var(--radius);
+    background: var(--ws-text);
+    color: var(--ws-ground);
+    font-family: var(--font-mono);
+    font-size: var(--step-3);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    box-shadow: inset 0 calc(-1 * var(--hair)) 0 var(--ws-thin);
+  }
+  .b-tray {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto auto;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border-radius: var(--ws-tray-r);
+    background: var(--ws-panel);
+    box-shadow: inset 0 0 0 var(--hair) var(--ws-rule);
+  }
+  .b-slot {
+    padding: var(--space-4);
+    border-radius: var(--ws-tray-r);
+    background: var(--ws-ground);
+    box-shadow: inset 0 var(--space-1) var(--space-4) oklch(0 0 0 / 0.6);
+  }
+  .b-slot.lead {
+    grid-row: span 2;
+  }
+  /* The card's outline: a light card under a dark face, both cut at one corner. */
+  .b-card {
+    padding: var(--ws-stroke);
+    background: var(--ws-line);
+    clip-path: polygon(0 0, calc(100% - var(--ws-cut)) 0, 100% var(--ws-cut), 100% 100%, 0 100%);
+    block-size: 100%;
+  }
+  .b-face {
+    position: relative;
+    block-size: 100%;
+    padding: var(--space-6);
+    background: var(--ws-ground);
+    clip-path: polygon(0 0, calc(100% - var(--ws-cut)) 0, 100% var(--ws-cut), 100% 100%, 0 100%);
+  }
+  .b-sim .b-face {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-6);
+    align-content: start;
+  }
+  .b-chip {
+    inline-size: var(--space-9);
+    block-size: auto;
+    fill: var(--ws-panel);
+    stroke: var(--ws-line);
+    stroke-width: var(--ws-stroke);
+  }
+  .b-window {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    border: var(--hair) solid var(--ws-thin);
+    border-radius: var(--radius);
+    background: var(--ws-panel);
+  }
+  .b-body {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+  }
+  .b-name {
+    font-size: var(--step-4);
+    font-weight: 600;
+    line-height: 1;
+  }
+  .b-name.small {
+    font-size: var(--step-2);
+  }
+  /* A rubber stamp: a ruled box, set a few degrees off. */
+  .b-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-1) var(--space-3);
+    border: var(--ws-stamp-w) solid var(--ws-text);
+    rotate: var(--ws-stamp-tilt);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .b-stamp.muted {
+    border-style: dashed;
+    border-color: var(--ws-muted);
+    color: var(--ws-muted);
+  }
+  .b-line {
+    max-inline-size: var(--measure);
+    color: var(--ws-muted);
+    line-height: var(--lh-body);
+  }
+  .b-facts {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: var(--space-2) var(--space-6);
+    margin: var(--space-2) 0 0;
+  }
+  .b-facts dd {
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+  }
+  /* The SD cards: ridges along the top, the lock slider on the left edge. */
+  .b-sd .b-face {
+    padding-inline-start: var(--space-7);
+  }
+  .b-ridges {
+    display: block;
+    block-size: var(--space-4);
+    margin-block-end: var(--space-4);
+    inline-size: 60%;
+    background: repeating-linear-gradient(to right, var(--ws-thin) 0 var(--hair), transparent var(--hair) var(--space-2));
+  }
+  .b-lock {
+    position: absolute;
+    inset-inline-start: var(--space-3);
+    inset-block-start: var(--space-8);
+    inline-size: var(--space-2);
+    block-size: var(--space-7);
+    border: var(--hair) solid var(--ws-thin);
+  }
+  .b-label {
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding: var(--space-4);
+    border: var(--hair) solid var(--ws-rule);
+  }
+
+  /* C · Instrument panel */
+  .c-rack {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-7);
+    align-items: center;
+    margin-block: var(--space-6);
+    padding: var(--space-6) var(--space-8);
+    border-radius: var(--radius);
+    background: var(--ws-panel);
+    box-shadow: inset 0 0 0 var(--hair) var(--ws-rule);
+  }
+  .c-screw {
+    position: absolute;
+    inline-size: var(--ws-screw);
+    block-size: var(--ws-screw);
+    border-radius: 50%;
+    background: linear-gradient(45deg, transparent 44%, var(--ws-ground) 44% 56%, transparent 56%), var(--ws-housing);
+  }
+  .tl {
+    inset: var(--space-3) auto auto var(--space-3);
+  }
+  .tr {
+    inset: var(--space-3) var(--space-3) auto auto;
+  }
+  .bl {
+    inset: auto auto var(--space-3) var(--space-3);
+  }
+  .br {
+    inset: auto var(--space-3) var(--space-3) auto;
+  }
+  /* The display: a dot-matrix screen with its blue glow. */
+  .c-display {
+    --dots-ground: var(--ws-ground);
+    display: grid;
+    gap: var(--space-3);
+    justify-items: start;
+    padding: var(--space-5);
+    border-radius: var(--radius);
+    background: var(--ws-ground);
+    box-shadow:
+      inset 0 0 0 var(--hair) color-mix(in oklch, var(--ws-glow) 55%, transparent),
+      0 0 var(--space-6) color-mix(in oklch, var(--ws-glow) 18%, transparent);
+  }
+  .c-display h2 {
+    --dots-h: 3rem;
+  }
+  .c-display .c-sub,
+  .c-display :global(.c-sub) {
+    --dots-h: 1rem;
+    --dots-on: var(--ws-muted);
+  }
+  .c-leds {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .c-leds li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .c-channels {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .c-ch {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+    padding: var(--space-5);
+    border-radius: var(--radius);
+    background: var(--ws-panel);
+    box-shadow: inset 0 0 0 var(--hair) var(--ws-rule);
+  }
+  .c-ch-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .c-lcd {
+    --dots-h: 1.5rem;
+    --dots-ground: var(--ws-ground);
+    padding: var(--space-3);
+    border-radius: var(--radius);
+    background: var(--ws-ground);
+  }
+  .c-ch.lead .c-lcd {
+    --dots-h: 2.25rem;
+  }
+  /* A halftone screen: dots that fade across it, standing in for the screenshot. */
+  .c-screen {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius);
+    background: var(--ws-ground);
+    overflow: hidden;
+  }
+  .c-screen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle, var(--ws-thin) 0 30%, transparent 34%) 0 0 / var(--ws-halftone) var(--ws-halftone);
+    mask: linear-gradient(135deg, black, transparent 80%);
+    opacity: 0.6;
+  }
+  .c-screen .label {
+    position: relative;
+  }
+  .c-line {
+    color: var(--ws-muted);
+    line-height: var(--lh-body);
+  }
+  .c-rows {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+  }
+  /* Readout rows: name, a dotted leader, value. */
+  .c-rows div {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--ws-label);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .c-rows dt::after {
+    content: none;
+  }
+  .c-rows div::after {
+    content: '';
+    order: 1;
+    flex: 1;
+    border-block-end: var(--hair) dotted var(--ws-grid);
+  }
+  .c-rows dd {
+    order: 2;
+  }
+
+  @media (max-width: 47.99rem) {
+    .a-sheet {
+      padding: var(--space-8) var(--space-6) var(--space-6) var(--space-4);
+    }
+    .a-head {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .a-title {
+      --dots-h: 2rem;
+    }
+    .a-dim {
+      grid-column: 1 / -1;
+    }
+    .a-lead,
+    .a-rest,
+    .a-part,
+    .b-tray,
+    .c-rack,
+    .c-channels {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .a-call::before,
+    .a-call::after {
+      display: none;
+    }
+    .b-slot.lead {
+      grid-row: auto;
+    }
+    .b-sim .b-face {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b-facts {
+      grid-template-columns: repeat(2, auto);
+    }
+    .c-rack {
+      padding: var(--space-6);
+    }
+    .c-display h2 {
+      --dots-h: 1.75rem;
+    }
+  }
+</style>

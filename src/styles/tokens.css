@@ -259,6 +259,11 @@
   --ws-lift: 0 var(--space-4) var(--space-7) oklch(0 0 0 / 0.55); /* the sheet's edge, as it slides between modes */
   --ws-lift-reach: calc(var(--space-4) + var(--space-7)); /* how far that shadow reaches past the edge */
   --dur-sheet: 1100ms;        /* the Night sheet slides off (to Day) or back on (to Night) */
+  --ws-cut: 1.5rem;           /* section drafts: a card's cut corner (SIM, SD) */
+  --ws-tray-r: 0.5rem;        /* section drafts: the parts tray and its slots */
+  --ws-stamp-w: 2px;          /* section drafts: a rubber stamp's ruled box */
+  --ws-stamp-tilt: -3deg;
+  --ws-screw: 0.75rem;        /* section drafts: a rack panel's screw heads */
   --ws-idle: 3200ms;          /* the arm parks after the pointer rests this long */
   --ws-boil: 125ms;           /* the ink look redraws its wobble this often, like hand-drawn animation */
 }

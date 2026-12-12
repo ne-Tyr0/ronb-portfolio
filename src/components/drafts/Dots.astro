@@ -1,0 +1,35 @@
+---
+// Text on the 5×7 dot-matrix display (src/scripts/arm/lcd.ts), as an SVG sized by its height in CSS.
+// Decorative: the caller gives the words to screen readers.
+import { matrix } from '../../scripts/arm/lcd';
+
+interface Props {
+  text: string;
+  class?: string;
+}
+const { text, class: cls } = Astro.props;
+const m = matrix(text.toUpperCase());
+---
+
+<svg class:list={['dots', cls]} viewBox={`-0.5 -0.5 ${m.w + 1} ${m.h + 1}`} aria-hidden="true">
+  <path class="off" d={m.off}></path>
+  <path class="on" d={m.on}></path>
+</svg>
+
+<style>
+  .dots {
+    display: block;
+    block-size: var(--dots-h, 1rem);
+    inline-size: auto;
+  }
+  path {
+    stroke: var(--dots-ground, var(--ws-panel));
+    stroke-width: var(--ws-lcd-gap);
+  }
+  .on {
+    fill: var(--dots-on, var(--ws-text));
+  }
+  .off {
+    fill: var(--dots-off, var(--ws-dot-off));
+  }
+</style>

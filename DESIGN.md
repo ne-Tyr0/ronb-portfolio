@@ -654,6 +654,12 @@ Owner: "Build the night, tune later", then picked, from four questions: the shee
 - On a phone the cells fold into one button that names the current section, with its reading line, and opens the same index panel. Going down it steps up out of the way; any scroll up or focus brings it back.
 - The side rail and the chips are Day's only. By Night the page's columns no longer leave room for the rail, and links land below the bar.
 
+### Section drafts
+/drafts/sections/: Missions, with the same owner-supplied content (placeholders included), in three looks, so only the look changes. All three keep to mono plus signal lights (green LED for a live mission) and the sheet's tokens.
+- A Drawing set, lines for what is designed: the section is a drawing sheet like the hero's (frame, zone marks, crosshair grid), the title on the dot-matrix display over a dimension line, the work drawn as parts (screenshot frames crossed as drafting placeholders), facts as callouts with leaders, a title block in the corner.
+- B Parts tray, the work as hardware: a label-maker strip for the title; the missions are cards in a tray's recessed slots, the lead a SIM card with its chip and a screenshot window, the rest SD cards with ridges and a lock slider; status as a rubber stamp set a few degrees off.
+- C Instrument panel, dots for what is displayed: a rack panel with screw heads, the title on a dot-matrix screen with the blue display glow, a row of LEDs, one per mission; each mission a channel module with its name on a display, a halftone screen for the screenshot, and readout rows with dotted leaders.
+
 ## Rejected
 | What | Why |
 | --- | --- |
