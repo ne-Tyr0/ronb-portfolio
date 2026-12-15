@@ -60,15 +60,9 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
-      // The logo intro (DESIGN.md "Logo intro: Seam"): a greeting, so once per visit, and only when the visit
-      // starts on the home page with full motion; never on a reload, a return from another page or a link to one
-      // of its sections. Every page marks the visit (this tab's session). ?intro (review link) plays it anyway.
-      let first = false;
-      try {
-        first = !sessionStorage.getItem('visit');
-        sessionStorage.setItem('visit', '1');
-      } catch {}
-      if (intro && !root.dataset.motion && ((first && !location.hash) || query.has('intro'))) {
+      // The logo intro (DESIGN.md "Logo intro: Seam"): on every load of the home page with full motion, a
+      // reload and a link to one of its sections included, so it can always be seen. Never in still mode.
+      if (intro && !root.dataset.motion) {
         root.dataset.intro = 'play';
         // A safety net: if the intro's script never ends it (it failed to load), the hero is not held for good.
         addEventListener('load', () => {

@@ -705,6 +705,7 @@ The Neutral pair is the site's only palette: `--mono-*` primitives, `--c-*` role
 - Work and About: plain versions on the current content until the owner's designs. Work is the three projects with their facts; About is the owner's paragraph, the facts, and Experiments and Logbook as short lists.
 - Footer: the message form (disabled, with the offline notice, until a form service is chosen), Elsewhere, and the foot line.
 - Kept: the Seam intro (now in the page's colours), fast travel, the 404 and the specimen, rewritten small.
+- The intro on every load (owner: "I cant view consistently, fix then push"): once per visit meant a reload, a return from another page or a section link never showed it, so the owner could not count on seeing it. It now plays on every load of the home page with full motion: a first load, a reload, a load at a section (`#contact`) and the home link from another page. Not on an in-page link (no load), and never in still mode (reduced motion, Save-Data, 2G). Any click, key, wheel or touch still ends it at once, so a returning visitor is never held. The visit memory (`sessionStorage`) and the `?intro` review link are gone. Supersedes the frequency in "Logo intro: Seam".
 - Checks: contrast, audit and perf moved to one mode. The audit now also measures text under the arm's canvas by pixels. Perf's interaction check is a tap on the arm instead of the switch; the WebGL fallbacks are gone with the WebGL.
 
 ## Rejected

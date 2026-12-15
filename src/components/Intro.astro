@@ -2,8 +2,8 @@
 // The logo intro (DESIGN.md "Logo intro: Seam"). The TA mark draws itself in one pen line and the ink fills it;
 // the pen runs on past the mark into a horizon line, edge to edge, and the dark parts along it, the top half up
 // and the bottom half down, each carrying its half of the mark, with the hero between them.
-// Once per visit: only when the visit starts on the home page with full motion. Base.astro decides before first
-// paint and sets data-intro="play", so the overlay is up from the first frame and the hero is never seen first. It
+// On every load of the home page with full motion. Base.astro decides before first paint and sets
+// data-intro="play", so the overlay is up from the first frame and the hero is never seen first. It
 // never takes a click (pointer-events: none): a click, key, wheel or touch makes it step aside, and the click still
 // lands. If the script below never runs, the CSS still ends on its own and Base.astro takes the overlay down after
 // --intro-limit.
