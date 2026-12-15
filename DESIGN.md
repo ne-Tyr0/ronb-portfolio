@@ -679,6 +679,23 @@ Owner on D: "I like the objects but I don't want to necessarily copy it 1 on 1",
 
 The parts, made this site's own rather than the board's compositions: SD cards with the site's mark, the mission name on a recessed dot-matrix strip, the status LED and a 24 mm dimension line along the foot (real SD width); a slim reader with a screen and a slot, not a radio's layout. Logbook a dark 3.5 in disk (90 × 94 proportions) with a ruled paper label and the number large. Experiments a see-through folder with three tabs, one per tray (Posts, Games, Skills). Profile a perforated stamp: a halftone planet under the Day orbit (a tilted ring), 04 and the callsign, struck with an orange postmark carrying the real build date. Transmit a handheld radio with an aerial, a knurled channel knob, CH 05 on its display, a slot grille and the orange press-to-talk button on its side. New tokens: `--obj-felt`, `--obj-card`, `--dur-flip`.
 
+## Monochrome (2026-12-15)
+
+Owner's new brief (in their brief file): "I'm removing the day, and turning night into dark mode that is monochrome-ish, imagine the perfect shade of both white and black, not too dark not too light etc. I want it simple, around 3-4 sections, hero and footer included." Answers to three questions the same day:
+- Sections: Work + About. Hero, Work (the missions), About (the profile, with the logbook and experiments folded in), and the footer, which takes the message form.
+- The robot arm stays as the hero, in mono.
+- The workshop look goes: no dot-matrix, no crosshair grid, no hardware objects or table. One sans (Archivo) and one mono (Fragment Mono). "I'll design the work and about sections later": those two are the owner's.
+
+So the black hole, Day's cyanotype hero, the mode switch and the section drafts A to D2 all retire once a pair is picked.
+
+/drafts/mono/, four pairs of near-black and near-white, picked with `?p=a|b|c|d` or the picker. Same page in each: the arm hero (header with Work, About, Contact, which the arm reaches for; a plain wall a step up from the ground; the name in Archivo 500 along the foot with the one line, and a small mono status), Work and About as plain stand-ins on the owner's facts, and the footer with the form. Every pair has six roles: ground, raised, rule, strong (field borders, 3.3:1), muted (7:1), text.
+- A Neutral, no tint: #161616 / #e9e9e9, 15.0:1.
+- B Warm, soot and bone: #191714 / #efebe1, 15.0:1. Recommended: the bone white makes the ink arm read as a drawing, and the warm black keeps the page from looking like a default dark theme. The tint is very slight, nothing like the rejected orange.
+- C Cool, graphite and frost: #14161a / #e8ebef, 15.2:1. A breath of the old blue.
+- D Soft, charcoal and chalk: #222220 / #dfdeda, 11.9:1. The lightest black and the softest white, for "not too dark not too light" taken furthest.
+
+None is pure black or pure white (today's Night ground, oklch 0.155, is darker than all four). The arm's status light is the text colour, not green or orange. Tokens: `--mono-{a,b,c,d}-*` and `--mono-*` in tokens.css, drafts only.
+
 ## Rejected
 | What | Why |
 | --- | --- |

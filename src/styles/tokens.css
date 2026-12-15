@@ -367,3 +367,85 @@
     --dur-travel-max: 0ms;
   }
 }
+
+/* Monochrome drafts (2026-12-15, DESIGN.md "Monochrome"): Day retires and Night becomes one dark mode, a near-black
+   and a near-white, neither at the extreme. Four pairs, compared at /drafts/mono/?p=a|b|c|d; the chosen one becomes
+   the site's palette and the others go. Each pair: ground, raised (a step up: panels, the arm's wall), rule
+   (hairlines), strong (field borders, 3.3:1 on the ground), muted (secondary text, 7:1), text (15:1; 12:1 for D). */
+:root {
+  --mono-a-ground: oklch(0.2 0 0);            /* A Neutral: #161616 */
+  --mono-a-raised: oklch(0.235 0 0);
+  --mono-a-rule: oklch(0.32 0 0);
+  --mono-a-strong: oklch(0.52 0 0);
+  --mono-a-muted: oklch(0.72 0 0);
+  --mono-a-text: oklch(0.935 0 0);            /* #e9e9e9 */
+  --mono-b-ground: oklch(0.205 0.006 60);     /* B Warm, soot and bone: #191714 */
+  --mono-b-raised: oklch(0.24 0.007 60);
+  --mono-b-rule: oklch(0.325 0.008 65);
+  --mono-b-strong: oklch(0.525 0.01 70);
+  --mono-b-muted: oklch(0.725 0.012 80);
+  --mono-b-text: oklch(0.94 0.014 85);        /* #efebe1 */
+  --mono-c-ground: oklch(0.2 0.008 255);      /* C Cool, graphite and frost: #14161a */
+  --mono-c-raised: oklch(0.235 0.009 255);
+  --mono-c-rule: oklch(0.32 0.01 255);
+  --mono-c-strong: oklch(0.52 0.012 255);
+  --mono-c-muted: oklch(0.72 0.012 250);
+  --mono-c-text: oklch(0.94 0.006 250);       /* #e8ebef */
+  --mono-d-ground: oklch(0.25 0.002 90);      /* D Soft, charcoal and chalk: #222220 */
+  --mono-d-raised: oklch(0.285 0.002 90);
+  --mono-d-rule: oklch(0.37 0.003 90);
+  --mono-d-strong: oklch(0.56 0.004 90);
+  --mono-d-muted: oklch(0.74 0.004 90);
+  --mono-d-text: oklch(0.9 0.005 90);         /* #dfdeda */
+  --mono-name: clamp(3.25rem, 0.75rem + 8.5vw, 9.5rem); /* the hero name, 52 to 152px, one line from 390 */
+  --mono-lede: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem);
+  --mono-head: clamp(2.075rem, 1.4rem + 2.6vw, 3.5rem);  /* section titles */
+}
+:root[data-mono='a'] {
+  --mono-ground: var(--mono-a-ground);
+  --mono-raised: var(--mono-a-raised);
+  --mono-rule: var(--mono-a-rule);
+  --mono-strong: var(--mono-a-strong);
+  --mono-muted: var(--mono-a-muted);
+  --mono-text: var(--mono-a-text);
+}
+:root[data-mono='b'] {
+  --mono-ground: var(--mono-b-ground);
+  --mono-raised: var(--mono-b-raised);
+  --mono-rule: var(--mono-b-rule);
+  --mono-strong: var(--mono-b-strong);
+  --mono-muted: var(--mono-b-muted);
+  --mono-text: var(--mono-b-text);
+}
+:root[data-mono='c'] {
+  --mono-ground: var(--mono-c-ground);
+  --mono-raised: var(--mono-c-raised);
+  --mono-rule: var(--mono-c-rule);
+  --mono-strong: var(--mono-c-strong);
+  --mono-muted: var(--mono-c-muted);
+  --mono-text: var(--mono-c-text);
+}
+:root[data-mono='d'] {
+  --mono-ground: var(--mono-d-ground);
+  --mono-raised: var(--mono-d-raised);
+  --mono-rule: var(--mono-d-rule);
+  --mono-strong: var(--mono-d-strong);
+  --mono-muted: var(--mono-d-muted);
+  --mono-text: var(--mono-d-text);
+}
+/* The arm reads its colours from the workshop roles; in the drafts they follow the pair, and its status light is
+   the text colour, not green or orange. */
+:root[data-mono] {
+  --ws-ground: var(--mono-ground);
+  --ws-panel: var(--mono-raised);
+  --ws-text: var(--mono-text);
+  --ws-ink: var(--mono-text);
+  --ws-line: var(--mono-text);
+  --ws-thin: var(--mono-muted);
+  --ws-muted: var(--mono-muted);
+  --ws-rule: var(--mono-rule);
+  --ws-grid: var(--mono-rule);
+  --ws-dot-off: var(--mono-rule);
+  --ws-led-live: var(--mono-text);
+  --ws-led-act: var(--mono-text);
+}
