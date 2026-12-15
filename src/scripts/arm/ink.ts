@@ -1,9 +1,9 @@
-// The ink look (DESIGN.md "Robot arm: the ink claw"): the owner's pen sketch of the arm, drawn live on the night sheet
-// in a warm white ink. Every line is a pen stroke: it swells and thins with pressure, tapers at both ends and strays a
+// The ink look (DESIGN.md "Robot arm: the ink claw"): the owner's pen sketch of the arm, drawn live on the hero
+// in the text colour. Every line is a pen stroke: it swells and thins with pressure, tapers at both ends and strays a
 // little from the true line. Housings are loose overlapping loops round a hatched hub; links carry a heavy stroke on
 // the side away from the light (top left, as in the sketch) and hatching under it; the base block is cross-hatched;
 // the forearm is a sleeve with a label and a knurled cuff; the claw is the sketch's claw. While anything moves the
-// lines boil (a fresh wobble every --ws-boil, like hand-drawn animation); at rest they hold still.
+// lines boil (a fresh wobble every --arm-boil, like hand-drawn animation); at rest they hold still.
 import type { Frame, Geometry } from './rig';
 import { CARD, CLAW, FORE, HOUSING, L, LINK, PLATES, cardOutline, talon, talonAngle } from './parts';
 import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
@@ -90,18 +90,18 @@ const local = (b: Basis, pts: readonly (readonly [number, number])[]): Vec[] => 
 
 export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
   const canvas = document.createElement('canvas');
-  canvas.className = 'ws-ink';
+  canvas.className = 'arm-ink';
   layer.append(canvas);
   const ctx = canvas.getContext('2d');
-  const INK = rgba('--ws-ink', 1);
-  const GROUND = token('--ws-ground');
-  const HATCH_A = Number.parseFloat(token('--ws-hatch-o')) || 0.85;
-  const ECHO_A = Number.parseFloat(token('--ws-echo')) || 0.55;
-  const LINE = px('--ws-ink-w');
-  const ECHO = px('--ws-ink-echo');
-  const HATCH = px('--ws-ink-hatch');
-  const HOSE = px('--ws-ink-hose');
-  const WOBBLE = px('--ws-wobble');
+  const INK = rgba('--c-text', 1);
+  const GROUND = token('--c-ground');
+  const HATCH_A = Number.parseFloat(token('--arm-hatch-o')) || 0.85;
+  const ECHO_A = Number.parseFloat(token('--arm-echo')) || 0.55;
+  const LINE = px('--arm-ink-w');
+  const ECHO = px('--arm-ink-echo');
+  const HATCH = px('--arm-ink-hatch');
+  const HOSE = px('--arm-ink-hose');
+  const WOBBLE = px('--arm-wobble');
   let dpr = 1;
   let seed = 0;
   let beat = -1;

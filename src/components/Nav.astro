@@ -1,973 +1,148 @@
 ---
-// The navigation: a collapsible side panel, on every page. No bar across the top, so nothing crosses the hero.
-// From 1280 px a slim rail runs down the left edge, inside the page margin: the mark, the panel toggle,
-// the five sections as index tabs (number and name, like the tabs on a binder's dividers), and Night / Day.
-// Down the tabs' edge runs the reading line: solid for what you have read, dotted ahead, as the contents'
-// leaders turn solid for the current row. Pointing at a tab shows what is inside it. The rail is the page's
-// own ground only below the hero's bottom edge; over the hero it is clear, so it never cuts it.
-// The toggle unfolds the index from the rail: every section with what is inside it, each a link.
-// Below 1280 px the margin is too narrow for a rail: the Sections button (top left) names the section you
-// are in and slides the same index in from the left; Night / Day sits top right.
-// Every in-page link travels to its place instead of jumping (src/scripts/travel.ts).
-// By Night none of that shows: the navigation is the workshop sheet's header strip (DESIGN.md "The new Night"). Over
-// the hero the sheet carries its own; once that has scrolled away a fixed copy slides down from the top: the mark,
-// the five sections as cells, each with a reading line along its foot, and Night / Day. On a phone the cells fold
-// into one button that names the section you are in and opens the same index.
+// The bar that follows the page (DESIGN.md "Monochrome"): the hero's header, carried down. On the home page it
+// waits above the screen until the hero's own header has scrolled away, then slides in; on other pages it is
+// there from the start. It marks the section you are reading. On a phone it steps out of the way while you
+// scroll down and comes back on any scroll up, or when focus moves into it.
 import Mark from './Mark.astro';
-import ModeSwitch from './ModeSwitch.astro';
-import { url } from '../lib/url';
 import { sections } from '../data/sections';
-import { missions } from '../data/missions';
-import { card } from '../data/profile';
+import { url } from '../lib/url';
 
 interface Props {
   home?: boolean;
 }
 const { home = false } = Astro.props;
-// On the home page a bare hash keeps the trip inside the page (a ?mode= review link would otherwise reload);
-// elsewhere the links go to the home page's sections.
+// On the home page a bare hash keeps the trip inside the page.
 const href = (hash: string) => (home ? hash : url(hash));
-
-// What is inside each section: the headings already on the page, and where they are.
-const inside: Record<string, { label: string; href: string }[]> = {
-  missions: missions.map((m) => ({ label: m.name, href: href(`#m-${m.id}`) })),
-  logbook: [],
-  experiments: [
-    { label: 'Creative posts', href: href('#tray-posts') },
-    { label: 'Web games', href: href('#tray-games') },
-    { label: 'Claude skills', href: href('#tray-skills') },
-  ],
-  profile: [
-    { label: 'Crew card', href: href('#crew-card') },
-    { label: 'Profile sheet', href: href('#profile-sheet') },
-  ],
-  transmit: [
-    { label: 'Message', href: href('#tx-form') },
-    { label: 'Elsewhere', href: href('#elsewhere') },
-  ],
-};
-const now = missions.find((m) => m.name === card.now);
-const preview = (id: string, note: string) => inside[id]?.map((x) => x.label).join(' · ') || note;
 ---
 
-<header class="side" data-side data-over data-contents={href('#contents')}>
-  <div class="rail" data-rail>
-    <a class="home" href={home ? '#' : url()} aria-label={`Ron Araneta, ${home ? 'back to top' : 'home'}`} data-item><Mark /></a>
-    <button class="toggle" type="button" popovertarget="side-panel" aria-label="Index of sections" data-item>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="none" stroke="currentColor"></rect>
-        <path d="M6 2.5v11" stroke="currentColor"></path>
-      </svg>
-    </button>
-    <ol class="tabs">
+<header class="bar" data-bar data-away={home ? '' : undefined}>
+  <a class="ident" href={home ? '#top' : url()}><Mark /><span>Ron Araneta</span></a>
+  <nav aria-label="Sections">
+    <ul>
       {
         sections.map((s) => (
           <li>
-            <a class="tab" href={href(`#${s.id}`)} data-sec={s.id} data-item>
-              <span class="n">{s.n}</span>{' '}
-              <span class="t">{s.title}</span>
-              <span class="fill" aria-hidden="true" />
-              <span class="flag" aria-hidden="true">
-                <span class="flag-t">{s.title}</span>
-                <span class="flag-in">{preview(s.id, s.note)}</span>
-              </span>
+            <a href={href(`#${s.id}`)} data-sec={s.id}>
+              {s.title}
             </a>
           </li>
         ))
       }
-    </ol>
-    <div class="rail-switch" data-item><ModeSwitch name="mode-rail" labels={false} vertical /></div>
-  </div>
-
-  <div class="bar" data-bar>
-    <a class="bar-home" href={home ? '#' : url()} aria-label={`Ron Araneta, ${home ? 'back to top' : 'home'}`}>
-      <Mark /><span class="bar-name" aria-hidden="true">Ron Araneta</span>
-    </a>
-    <ol class="cells">
-      {
-        sections.map((s) => (
-          <li>
-            <a class="cell" href={href(`#${s.id}`)} data-sec={s.id}>
-              <span class="cell-n">{s.n}</span> <span>{s.title}</span>
-              <span class="cell-fill" aria-hidden="true" />
-            </a>
-          </li>
-        ))
-      }
-    </ol>
-    <button class="cell bar-index" type="button" popovertarget="side-panel">
-      <span class="sr-only">Index: </span><span class="cell-n" data-chip-n></span>{' '}<span data-chip-t>Sections</span>
-      <span class="cell-fill" data-chip-fill aria-hidden="true"></span>
-    </button>
-    <div class="bar-switch"><ModeSwitch name="mode-bar" /></div>
-  </div>
-
-  <div class="chips" data-strip>
-    <button class="chip open" type="button" popovertarget="side-panel">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <rect x="1.5" y="2.5" width="13" height="11" rx="1" fill="none" stroke="currentColor"></rect>
-        <path d="M6 2.5v11" stroke="currentColor"></path>
-      </svg>
-      <span class="chip-t"><span class="sr-only">Index: </span><span class="num" data-chip-n></span>{' '}<span data-chip-t>Sections</span></span>
-      <span class="chip-line" aria-hidden="true"><span class="chip-fill" data-chip-fill></span></span>
-    </button>
-    <div class="chip"><ModeSwitch name="mode-top" labels={false} /></div>
-  </div>
-
-  <nav class="panel" id="side-panel" popover aria-label="Index of sections">
-    <p class="who" aria-hidden="true">Ron{' '}<i>Araneta</i></p>
-    <p class="kicker" aria-hidden="true">Index</p>
-    <ol class="rows">
-      {
-        sections.map((s, i) => (
-          <li style={`--i:${i}`}>
-            <a class="row" href={href(`#${s.id}`)} data-sec={s.id}>
-              <span class="num">{s.n}</span>{' '}
-              <span class="entry">{s.title}</span>{' '}
-              <span class="leader" aria-hidden="true" />
-              <span class="note">{s.note}</span>
-            </a>
-            {(inside[s.id]?.length ?? 0) > 0 && (
-              <ul class="subs" aria-label={`Inside ${s.title}`}>
-                {inside[s.id]?.map((x) => (
-                  <li>
-                    <a href={x.href}>{x.label}</a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))
-      }
-    </ol>
-    <div class="foot">
-      {
-        now && (
-          <a class="now label" href={href(`#m-${now.id}`)}>
-            <span class="live" aria-hidden="true" />
-            Now building: {now.name}
-          </a>
-        )
-      }
-      <p class="hint label" aria-hidden="true">Esc closes</p>
-      <div class="foot-switch"><ModeSwitch name="mode-panel" /></div>
-    </div>
+    </ul>
   </nav>
 </header>
 
 <script>
-  import { track, sections as watch, mark } from '../scripts/nav';
-  import { travel } from '../scripts/travel';
-  import { sections } from '../data/sections';
-  const root = document.querySelector<HTMLElement>('[data-side]');
-  const rail = root?.querySelector<HTMLElement>('[data-rail]');
-  const panel = document.querySelector<HTMLElement>('#side-panel');
-  const hero = document.querySelector<HTMLElement>('section[data-hero]');
-  travel();
-  if (root && rail && panel) {
-    // Phones and tablets: clear over the hero, chips of the page's ground past it, out of the way going down.
-    track(root, { headroom: true });
-
-    // The rail: its ground starts at the hero's bottom edge; each part takes the hero's colours above it. By
-    // Night the footer is sky too, so the ground also stops at the footer's top edge (styles below).
-    const foot = document.querySelector<HTMLElement>('[data-footer]');
-    const items = [...rail.querySelectorAll<HTMLElement>('[data-item]')];
-    let mids: number[] = [];
-    let raf = 0;
-    // By Night: while the sheet's own header is on screen, the fixed bar stays up out of the way.
-    const sheetBar = hero?.querySelector<HTMLElement>('.ws-bar');
-    const paint = () => {
-      raf = 0;
-      root.toggleAttribute('data-sheet', !!hero && !!sheetBar && hero.getBoundingClientRect().top > -sheetBar.offsetHeight);
-      const edge = hero ? Math.min(Math.max(hero.getBoundingClientRect().bottom, 0), innerHeight) : 0;
-      const end = foot ? Math.min(Math.max(foot.getBoundingClientRect().top, 0), innerHeight) : innerHeight;
-      rail.style.setProperty('--edge', `${edge}px`);
-      rail.style.setProperty('--foot-edge', `${innerHeight - end}px`);
-      items.forEach((el, i) => {
-        el.toggleAttribute('data-on-hero', (mids[i] ?? 0) < edge);
-        el.toggleAttribute('data-on-foot', (mids[i] ?? 0) > end);
-      });
-    };
-    // Names down the tabs as far as the screen allows: all of them; on a short screen only the current one
-    // (the longest name stands in for it while measuring); on a very short one none. Pointing names any tab.
-    const tabs = rail.querySelector<HTMLElement>('.tabs');
-    const tabEls = [...rail.querySelectorAll<HTMLElement>('.tab')];
-    const over = () => !!tabs && tabs.scrollHeight > tabs.clientHeight + 1;
-    const fit = () => {
-      rail.setAttribute('data-measuring', ''); // the hidden hover labels would count as overflow
-      rail.dataset.fit = 'all';
-      if (over()) {
-        const names = tabEls.map((t) => t.querySelector('.t')?.getBoundingClientRect().height ?? 0);
-        const probe = tabEls[names.indexOf(Math.max(...names))];
-        rail.dataset.fit = 'current';
-        probe?.setAttribute('data-probe', '');
-        if (over()) rail.dataset.fit = 'none';
-        probe?.removeAttribute('data-probe');
-      }
-      rail.removeAttribute('data-measuring');
-    };
-    const place = () => {
-      mids = items.map((el) => {
-        const r = el.getBoundingClientRect();
-        return r.top + r.height / 2;
-      });
-      paint();
-    };
-    const measure = () => {
-      fit();
-      place();
-    };
-    addEventListener('scroll', () => (raf ||= requestAnimationFrame(paint)), { passive: true });
-    addEventListener('resize', measure);
-    document.fonts.ready.then(measure);
-    measure();
-
-    // The reading line: sections read are full, the current one fills as you go, the rest wait.
-    const fills = [...rail.querySelectorAll<HTMLElement>('.tab .fill')];
-    const cellFills = [...root.querySelectorAll<HTMLElement>('.cells .cell-fill')];
-    const targets = sections.map((s) => document.getElementById(s.id));
-    const chipN = [...root.querySelectorAll<HTMLElement>('[data-chip-n]')];
-    const chipT = [...root.querySelectorAll<HTMLElement>('[data-chip-t]')];
-    const chipFill = [...root.querySelectorAll<HTMLElement>('[data-chip-fill]')];
-    let was: string | undefined;
-    watch(({ id, index, progress }) => {
-      if (id !== was) {
-        was = id;
-        mark(root, id);
-        // Only the current tab is named on short screens, so the tabs move when it changes.
-        if (rail.dataset.fit === 'current') place();
-      }
-      const line = innerHeight * 0.4;
-      fills.forEach((f, i) => {
-        // Before the first section or after the last, those above the line are read; on other pages, none.
-        const above = (targets[i]?.getBoundingClientRect().bottom ?? Infinity) <= line;
-        const p = i < index ? 1 : i === index ? progress : index < 0 && above ? 1 : 0;
-        f.style.setProperty('--p', String(p));
-        cellFills[i]?.style.setProperty('--p', String(p));
-      });
-      const s = sections[index];
-      chipN.forEach((e) => (e.textContent = s ? s.n : ''));
-      chipT.forEach((e) => (e.textContent = s ? s.title : 'Sections'));
-      chipFill.forEach((e) => e.style.setProperty('--p', String(s ? progress : 0)));
-    });
-
-    // Without popover support the toggles go to the page's contents list, as the old Menu button did.
-    if (!('popover' in HTMLElement.prototype)) {
-      root.querySelectorAll('[popovertarget]').forEach((b) =>
-        b.addEventListener('click', () => location.assign(root.dataset.contents ?? '#contents')),
-      );
+  const bar = document.querySelector<HTMLElement>('[data-bar]');
+  const top = document.querySelector<HTMLElement>('[data-arm-top]');
+  if (bar) {
+    // Away while the hero's header is still on screen.
+    if (top) {
+      new IntersectionObserver(([e]) => bar.toggleAttribute('data-away', !!e?.isIntersecting)).observe(top);
     }
-    panel.addEventListener('toggle', (e) => {
-      const open = (e as ToggleEvent).newState === 'open';
-      root.toggleAttribute('data-open', open);
-      root.toggleAttribute('data-menu', open);
-    });
-    panel.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('a')) panel.hidePopover();
-    });
+    // Phones: out of the way while scrolling down, back on any scroll up. Never while focus is in it or a link is
+    // travelling (fast travel marks html[data-travel]).
+    const phone = matchMedia('(width < 48rem)');
+    let last = scrollY;
+    addEventListener(
+      'scroll',
+      () => {
+        const y = scrollY;
+        if (Math.abs(y - last) < 8) return;
+        const busy = document.documentElement.hasAttribute('data-travel') || bar.contains(document.activeElement);
+        bar.toggleAttribute('data-hidden', phone.matches && y > last && !busy);
+        last = y;
+      },
+      { passive: true },
+    );
+    bar.addEventListener('focusin', () => bar.removeAttribute('data-hidden'));
+    // The section you are reading: the one crossing a line 40% down the screen.
+    const links = [...bar.querySelectorAll<HTMLAnchorElement>('[data-sec]')];
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const a = links.find((l) => l.dataset.sec === e.target.id);
+          if (!a) continue;
+          if (e.isIntersecting) a.setAttribute('aria-current', 'location');
+          else a.removeAttribute('aria-current');
+        }
+      },
+      { rootMargin: '-40% 0px -59% 0px' },
+    );
+    for (const a of links) {
+      const el = a.dataset.sec ? document.getElementById(a.dataset.sec) : null;
+      if (el) io.observe(el);
+    }
   }
 </script>
 
-<style is:global>
-  /* By Night the bar is the navigation at every width: links land below it, and the page's columns need no room
-     for the rail. */
-  :root[data-mode='night'] {
-    scroll-padding-block-start: calc(var(--ws-bar-h) + var(--space-4));
-  }
-  @media (min-width: 80rem) {
-    :root[data-layout='night'] .grid {
-      padding-inline-start: var(--margin);
-    }
-  }
-  @media (min-width: 80rem) {
-    /* No bar across the top on wide screens: links land near the top. */
-    html {
-      scroll-padding-block-start: var(--space-6);
-    }
-    /* The page's columns keep a full gap from the rail (it sits in the margin, which is only 51 px at 1280). */
-    .grid {
-      padding-inline-start: max(var(--margin), calc(var(--rail) + var(--space-6) - max(0px, (100vw - var(--max)) / 2)));
-    }
-  }
-</style>
-
 <style>
-  .side {
-    --fg: var(--c-hero-text);
-    --fg-muted: var(--c-hero-muted);
-    --fg-on: var(--c-hero-ground);
-    --chip: transparent;
-  }
-  /* By Night the rail and the chips step aside for the bar (visibility, so they keep their size for measuring). */
-  :global([data-mode='night']) :is(.rail, .chips) {
-    visibility: hidden;
-  }
-  /* Into Day they come back once the sheet has slid off the hero, so they never lie over the sheet as it goes. */
-  :global([data-ready][data-mode='day']) .side[data-over] :is(.rail, .chips) {
-    transition: visibility 0s linear var(--dur-sheet);
-  }
-
-  /* The Night bar: the sheet's header strip, fixed. Hidden by Day. Over the hero it waits above the screen while
-     the sheet's own header shows, and slides down once that has scrolled away. On a phone it steps up out of the
-     way going down, as the chips do. */
   .bar {
-    display: none;
     position: fixed;
     inset: 0 0 auto;
     z-index: 6;
-    align-items: stretch;
-    min-block-size: var(--ws-bar-h);
-    border-block-end: var(--hair) solid var(--ws-rule);
-    background: var(--ws-ground);
-    color: var(--ws-text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-block-size: var(--bar-h);
+    padding-inline: var(--margin);
+    border-block-end: var(--border);
+    background: var(--c-ground);
     transition:
       translate var(--dur-base) var(--ease-out),
       visibility 0s linear;
   }
-  :global([data-mode='night']) .bar {
-    display: flex;
-  }
-  .side[data-sheet] .bar {
-    translate: 0 -100%;
+  .bar:is([data-away], [data-hidden]) {
+    translate: 0 calc(-100% - var(--hair));
     visibility: hidden;
     transition:
       translate var(--dur-base) var(--ease-out),
       visibility 0s linear var(--dur-base);
   }
-  .bar :focus-visible {
-    outline: var(--focus-width) solid var(--ws-text);
-    outline-offset: calc(-1 * var(--focus-width) - var(--hair));
-  }
-  .bar-home {
+  .ident {
     display: flex;
     align-items: center;
     gap: var(--space-3);
-    padding-inline: var(--margin) var(--space-5);
-    color: var(--ws-text);
-    font-size: var(--step-0);
-    font-weight: 600;
-    text-decoration: none;
-  }
-  .cells {
-    display: grid;
-    grid-template-columns: repeat(5, auto);
-    margin: 0 0 0 auto;
-    padding: 0;
-    list-style: none;
-  }
-  .cell {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    block-size: 100%;
     min-block-size: var(--touch);
-    padding-inline: var(--space-5);
-    border: 0;
-    border-inline-start: var(--hair) solid var(--ws-rule);
-    background: transparent;
-    color: var(--ws-muted);
-    font-family: var(--font-mono);
-    font-size: var(--ws-label);
-    letter-spacing: var(--track-label);
-    text-transform: uppercase;
+    font-weight: var(--weight-strong);
     text-decoration: none;
-    cursor: pointer;
-    transition:
-      color var(--dur-fast) var(--ease-out),
-      background-color var(--dur-fast) var(--ease-out);
   }
-  .cell-n {
-    color: var(--ws-thin);
-  }
-  .cell[aria-current] {
-    color: var(--ws-text);
-    background: var(--ws-panel);
-  }
-  /* The reading line along each cell's foot: full for sections read, filling for the current one. */
-  .cell-fill {
-    position: absolute;
-    inset: auto 0 calc(-1 * var(--hair));
-    block-size: var(--ws-read-line);
-    background: var(--ws-line);
-    transform: scaleX(var(--p, 0));
-    transform-origin: left;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .cell:hover {
-      color: var(--ws-text);
-      background: var(--ws-panel);
-    }
-  }
-  .bar-index {
-    display: none;
-    margin-inline-start: auto;
-  }
-  .bar-switch {
-    --fg: var(--ws-text);
-    --fg-muted: var(--ws-muted);
-    --fg-on: var(--ws-ground);
+  ul {
     display: flex;
-    align-items: center;
-    padding-inline: var(--space-4) var(--margin);
-    border-inline-start: var(--hair) solid var(--ws-rule);
-  }
-  @media (max-width: 47.99rem) {
-    .bar-name,
-    .cells {
-      display: none;
-    }
-    .bar-home {
-      padding-inline-end: var(--space-3);
-    }
-    .bar-index {
-      display: flex;
-      flex: 1;
-      padding-inline: var(--space-3);
-    }
-    .cell-n:empty {
-      display: none;
-    }
-    .bar-switch {
-      padding-inline-start: var(--space-3);
-    }
-    .side[data-hidden] .bar {
-      translate: 0 -100%;
-    }
-  }
-  .side:not([data-over]) {
-    --fg: var(--c-text);
-    --fg-muted: var(--c-muted);
-    --fg-on: var(--c-ground);
-    --chip: var(--c-ground);
-  }
-  .n,
-  .num,
-  .note,
-  .kicker,
-  .chip,
-  .flag-in {
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    letter-spacing: var(--track-label);
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  .toggle svg,
-  .chip svg {
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    flex: none;
-  }
-  /* Open: the panel's divider slides across, as the panel itself does. */
-  .toggle path,
-  .chip path {
-    transition: translate var(--dur-base) var(--ease-out);
-  }
-  .side[data-open] :is(.toggle, .chip) path {
-    translate: var(--space-1) 0;
-  }
-
-  /* The rail (wide screens). */
-  .rail {
-    display: none;
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 5;
-    isolation: isolate;
-    inline-size: var(--rail);
-    padding-block: calc(var(--bar-edge) + var(--space-3)) var(--space-4);
-    grid-template-rows: auto auto minmax(0, 1fr) auto;
-    justify-items: center;
-    row-gap: var(--space-2);
-  }
-  /* Below the hero's edge: the page's ground and a hairline. Above it: only the hairline, in the hero's ink. */
-  .rail::before,
-  .rail::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    z-index: -1;
-    pointer-events: none;
-    border-inline-end: var(--hair) solid var(--c-rule);
-  }
-  .rail::before {
-    inset-block: var(--edge, 0px) 0;
-    background: var(--c-ground);
-  }
-  .rail::after {
-    inset-block: 0 auto;
-    block-size: var(--edge, 0px);
-    border-color: color-mix(in oklch, var(--c-hero-text) 22%, transparent);
-  }
-  .rail [data-item] {
-    --fg: var(--c-text);
-    --fg-muted: var(--c-muted);
-    --fg-on: var(--c-ground);
-    --mark-accent: var(--c-accent);
-    color: var(--fg);
-  }
-  /* By Night the footer is sky as well (src/styles/night/seams.css): clear over it, as over the hero. By Day
-     the footer is the print and the rail keeps its ground, as before. */
-  :global([data-mode='night']) .rail::before {
-    background: linear-gradient(to bottom, var(--c-ground) calc(100% - var(--foot-edge, 0px)), transparent 0);
-  }
-  .rail [data-item][data-on-hero],
-  :global([data-mode='night']) .rail [data-item][data-on-foot] {
-    --fg: var(--c-hero-text);
-    --fg-muted: var(--c-hero-muted);
-    --fg-on: var(--c-hero-ground);
-    --mark-accent: var(--c-hero-accent);
-  }
-  .home,
-  .toggle {
-    display: grid;
-    place-items: center;
-    inline-size: var(--touch);
-    block-size: var(--touch);
-    border-radius: var(--radius);
-    color: var(--fg);
-  }
-  .toggle {
+    gap: var(--space-2);
     padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
-    transition: background-color var(--dur-fast) ease;
-  }
-  .side[data-open] .toggle {
-    background: color-mix(in oklch, var(--fg) 12%, transparent);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .toggle:hover {
-      background: color-mix(in oklch, var(--fg) 8%, transparent);
-    }
-  }
-  .toggle:active,
-  .open:active {
-    scale: 0.96;
-  }
-  .home:focus-visible,
-  .toggle:focus-visible,
-  .tab:focus-visible,
-  .chip:focus-visible {
-    outline: var(--focus-width) solid var(--fg);
-    outline-offset: calc(var(--focus-width) * -1);
-  }
-
-  /* Index tabs: the sections share the rail's height, each its number and its name read down the tab. */
-  .tabs {
-    align-self: stretch;
-    justify-self: stretch;
-    display: flex;
-    flex-direction: column;
-    min-block-size: 0;
     list-style: none;
-    margin: var(--space-2) 0;
-    padding: 0;
   }
-  .tabs li {
-    flex: 1 1 auto;
+  nav a {
     display: flex;
-  }
-  .tab {
-    --tab-rule: color-mix(in oklch, var(--fg) 20%, transparent);
-    position: relative;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: var(--space-2);
-    padding-block: var(--space-3);
-    border-block-start: var(--hair) solid var(--tab-rule);
-    color: var(--fg-muted);
-    text-decoration: none;
-    transition:
-      color var(--dur-fast) ease,
-      background-color var(--dur-fast) ease;
-  }
-  .tabs li:last-child .tab {
-    border-block-end: var(--hair) solid var(--tab-rule);
-  }
-  .t {
-    writing-mode: vertical-rl;
-    font-family: var(--font-sans);
-    font-size: var(--step--1);
-    font-weight: 600;
-    font-stretch: var(--wdth-condensed);
-    letter-spacing: var(--track-label);
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-  /* The reading line: dotted ahead, solid in the accent behind. */
-  .tab::before,
-  .fill {
-    content: '';
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: var(--space-1);
-  }
-  .tab::before {
-    border-inline-start: var(--hair) dotted var(--fg-muted);
-  }
-  .fill {
-    inline-size: var(--strike);
-    translate: calc(var(--hair) / -2) 0;
-    background: var(--mark-accent);
-    transform: scaleY(var(--p, 0));
-    transform-origin: top;
-  }
-  .tab[aria-current] {
-    color: var(--fg);
-    background: color-mix(in oklch, var(--fg) 7%, transparent);
-  }
-  .tab[aria-current] .n {
-    color: var(--mark-accent);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tab:hover {
-      color: var(--fg);
-      background: color-mix(in oklch, var(--fg) 10%, transparent);
-    }
-  }
-  /* What is inside, beside the rail on hover or focus. Not while the index is open: it says the same. */
-  .flag {
-    position: absolute;
-    inset-inline-start: calc(100% + var(--space-2));
-    inset-block-start: 50%;
-    display: grid;
-    gap: var(--space-1);
-    translate: calc(var(--space-2) * -1) -50%;
-    padding: var(--space-2) var(--space-3);
-    border: var(--border);
-    border-radius: var(--radius);
-    background: var(--c-ground);
-    color: var(--c-text);
-    box-shadow: var(--shadow-object);
-    opacity: 0;
-    pointer-events: none;
-    transition:
-      opacity var(--dur-fast) var(--ease-out),
-      translate var(--dur-fast) var(--ease-out);
-  }
-  .flag-t {
-    font-weight: 500;
-    font-stretch: var(--wdth-label);
-    font-size: var(--step-0);
-    white-space: nowrap;
-  }
-  .flag-in {
-    color: var(--c-muted);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .tab:hover .flag {
-      opacity: 1;
-      translate: 0 -50%;
-    }
-  }
-  .tab:focus-visible .flag {
-    opacity: 1;
-    translate: 0 -50%;
-  }
-  .side[data-open] .flag,
-  .rail[data-measuring] .flag {
-    display: none;
-  }
-  .rail:is([data-fit='current'], [data-fit='none']) .t {
-    display: none;
-  }
-  .rail[data-fit='current'] :is(.tab[aria-current], .tab[data-probe]) .t {
-    display: block;
-  }
-  .rail:is([data-fit='current'], [data-fit='none']) .tab {
-    justify-content: center;
-  }
-
-  /* Chips (phones and tablets). */
-  .chips {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 5;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: calc(var(--bar-edge) + var(--space-2)) calc(var(--margin) + var(--bar-edge)) 0;
-    color: var(--fg);
-    pointer-events: none;
-    transition: translate var(--dur-base) var(--ease-out);
-  }
-  .side[data-hidden] .chips {
-    translate: 0 calc(-100% - var(--space-2));
-  }
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    border-radius: var(--radius);
-    background: var(--chip);
-    color: var(--fg);
-    pointer-events: auto;
-    transition: background-color var(--dur-base) var(--ease-out);
-  }
-  .open {
-    position: relative;
     min-block-size: var(--touch);
     padding-inline: var(--space-3);
-    border: var(--hair) solid color-mix(in oklch, var(--fg) 30%, transparent);
-    cursor: pointer;
-  }
-  .chip-t {
-    display: inline-flex;
-    gap: var(--space-2);
-  }
-  .chip-t .num {
-    color: var(--fg-muted);
-  }
-  .chip-t .num:empty {
-    display: none;
-  }
-  /* How far through the section, along the button's foot. */
-  .chip-line {
-    position: absolute;
-    inset: auto var(--space-3) var(--space-1);
-    block-size: var(--hair);
-  }
-  .chip-fill {
-    position: absolute;
-    inset: 0;
-    background: var(--fg);
-    transform: scaleX(var(--p, 0));
-    transform-origin: left;
-  }
-
-  /* The index. */
-  .panel {
-    position: fixed;
-    inset: 0 auto 0 0;
-    inline-size: min(var(--panel-w), calc(100vw - var(--space-7)));
-    block-size: 100%;
-    max-block-size: none;
-    margin: 0;
-    padding: calc(var(--bar-edge) + var(--space-4)) var(--space-5) var(--space-5);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
-    border: 0;
-    border-inline-end: var(--border);
-    background: var(--c-ground);
-    color: var(--c-text);
-    transform: translateX(-100%);
-    transition:
-      transform var(--dur-base) var(--ease-out),
-      clip-path var(--dur-base) var(--ease-out),
-      overlay var(--dur-base) allow-discrete,
-      display var(--dur-base) allow-discrete;
-  }
-  .panel:popover-open {
-    display: flex;
-    flex-direction: column;
-    transform: none;
-  }
-  @starting-style {
-    .panel:popover-open {
-      transform: translateX(-100%);
-    }
-  }
-  .panel::backdrop {
-    background: color-mix(in oklch, var(--c-ground) 60%, transparent);
-  }
-  .who {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: var(--step-3);
-    line-height: var(--touch);
-    letter-spacing: var(--track-serif);
-  }
-  .kicker {
-    margin: var(--space-6) 0 var(--space-3);
     color: var(--c-muted);
-  }
-  .rows {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-block-start: var(--border-strong);
-  }
-  .rows > li {
-    border-block-end: var(--border);
-    transition:
-      opacity var(--dur-base) var(--ease-out),
-      translate var(--dur-base) var(--ease-out);
-    transition-delay: calc(var(--i) * var(--stagger));
-  }
-  @starting-style {
-    .panel:popover-open .rows > li {
-      opacity: 0;
-      translate: calc(var(--space-2) * -1) 0;
-    }
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: var(--touch);
-    padding-block-start: var(--space-2);
-    color: var(--c-text);
     text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out);
   }
-  .num,
-  .note {
-    color: var(--c-muted);
-  }
-  .entry {
-    font-weight: 500;
-    font-stretch: var(--wdth-label);
-    font-size: var(--step-1);
-    white-space: nowrap;
-    transition: translate var(--dur-fast) ease;
-  }
-  /* Rows are centred; a centred leader lands near the x-height's middle, where the page's leaders sit. */
-  .leader {
-    flex: 1;
-    min-inline-size: var(--space-4);
-    border-block-end: var(--hair) dotted var(--c-rule-strong);
-  }
-  .row[aria-current] .num {
-    color: var(--c-accent);
-  }
-  .row[aria-current] .leader,
-  .row:focus-visible .leader {
-    border-block-end-style: solid;
-    border-color: var(--c-text);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .row:hover .leader {
-      border-block-end-style: solid;
-      border-color: var(--c-text);
-    }
-    .row:hover .entry {
-      translate: var(--space-1) 0;
-    }
-  }
-  .row:focus-visible,
-  .subs a:focus-visible {
-    outline: var(--focus-width) solid var(--c-text);
-    outline-offset: calc(var(--focus-width) * -1);
-  }
-  /* What is inside: one line under the name, each a link. */
-  .subs {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--space-4);
-    list-style: none;
-    margin: 0;
-    padding: 0 0 var(--space-2) calc(var(--space-3) + 2ch);
-  }
-  .subs a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--space-6);
-    color: var(--c-muted);
-    text-decoration-line: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: var(--underline-offset);
-    transition:
-      color var(--dur-fast) ease,
-      text-decoration-color var(--dur-fast) ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .subs a:hover {
-      color: var(--c-text);
-      text-decoration-color: currentColor;
-    }
-  }
-  @media (pointer: coarse) {
-    .subs a {
-      min-block-size: var(--touch);
-    }
-  }
-  /* The foot: what is being built now (as the hero says it), and how to close. */
-  .foot {
-    --fg: var(--c-text);
-    --fg-muted: var(--c-muted);
-    --fg-on: var(--c-ground);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-block-start: auto;
-    padding-block-start: var(--space-6);
-  }
-  .now {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: var(--touch);
+  nav a:hover,
+  nav a:focus-visible,
+  nav a[aria-current] {
     color: var(--c-text);
+  }
+  /* The current section: a line under its name. */
+  nav a[aria-current] {
     text-decoration-line: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: var(--underline-offset);
-    transition: text-decoration-color var(--dur-fast) ease;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .now:hover {
-      text-decoration-color: currentColor;
-    }
-  }
-  .now:focus-visible {
-    outline: var(--focus-width) solid var(--c-text);
-    outline-offset: var(--focus-offset);
-  }
-  .hint {
-    display: none;
-    margin: 0;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .hint {
-      display: block;
-    }
-  }
-  .foot-switch {
-    display: flex;
-    flex-basis: 100%;
+    text-decoration-color: var(--c-text);
   }
 
-  /* Narrow: a long note drops under its name instead of running out of the panel. */
-  @media (max-width: 79.99rem) {
-    .row {
-      flex-wrap: wrap;
-      column-gap: var(--space-3);
-    }
-    .note {
-      margin-inline-start: auto;
-    }
-  }
-  /* Wide: the rail shows; the index unfolds from it without a scrim. */
-  @media (min-width: 80rem) {
-    .rail {
-      display: grid;
-    }
-    .chips {
-      display: none;
-    }
-    .panel {
-      inset-inline-start: var(--rail);
-      transform: none;
-      clip-path: inset(0 100% 0 0);
-    }
-    .panel:popover-open {
-      clip-path: inset(0);
-    }
-    @starting-style {
-      .panel:popover-open {
-        transform: none;
-        clip-path: inset(0 100% 0 0);
-      }
-    }
-    .panel::backdrop {
-      background: transparent;
-    }
-    .foot-switch {
-      display: none;
+  @media (width < 48rem) {
+    /* The name stays for screen readers; on a phone only the mark shows. */
+    .ident span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 </style>

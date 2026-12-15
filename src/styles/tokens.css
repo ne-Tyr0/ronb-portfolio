@@ -1,55 +1,24 @@
 /*
   Tokens: the only place design values live.
-  One scene, two lights (DESIGN.md "Rebuild: one scene, two lights"):
-    night  a gravitational lens over a near-black sky
-    day    the same figure as a sun print: prussian hero, reading sections on paper
-  Components use the semantic roles (--c-*), never the primitives. The roles switch at once with the
-  mode; the change is carried by the hero, which crossfades fixed layers by opacity (cheap, done by the
-  compositor), while the scene morphs. Animating the roles themselves restyled every element on every
-  frame: about 600 ms of main-thread work per switch (DESIGN.md "Hero performance pass").
+  One dark mode, monochrome (DESIGN.md "Monochrome"): a near-black and a near-white, neither at the extreme, and
+  the greys between them. No accent colour; what is live is shown in the text colour.
+  Components use the semantic roles (--c-*), never the primitives.
 */
 :root {
-  /* Primitives. Night: a sky over a console (DESIGN.md "Night remaster, built").
-     The sky (hero, footer): blue-black, warm starlight text, the black hole's amber ring (the scene's own).
-     The console (every section): graphite in three steps, white phosphor text, and one blue, Day's
-     cyanotype lifted to read by night, for what is live. */
-  --night-ground: oklch(0.135 0.009 273);       /* the sky */
-  --night-text: oklch(0.936 0.016 83);          /* starlight: the sky's text */
-  --night-muted: oklch(0.68 0.014 87);
-  --night-accent: oklch(0.806 0.11 77);         /* the ring's amber, read by the scene */
-  --night-console: oklch(0.18 0.004 255);       /* graphite: a dark grey, not black */
-  --night-panel: oklch(0.215 0.005 255);        /* a step up: plates, cards */
-  --night-bar: oklch(0.15 0.004 255);           /* a step down: the command strip */
-  --night-phosphor: oklch(0.94 0.006 250);      /* white phosphor: the console's text */
-  --night-label: oklch(0.72 0.01 250);
-  --night-rule: oklch(0.285 0.005 255);
-  --night-rule-strong: oklch(0.52 0.006 255);
-  --night-signal: oklch(0.78 0.075 257);        /* Day's cyanotype blue, lifted: only what is live */
-  /* Starlight in the hero's sky: mostly white, a faint spread of warm and cool. Scene only, never text. */
-  --night-star: oklch(0.96 0.012 265);
-  --night-star-warm: oklch(0.86 0.07 65);
-  --night-star-cool: oklch(0.85 0.05 250);
+  color-scheme: dark;
 
-  /* Day: prussian blue print and warm paper. Monochrome: the ink is the accent. */
-  --day-print: oklch(0.323 0.087 257);
-  --day-on-print: oklch(0.951 0.011 95);
-  --day-print-muted: oklch(0.81 0.036 259);
-  --day-paper: oklch(0.928 0.018 89);
-  --day-surface: oklch(0.898 0.022 90);
-  --day-ink: oklch(0.323 0.087 257);
-  --day-muted: oklch(0.475 0.049 260);
-  --day-rule: oklch(0.827 0.026 89);
-  --day-rule-strong: oklch(0.597 0.023 89);
+  /* Primitives: the Neutral pair, no tint (picked 2026-12-15 over Warm, Cool and Soft). */
+  --mono-ground: oklch(0.2 0 0);      /* #161616: dark, not black */
+  --mono-raised: oklch(0.235 0 0);    /* #1e1e1e: a step up, for panels, the footer and the arm's wall */
+  --mono-rule: oklch(0.32 0 0);       /* #333333: hairlines */
+  --mono-strong: oklch(0.52 0 0);     /* #696969: field borders and unlit dots, 3:1 on the ground */
+  --mono-muted: oklch(0.72 0 0);      /* #a4a4a4: secondary text, 7:1 */
+  --mono-text: oklch(0.935 0 0);      /* #e9e9e9: light, not white; 15:1 */
 
-  /* Type. Instrument Serif for display, Archivo for reading, Fragment Mono for every label and number. */
+  /* Type. Archivo for everything you read, Fragment Mono for labels and numbers. */
   --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Fragment Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
-
-  --wdth-display: 125%;   /* expanded, like stencilled flight hardware labels */
-  --wdth-label: 112%;
   --wdth-body: 100%;
-  --wdth-condensed: 75%;  /* tag lettering, like real RBF streamers */
 
   /* Modular scale, ratio 1.25, base 17px. Large steps are fluid. */
   --step--1: 0.8125rem;                                     /* 13px labels */
@@ -58,23 +27,18 @@
   --step-2: 1.66rem;                                        /* 27px */
   --step-3: clamp(1.66rem, 1.33rem + 1.1vw, 2.075rem);      /* 27 to 33px */
   --step-4: clamp(2.075rem, 1.6rem + 1.9vw, 2.594rem);      /* 33 to 41px */
-  --step-5: clamp(2.594rem, 1.7rem + 3.4vw, 4.05rem);       /* 41 to 65px */
+  --name-size: clamp(3.25rem, 0.75rem + 8.5vw, 9.5rem);     /* the hero name, 52 to 152px, one line from 390 */
+  --lede-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem);
+  --head-size: clamp(2.075rem, 1.4rem + 2.6vw, 3.5rem);     /* section titles, 33 to 56px */
+  --label-size: 0.6875rem;                                  /* 11px mono labels */
 
-  /* Hero name: one size in both modes, so nothing relayouts on switch. One line from 768, two on phones. */
-  --name-serif: clamp(4.5rem, 16.5vw, 15.5rem);
-  --name-serif-sm: 24vw;
-  --lede-serif: clamp(1.375rem, 1.1rem + 0.7vw, 1.75rem);
-  --mission-serif: clamp(3rem, 2rem + 3.6vw, 5.5rem);            /* lead mission title, 48 to 84px */
-  --mission-serif-sm: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);  /* other mission titles, 36 to 51px */
-  --serif-optical: 1.3;   /* Instrument Serif's small x-height: scale by this to match Archivo's apparent size */
-
+  --weight-display: 500;   /* the name and section titles: set large, so a lighter weight */
+  --weight-strong: 600;
   --lh-display: 0.86;
-  --lh-tight: 0.95;
   --lh-head: 1.15;
   --lh-snug: 1.45;
   --lh-body: 1.6;
   --track-display: -0.03em;
-  --track-serif: -0.015em;
   --track-head: -0.015em;
   --track-label: 0.09em;
   --measure: 66ch;
@@ -96,246 +60,64 @@
   --gutter: var(--space-4);
   --margin: var(--space-4);
   --max: 90rem;        /* 1440 */
-  /* Breakpoints. Media queries cannot read custom properties, so these two are the only
-     literals allowed outside this file: 48rem (768, 12 columns) and 80rem (1280, full nav, margin rail). */
+  /* Breakpoints. Media queries cannot read custom properties, so this is the only literal allowed outside this
+     file: 48rem (768, 12 columns). */
 
   /* Shape: machined, not soft. */
   --radius: 2px;
   --hair: 1px;
   --border: var(--hair) solid var(--c-rule);
   --border-strong: var(--hair) solid var(--c-text);
-  --touch: 2.75rem;     /* 44px minimum target */
-  --paper-edge: 10px;   /* day: paper margin around the print */
-  --paper-edge-sm: 6px;
-  --plate-ratio: 16 / 10;     /* screens: missions and games, one ratio, close to most screens */
-  --post-ratio: 4 / 5;        /* creative posts: Instagram's portrait post */
-  --tick-len: var(--space-3);   /* corner ticks inside figure plates */
-  --tick-inset: var(--space-3);
+  --touch: 2.75rem;    /* 44px minimum target */
+  --bar-h: 3.5rem;     /* the header: the hero's top strip and the bar that follows the page */
+  --dot: var(--space-2); /* a status dot */
+  --mark-ident: 1.375rem; /* the mark's default size (the header's home link) */
 
   /* Optical details. */
-  --code-size: 0.9em;        /* Fragment Mono runs large; this levels it with Archivo */
   --underline-offset: 0.2em; /* clears descenders */
-  --leader-rise: 0.3em;      /* dotted leaders sit near the x-height midline */
   --focus-width: 2px;
   --focus-offset: 3px;
-  --glow-print: 0 0 1px oklch(0.951 0.011 95 / 0.8), 0 0 18px oklch(0.951 0.011 95 / 0.2); /* photogram edge bleed */
-  --glow-none: none;
 
-  /* Components. */
-  --mark-ident: 1.375rem;    /* the mark's default size (the navigation's home link) */
-  --bar-edge: var(--paper-edge-sm); /* the navigation's inset from the screen's top: the paper margin above the print by day */
-  --bar-h: calc(var(--space-8) + var(--bar-edge) + var(--hair)); /* below 1280 px the navigation's buttons sit at the top; anchors land below them */
-  --strike: 2px;             /* navigation: the reading line down the rail's tabs, where it is solid */
-  --rail: var(--space-7);    /* navigation: the side rail, inside the page margin from 1280 px */
-  --panel-w: 26rem;          /* navigation: the index panel, wide enough for the longest row with its number */
-  --rbf-w: 2.5rem;           /* Remove Before Flight tag: long and narrow like the real streamer */
-  --rbf-h: 10.5rem;
-  --rbf-cord: 2rem;
-  --rbf-tilt: -4deg;          /* laid on the paper, not hung square */
-  --glow-tag: 0 0 6px oklch(0.951 0.011 95 / 0.25);
-  --grain-opacity: 0.55;     /* day: mottled sun-print texture */
-  --card-w: 22rem;           /* profile crew card, about a badge held at reading distance */
-  /* Footer (after pheratech.com and vs-goods.store). */
-  --name-ems: 4.4;           /* "Ron Araneta" is this many ems wide, so it can be set edge to edge */
-  --dial: clamp(10rem, 7rem + 13vw, 19rem); /* the rolling orbit dial's diameter, 160 to 304px */
-  --trail-r: 1.75rem;        /* the pointer's trail, its radius on the grid */
-  --trail-fade: 900ms;       /* the trail fades by two thirds in this */
-  --field-line: 0.1;         /* the grid's lines, their opacity where no trail is */
-  --dither: 3;               /* the trail's dots, one every this many device pixels */
-  --card-tilt: -2deg;        /* laid on the page, not pinned square */
-  /* Hazard tape across sections that still hold placeholders. Accent and ground, so it stays in the palette:
-     amber and black at night, prussian and paper by day. */
-  --tape-h: var(--space-6);
-  --tape-stripe: var(--space-2);
-  --tape-tilt: -1.5deg;
-  --tape-span: 120vw;        /* wider than the viewport, so the ends never show */
-  /* One shadow, only for physical objects laid on the page (tape, the RBF tag). */
-  --shadow-object: 0 1px 2px oklch(0.2 0.04 260 / 0.25), 0 6px 14px oklch(0.2 0.04 260 / 0.12);
+  /* The robot arm (src/scripts/arm, DESIGN.md "Robot arm: the ink claw"): drawn live in ink, in the text colour,
+     on the ground. */
+  --arm-ink-w: 1.6px;      /* the main stroke, the echo beside it, hatching, the hose */
+  --arm-ink-echo: 0.8px;
+  --arm-ink-hatch: 0.7px;
+  --arm-ink-hose: 3px;
+  --arm-echo: 0.55;        /* the echo stroke's opacity */
+  --arm-hatch-o: 0.85;
+  --arm-wobble: 1.5px;     /* how far the pen strays from the line */
+  --arm-sheet-min: 18rem;  /* the least height the arm gets to work in */
+  --arm-idle: 3200ms;      /* the arm parks after the pointer rests this long */
+  --arm-boil: 125ms;       /* the ink redraws its wobble this often, like hand-drawn animation */
 
   /* Motion: mechanical, no bounce. */
   --dur-fast: 150ms;         /* hovers */
-  --dur-base: 250ms;         /* switch thumb, small state changes */
-  --dur-slow: 400ms;         /* entrances */
-  --dur-swap: 200ms;         /* per-mode labels: old fades out, then new fades in */
-  --dur-mode: 900ms;         /* the hero's grounds cross over between modes */
-  --dur-morph: 1500ms;       /* the scene: lens to orbit and back (read by the WebGL scene) */
-  --spring-lens: 1400ms;     /* the lens's spring period: it glides after the pointer and settles (WebGL scene) */
-  --spring-lens-bounce: 0.25; /* how far that spring overshoots: 0 none, 1 never settles */
-  --reveal-grow: 1800ms;     /* the hole's mass grows from nothing as the scene starts (WebGL scene) */
-  /* Logo intro (DESIGN.md "Logo intro: Seam"): the TA mark draws itself, the pen runs on into a horizon line and
-     the night parts along it. Home page, Night, the first page of a visit. */
+  --dur-base: 250ms;         /* small state changes, the bar sliding in */
+  --dur-breath: 3000ms;      /* a live dot's slow breath */
+  /* Logo intro (DESIGN.md "Logo intro: Seam"): the mark draws itself, the pen runs on into a horizon line and the
+     dark parts along it. Home page, the first page of a visit. */
   --intro-draw: 900ms;       /* the pen draws the mark */
   --intro-in: 300ms;         /* the ink fills it */
   --intro-line: 450ms;       /* the pen runs on into a horizon line, edge to edge */
-  --intro-reveal: 1000ms;    /* the night parts along the line, in one stroke */
+  --intro-reveal: 1000ms;    /* the dark parts along the line, in one stroke */
   --intro-limit: 4000ms;     /* past the page's load, an intro still up is ended (its script failed) */
   --intro-mark: clamp(5.5rem, 16vmin, 10rem); /* the mark's size at the centre of the screen */
-  --ease-intro: cubic-bezier(0.83, 0, 0.17, 1);  /* one slow, fast, slow stroke across the screen (easings.net, easeInOutQuint) */
-  --stagger: 60ms;
-  --ease-reveal: cubic-bezier(0.5, 0, 0, 1); /* footer: rolling labels and the rising name (vs-goods.store's curve) */
-  --dur-reveal: 440ms;       /* footer: a label rolls over in this */
-  --dur-rise: 1000ms;        /* footer: each letter of the name rises in this */
-  --spring-roll: 700ms;      /* footer: the dial's spring period as it rolls after the pointer */
-  --spring-roll-bounce: 0.3; /* how far it overshoots */
+  --ease-intro: cubic-bezier(0.83, 0, 0.17, 1);  /* one slow, fast, slow stroke across the screen (easeInOutQuint) */
   --dur-travel: 300ms;       /* fast travel: an in-page link scrolls a screen or less in this; longer trips take longer */
   --dur-travel-max: 800ms;   /* the longest trip, top to bottom of the page */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* entrances, UI */
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move or morph on screen */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move on screen */
 }
 
-/* Night: the console's own sizes and bloom (src/styles/night/console.css). Day never reads them. */
+/* Semantic roles. */
 :root {
-  --fd-strip: 3rem;           /* the command strip along the bottom */
-  --fd-reticle: 7rem;         /* the tracking brackets' least size around the hole */
-  --fd-bloom: 0 0 0.9em;      /* a lit lamp's or the clock's bloom */
-  --fd-glow: color-mix(in oklch, var(--night-signal) 26%, transparent);
-}
-
-/* Hero layers that keep one colour in both modes: the switch fades the night layer over the day print,
-   so nothing under the scene is repainted while it morphs. */
-:root {
-  --c-hero-night: var(--night-ground);
-  --c-hero-print: var(--day-print);
-  --c-hero-paper: var(--day-paper);
-  --c-hero-label-night: var(--night-muted);
-  --c-hero-label-day: var(--day-print-muted);
-  --c-hero-console: var(--night-console); /* the console's graphite, for the sky's seams (fades with the night layer) */
-}
-
-/* Night: where the sky meets the console (src/styles/night/seams.css, DESIGN.md "Night seams, built"). */
-:root {
-  --dusk-hero: 16%;          /* the hero's foot, over which the sky dusks into the console at rest */
-  --dusk-foot: 16rem;        /* the footer's head, over which the console deepens into the sky and the grid fades in */
-  --handover: 65%;           /* scrolling: the sky has lifted to the console when the hero is this far gone */
-}
-
-/* Workshop: the redesign's Night, in drafts (DESIGN.md "Redesign brief: the engineering workshop", 2026-12-11).
-   A drawing set at night: lines for what is designed, dots for what is displayed. Mono, with colour only as
-   hardware signal lights, one state each: green live, orange an action, blue a display's glow. */
-:root {
-  --ws-ground: oklch(0.155 0.004 265);      /* the sheet: near-black, a breath of blue like a CAD viewport */
-  --ws-panel: oklch(0.19 0.004 265);        /* keys and cells */
-  --ws-line: oklch(0.93 0.004 265);         /* drawn outlines */
-  --ws-thin: oklch(0.7 0.006 265);          /* thin lines: centre lines, dimensions, the wall's face */
-  --ws-grid: oklch(0.34 0.005 265);         /* the crosshair grid, the wall's hatching */
-  --ws-text: oklch(0.95 0.003 265);
-  --ws-muted: oklch(0.68 0.006 265);
-  --ws-rule: oklch(0.3 0.005 265);
-  --ws-ink: oklch(0.93 0.025 85);           /* the owner's ink style by night: a warm white pen */
-  --ws-led-live: oklch(0.84 0.19 150);      /* green: tracking */
-  --ws-led-act: oklch(0.74 0.17 50);        /* orange: the grip, a tool change */
-  --ws-glow: oklch(0.66 0.17 255);          /* blue: the halftone display's ring */
-  --ws-dot-off: oklch(0.24 0.004 265);      /* an unlit LCD dot */
-  /* The render's materials (read by the WebGL looks): painted links, dark housings, machined steel, rubber. */
-  --ws-paint: oklch(0.76 0.004 265);
-  --ws-housing: oklch(0.42 0.004 265);
-  --ws-steel: oklch(0.88 0.006 265);
-  --ws-rubber: oklch(0.2 0.004 265);
-  /* Sizes. */
-  --ws-bar-h: 3.5rem;
-  --ws-read-line: 2px;        /* the reading line along a header cell's foot */
-  --ws-cell: 3rem;            /* the crosshair grid's pitch */
-  --ws-cross: 0.4375rem;      /* a crosshair's half-length, 7px */
-  --ws-hatch: 0.4375rem;      /* the wall's section hatching, line to line */
-  --ws-stroke: 1.25px;        /* drawn outlines */
-  --ws-stroke-thin: 0.75px;   /* centre lines, dimensions, hidden edges */
-  --ws-dash-hidden: 4 3;      /* drafting conventions: hidden edges, centre lines, phantom (the hose) */
-  --ws-dash-centre: 14 3 2 3;
-  --ws-dash-phantom: 18 3 3 3 3 3;
-  --ws-label: 0.6875rem;      /* 11px drawing labels */
-  --ws-lcd-gap: 0.16;         /* the gap between LCD dots, in dots */
-  --ws-name-max: 44rem;       /* the LCD name's widest */
-  --ws-lcd-read: 0.1875rem;   /* the live readout's dot pitch, 3px */
-  --ws-ink-w: 1.6px;          /* the ink look: its main stroke, the echo, hatching, the hose */
-  --ws-ink-echo: 0.8px;
-  --ws-ink-hatch: 0.7px;
-  --ws-ink-hose: 3px;
-  --ws-echo: 0.55;            /* the echo stroke's opacity */
-  --ws-hatch-o: 0.85;
-  --ws-wobble: 1.5px;         /* how far the ink look's pen strays from the line */
-  --ws-halftone: 0.375rem;    /* the halftone look's dot pitch, 6px */
-  --ws-shadow: 0.5;           /* the render look's shadow on the sheet, at its darkest */
-  /* Motion. */
-  --ws-lift: 0 var(--space-4) var(--space-7) oklch(0 0 0 / 0.55); /* the sheet's edge, as it slides between modes */
-  --ws-lift-reach: calc(var(--space-4) + var(--space-7)); /* how far that shadow reaches past the edge */
-  --dur-sheet: 1100ms;        /* the Night sheet slides off (to Day) or back on (to Night) */
-  --ws-cut: 1.5rem;           /* section drafts: a card's cut corner (SIM, SD) */
-  --ws-tray-r: 0.5rem;        /* section drafts: the parts tray and its slots */
-  --ws-stamp-w: 2px;          /* section drafts: a rubber stamp's ruled box */
-  --ws-stamp-tilt: -3deg;
-  --ws-screw: 0.75rem;        /* section drafts: a rack panel's screw heads */
-  /* Objects on black (section drafts, after the owner's reference board): each section is one object, matte
-     plastic lit from above, on a black ground. Object geometry is set in em from --obj-unit. */
-  --obj-ground: oklch(0.1 0 0);
-  --obj-body-hi: oklch(0.3 0.003 265);      /* matte black plastic, where the light falls */
-  --obj-body-lo: oklch(0.17 0.003 265);     /* and where it turns away */
-  --obj-recess: oklch(0.13 0.003 265);      /* a moulded label well */
-  --obj-lip: oklch(1 0 0 / 0.12);           /* the lit top edge */
-  --obj-shade: oklch(0 0 0 / 0.6);          /* the lower edge, a recess's inner shadow */
-  --obj-drop: drop-shadow(0 1.75rem 2.5rem oklch(0 0 0 / 0.75)) drop-shadow(0 0.375rem 0.5rem oklch(0 0 0 / 0.5));
-  --obj-print: oklch(0.8 0.004 265);        /* pad-printed text on the plastic */
-  --obj-emboss: oklch(0.34 0.003 265);      /* moulded lettering */
-  --obj-white-hi: oklch(0.97 0.004 95);     /* white plastic (the floppy) */
-  --obj-white-lo: oklch(0.86 0.005 95);
-  --obj-metal-hi: oklch(0.62 0.004 265);    /* the floppy's shutter */
-  --obj-metal-lo: oklch(0.4 0.004 265);
-  --obj-paper: oklch(0.78 0.004 90);        /* the stamp */
-  --obj-paper-ink: oklch(0.16 0.003 265);
-  --obj-screen: oklch(0.12 0.012 255);      /* a display, its glass faintly blue */
-  --obj-unit: 1rem;
-  --obj-felt: oklch(0.075 0 0);             /* the table's top, round the sheet */
-  --obj-card: oklch(0.36 0.003 265);        /* the folder's polypropylene, faintly see-through */
-  --dur-flip: 600ms;                        /* a part turned over on the table */
-  --obj-lift: drop-shadow(0 3rem 3.5rem oklch(0 0 0 / 0.8)) drop-shadow(0 0.75rem 1rem oklch(0 0 0 / 0.5)); /* a part held up */
-  --obj-screen-off: oklch(0.17 0.01 255);   /* a screen's unlit dots */
-  --obj-paper-rule: oklch(0 0 0 / 0.1);     /* ruled lines on a label */
-  --obj-paper-back: oklch(0.81 0.004 90);   /* the back of a paper part, a little lighter */
-  --obj-paper-muted: oklch(0.4 0.004 265);  /* small print on paper */
-  --obj-micro: 0.5625rem;     /* 9px spec text, as printed on a card */
-  --obj-hole: 0.3em;          /* the stamp's perforation: hole radius, pitch */
-  --obj-pitch: 0.75em;
-  --ws-idle: 3200ms;          /* the arm parks after the pointer rests this long */
-  --ws-boil: 125ms;           /* the ink look redraws its wobble this often, like hand-drawn animation */
-}
-/* Semantic roles per mode. Night is the default when no script has run. */
-:root,
-[data-mode='night'] {
-  color-scheme: dark;
-  --c-ground: var(--night-console);
-  --c-surface: var(--night-panel);
-  --c-text: var(--night-phosphor);
-  --c-muted: var(--night-label);
-  --c-rule: var(--night-rule);
-  --c-rule-strong: var(--night-rule-strong);
-  --c-accent: var(--night-signal);
-  --c-on-accent: var(--night-ground);
-  --c-hero-ground: var(--night-ground);
-  --c-hero-text: var(--night-text);
-  --c-hero-muted: var(--night-muted);
-  --c-hero-accent: var(--night-signal);
-  --c-plate: var(--night-panel);
-  --c-on-plate: var(--night-phosphor);
-  --c-plate-muted: var(--night-label);
-  --c-bar: var(--night-bar);   /* Night only: the command strip's ground */
-}
-[data-mode='day'] {
-  color-scheme: light;
-  --c-ground: var(--day-paper);
-  --c-surface: var(--day-surface);
-  --c-text: var(--day-ink);
-  --c-muted: var(--day-muted);
-  --c-rule: var(--day-rule);
-  --c-rule-strong: var(--day-rule-strong);
-  --c-accent: var(--day-ink);
-  --c-on-accent: var(--day-paper);
-  --c-hero-ground: var(--day-print);
-  --c-hero-text: var(--day-on-print);
-  --c-hero-muted: var(--day-print-muted);
-  --c-hero-accent: var(--day-on-print);
-  /* Figure plates are small prints: prussian on the paper, like the hero. */
-  --c-plate: var(--day-print);
-  --c-on-plate: var(--day-on-print);
-  --c-plate-muted: var(--day-print-muted);
+  --c-ground: var(--mono-ground);
+  --c-raised: var(--mono-raised);
+  --c-rule: var(--mono-rule);
+  --c-strong: var(--mono-strong);
+  --c-muted: var(--mono-muted);
+  --c-text: var(--mono-text);
 }
 
 @media (min-width: 48rem) {
@@ -343,109 +125,15 @@
     --cols: 12;
     --gutter: var(--space-5);
     --margin: clamp(var(--space-6), 4vw, var(--space-8));
-    --rbf-w: 3.25rem;
-    --rbf-h: 14rem;
-    --rbf-cord: 3.5rem;
-    --bar-edge: var(--paper-edge);
   }
 }
 
-/* Reduced motion: nothing travels. Colours still cross over, gently, because they explain the change. */
+/* Reduced motion: nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
     --dur-base: 0ms;
-    --dur-slow: 0ms;
-    --dur-morph: 0ms;
-    --dur-mode: 300ms;
-    --dur-sheet: 300ms;
-    --dur-flip: 0ms;
-    --stagger: 0ms;
-    --dur-reveal: 0ms;
-    --dur-rise: 0ms;
     --dur-travel: 0ms;
     --dur-travel-max: 0ms;
   }
-}
-
-/* Monochrome drafts (2026-12-15, DESIGN.md "Monochrome"): Day retires and Night becomes one dark mode, a near-black
-   and a near-white, neither at the extreme. Four pairs, compared at /drafts/mono/?p=a|b|c|d; the chosen one becomes
-   the site's palette and the others go. Each pair: ground, raised (a step up: panels, the arm's wall), rule
-   (hairlines), strong (field borders, 3.3:1 on the ground), muted (secondary text, 7:1), text (15:1; 12:1 for D). */
-:root {
-  --mono-a-ground: oklch(0.2 0 0);            /* A Neutral: #161616 */
-  --mono-a-raised: oklch(0.235 0 0);
-  --mono-a-rule: oklch(0.32 0 0);
-  --mono-a-strong: oklch(0.52 0 0);
-  --mono-a-muted: oklch(0.72 0 0);
-  --mono-a-text: oklch(0.935 0 0);            /* #e9e9e9 */
-  --mono-b-ground: oklch(0.205 0.006 60);     /* B Warm, soot and bone: #191714 */
-  --mono-b-raised: oklch(0.24 0.007 60);
-  --mono-b-rule: oklch(0.325 0.008 65);
-  --mono-b-strong: oklch(0.525 0.01 70);
-  --mono-b-muted: oklch(0.725 0.012 80);
-  --mono-b-text: oklch(0.94 0.014 85);        /* #efebe1 */
-  --mono-c-ground: oklch(0.2 0.008 255);      /* C Cool, graphite and frost: #14161a */
-  --mono-c-raised: oklch(0.235 0.009 255);
-  --mono-c-rule: oklch(0.32 0.01 255);
-  --mono-c-strong: oklch(0.52 0.012 255);
-  --mono-c-muted: oklch(0.72 0.012 250);
-  --mono-c-text: oklch(0.94 0.006 250);       /* #e8ebef */
-  --mono-d-ground: oklch(0.25 0.002 90);      /* D Soft, charcoal and chalk: #222220 */
-  --mono-d-raised: oklch(0.285 0.002 90);
-  --mono-d-rule: oklch(0.37 0.003 90);
-  --mono-d-strong: oklch(0.56 0.004 90);
-  --mono-d-muted: oklch(0.74 0.004 90);
-  --mono-d-text: oklch(0.9 0.005 90);         /* #dfdeda */
-  --mono-name: clamp(3.25rem, 0.75rem + 8.5vw, 9.5rem); /* the hero name, 52 to 152px, one line from 390 */
-  --mono-lede: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem);
-  --mono-head: clamp(2.075rem, 1.4rem + 2.6vw, 3.5rem);  /* section titles */
-}
-:root[data-mono='a'] {
-  --mono-ground: var(--mono-a-ground);
-  --mono-raised: var(--mono-a-raised);
-  --mono-rule: var(--mono-a-rule);
-  --mono-strong: var(--mono-a-strong);
-  --mono-muted: var(--mono-a-muted);
-  --mono-text: var(--mono-a-text);
-}
-:root[data-mono='b'] {
-  --mono-ground: var(--mono-b-ground);
-  --mono-raised: var(--mono-b-raised);
-  --mono-rule: var(--mono-b-rule);
-  --mono-strong: var(--mono-b-strong);
-  --mono-muted: var(--mono-b-muted);
-  --mono-text: var(--mono-b-text);
-}
-:root[data-mono='c'] {
-  --mono-ground: var(--mono-c-ground);
-  --mono-raised: var(--mono-c-raised);
-  --mono-rule: var(--mono-c-rule);
-  --mono-strong: var(--mono-c-strong);
-  --mono-muted: var(--mono-c-muted);
-  --mono-text: var(--mono-c-text);
-}
-:root[data-mono='d'] {
-  --mono-ground: var(--mono-d-ground);
-  --mono-raised: var(--mono-d-raised);
-  --mono-rule: var(--mono-d-rule);
-  --mono-strong: var(--mono-d-strong);
-  --mono-muted: var(--mono-d-muted);
-  --mono-text: var(--mono-d-text);
-}
-/* The arm reads its colours from the workshop roles; in the drafts they follow the pair, and its status light is
-   the text colour, not green or orange. */
-:root[data-mono] {
-  --ws-ground: var(--mono-ground);
-  --ws-panel: var(--mono-raised);
-  --ws-text: var(--mono-text);
-  --ws-ink: var(--mono-text);
-  --ws-line: var(--mono-text);
-  --ws-thin: var(--mono-muted);
-  --ws-muted: var(--mono-muted);
-  --ws-rule: var(--mono-rule);
-  --ws-grid: var(--mono-rule);
-  --ws-dot-off: var(--mono-rule);
-  --ws-led-live: var(--mono-text);
-  --ws-led-act: var(--mono-text);
 }

@@ -4,29 +4,26 @@ The personal site of Ron Araneta, a high-school builder making software for spac
 
 Live: [ne-tyr0.github.io/ronb-portfolio](https://ne-tyr0.github.io/ronb-portfolio/)
 
-Status: the design system, layout and every section are built. Project content is still marked
-`[PLACEHOLDER]` and fills in as it is written.
+Status: rebuilt as one dark, monochrome page (2026-12-15). The Work and About sections are plain versions
+on the current content until their own designs land; project content is still marked `[PLACEHOLDER]`.
 
 ## The idea
 
-One page, two kinds of light, one scene.
+One page, one dark mode, monochrome: a near-black (#161616) and a near-white (#e9e9e9), neither at the
+extreme, and the greys between them. No accent colour.
 
-- **Night, Event Horizon.** A point-mass gravitational lens bends the name, using the real thin-lens
-  equation, with an amber photon ring on a starfield. The pointer steers the lens.
-- **Day, Cyanotype.** A prussian-blue sun print with a torn paper edge. The pointer is a UV lamp that
-  exposes an orbit drawing, drawn to scale from the orbit equation.
-
-The Night / Day switch is a morph, not a page swap: the lens relaxes, the photon ring stretches into the
-orbit's ellipse, and the hero crosses from black to the prussian print on paper. Save-Data, a 2G connection or reduced
-motion get the same scene drawn on demand only. Without WebGL, without a usable graphics chip (where
-WebGL would run in software), or without JavaScript, the hero is the typeset name.
+- **Hero.** A robot arm bolted to the left wall, drawn live in ink from the owner's sketch. It follows the
+  pointer joint by joint, grips on a click, picks up the SIM card on its bench, and reaches for the links in
+  the header. Arrow keys and Space drive it too. Save-Data, a 2G connection or reduced motion get the arm
+  drawn once, at rest.
+- **Work, About, and the footer** with the message form.
 
 ## Built with
 
 - [Astro](https://astro.build) 7, static output, TypeScript strict
 - Plain CSS: every colour, size, space, radius and duration comes from `src/styles/tokens.css`
-- One WebGL fragment shader for the hero, loaded after first paint
-- Self-hosted fonts from Fontsource: Archivo, Fragment Mono, Instrument Serif
+- The arm on one 2D canvas, drawn only while something moves
+- Self-hosted fonts from Fontsource: Archivo and Fragment Mono
 - No UI framework and no third-party JavaScript in the page; no paid services
 
 ## Measured
@@ -36,25 +33,16 @@ WebGL would run in software), or without JavaScript, the hero is the typeset nam
 
 | Metric | Result | Budget |
 | --- | --- | --- |
-| Largest Contentful Paint | 1.2–1.5 s | 2.5 s |
+| Largest Contentful Paint | 1.4 s | 2.5 s |
 | Cumulative Layout Shift | 0 | 0.1 |
-| Night / Day switch, tap to next paint | 320–352 ms on the last run (712–928 ms before the hero performance pass) | 200 ms |
-| JavaScript on the landing page, gzipped | 9.2 KB | 170 KB |
+| A tap on the arm, to next paint | 160 ms | 200 ms |
+| JavaScript on the landing page, gzipped | 16.1 KB | 170 KB |
 
-`npm run bench`, the hero on the development laptop's integrated GPU (Intel UHD), 1440 x 900:
+On a desktop at 1440 x 900 the arm follows the pointer at 59 fps.
 
-| | 1x pixel density | 2x pixel density |
-| --- | --- | --- |
-| Scene renders at | 1x | 1.5x (adapted; full 2x where the GPU holds 60 fps) |
-| Idle frame rate, Night / Day | 60 / 60 fps | 60 / 60 fps |
-| Frame rate while switching | 59–60 fps | 59 fps |
-| Scene GPU time per frame | 0.2–0.5 ms | 0.5–1.0 ms |
-
-Not yet at budget: the switch's tap to next paint (see DESIGN.md, "Hero performance pass").
-
-`npm run audit`: axe-core finds no WCAG 2.2 AA violations on any page, in either mode, at 1440 and
-390 px. Text over the hero canvas is measured pixel by pixel (axe cannot see behind a canvas). A keyboard
-pass checks the skip link, that every Tab stop shows a focus ring, and that focus never gets trapped.
+`npm run audit`: axe-core finds no WCAG 2.2 AA violations on any page at 1440 and 390 px. Text under the
+arm's drawing is measured pixel by pixel (axe cannot see through the canvas). A keyboard pass checks the
+skip link, that every Tab stop shows a focus ring, and that focus never gets trapped.
 
 ## Run it
 
@@ -69,12 +57,11 @@ npm run dev        # http://localhost:4321
 | --- | --- |
 | `npm run check` | Astro and TypeScript diagnostics |
 | `npm run build` | Static site in `dist/` |
-| `npm run contrast` | WCAG contrast of every colour pair the modes use |
+| `npm run contrast` | WCAG contrast of every colour pair the page uses |
 | `npm run audit` | axe-core, contrast over imagery, keyboard pass (needs a build) |
-| `npm run perf` | Performance budgets and the no-WebGL / reduced-motion fallbacks (needs a build) |
+| `npm run perf` | Performance budgets and the reduced-motion fallback (needs a build) |
 | `npm run shoot` | Screenshots at 1440, 768 and 390 into `design/shots/` (needs a build) |
 | `npm run og` | Regenerates the share image `public/og.jpg` (needs a build) |
-| `npm run bench` | The hero's GPU, frame and switch costs on this machine, at 1x and 2x, and the density it settles on (needs a build) |
 
 The browser scripts drive an installed browser through `playwright-core`: Edge on Windows, Chrome
 elsewhere. Set `BROWSER_CHANNEL` to choose.
@@ -84,10 +71,10 @@ elsewhere. Set `BROWSER_CHANNEL` to choose.
 ```
 src/
   pages/          index (the one-page site), 404, specimen (the design system, unlisted)
-  components/     one file per section: Hero, Missions, Logbook, Experiments, Profile, Transmit
+  components/     one file per part: Hero, Work, About, Footer, Nav (the bar that follows the page), Intro
   data/           the content, kept apart from the layout
   styles/         tokens.css (every design value), base.css
-  scripts/hero/   the WebGL scene and its loader
+  scripts/arm/    the robot arm: its rig, its ink, its SIM card
 scripts/          audit, performance, screenshots, contrast, share image
 ```
 

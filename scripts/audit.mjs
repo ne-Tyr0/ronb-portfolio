@@ -1,5 +1,5 @@
-// Accessibility audit of the built site: axe-core (WCAG 2.2 A and AA, plus best practice) on every page in
-// both modes at 1440 and 390, then a keyboard pass on the home page: the skip link comes first and lands in
+// Accessibility audit of the built site: axe-core (WCAG 2.2 A and AA, plus best practice) on every page at 1440
+// and 390, then a keyboard pass on the home page: the skip link comes first and lands in
 // main, every Tab stop is visible and shows a focus ring, and focus never gets stuck.
 // Usage: npm run build && npm run audit        Exits 1 on any violation, so CI can run it.
 import { readFile } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import { serve, channel } from './serve.mjs';
 
 const axeSource = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const SETTLE_MS = 2600; // the hero effects start after idle; audit the page they leave behind
+const SETTLE_MS = 2600; // the logo intro plays on a first visit; audit the page it leaves behind
 const pages = [
   { name: 'home', path: '' },
   { name: 'specimen', path: 'specimen/' },
@@ -25,9 +25,9 @@ const fail = (msg) => {
   console.log(`  FAIL ${msg}`);
 };
 
-const open = async (path, width, mode) => {
+const open = async (path, width) => {
   const page = await browser.newPage({ viewport: { width, height: width < 768 ? 844 : 900 } });
-  await page.goto(`${site.url}${path}?mode=${mode}`, { waitUntil: 'networkidle' });
+  await page.goto(`${site.url}${path}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(SETTLE_MS);
   return page;
@@ -97,17 +97,18 @@ async function measureContrast(page, selectors) {
 
 try {
   for (const p of pages) {
-    for (const mode of ['night', 'day']) {
+    {
       for (const width of [1440, 390]) {
-        const page = await open(p.path, width, mode);
+        const page = await open(p.path, width);
         await page.addScriptTag({ content: axeSource });
         const result = await page.evaluate((values) => window.axe.run(document, { runOnly: { type: 'tag', values } }), tags);
-        const label = `${p.name} ${mode} ${width}`;
-        // Text over the hero's canvas or a gradient scrim: axe cannot see that background, so measure it.
+        const label = `${p.name} ${width}`;
+        // Text under the arm's drawing layer, over an image or a gradient: axe cannot see that background, so
+        // measure it by pixels.
         const overImagery = result.incomplete
           .filter((i) => i.id === 'color-contrast')
           .flatMap((i) => i.nodes)
-          .filter((n) => /image node|gradient/.test(n.any[0]?.message ?? ''))
+          .filter((n) => /image node|gradient|overlapped/.test(n.any[0]?.message ?? ''))
           .map((n) => n.target.join(' '));
         // The navigation bar is fixed and clear over the hero at the top of the page. axe reads the page
         // ground through the hero's canvas there, so the bar's text is measured by pixels too, not skipped.
@@ -153,7 +154,7 @@ try {
 
   // Keyboard pass, home page, both widths.
   for (const width of [1440, 390]) {
-    const page = await open('', width, 'night');
+    const page = await open('', width);
     console.log(`keyboard home ${width}`);
     const stop = () =>
       page.evaluate(() => {
@@ -185,7 +186,7 @@ try {
     if (!after?.inMain) fail(`after the skip link, focus went to ${after?.id ?? 'nothing'}, outside main`);
 
     // Walk every stop from the top until focus wraps.
-    await page.goto(`${site.url}?mode=night`, { waitUntil: 'networkidle' });
+    await page.goto(site.url, { waitUntil: 'networkidle' });
     await page.waitForTimeout(SETTLE_MS);
     const seen = [];
     for (let i = 0; i < 120; i++) {

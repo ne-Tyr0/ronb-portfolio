@@ -696,6 +696,17 @@ So the black hole, Day's cyanotype hero, the mode switch and the section drafts 
 
 None is pure black or pure white (today's Night ground, oklch 0.155, is darker than all four). The arm's status light is the text colour, not green or orange. Tokens: `--mono-{a,b,c,d}-*` and `--mono-*` in tokens.css, drafts only.
 
+### Built (owner: "A Neutral")
+
+The Neutral pair is the site's only palette: `--mono-*` primitives, `--c-*` roles (ground, raised, rule, strong, muted, text). The other pairs are gone.
+- Removed: Day (the cyanotype hero and its WebGL scene), the Night / Day switch, the black hole, the Night console, titles and seams, the footer's lit grid and rolling orbit dial, the side rail and index panel, Instrument Serif, and the drafts (arm, sections A to C, objects D, table D2, mono). The footer's toys went with the old look: they were amber and orbit-themed, and the page is now meant to be simple. A mono version can come back if the owner wants a toy at the foot as well as the arm.
+- Hero: the arm on the plain ground, bolted to a wall panel a step up; the header holds the name and Work, About, Contact, which the arm reaches for. The name in Archivo 500, 52 to 152px, along the foot, its top edge the bench. A small mono readout: the arm's status with a dot (lit while it moves), and where it aims. The arm's code now finds its parts by data attributes, has no dot-matrix readout, and reads its colours from the page roles.
+- The bar that follows the page: hidden while the hero's own header is on screen, then it slides in; marks the section you are in with an underline; on a phone it steps away while you scroll down.
+- Work and About: plain versions on the current content until the owner's designs. Work is the three projects with their facts; About is the owner's paragraph, the facts, and Experiments and Logbook as short lists.
+- Footer: the message form (disabled, with the offline notice, until a form service is chosen), Elsewhere, and the foot line.
+- Kept: the Seam intro (now in the page's colours), fast travel, the 404 and the specimen, rewritten small.
+- Checks: contrast, audit and perf moved to one mode. The audit now also measures text under the arm's canvas by pixels. Perf's interaction check is a tap on the arm instead of the switch; the WebGL fallbacks are gone with the WebGL.
+
 ## Rejected
 | What | Why |
 | --- | --- |

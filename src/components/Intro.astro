@@ -1,13 +1,12 @@
 ---
 // The logo intro (DESIGN.md "Logo intro: Seam"). The TA mark draws itself in one pen line and the ink fills it;
-// the pen runs on past the mark into a horizon line, edge to edge, and the night parts along it, the top half up
+// the pen runs on past the mark into a horizon line, edge to edge, and the dark parts along it, the top half up
 // and the bottom half down, each carrying its half of the mark, with the hero between them.
-// Once per visit: only when the visit starts on the home page, by Night, with full motion. Base.astro decides
-// before first paint and sets data-intro="play", so the overlay is up from the first frame and the hero is never
-// seen first. It never takes a click (pointer-events: none): a click, key, wheel or touch, or a switch to Day,
-// makes it step aside, and the click still lands. If the script below never runs, the CSS still ends on its own
-// and Base.astro takes the overlay down after --intro-limit.
-// The hero's labels wait for the intro to end, and so does the black hole forming (src/scripts/hero/scene.ts).
+// Once per visit: only when the visit starts on the home page with full motion. Base.astro decides before first
+// paint and sets data-intro="play", so the overlay is up from the first frame and the hero is never seen first. It
+// never takes a click (pointer-events: none): a click, key, wheel or touch makes it step aside, and the click still
+// lands. If the script below never runs, the CSS still ends on its own and Base.astro takes the overlay down after
+// --intro-limit.
 import raw from '../assets/ta-mark.svg?raw';
 const mark = raw.replace('<path ', '<path pathLength="1" ');
 ---
@@ -27,24 +26,21 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
   function run(el: HTMLElement) {
     let over = false;
     const kinds = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
-    const watch = new MutationObserver(() => root.dataset.mode !== 'night' && skip());
     const end = () => {
       if (over) return;
       over = true;
       kinds.forEach((k) => removeEventListener(k, skip, { capture: true }));
-      watch.disconnect();
       root.dataset.intro = 'done';
       delete root.dataset.introSkip;
       document.dispatchEvent(new CustomEvent('intro-end'));
     };
-    // A click, key, wheel or touch, or a switch to Day: the intro steps aside at once.
+    // A click, key, wheel or touch: the intro steps aside at once.
     const skip = () => {
       if (over || 'introSkip' in root.dataset) return;
       root.dataset.introSkip = '';
       setTimeout(end, time('--dur-base'));
     };
     kinds.forEach((k) => addEventListener(k, skip, { capture: true, passive: true }));
-    watch.observe(root, { attributes: true, attributeFilter: ['data-mode'] });
     // It is over when the last of its animations is (the halves, off screen).
     Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)).then(end, end);
   }
@@ -58,7 +54,7 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
     inset: 0;
     z-index: 100;
     pointer-events: none;
-    color: var(--c-hero-text);
+    color: var(--c-text);
     transition: opacity var(--dur-base) var(--ease-out);
   }
   :global(:root[data-intro='play']) .intro {
@@ -67,18 +63,13 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
   :global(:root[data-intro-skip]) .intro {
     opacity: 0;
   }
-  /* The hero's labels come in once the intro has handed over. */
-  :global(:root[data-intro='play'] [data-hero] .enter) {
-    animation-play-state: paused;
-  }
-
-  /* Two halves of the night, each with a copy of the mark centred on the seam, so each shows its half. */
+  /* Two halves of the dark, each with a copy of the mark centred on the seam, so each shows its half. */
   .half {
     position: absolute;
     inset-inline: 0;
     block-size: 50%;
     overflow: hidden;
-    background: var(--c-hero-night);
+    background: var(--c-ground);
   }
   .top {
     inset-block-start: 0;
@@ -153,7 +144,7 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
   }
 
   /* The pen does not stop at the mark: as the ink fills it, the pen runs on into a horizon line, edge to edge,
-     and the night parts along it, each half taking its own edge of the line. */
+     and the dark parts along it, each half taking its own edge of the line. */
   .top::after,
   .bottom::before {
     content: '';

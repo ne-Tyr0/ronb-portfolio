@@ -1,4 +1,4 @@
-// Stills of the robot arm draft (src/pages/drafts/arm.astro): one scripted run of the arm and its SIM card, shot at
+// Stills of the robot arm in the home page's hero (src/components/Hero.astro): one scripted run of the arm and its SIM card, shot at
 // each moment. Drives the page through its ?rec hooks (window.__arm), so every frame is deterministic. Uses the system
 // Edge, no browser download.
 // Usage: npm run build && node scripts/arm-shots.mjs [width] [height] [moment,...]
@@ -22,7 +22,7 @@ try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`${url}drafts/arm/?rec`);
+  await page.goto(`${url}?rec&motion=still`);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => '__arm' in window);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

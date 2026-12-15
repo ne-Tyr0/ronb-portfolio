@@ -1,0 +1,126 @@
+---
+// Work: the projects (src/data/missions.ts). A plain version on the current content; the owner designs this
+// section (DESIGN.md "Monochrome"). Owner-supplied facts only; the rest stays [PLACEHOLDER].
+import { missions } from '../data/missions';
+---
+
+<section class="grid work" id="work" aria-labelledby="work-title">
+  <header class="head">
+    <h2 id="work-title">Work</h2>
+    <p class="label">{missions.length} projects</p>
+  </header>
+  <ol class="list">
+    {
+      missions.map((m) => (
+        <li id={`m-${m.id}`}>
+          <article class="item" aria-labelledby={`m-${m.id}-name`}>
+            <h3 id={`m-${m.id}-name`} class="name">
+              {m.name}
+            </h3>
+            <div class="body">
+              <p class="line">{m.line}</p>
+              <dl class="facts">
+                <div>
+                  <dt class="label">Status</dt>
+                  <dd class="status">
+                    <span class:list={['dot', { live: m.live }]} aria-hidden="true" />
+                    {m.status}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="label">Role</dt>
+                  <dd>{m.role}</dd>
+                </div>
+                <div>
+                  <dt class="label">Stack</dt>
+                  <dd>{m.stack}</dd>
+                </div>
+                <div>
+                  <dt class="label">Repository</dt>
+                  <dd>{m.repo ? <a href={m.repo}>{m.alias ?? m.name}</a> : (m.alias ?? '[PLACEHOLDER] Link')}</dd>
+                </div>
+              </dl>
+            </div>
+          </article>
+        </li>
+      ))
+    }
+  </ol>
+</section>
+
+<style>
+  .work {
+    row-gap: var(--space-7);
+    padding-block: var(--space-9);
+    border-block-start: var(--border);
+  }
+  .head,
+  .list {
+    grid-column: 1 / -1;
+  }
+  .head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  h2 {
+    font-size: var(--head-size);
+    font-weight: var(--weight-display);
+  }
+  .list {
+    padding: 0;
+    list-style: none;
+    border-block-start: var(--border);
+  }
+  .item {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-6);
+    border-block-end: var(--border);
+  }
+  .name {
+    font-size: var(--step-3);
+    font-weight: var(--weight-display);
+  }
+  .body {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .line {
+    max-inline-size: var(--measure);
+    color: var(--c-muted);
+    line-height: var(--lh-snug);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-5);
+  }
+  .facts div {
+    display: grid;
+    gap: var(--space-1);
+    align-content: start;
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  @media (min-width: 48rem) {
+    .item {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--gutter);
+    }
+    .name {
+      grid-column: 1 / span 4;
+    }
+    .body {
+      grid-column: 5 / -1;
+    }
+    .facts {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

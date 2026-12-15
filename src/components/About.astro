@@ -1,0 +1,146 @@
+---
+// About: who builds this, the facts, and the two smaller things that used to be their own sections, the logbook
+// and the experiments, as short lists. A plain version on the current content; the owner designs this section
+// (DESIGN.md "Monochrome"). Owner-supplied facts only; the rest stays [PLACEHOLDER]. Privacy: no school name, no
+// location, no formal name.
+import { sheet } from '../data/profile';
+import { entries } from '../data/logbook';
+
+// The three trays the owner named. No pieces supplied yet (src/data/experiments.ts), so no counts.
+const trays = [
+  { name: 'Creative posts', note: 'On Instagram', count: '[PLACEHOLDER] posts' },
+  { name: 'Web games', note: 'Games that run in the browser', count: '[PLACEHOLDER] games' },
+  { name: 'Claude skills', note: 'Planned, open source', count: '[PLACEHOLDER] skills' },
+];
+---
+
+<section class="grid about" id="about" aria-labelledby="about-title">
+  <header class="head">
+    <h2 id="about-title">About</h2>
+  </header>
+  <p class="intro">
+    I’m a high-school student who builds software on the side: web games, creative experiments, and soon
+    open-source Claude skills. The long mission is research software for space science.
+  </p>
+  <dl class="facts">
+    {
+      sheet.map((s) => (
+        <div>
+          <dt class="label">{s.label}</dt>
+          <dd>{s.value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+
+  <div class="part">
+    <h3 class="label">Experiments</h3>
+    <ul class="rows">
+      {
+        trays.map((t) => (
+          <li>
+            <span class="row-name">{t.name}</span>
+            <span class="row-note">{t.note}</span>
+            <span class="label">{t.count}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="part">
+    <h3 class="label">Logbook</h3>
+    <ol class="rows">
+      {
+        entries.map((e) => (
+          <li>
+            <span class="label">{e.date}</span>
+            <span class="row-name">{e.title}</span>
+            <span class="row-note">{e.summary}</span>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .about {
+    row-gap: var(--space-7);
+    padding-block: var(--space-9);
+    border-block-start: var(--border);
+  }
+  .head,
+  .intro,
+  .facts,
+  .part {
+    grid-column: 1 / -1;
+  }
+  h2 {
+    font-size: var(--head-size);
+    font-weight: var(--weight-display);
+  }
+  .intro {
+    max-inline-size: 34ch;
+    font-size: var(--step-2);
+    line-height: var(--lh-head);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  .facts div {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border);
+  }
+  .part {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+  }
+  .rows {
+    padding: 0;
+    list-style: none;
+    border-block-start: var(--border);
+  }
+  .rows li {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-4);
+    border-block-end: var(--border);
+  }
+  .row-name {
+    font-weight: var(--weight-display);
+  }
+  .row-note {
+    color: var(--c-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .intro {
+      grid-column: 1 / span 7;
+    }
+    .facts {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .part {
+      grid-column: span 6;
+    }
+    .rows li {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+      align-items: baseline;
+      gap: var(--space-4);
+    }
+    ol.rows li {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    ol.rows .row-note {
+      grid-column: 2;
+    }
+  }
+</style>

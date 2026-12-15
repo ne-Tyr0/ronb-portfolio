@@ -1,7 +1,7 @@
 // Checkpoint screenshots at 1440, 768 and 390px using the system Edge (no browser download).
-// Usage: npm run build && npm run shoot -- [page[:mode] ...]
-//   page names, not paths (home, specimen); mode is night or day, or night-still / day-still for the
-//   on-demand render that Save-Data and reduced motion get. Default: home in both modes, plus the specimen.
+// Usage: npm run build && npm run shoot -- [page[:still] ...]
+//   page names, not paths (home, specimen); :still for the on-demand render that Save-Data and reduced motion
+//   get. Default: home and the specimen.
 // Names avoid Git Bash rewriting a bare "/" argument into a Windows path, and "?" or "&" needing quotes.
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -10,8 +10,8 @@ import { chromium } from 'playwright-core';
 const PORT = 4329;
 const pages = process.argv.slice(2).length
   ? process.argv.slice(2)
-  : ['home:night', 'home:day', 'specimen:night'];
-const SETTLE_MS = 2600; // effects start after idle, and the Day print takes 1.8s to develop
+  : ['home', 'specimen'];
+const SETTLE_MS = 2600; // the logo intro plays on a first visit
 const widths = [1440, 768, 390];
 const out = new URL('../design/shots/', import.meta.url);
 mkdirSync(out, { recursive: true });
@@ -30,9 +30,7 @@ try {
   for (const arg of pages) {
     const [slug = 'home', variant = ''] = arg.split(':');
     const query = new URLSearchParams();
-    const [mode, motion] = variant.split('-');
-    if (mode) query.set('mode', mode);
-    if (motion) query.set('motion', motion);
+    if (variant === 'still') query.set('motion', 'still');
     const route = (slug === 'home' ? '/' : `/${slug}`) + (query.size ? `?${query}` : '');
     for (const w of widths) {
       const page = await browser.newPage({ viewport: { width: w, height: w === 390 ? 844 : 900 }, deviceScaleFactor: 1 });

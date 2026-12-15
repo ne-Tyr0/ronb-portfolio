@@ -1,253 +1,204 @@
 ---
-// The hero. Night is the workshop sheet with the robot arm (Workshop.astro), laid over everything; by Day it slides
-// off and the blueprint print under it shows: the name, lede and status, with the orbit drawing the lamp exposes
-// (the WebGL scene). The print is always Day, so nothing under the sheet changes colour as it slides.
-// The print never repaints: it is painted once (DESIGN.md "Hero performance pass").
-import Workshop from './Workshop.astro';
+// The hero (DESIGN.md "Monochrome"): a robot arm bolted to the left wall, drawn live in the owner's ink style, with
+// a SIM card on the bench it can pick up, carry and drop. It follows the pointer, grips on a click, and reaches for
+// the header's links. The name sits along the foot; its top edge is the bench. A small status in the corner says
+// what the arm is doing and where it aims.
+import Mark from './Mark.astro';
+import { sections } from '../data/sections';
 ---
 
-<section class="hero" data-hero aria-labelledby="hero-name">
-  <div class="print" aria-hidden="true"></div>
-  <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#mottle)"></rect></svg>
-  <svg class="defs" width="0" height="0" aria-hidden="true">
-    <!-- Paper edge and sun-print mottling. Texture parameters live here with the texture. -->
-    <filter id="rough" x="-2%" y="-2%" width="104%" height="104%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="7" result="n"></feTurbulence>
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"></feDisplacementMap>
-    </filter>
-    <filter id="mottle" x="0" y="0" width="100%" height="100%">
-      <feTurbulence type="fractalNoise" baseFrequency="0.0035 0.006" numOctaves="4" seed="3" result="big"></feTurbulence>
-      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="11" result="fine"></feTurbulence>
-      <feBlend in="big" in2="fine" mode="multiply"></feBlend>
-      <feColorMatrix type="saturate" values="0"></feColorMatrix>
-    </filter>
-  </svg>
-  <div class="fx" data-hero-fx aria-hidden="true"></div>
+<section class="hero" id="top" data-arm aria-labelledby="hero-name">
+  <header class="top" data-arm-top>
+    <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
+    <nav class="links" aria-label="Sections">
+      <ul>
+        {
+          sections.map((s) => (
+            <li>
+              <a href={`#${s.id}`} data-reach>
+                {s.title}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </header>
 
-  <div class="stage">
-    <p class="plate label enter">Plate 01 · Day exposure<br />Orbit, drawn to scale</p>
-    <h1 class="name" id="hero-name" data-hero-name><span class="n1">Ron</span> <span class="n2">Araneta</span></h1>
-    <p class="lede enter">A high-school builder making software for space science.</p>
-    <p class="status label enter"><a href="#m-thwip"><span class="live" aria-hidden="true"></span>Now building: Thwip</a></p>
-    <p class="aux label enter" aria-hidden="true">Move the lamp to expose the drawing<br />e 0.55 · ν 117°</p>
+  <div
+    class="sheet"
+    role="application"
+    tabindex="0"
+    data-arm-sheet
+    aria-label="Robot arm with a claw. Arrow keys move it, Shift for bigger steps; Space or Enter closes the claw, picks up the SIM card from the bench and puts it down again."
+  >
+    <div class="wall"></div>
   </div>
-  <Workshop layer home />
+
+  <div class="foot" data-arm-bench>
+    <div class="title">
+      <h1 id="hero-name">Ron Araneta</h1>
+      <p class="lede">A high-school builder making software for space science.</p>
+    </div>
+    <div class="readout label" aria-hidden="true">
+      <p class="status"><span class="dot" data-arm-light data-state="off"></span><span data-arm-status>Parked</span></p>
+      <p>Aim <span class="aim" data-aim>0000, 0000</span></p>
+    </div>
+  </div>
+
+  <div class="layer" data-arm-layer aria-hidden="true"></div>
 </section>
 
 <script>
-  import '../scripts/hero/index';
+  import '../scripts/arm/index';
 </script>
 
 <style>
-  /* The print is Day's in both modes: by Night the sheet covers it. */
   .hero {
-    --c-hero-text: var(--day-on-print);
-    --c-hero-muted: var(--day-print-muted);
-    --c-hero-accent: var(--day-on-print);
     position: relative;
-    block-size: 100svh;
-    min-block-size: 40rem;
-    overflow: hidden;
-    background: var(--c-hero-paper); /* the margins by day; the night layer covers them at night */
-    color: var(--c-hero-text);
-  }
-  .hero .label {
-    color: var(--c-hero-muted);
-  }
-  .defs {
-    position: absolute;
-  }
-
-  /* The day print, torn edge and grain, painted once and never repainted. At night the night layer covers
-     the whole hero, margins included; switching fades it, so the torn edge appears as the paper comes up. */
-  .print {
-    position: absolute;
-    inset: var(--paper-edge-sm);
-    background: var(--c-hero-print);
-    filter: url(#rough);
-  }
-  .grain {
-    position: absolute;
-    inset-block-start: var(--paper-edge-sm);
-    inset-inline-start: var(--paper-edge-sm);
-    inline-size: calc(100% - var(--paper-edge-sm) * 2);
-    block-size: calc(100% - var(--paper-edge-sm) * 2);
-    mix-blend-mode: soft-light;
-    opacity: var(--grain-opacity);
-    pointer-events: none;
-  }
-  .fx {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-  }
-  .fx :global(canvas) {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    display: block;
-    opacity: 0;
-    transition: opacity var(--dur-slow) var(--ease-out);
-  }
-  .fx :global(canvas.on) {
-    opacity: 1;
-  }
-
-  .stage {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    max-inline-size: var(--max);
-    margin-inline: auto;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto auto;
-    grid-template-areas: 'plate . .' '. . .' 'name name name' 'lede status aux';
-    gap: var(--space-4) var(--space-5);
-    padding: var(--space-9) calc(var(--margin) + var(--paper-edge-sm)) var(--space-6);
-    pointer-events: none;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-block-size: 100svh;
+    overflow: hidden;
+    isolation: isolate;
   }
-  /* Under the sheet by Night: hidden once it has slid over, so its heading and link leave the page until Day. */
-  :global([data-mode='night']) .stage {
-    visibility: hidden;
+  /* The header: the name and the three links. The arm hangs below it and reaches up for the links. */
+  .top {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-block-size: var(--bar-h);
+    padding-inline: var(--margin);
+    border-block-end: var(--border);
   }
-  :global([data-ready][data-mode='night']) .stage {
-    transition: visibility 0s linear var(--dur-sheet);
+  .ident {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-block-size: var(--touch);
+    font-weight: var(--weight-strong);
+    text-decoration: none;
   }
-  .plate {
-    grid-area: plate;
+  .links ul {
+    display: flex;
+    gap: var(--space-2);
+    padding: 0;
+    list-style: none;
   }
-  .name {
-    grid-area: name;
-    justify-self: center;
-    text-align: center;
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: var(--name-serif);
+  .links a {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-3);
+    color: var(--c-muted);
+    text-decoration: none;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .links a:hover,
+  .links a:focus-visible {
+    color: var(--c-text);
+  }
+  /* Where the arm works. Its keyboard focus is a dashed frame, as a drawing program shows a selection. */
+  .sheet {
+    position: relative;
+    min-block-size: var(--arm-sheet-min);
+    cursor: crosshair;
+  }
+  .sheet:focus-visible {
+    outline-style: dashed;
+    outline-color: var(--c-muted);
+    outline-offset: calc(-1 * var(--space-2));
+  }
+  /* The wall the arm is bolted to: a step up from the ground, as wide as the arm's base (set by the script). */
+  .wall {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 1;
+    inline-size: var(--arm-wall, 0);
+    background: var(--c-raised);
+    border-inline-end: var(--border);
+  }
+  /* The foot: the bench's edge, the name, the line, the readout. */
+  .foot {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding: var(--space-6) var(--margin) var(--space-7);
+    border-block-start: var(--border);
+    background: var(--c-ground);
+  }
+  .title {
+    display: grid;
+    gap: var(--space-4);
+  }
+  h1 {
+    font-size: var(--name-size);
+    font-weight: var(--weight-display);
     line-height: var(--lh-display);
-    letter-spacing: var(--track-serif);
-    text-wrap: nowrap;
-    text-shadow: var(--glow-print); /* the photogram glow */
-  }
-  .n2 {
-    font-style: italic;
-  }
-  /* With the scene running it draws the letters; the DOM text is transparent and only its glow shows. */
-  .hero:global(.gl-on) .name {
-    color: transparent;
+    letter-spacing: var(--track-display);
   }
   .lede {
-    grid-area: lede;
-    align-self: end;
-    font-family: var(--font-serif);
-    font-size: var(--lede-serif);
-    line-height: var(--lh-head);
-    max-inline-size: 30ch;
-    text-wrap: balance;
+    max-inline-size: var(--measure);
+    color: var(--c-muted);
+    font-size: var(--lede-size);
+    line-height: var(--lh-snug);
   }
-  .hero .status {
-    grid-area: status;
-    align-self: end;
-    white-space: nowrap;
-    color: var(--c-hero-text);
-  }
-  /* The status jumps to the mission it names. The padding only grows the target; the negative margin keeps
-     the foot row's baseline where it was. */
-  .status a {
-    display: inline-block;
-    padding-block: var(--space-3);
-    margin-block: calc(var(--space-3) * -1);
-    pointer-events: auto;
-    text-decoration-line: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .status a:hover {
-      text-decoration-line: underline;
-      text-decoration-color: var(--c-hero-muted);
-    }
-  }
-  .hero .live {
-    background: var(--c-hero-accent);
-  }
-  .aux {
-    grid-area: aux;
-    align-self: end;
-    justify-self: end;
-    text-align: end;
-    line-height: var(--lh-body);
-  }
-
-  /* One-time entrance for the small text. The name does not animate: it is the largest paint. */
-  @keyframes enter {
-    from {
-      opacity: 0;
-      transform: translateY(var(--space-2));
-    }
-  }
-  .enter {
-    animation: enter var(--dur-slow) var(--ease-out) both;
-  }
-  .plate {
-    animation-delay: calc(var(--stagger) * 2);
-  }
-  .lede {
-    animation-delay: calc(var(--stagger) * 3);
+  .readout {
+    display: grid;
+    gap: var(--space-2);
   }
   .status {
-    animation-delay: calc(var(--stagger) * 4);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
   }
-  .aux {
-    animation-delay: calc(var(--stagger) * 5);
+  .status .dot {
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
-  /* The hint names an interaction that only exists once the scene runs. Without WebGL or JS it stays
-     hidden (its space kept, so nothing shifts), and its entrance waits for the scene's hand-over. */
-  .hero:not(.gl-on) .aux {
-    visibility: hidden;
-    animation-play-state: paused;
+  .status .dot:is([data-state='live'], [data-state='act']) {
+    border-color: var(--c-text);
+    background: var(--c-text);
   }
-  @media (prefers-reduced-motion: reduce) {
-    @keyframes enter {
-      from {
-        opacity: 0;
-      }
-    }
-    .enter {
-      animation-duration: var(--dur-mode);
-    }
+  .aim {
+    color: var(--c-text);
+  }
+  .layer {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .layer :global(.arm-ink) {
+    position: absolute;
+    inset: 0;
+    display: block;
   }
 
-  @media (max-width: 47.99rem) {
-    .stage {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto 1fr auto auto auto auto;
-      grid-template-areas: 'plate' '.' 'name' 'lede' 'status' 'aux';
+  @media (width < 48rem) {
+    /* The name stays for screen readers; on a phone only the mark shows. */
+    .ident span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
-    .n1,
-    .n2 {
-      display: block;
+    .foot {
+      padding-block-end: var(--space-6);
     }
-    .name {
-      font-size: var(--name-serif-sm);
-    }
-    .hero .status,
-    .aux {
-      justify-self: start;
-      text-align: start;
-    }
-  }
-  @media (min-width: 48rem) {
-    .print {
-      inset: var(--paper-edge);
-    }
-    .grain {
-      inset-block-start: var(--paper-edge);
-      inset-inline-start: var(--paper-edge);
-      inline-size: calc(100% - var(--paper-edge) * 2);
-      block-size: calc(100% - var(--paper-edge) * 2);
-    }
-    .stage {
-      padding-inline: calc(var(--margin) + var(--paper-edge));
+    .readout {
+      display: none;
     }
   }
 </style>

@@ -1,10 +1,12 @@
-// The robot arm (DESIGN.md "Robot arm: the ink claw"): mounts the arm on the hero, feeds it the pointer, the keyboard
-// and the nav, runs it only while something moves, and draws each frame in ink. ?rec stops the clock and exposes
-// window.__arm, so a script can drive the arm frame by frame for stills.
-import { Arm, degrees, geometry, type Frame, type Status, type Vec } from './rig';
+// The robot arm (DESIGN.md "Robot arm: the ink claw", "Monochrome"): mounts the arm on the hero, feeds it the
+// pointer, the keyboard and the header's links, runs it only while something moves, and draws each frame in ink.
+// The hero marks its parts with data attributes: data-arm on the hero, data-arm-layer for the drawing,
+// data-arm-top (the header: the arm hangs below it), data-arm-bench (the name block: the bench is its top edge),
+// data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
+// readout. ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame for stills.
+import { Arm, geometry, type Frame, type Status, type Vec } from './rig';
 import { createInk } from './ink';
-import { paint } from './lcd';
-import { px, time, token } from '../tokens';
+import { time } from '../tokens';
 
 const WORDS: Record<Status, string> = {
   parked: 'Parked',
@@ -14,7 +16,7 @@ const WORDS: Record<Status, string> = {
   grip: 'Grip',
   holding: 'Holding',
 };
-// The status light: green while the arm follows, orange while it grips or holds, dark when parked.
+// The status light: lit while the arm moves or holds, dark when parked.
 const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act' };
 
 const root = document.querySelector<HTMLElement>('[data-arm]');
@@ -26,53 +28,31 @@ function mount(root: HTMLElement): void {
     if (!e) throw new Error(`arm: missing ${s}`);
     return e;
   };
-  const layer = one<HTMLElement>('.ws-arm');
-  const bar = one<HTMLElement>('.ws-bar');
-  const block = one<HTMLElement>('.ws-block');
-  const sheet = one<HTMLElement>('.ws-sheet');
-  const lcd = one<HTMLCanvasElement>('.ws-readout');
-  const light = one<HTMLElement>('.ws-led');
-  const word = one<HTMLElement>('.ws-status-text');
-  const aimOut = one<HTMLElement>('[data-aim]');
+  const layer = one<HTMLElement>('[data-arm-layer]');
+  const bar = one<HTMLElement>('[data-arm-top]');
+  const block = one<HTMLElement>('[data-arm-bench]');
+  const sheet = one<HTMLElement>('[data-arm-sheet]');
+  const light = root.querySelector<HTMLElement>('[data-arm-light]');
+  const word = root.querySelector<HTMLElement>('[data-arm-status]');
+  const aimOut = root.querySelector<HTMLElement>('[data-aim]');
   const navLinks = [...root.querySelectorAll<HTMLElement>('[data-reach]')];
   const rec = new URLSearchParams(location.search).has('rec');
   const still = document.documentElement.dataset.motion === 'still';
-  const idleAfter = time('--ws-idle') / 1000;
+  const idleAfter = time('--arm-idle') / 1000;
   const arm = new Arm(idleAfter);
-  const ink = createInk(layer, time('--ws-boil') / 1000);
+  const ink = createInk(layer, time('--arm-boil') / 1000);
   let g = arm.g;
   let recClock = 0;
   const clock = (): number => (rec ? recClock : performance.now());
   let lastInput = -1e9;
 
-  // The readouts: joint angles on the dot-matrix display, the status light, the aim.
-  const ctx = lcd.getContext('2d');
-  const pitch = px('--ws-lcd-read');
-  const share = parseFloat(token('--ws-lcd-gap')) || 0;
-  const on = token('--ws-text');
-  const off = token('--ws-dot-off');
-  let shown = '';
+  // The readout: the status in words, the light, and where the claw is aimed.
   const readout = (f: Frame): void => {
-    const text = f.q.map((q, i) => `J${i} ${degrees(q)}`).join('|');
-    if (ctx && text !== shown) {
-      shown = text;
-      const dpr = devicePixelRatio || 1;
-      const step = Math.max(2, Math.round(pitch * dpr));
-      const w = 9 * 6 - 1;
-      const h = 4 * 8 - 1;
-      if (lcd.width !== w * step) {
-        lcd.width = w * step;
-        lcd.height = h * step;
-        lcd.style.width = `${(w * step) / dpr}px`;
-        lcd.style.height = `${(h * step) / dpr}px`;
-      }
-      paint(ctx, text, step, share, on, off);
-    }
     const p = f.aim ?? f.tcp;
     const xy = `${String(Math.max(0, Math.round(p.x))).padStart(4, '0')}, ${String(Math.max(0, Math.round(p.y))).padStart(4, '0')}`;
-    if (aimOut.textContent !== xy) aimOut.textContent = xy;
-    if (word.textContent !== WORDS[f.status]) word.textContent = WORDS[f.status];
-    light.dataset.state = LIGHT[f.status];
+    if (aimOut && aimOut.textContent !== xy) aimOut.textContent = xy;
+    if (word && word.textContent !== WORDS[f.status]) word.textContent = WORDS[f.status];
+    if (light) light.dataset.state = LIGHT[f.status];
   };
 
   const draw = (): Frame => {
@@ -125,7 +105,7 @@ function mount(root: HTMLElement): void {
     }
     g = next;
     arm.resize(g);
-    root.style.setProperty('--ws-wall', `${g.wall}px`);
+    root.style.setProperty('--arm-wall', `${g.wall}px`);
     ink.size(g);
     draw();
     wake();

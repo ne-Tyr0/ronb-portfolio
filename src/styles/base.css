@@ -1,4 +1,4 @@
-/* Element defaults and shared utilities (grid, label, mode visibility). Values come from tokens.css only. */
+/* Element defaults and shared utilities (grid, label, live dot). Values come from tokens.css only. */
 *,
 *::before,
 *::after {
@@ -10,7 +10,8 @@ html {
   font-stretch: var(--wdth-body);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* Section links land below the fixed navigation bar. */
+  background: var(--c-ground);
+  /* Section links land below the bar that follows the page. */
   scroll-padding-block-start: var(--bar-h);
 }
 
@@ -43,7 +44,7 @@ h3,
 h4 {
   line-height: var(--lh-head);
   letter-spacing: var(--track-head);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-wrap: balance;
 }
 
@@ -56,7 +57,7 @@ a {
   text-decoration-line: underline;
   text-decoration-thickness: var(--hair);
   text-underline-offset: var(--underline-offset);
-  text-decoration-color: var(--c-rule-strong);
+  text-decoration-color: var(--c-strong);
   transition: text-decoration-color var(--dur-fast) var(--ease-out);
 }
 
@@ -65,7 +66,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: var(--focus-width) solid currentColor;
+  outline: var(--focus-width) solid var(--c-text);
   outline-offset: var(--focus-offset);
   border-radius: var(--radius);
 }
@@ -93,69 +94,34 @@ svg {
 
 .label {
   font-family: var(--font-mono);
-  font-size: var(--step--1);
+  font-size: var(--label-size);
   line-height: var(--lh-head);
   letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--c-muted);
 }
 
-/* Live state ("now building", "in development"): a dot with a slow breath. Still mode keeps it lit. */
-.live {
+/* A status dot: an outline when idle, filled when live ("in development"), with a slow breath. Still mode keeps
+   it lit. */
+.dot {
   display: inline-block;
-  inline-size: var(--space-2);
-  block-size: var(--space-2);
-  margin-inline-end: var(--space-2);
+  flex: none;
+  inline-size: var(--dot);
+  block-size: var(--dot);
+  border: var(--hair) solid var(--c-strong);
   border-radius: 50%;
-  background: var(--c-accent);
-  vertical-align: middle;
 }
-:root:not([data-motion='still']) .live {
-  animation: breathe calc(var(--dur-morph) * 2) ease-in-out infinite;
+.dot.live {
+  border-color: var(--c-text);
+  background: var(--c-text);
+}
+:root:not([data-motion='still']) .dot.live {
+  animation: breathe var(--dur-breath) ease-in-out infinite;
 }
 @keyframes breathe {
   50% {
     opacity: 0.35;
   }
-}
-
-/* Figure plates (missions, experiments): one ratio on the plate colour, with corner ticks inside like the frame
-   of a contact print. Until an image exists the plate names what belongs in it (.ph). Sections place them.
-   align-self: start, or a stretched grid row would drive the width through the ratio. */
-.fig {
-  position: relative;
-  align-self: start;
-  aspect-ratio: var(--plate-ratio);
-  display: grid;
-  place-items: center;
-  margin: 0;
-  background: var(--c-plate);
-}
-.fig-post {
-  aspect-ratio: var(--post-ratio);
-}
-.fig::before {
-  --i: var(--tick-inset);
-  --t: var(--tick-len);
-  --m: var(--c-plate-muted);
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--m) 0 0) var(--i) var(--i) / var(--t) var(--hair) no-repeat,
-    linear-gradient(var(--m) 0 0) var(--i) var(--i) / var(--hair) var(--t) no-repeat,
-    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) var(--i) / var(--t) var(--hair) no-repeat,
-    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) var(--i) / var(--hair) var(--t) no-repeat,
-    linear-gradient(var(--m) 0 0) var(--i) calc(100% - var(--i)) / var(--t) var(--hair) no-repeat,
-    linear-gradient(var(--m) 0 0) var(--i) calc(100% - var(--i)) / var(--hair) var(--t) no-repeat,
-    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) calc(100% - var(--i)) / var(--t) var(--hair) no-repeat,
-    linear-gradient(var(--m) 0 0) calc(100% - var(--i)) calc(100% - var(--i)) / var(--hair) var(--t) no-repeat;
-}
-.fig .ph {
-  text-align: center;
-  color: var(--c-plate-muted);
 }
 
 /* Skip link: the first Tab stop on every page, out of sight until focused. */
@@ -186,11 +152,4 @@ main:focus {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Pieces that exist in one mode only carry data-only="night" or "day". Prefer a cross-fade (Hero .swap)
-   for anything visible on switch; this hard rule is for content that should not exist in the other mode. */
-[data-mode='night'] [data-only]:not([data-only~='night']),
-[data-mode='day'] [data-only]:not([data-only~='day']) {
-  display: none !important;
 }

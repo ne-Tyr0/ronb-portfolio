@@ -1,20 +1,20 @@
 ---
-// Not found. Every free static host serves dist/404.html for unknown paths; asset URLs are absolute (with
-// the base), so it renders the same at any depth.
+// Not found. Every free static host serves dist/404.html for unknown paths; asset URLs are absolute (with the
+// base), so it renders the same at any depth.
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import { url } from '../lib/url';
 ---
 
-<Base title="Off course · Ron Araneta" description="This page is not on the chart." noindex>
+<Base title="Not found · Ron Araneta" description="This page does not exist." noindex>
   <Nav />
-  <main id="main" class="grid lost" tabindex="-1" data-loc="404 Off course">
-    <p class="label rail">404 · Off course</p>
+  <main id="main" class="grid lost" tabindex="-1">
     <div class="body">
-      <h1 class="title">This page isn’t on the chart.</h1>
-      <p>The link may be old, or the address mistyped.</p>
-      <a class="go label" href={url()}>Back to the home page <span aria-hidden="true">→</span></a>
+      <p class="label">404 · Not found</p>
+      <h1>This page doesn’t exist.</h1>
+      <p class="note">The link may be old, or the address mistyped.</p>
+      <a class="go" href={url()}>Back to the home page</a>
     </div>
   </main>
   <Footer />
@@ -22,37 +22,25 @@ import { url } from '../lib/url';
 
 <style>
   .lost {
-    row-gap: var(--space-6);
-    padding-block: var(--space-10);
+    padding-block: calc(var(--bar-h) + var(--space-10)) var(--space-10);
   }
-  .rail,
   .body {
     grid-column: 1 / -1;
-  }
-  .body {
     display: grid;
     justify-items: start;
     gap: var(--space-5);
   }
-  .title {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: var(--mission-serif);
-    line-height: var(--lh-tight);
-    letter-spacing: var(--track-serif);
-    max-inline-size: 14ch;
+  h1 {
+    font-size: var(--head-size);
+    font-weight: var(--weight-display);
+    line-height: var(--lh-head);
+  }
+  .note {
+    color: var(--c-muted);
   }
   .go {
-    padding-block: var(--space-3);
-    color: var(--c-text);
-    text-decoration-line: none;
-  }
-  @media (min-width: 80rem) {
-    .rail {
-      grid-column: 1 / span 3;
-    }
-    .body {
-      grid-column: 4 / span 8;
-    }
+    display: flex;
+    align-items: center;
+    min-block-size: var(--touch);
   }
 </style>

@@ -1,383 +1,211 @@
 ---
-// The footer, on every page (owner picked round 3's F, 2026-12-09, without the track the dial lit along the
-// floor). Two references, used for their own moves:
-// - vs-goods.store: the name set edge to edge between two rules, its letters rising into place one after
-//   another once it is well in view; a round watch face on the floor above it that rolls sideways after the
-//   pointer, on a slightly bouncy spring, turning as it rolls; contact at the left edge, links stacked at the
-//   right edge, small things in the bottom corners; labels that roll over on hover, on its curve.
-// - pheratech.com: the footer as a dark field whose grid lights up where the pointer passes, in a fading trail
-//   of dithered dots.
-// Made this site's: the name in the hero's serif (Ron upright, Araneta italic); the watch is the orbit clock
-// (one Kepler orbit a minute, Dial.astro); the grid is the page's own columns and the light the hero's (amber
-// by Night, paper through the print by Day); the links are the page's sections. Touch: drag along the floor,
-// or tap it, and the dial rolls there; up and down still scroll. The moving parts load only as the footer
-// comes near (src/scripts/footer/). Without them (still mode, no script, no WebGL) the footer stands: CSS
-// column guides, the name in place, the dial showing the time it was built.
-import Dial from './Dial.astro';
-import { sections } from '../data/sections';
+// The footer (DESIGN.md "Monochrome"): the message form, the other channels, and the page's foot. Privacy: no raw
+// email on the page; the form forwards messages instead. While forwarding is on hold (src/data/transmit.ts, no
+// form service yet) the form is shown but disabled, and the notice comes before it, so nobody writes a message
+// they cannot send. Setting the endpoint arms it.
+import Mark from './Mark.astro';
+import { endpoint, channels } from '../data/transmit';
 import { url } from '../lib/url';
 
 interface Props {
   home?: boolean;
 }
 const { home = false } = Astro.props;
-// On the home page a bare hash keeps the trip inside the page; elsewhere the links go to the home page.
-const href = (hash: string) => (home ? hash : url(hash));
-const year = new Date().getFullYear();
-const first = [...'Ron'];
-const last = [...'Araneta'];
+const live = Boolean(endpoint);
+const built = new Date().toISOString().slice(0, 10);
 ---
 
-<footer class="foot" data-footer>
-  <canvas class="field" data-field aria-hidden="true"></canvas>
-  <div class="grid guides" data-guides aria-hidden="true">{Array.from({ length: 12 }, () => <span />)}</div>
-
-  <div class="grid top-row">
-    <div class="contact">
-      <p class="label kicker">Contact</p>
-      <a class="send" href={href('#transmit')}>
-        <span class="roll" data-label="Send a message"><span>Send a message</span></span>
-        <span class="arrow" aria-hidden="true">→</span>
-      </a>
+<footer class="foot" id="contact" aria-labelledby="contact-title">
+  <div class="grid top">
+    <div class="intro">
+      <h2 id="contact-title">Send a message</h2>
+      {
+        live ? (
+          <p class="note">The form forwards your message, so no address is shown here.</p>
+        ) : (
+          <p class="note" id="contact-status">
+            <span class="label off">
+              <span class="dot" aria-hidden="true" />
+              Offline
+            </span>
+            Message forwarding isn’t set up yet, so this form can’t send.
+          </p>
+        )
+      }
+      <div class="elsewhere">
+        <h3 class="label">Elsewhere</h3>
+        <ul>
+          {
+            channels.map((c) => (
+              <li>
+                <span class="label">{c.name}</span>
+                {c.href ? <a href={c.href}>{c.href.replace(/^https?:\/\//, '')}</a> : <span>[PLACEHOLDER] Link</span>}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
-    <nav class="sec" aria-label="Footer">
-      <ul>
-        {
-          sections.map((s) => (
-            <li>
-              <a href={href(`#${s.id}`)}>
-                <span class="roll" data-label={s.title}>
-                  <span>{s.title}</span>
-                </span>
-                <span class="n">{s.n}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <form class="form" method="post" action={endpoint} aria-describedby={live ? undefined : 'contact-status'}>
+      <fieldset disabled={!live}>
+        <legend class="sr-only">Message</legend>
+        <label class="label" for="f-name">Name</label>
+        <input id="f-name" name="name" autocomplete="name" required />
+        <label class="label" for="f-email">Email, for the reply</label>
+        <input id="f-email" name="email" type="email" autocomplete="email" required />
+        <label class="label" for="f-message">Message</label>
+        <textarea id="f-message" name="message" rows="5" required></textarea>
+        <button type="submit">Send message</button>
+      </fieldset>
+    </form>
   </div>
-
-  <div class="grid floor" data-floor>
-    <p class="label hint" aria-hidden="true">
-      <span class="fine">Point along the floor</span><span class="coarse">Drag along the floor</span>
-    </p>
-    <Dial />
-  </div>
-
-  <div class="grid wordmark" data-rise>
-    <p class="name">
-      <span class="sr-only">Ron Araneta</span>
-      <span class="w" aria-hidden="true">
-        {first.map((c, i) => <span class="ch" style={`--i:${i}`}>{c}</span>)}
-      </span>
-      <span class="w it" aria-hidden="true">
-        {last.map((c, i) => <span class="ch" style={`--i:${i + first.length + 1}`}>{c}</span>)}
-      </span>
-    </p>
-  </div>
-
-  <div class="grid base">
-    <p class="label">© {year} Ron Araneta</p>
-    <a class="label top" href="#">
-      <span class="roll" data-label="Back to top"><span>Back to top</span></span>
-      <span aria-hidden="true">↑</span>
-    </a>
+  <div class="grid base label">
+    <a class="ident" href={home ? '#top' : url()}><Mark /><span>Ron Araneta</span></a>
+    <span>Built {built}</span>
+    <a class="up" href={home ? '#top' : url()}>{home ? 'Back to top' : 'Home page'}</a>
   </div>
 </footer>
 
-<script>
-  import { stillMotion } from '../scripts/mode';
-
-  const root = document.querySelector<HTMLElement>('[data-footer]');
-  const rise = root?.querySelector<HTMLElement>('[data-rise]');
-  // The name rises each time it comes well into view from below (most of it showing: it is the last thing on
-  // the page, so a fixed distance into view may never come); it is set down again once fully out below, so it
-  // is never seen dropping. Without script, or in still mode, it simply stands.
-  if (rise && !stillMotion()) {
-    rise.dataset.rise = 'down';
-    new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting) rise.dataset.rise = 'up';
-      },
-      { threshold: 0.6 },
-    ).observe(rise);
-    new IntersectionObserver(([e]) => {
-      if (e && !e.isIntersecting && e.boundingClientRect.top > 0) rise.dataset.rise = 'down';
-    }).observe(rise);
-  }
-  // The field and the dial (and their WebGL and orbit maths) load a screen ahead of the footer, never with
-  // the page's first paint.
-  if (root) {
-    const near = new IntersectionObserver(
-      (es) => {
-        if (!es.some((e) => e.isIntersecting)) return;
-        near.disconnect();
-        import('../scripts/footer/start').then((m) => m.start(root));
-      },
-      { rootMargin: '100% 0px' },
-    );
-    near.observe(root);
-  }
-</script>
-
 <style>
   .foot {
-    position: relative;
-    isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    padding-block-start: var(--space-8);
-    overflow: clip;
-    /* The hero's colours: the footer is a dark field by Night and the prussian print by Day. */
-    --fg: var(--c-hero-text);
-    --mute: var(--c-hero-muted);
-    --rule: var(--c-hero-muted);
-    --hi: var(--c-hero-accent);
-    color: var(--fg);
-    background: var(--c-hero-ground);
-    transition:
-      background-color var(--dur-mode) var(--ease-in-out),
-      color var(--dur-mode) var(--ease-in-out);
-  }
-  .field {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    inline-size: 100%;
-    block-size: 100%;
-    pointer-events: none;
-  }
-  .guides {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    pointer-events: none;
-    opacity: var(--field-line);
-  }
-  .guides span {
-    border-inline: var(--hair) solid var(--c-hero-text);
-  }
-  .guides span:nth-child(n + 5) {
-    display: none;
-  }
-  .foot[data-running] .guides {
-    visibility: hidden;
-  }
-  .foot[data-running] {
-    cursor: crosshair;
-  }
-  .foot[data-running] a {
-    cursor: pointer;
-  }
-
-  /* Contact at the left edge, the sections stacked at the right edge. */
-  .top-row {
-    align-items: start;
-    row-gap: var(--space-6);
-  }
-  .contact {
-    grid-column: 1 / -1;
-    display: grid;
-    gap: var(--space-2);
-  }
-  .kicker,
-  .n {
-    color: var(--mute);
-  }
-  .sec {
-    grid-column: 1 / -1;
-    justify-self: end;
-  }
-  .sec ul {
-    list-style: none;
-    padding: 0;
-    text-align: end;
-  }
-  .sec a,
-  .send {
-    display: inline-flex;
-    align-items: baseline;
-    gap: var(--space-2);
-    min-block-size: var(--touch);
-    padding-block: var(--space-2);
-    font-size: var(--step-1);
-    line-height: var(--lh-head);
-    color: var(--fg);
-    text-decoration: none;
-  }
-  .sec a {
-    flex-direction: row-reverse;
-  }
-  .send {
-    white-space: nowrap;
-  }
-  .n {
-    font-family: var(--font-mono);
-    font-size: var(--step--1);
-    letter-spacing: var(--track-label);
-  }
-  .foot a:focus-visible {
-    outline-color: var(--hi);
-  }
-
-  /* The rolling label: the word slides up and out while its copy slides up from below. */
-  .roll {
-    position: relative;
-    display: inline-block;
-    overflow: clip;
-    vertical-align: bottom;
-  }
-  .roll > span,
-  .roll::after {
-    display: block;
-    transition: transform var(--dur-reveal) var(--ease-reveal);
-  }
-  .roll::after {
-    content: attr(data-label) / '';
-    position: absolute;
-    inset: 100% 0 auto;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    a:hover .roll > span,
-    a:hover .roll::after {
-      transform: translateY(-100%);
-    }
-    a:hover .roll::after {
-      transition-delay: calc(var(--stagger) / 2);
-    }
-    .send:hover .arrow {
-      transform: translateX(var(--space-2));
-    }
-  }
-  .arrow {
-    display: inline-block;
-    transition: transform var(--dur-fast) var(--ease-out);
-  }
-
-  /* The floor: the dial sits on the wordmark's top rule and rolls along it. Up and down still scroll. */
-  .floor {
-    position: relative;
-    padding-block-start: var(--space-5);
-    touch-action: pan-y;
-  }
-  /* The hint shows only when the dial rolls, and says what to do with the pointer in hand. */
-  .hint {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    align-self: start;
-    visibility: hidden;
-  }
-  .foot[data-rolling] .hint {
-    visibility: visible;
-  }
-  .coarse {
-    display: none;
-  }
-  @media (pointer: coarse) {
-    .fine {
-      display: none;
-    }
-    .coarse {
-      display: inline;
-    }
-  }
-  .floor :global(.dial) {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    justify-self: center;
-    margin-block: var(--space-7) calc(var(--hair) * -1);
-  }
-  /* On the dark field the face is the light one, like a white watch on a dark table. */
-  .floor :global(.dial) {
-    --c-plate: var(--c-hero-text);
-    --c-on-plate: var(--c-hero-ground);
-    --c-plate-muted: var(--c-hero-ground);
-    --c-rule-strong: var(--c-hero-text);
-  }
-  :global([data-mode='day']) .floor :global(.dial) {
-    --c-hero-accent: var(--c-hero-ground);
-  }
-
-  /* The name, edge to edge between two rules. */
-  /* The name is as wide as the columns: its size is the wordmark's content width over its width in ems. */
-  .wordmark {
-    container-type: inline-size;
-  }
-  .name {
-    grid-column: 1 / -1;
-    display: flex;
-    justify-content: space-between;
-    padding-block: var(--space-2) var(--space-4);
-    border-block: var(--hair) solid var(--rule);
-    font-family: var(--font-serif);
-    font-size: calc(100cqi / var(--name-ems));
-    line-height: var(--lh-display);
-    letter-spacing: var(--track-serif);
-    white-space: nowrap;
-  }
-  .w {
-    display: inline-flex;
-    overflow: clip;
-    overflow-clip-margin: var(--space-2);
-    padding-block-end: 0.12em;
-  }
-  /* The name in the text colour, as in the hero: the signal colour is only for what is live. */
-  .it {
-    font-style: italic;
-  }
-  .ch {
-    display: inline-block;
-  }
-  [data-rise] .ch {
-    transition: transform var(--dur-rise) var(--ease-reveal) calc(var(--i) * var(--stagger));
-  }
-  [data-rise='down'] .ch {
-    transform: translateY(110%);
-    transition: none;
-  }
-
-  .base {
-    align-items: center;
-    padding-block: var(--space-3);
-    color: var(--mute);
-  }
-  /* Who and the way back share one row, one at each end, on every width. */
-  .base > * {
-    grid-column: 1 / -1;
-    grid-row: 1;
-    color: var(--mute);
-  }
-  .base p {
-    justify-self: start;
-  }
-  .kicker,
-  .hint {
-    color: var(--mute);
+    padding-block: var(--space-9) var(--space-6);
+    border-block-start: var(--border);
+    background: var(--c-raised);
   }
   .top {
-    justify-self: end;
-    display: inline-flex;
+    row-gap: var(--space-8);
+  }
+  .intro,
+  .form {
+    grid-column: 1 / -1;
+  }
+  .intro {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+  }
+  h2 {
+    font-size: var(--head-size);
+    font-weight: var(--weight-display);
+  }
+  .note {
+    max-inline-size: 40ch;
+    color: var(--c-muted);
+    line-height: var(--lh-snug);
+  }
+  .off {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-1);
+  }
+  .elsewhere {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .elsewhere ul {
+    padding: 0;
+    list-style: none;
+    border-block-start: var(--border);
+  }
+  .elsewhere li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+  }
+  fieldset {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  input,
+  textarea {
+    margin-block-end: var(--space-4);
+    padding: var(--space-3) 0;
+    border: 0;
+    border-block-end: var(--hair) solid var(--c-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    resize: vertical;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 0;
+    border-block-end-color: var(--c-text);
+    box-shadow: 0 var(--hair) 0 var(--c-text);
+  }
+  button {
+    justify-self: start;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-6);
+    border: var(--hair) solid var(--c-text);
+    border-radius: var(--radius);
+    background: var(--c-text);
+    color: var(--c-ground);
+    font: inherit;
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+    transition: scale var(--dur-fast) var(--ease-out);
+  }
+  button:active {
+    scale: 0.97;
+  }
+  fieldset:disabled button {
+    border-color: var(--c-strong);
+    background: transparent;
+    color: var(--c-muted);
+    cursor: not-allowed;
+  }
+  fieldset:disabled :is(input, textarea) {
+    cursor: not-allowed;
+  }
+  .base {
+    align-items: center;
+    row-gap: var(--space-3);
+    margin-block-start: var(--space-9);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border);
+  }
+  .base > * {
+    grid-column: span 2;
+  }
+  .ident {
+    display: flex;
     align-items: center;
     gap: var(--space-2);
     min-block-size: var(--touch);
-    color: var(--fg);
+    color: var(--c-text);
     text-decoration: none;
+  }
+  .up {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--touch);
+    color: var(--c-text);
   }
 
   @media (min-width: 48rem) {
-    .guides span:nth-child(n + 5) {
-      display: block;
+    .intro {
+      grid-column: 1 / span 5;
     }
-    .contact {
-      grid-column: 1 / 5;
+    .form {
+      grid-column: 7 / -1;
     }
-    .sec {
-      grid-column: 9 / -1;
+    .base > * {
+      grid-column: span 4;
     }
-    .sec a,
-    .send {
-      font-size: var(--step-2);
+    .base > :nth-child(2) {
+      justify-self: center;
+    }
+    .up {
+      justify-self: end;
     }
   }
 </style>

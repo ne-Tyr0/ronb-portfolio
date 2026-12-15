@@ -4,33 +4,28 @@
 /** @typedef {{ L: number, C: number, H: number }} Oklch */
 
 /**
- * Primitive colour tokens: { 'night-ground': { L, C, H }, ... }
+ * Primitive colour tokens: { 'mono-ground': { L, C, H }, ... }
  * @param {string} css
  * @returns {Record<string, Oklch>}
  */
 export function parsePrimitives(css) {
   /** @type {Record<string, Oklch>} */
   const out = {};
-  for (const m of css.matchAll(/--((?:night|day)-[\w-]+):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
+  for (const m of css.matchAll(/--(mono-[\w-]+):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
     out[m[1]] = { L: +m[2], C: +m[3], H: +m[4] };
   }
   return out;
 }
 
 /**
- * Semantic roles per mode: { night: { ground: 'night-ground', ... }, day: {...} }
+ * Semantic roles: { ground: 'mono-ground', text: 'mono-text', ... }
  * @param {string} css
- * @returns {Record<string, Record<string, string>>}
+ * @returns {Record<string, string>}
  */
 export function parseRoles(css) {
-  /** @type {Record<string, Record<string, string>>} */
+  /** @type {Record<string, string>} */
   const out = {};
-  for (const block of css.matchAll(/\[data-mode='(night|day)'\]\s*\{([^}]*)\}/g)) {
-    /** @type {Record<string, string>} */
-    const roles = {};
-    for (const m of (block[2] ?? '').matchAll(/--c-([\w-]+):\s*var\(--([\w-]+)\)/g)) roles[m[1]] = m[2];
-    out[block[1]] = roles;
-  }
+  for (const m of css.matchAll(/--c-([\w-]+):\s*var\(--([\w-]+)\)/g)) out[m[1]] = m[2];
   return out;
 }
 
