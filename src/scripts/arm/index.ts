@@ -6,6 +6,7 @@
 // readout. ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame for stills.
 import { Arm, geometry, type Frame, type Status, type Vec } from './rig';
 import { createInk } from './ink';
+import { colliders } from './parts';
 import { time } from '../tokens';
 
 const WORDS: Record<Status, string> = {
@@ -93,6 +94,30 @@ function mount(root: HTMLElement): void {
     wake();
   };
 
+  // The reach maps are worked out a few milliseconds at a time, each slice its own task, so a click, a scroll or a frame
+  // is never held up behind them; the arm stays parked until they are done (on a first load, under the intro).
+  // ?rec builds them at once, so scripts can drive the arm straight away; still mode never moves, so never needs them.
+  const slices = new MessageChannel();
+  let building = false;
+  slices.port1.onmessage = (): void => {
+    if (arm.work(6)) {
+      building = false;
+      draw();
+      wake();
+      return;
+    }
+    slices.port2.postMessage(0);
+  };
+  const build = (): void => {
+    if (rec) {
+      arm.work(Infinity);
+      return;
+    }
+    if (still || building) return;
+    building = true;
+    slices.port2.postMessage(0);
+  };
+
   const measure = (): void => {
     const r = root.getBoundingClientRect();
     const top = bar.getBoundingClientRect().bottom - r.top;
@@ -105,6 +130,7 @@ function mount(root: HTMLElement): void {
     }
     g = next;
     arm.resize(g);
+    build();
     root.style.setProperty('--arm-wall', `${g.wall}px`);
     ink.size(g);
     draw();
@@ -174,8 +200,9 @@ function mount(root: HTMLElement): void {
     };
     Object.assign(window, {
       __arm: {
-        // The machine itself, for scripts that inspect its state.
+        // The machine itself, and the arm's hit circles at any pose, for scripts that inspect its state.
         rig: arm,
+        colliders,
         aim: (x: number, y: number) => (arm.point({ x, y }), at()),
         click: (x: number, y: number) => (arm.click({ x, y }), at()),
         leave: () => arm.point(null),

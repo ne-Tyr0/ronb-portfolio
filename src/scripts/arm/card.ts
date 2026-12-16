@@ -169,6 +169,31 @@ export class Card {
         this.a += (rn * p) / this.inertia;
       }
     }
+    // The bench, the walls and the base plates are solid. Whatever the arm pushed, the card ends no deeper in them than
+    // it rests (SLOP, so it still touches and its friction holds), moved straight out, never into the bench however
+    // hard a claw presses it into a corner, and loses its speed into them.
+    for (let pass = 0; pass < 3; pass++) {
+      const fixed = this.contacts(planes, boxes, []).filter((c) => c.depth > SLOP * u);
+      if (!fixed.length) break;
+      let dx = 0;
+      let dy = 0;
+      for (const c of fixed) {
+        const need = c.depth - SLOP * u - (dx * c.nx + dy * c.ny);
+        if (need > 0) {
+          dx += need * c.nx;
+          dy += need * c.ny;
+        }
+      }
+      this.x += dx;
+      this.y += dy;
+      for (const c of fixed) {
+        const vn = this.vx * c.nx + this.vy * c.ny;
+        if (vn < 0) {
+          this.vx -= vn * c.nx;
+          this.vy -= vn * c.ny;
+        }
+      }
+    }
     // Air drag, a little, then sleep once it has stayed still on something.
     this.vx *= 1 - 0.15 * dt;
     this.vy *= 1 - 0.15 * dt;

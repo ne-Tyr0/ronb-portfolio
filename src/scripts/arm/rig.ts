@@ -12,7 +12,7 @@
 // clockwise; the readouts flip them to the usual counterclockwise sense.
 import { Card, type Box, type Mover, type Plane } from './card';
 import { Rope, type End } from './rope';
-import { CARD, CLAW, HOLD, HOUSING, J0_HIGH, L, PLATES, colliders } from './parts';
+import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, clawEdge, colliders, type Edge } from './parts';
 import { UP, along, basis, clamp, gap, place, smooth, unplace, wrap, type Vec } from './math';
 
 export type { Vec } from './math';
@@ -32,15 +32,28 @@ const PARK = [0, Math.PI / 2 - 0.5, 1.7, 0.3];
 // controller makes it. Each joint also rides on a stiff spring (the arm's give), kicked by acceleration.
 const VMAX = [2.4, 3.2, 4.2, 7];
 const AMAX = [14, 20, 28, 45];
-const FLEX = [1.6, 1.4, 1.1, 0.6];
+const FLEX = [1.0, 0.9, 0.7, 0.4];
 const OMEGA = 2 * Math.PI * 6;
-const ZETA = 0.24;
+const ZETA = 0.5;
+// The fastest the claw itself moves, u/s: catching up after a lag, every joint slows in proportion so the claw keeps
+// to this instead of whipping.
+const CLAW_MAX = 6;
 const PARK_PACE = 0.55;
 const GAIN = 36; // 1/s: how hard a servo closes the last of its gap
 // The claw's straight-line glide: top speed u/s and acceleration u/s².
 const VLIN = 5.2;
 const ALIN = 24;
 const GRIP_RATE = 5; // open to shut, per second
+// Tapping a link: the pointing claw opens this far and shuts again, after holding open this long (s).
+const TAP_GRIP = 0.55;
+const TAP_HOLD = 0.12;
+// Where the talons can close, in the claw's frame (u), grown by the card's half diagonal: a claw that has not taken the
+// card never shuts while the card lies in there, or it would pinch the card and carry it off.
+const JAWS = CLAW_EDGE.reduce(
+  (m, e) => ({ x: Math.max(m.x, e.x + e.r), y: Math.max(m.y, Math.abs(e.y) + e.r) }),
+  { x: 0, y: 0 },
+);
+const CARD_R = Math.hypot(CARD.w, CARD.h) / 2;
 const SEAT_TIME = 0.16; // s for a gripped card to settle square in the claw
 const STEP = 1 / 240;
 // Heights, u: the lowest the claw's hold point goes empty (its tips just clear the bench), the lowest it carries the
@@ -127,27 +140,165 @@ function fkq(g: Geometry, q: readonly number[]): Pose {
   return { q: [...q], a: [a0, a1, a2, a3], j: [j0, j1, j2, j3], tcp: along(j3, CLAW.hold * u, a3) };
 }
 
-/** The points that keep clear of the bench and the wall, the last joint that moves each, and its margin in u: the
- *  elbow's housing, the wrist, the claw's hold point and its tips. */
-const keepOuts = (g: Geometry, p: Pose): [Vec, number, number][] => [
-  [p.j[2], 1, HOUSING[2].r],
-  [p.j[3], 2, 0.32],
-  [p.tcp, 3, 0.12],
-  [along(p.j[3], 1.1 * g.u, p.a[3]), 3, 0.04],
-];
+/** A point that keeps clear: where it is, the last joint that moves it, its radius (u), and what it keeps clear of. */
+interface Keep {
+  P: Vec;
+  k: number;
+  m: number;
+  floor: boolean;
+  top: boolean;
+  wall: boolean;
+}
 
-/** Whether every part keeps clear of the bench, the wall and the top, within tol u. */
+/** Which edges of the claw keep clear of what: of the bench and the wall (low), and of the top of the page (high). */
+interface Edges {
+  low: readonly Edge[];
+  high: readonly Edge[];
+}
+
+/** The index of the edge point that sticks out farthest along (dx, dy), for the claw at angle a. */
+function scan(edge: readonly Edge[], a: number, dx: number, dy: number): number {
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  let best = 0;
+  let most = -Infinity;
+  for (let i = 0; i < edge.length; i++) {
+    const e = edge[i];
+    const d = (e.x * c - e.y * s) * dx + (e.x * s + e.y * c) * dy + e.r;
+    if (d > most) {
+      most = d;
+      best = i;
+    }
+  }
+  return best;
+}
+/** For the fixed sets of edge points the reach maps use, the answer by angle, worked out once (half a degree apart):
+ *  the maps ask it some hundred thousand times. */
+const BINS = 720;
+const tables = new Map<readonly Edge[], Map<string, Uint8Array>>();
+/** The edge point that sticks out farthest along (dx, dy), for the claw at angle a: just that one needs checking, so
+ *  a claw with many edge points costs no more than one. */
+function farthest(edge: readonly Edge[], a: number, dx: number, dy: number): Edge {
+  const byDir = tables.get(edge);
+  if (!byDir) return edge[scan(edge, a, dx, dy)];
+  const key = `${dx},${dy}`;
+  let t = byDir.get(key);
+  if (!t) {
+    t = new Uint8Array(BINS);
+    for (let b = 0; b < BINS; b++) t[b] = scan(edge, ((b + 0.5) / BINS) * 2 * Math.PI, dx, dy);
+    byDir.set(key, t);
+  }
+  const turn = a / (2 * Math.PI);
+  return edge[t[Math.floor((turn - Math.floor(turn)) * BINS) % BINS]];
+}
+
+/** The points that keep clear of the bench, the wall and the top of the page: the elbow's housing, the forearm's cuff,
+ *  the wrist and the claw's hold point, of all three; and the claw's edge that sticks out farthest down, left and up,
+ *  each of the one thing it faces. */
+const keepOuts = (g: Geometry, p: Pose, edges: Edges): Keep[] => {
+  const { u } = g;
+  const a = p.a[3];
+  const b3 = basis(p.j[3], a, u);
+  const all = { floor: true, top: true, wall: true };
+  const at = (e: Edge, floor: boolean, top: boolean, wall: boolean): Keep => ({ P: place(b3, e.x, e.y), k: 3, m: e.r, floor, top, wall });
+  return [
+    { P: p.j[2], k: 1, m: HOUSING[2].r, ...all },
+    { P: along(p.j[2], (FORE.sleeve1 + FORE.cuff1) * 0.5 * u, p.a[2]), k: 2, m: FORE.cuffW, ...all },
+    { P: p.j[3], k: 2, m: 0.32, ...all },
+    { P: p.tcp, k: 3, m: 0.12, ...all },
+    at(farthest(edges.low, a, 0, 1), true, false, false),
+    at(farthest(edges.low, a, -1, 0), false, false, true),
+    at(farthest(edges.high, a, 0, -1), false, true, false),
+  ];
+};
+/** The claw's edge points at a grip, to the nearest hundredth: each worked out once, with its lookup tables, since the
+ *  arm asks for them every step. */
+const edgeCache = new Map<number, Edge[]>();
+function edgeAt(grip: number): Edge[] {
+  const k = Math.round(clamp(grip, 0, 1) * 100);
+  let e = edgeCache.get(k);
+  if (!e) {
+    e = clawEdge(k / 100);
+    edgeCache.set(k, e);
+    tables.set(e, new Map());
+  }
+  return e;
+}
+/** The claw's edges for working out where it can go: of the bench and the wall at every grip, of the top shut (it
+ *  closes to reach up for a link, see Arm.tick). */
+const FIELD_EDGES: Edges = { low: CLAW_EDGE, high: edgeAt(1) };
+tables.set(CLAW_EDGE, new Map());
+/** The claw's edges at one grip. */
+const gripEdges = (grip: number): Edges => {
+  const e = edgeAt(grip);
+  return { low: e, high: e };
+};
+
+/** How far below the top of the page every part stays, u. */
+const CEILING = 0.03;
+
+/** Whether every part keeps clear of the bench, the wall and the top of the page, within tol u. */
 function clearOf(g: Geometry, p: Pose, tol: number): boolean {
   const { u, bench, wall } = g;
-  for (const [P, , m] of keepOuts(g, p)) if (P.y > bench - (m - tol) * u || P.x < wall + (m + 0.1 - tol) * u) return false;
-  return p.j[2].y >= (HOUSING[2].r * 0.9 - tol) * u;
+  for (const { P, m, floor, top, wall: side } of keepOuts(g, p, FIELD_EDGES)) {
+    if ((floor && P.y > bench - (m - tol) * u) || (side && P.x < wall + (m + 0.1 - tol) * u) || (top && P.y < (m + CEILING - tol) * u)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** d(point)/d(joint i), per u, for a point carried by joints 0..k: the point swung about joint i. */
+const jacobian = (p: Pose, P: Vec, k: number, axis: 'x' | 'y', u: number): number[] =>
+  p.j.map((J, i) => (i > k ? 0 : axis === 'x' ? -(P.y - J.y) / u : (P.x - J.x) / u));
+
+/** The reflex that keeps the arm out of the bench, the wall and the space above the page, whatever its servos and
+ *  springs are doing: where a part is in, the joints move (in place) by the least that takes it out, the heavy base
+ *  least. Every step, so a part never gets more than a step's travel in. off is added before the check: the spring's
+ *  flex, for the arm as drawn. */
+function guard(g: Geometry, q: number[], edges: Edges, off?: readonly number[]): void {
+  const { u, bench, wall } = g;
+  for (let it = 0; it < 3; it++) {
+    const p = fkq(g, off ? q.map((v, i) => v + off[i]) : q);
+    const A = new Array<number>(16).fill(0);
+    const b = [0, 0, 0, 0];
+    let inside = false;
+    const row = (J: readonly number[], e: number): void => {
+      inside = true;
+      for (let i = 0; i < 4; i++) {
+        b[i] += J[i] * e;
+        for (let k = 0; k < 4; k++) A[i * 4 + k] += J[i] * J[k];
+      }
+    };
+    for (const { P, k, m, floor, top, wall: side } of keepOuts(g, p, edges)) {
+      const fy = bench - m * u;
+      if (floor && P.y > fy) row(jacobian(p, P, k, 'y', u), (fy - P.y) / u);
+      const ty = (m + CEILING) * u;
+      if (top && P.y < ty) row(jacobian(p, P, k, 'y', u), (ty - P.y) / u);
+      const sx = wall + (m + 0.1) * u;
+      if (side && P.x < sx) row(jacobian(p, P, k, 'x', u), (sx - P.x) / u);
+    }
+    if (!inside) return;
+    for (let i = 0; i < 4; i++) A[i * 4 + i] += 1e-3 * EFFORT[i];
+    const dq = solve4(A, b);
+    for (let i = 0; i < 4; i++) q[i] = clamp(q[i] + clamp(dq[i], -0.15, 0.15), LIMITS[i][0], LIMITS[i][1]);
+  }
 }
 
 /** One step of damped least squares on q, in place: the claw toward t, pointing along phi (weight wAngle), with soft
  *  walls that keep the elbow, wrist, claw and tips off the bench, the wall and the top, and a pull toward rest (mu).
  *  The heavy base costs most to move. A joint against its stop drops out, so the others make up the difference.
  *  Returns the largest change. */
-function ikStep(g: Geometry, q: number[], t: Vec, phi: number, rest: readonly number[], wAngle: number, mu: number): number {
+function ikStep(
+  g: Geometry,
+  q: number[],
+  t: Vec,
+  phi: number,
+  rest: readonly number[],
+  wAngle: number,
+  mu: number,
+  edges: Edges = FIELD_EDGES,
+): number {
   const { u, bench, wall } = g;
   const p = fkq(g, q);
   const A = new Array<number>(16).fill(0);
@@ -158,20 +309,18 @@ function ikStep(g: Geometry, q: number[], t: Vec, phi: number, rest: readonly nu
       for (let k = 0; k < 4; k++) A[i * 4 + k] += w * J[i] * J[k];
     }
   };
-  // d(point)/d(joint i) for a point carried by joints 0..k: the point swung about joint i.
-  const jac = (P: Vec, k: number, axis: 'x' | 'y'): number[] =>
-    p.j.map((J, i) => (i > k ? 0 : axis === 'x' ? -(P.y - J.y) / u : (P.x - J.x) / u));
+  const jac = (P: Vec, k: number, axis: 'x' | 'y'): number[] => jacobian(p, P, k, axis, u);
   row(jac(p.tcp, 3, 'x'), (t.x - p.tcp.x) / u, 1);
   row(jac(p.tcp, 3, 'y'), (t.y - p.tcp.y) / u, 1);
   row([1, 1, 1, 1], wrap(phi - p.a[3]), wAngle);
-  for (const [P, k, m] of keepOuts(g, p)) {
-    const floor = bench - m * u;
-    if (P.y > floor) row(jac(P, k, 'y'), (floor - P.y) / u, W_KEEP);
-    const side = wall + (m + 0.1) * u;
-    if (P.x < side) row(jac(P, k, 'x'), (side - P.x) / u, W_KEEP);
+  for (const { P, k, m, floor, top, wall: side } of keepOuts(g, p, edges)) {
+    const fy = bench - m * u;
+    if (floor && P.y > fy) row(jac(P, k, 'y'), (fy - P.y) / u, W_KEEP);
+    const sx = wall + (m + 0.1) * u;
+    if (side && P.x < sx) row(jac(P, k, 'x'), (sx - P.x) / u, W_KEEP);
+    const ty = (m + CEILING) * u;
+    if (top && P.y < ty) row(jac(P, k, 'y'), (ty - P.y) / u, W_KEEP);
   }
-  const ceiling = HOUSING[2].r * u * 0.9;
-  if (p.j[2].y < ceiling) row(jac(p.j[2], 1, 'y'), (ceiling - p.j[2].y) / u, W_KEEP);
   for (let i = 0; i < 4; i++) {
     A[i * 4 + i] += LAMBDA * LAMBDA * EFFORT[i] + mu * mu;
     b[i] += mu * mu * (rest[i] - q[i]);
@@ -214,6 +363,9 @@ class Field {
   private readonly near: Int32Array;
   private readonly dist: Float32Array;
   private distTo = -1;
+  /** Whether the map is built; until it is, the arm stays parked. */
+  ready = false;
+  private readonly job: Generator<void, void, void>;
   private readonly qa = [0, 0, 0, 0];
   private readonly qb = [0, 0, 0, 0];
 
@@ -236,7 +388,20 @@ class Field {
     this.q = new Float32Array(n * 4);
     this.near = new Int32Array(n).fill(-1);
     this.dist = new Float32Array(n);
-    this.build();
+    this.job = this.build();
+  }
+
+  /** Build for up to ms milliseconds (Infinity: to the end). True once built. */
+  work(ms: number): boolean {
+    if (this.ready) return true;
+    const end = performance.now() + ms;
+    do {
+      if (this.job.next().done) {
+        this.ready = true;
+        return true;
+      }
+    } while (performance.now() < end);
+    return false;
   }
 
   /** t moved into reach: t itself when it is, else just inside the nearest place in reach, on the side toward t. */
@@ -304,6 +469,19 @@ class Field {
     const p = this.centre(aim);
     const g = this.centre(goal);
     return { at: p, left: Math.hypot(p.x - a.x, p.y - a.y) + this.dist[aim] + Math.hypot(b.x - g.x, b.y - g.y) };
+  }
+
+  /** The farthest right the claw reaches, px, at both heights a pick-up uses (over the card and down on it). */
+  reachRight(): number {
+    const { u, bench } = this.g;
+    let x = 0;
+    for (const y of [bench - (GRAB + OVER) * u, bench - GRAB * u]) {
+      const r = Math.round(clamp((y - this.y0) / this.cy, 0, this.rows - 1));
+      let best = -Infinity;
+      for (let c = 0; c < this.cols; c++) if (this.ok[r * this.cols + c]) best = this.x0 + c * this.cx;
+      x = x ? Math.min(x, best) : best;
+    }
+    return x;
   }
 
   /** The fastest the claw may glide through t heading (ux, uy), px/s, so no joint goes past SHARE of its top speed. */
@@ -390,8 +568,9 @@ class Field {
   }
 
   /** Grown from where the parked claw hangs: each place is solved from the mean of the solved places next to it, and
-   *  tried again (up to four times) when a later neighbour gives it a better start. */
-  private build(): void {
+   *  tried again (up to four times) when a later neighbour gives it a better start. A step at a time (see work), so
+   *  the page can go on between steps. */
+  private *build(): Generator<void, void, void> {
     const n = this.cols * this.rows;
     const tries = new Uint8Array(n);
     const queued = new Uint8Array(n);
@@ -424,13 +603,16 @@ class Field {
       });
       if (!m) continue;
       for (let j = 0; j < 4; j++) q[j] /= m;
-      if (!this.solve(i, q)) continue;
+      const solved = this.solve(i, q);
+      yield;
+      if (!solved) continue;
       this.ok[i] = 1;
       this.q.set(q, i * 4);
       this.around(i, push);
     }
     // For each place out of reach, the nearest place in it.
     for (let i = 0; i < n; i++) {
+      if (i % 24 === 0) yield;
       if (this.ok[i]) continue;
       const ix = (i % this.cols) * this.cx;
       const iy = ((i / this.cols) | 0) * this.cy;
@@ -457,7 +639,10 @@ class Field {
     for (let it = 0; it < 60; it++) {
       const late = it >= 40;
       const step = ikStep(g, q, t, want(), rest, it < 20 ? W_ANGLE : late ? 0.005 : 0.05, late ? 0.02 : 0.1);
-      if (step < 1e-4 && gap(fkq(g, q).tcp, t) < 0.004 * u) break;
+      if (step >= 1e-4) continue;
+      if (gap(fkq(g, q).tcp, t) < 0.004 * u || late) break;
+      // Stalled short of it: on to the next phase, where the angle and the rest pose give way more.
+      it = it < 20 ? 19 : 39;
     }
     const p = fkq(g, q);
     return (
@@ -540,6 +725,8 @@ export class Arm {
   private fieldQ: number[] | null = null;
   /** The goal, moved into reach. */
   private goalAt: Vec = { x: 0, y: 0 };
+  /** Where the card stops on the right: where the claw can still pick it up, or the sheet's edge if that is nearer. */
+  private cardRight = 1;
   private readonly cable = new Rope(13, 2, 0.55);
   private readonly hose = new Rope(15, 3, 0.6);
 
@@ -559,9 +746,11 @@ export class Arm {
     this.movers = [];
     this.field = new Field(g, false);
     this.carryField = new Field(g, true);
+    // Until the maps are built (see work), the card may go to the sheet's edge.
+    this.cardRight = w;
     this.posed = null;
     this.card.size(u);
-    if (!this.held) this.card.place(clamp(j0.x + 4.6 * u, j0.x + 2 * u, w - 0.5 * u), bench - (CARD.w / 2) * u, Math.PI / 2);
+    if (!this.held) this.card.place(clamp(j0.x + 4.6 * u, j0.x + 2 * u, this.cardRight - 0.5 * u), bench - (CARD.w / 2) * u, Math.PI / 2);
     const p = this.pose();
     const [a, b, c, d] = this.ends(p);
     this.cable.reset(a, b, 1.65 * u, u);
@@ -571,6 +760,25 @@ export class Arm {
       this.cable.step(STEP, a, b, bench - 0.04 * u);
       this.hose.step(STEP, c, d);
     }
+  }
+
+  /** Whether the arm can move: its reach maps are built. */
+  get ready(): boolean {
+    return this.field.ready && this.carryField.ready;
+  }
+
+  /** Build the reach maps for up to ms milliseconds (Infinity: to the end). True once they are built. Then the card
+   *  stops where the claw can still pick it up, and one that lies past there is brought back in reach. */
+  work(ms: number): boolean {
+    if (this.ready) return true;
+    const end = performance.now() + ms;
+    if (!this.field.work(ms) || !this.carryField.work(Math.max(0, end - performance.now()))) return false;
+    const { u, w } = this.g;
+    this.cardRight = Math.min(w, this.field.reachRight() + 0.3 * u);
+    if (!this.held && this.card.x > this.cardRight - 0.25 * u) {
+      this.card.place(this.cardRight - 0.5 * u, this.card.y, this.card.a);
+    }
+    return true;
   }
 
   /** The pointer, or null when it leaves. */
@@ -586,10 +794,14 @@ export class Arm {
     this.cmd = { at: this.clampT(forCard ? this.card : p), t: 0, card: forCard, down: false, from: { x: this.card.x, y: this.card.y } };
   }
 
-  /** A nav link to reach for, or null. */
+  /** A nav link to reach for, or null. The claw shuts to point at it, and opens again when the reach ends. */
   reach(p: Vec | null): void {
     this.reachAt = p && this.clampT(p);
     this.tapped = false;
+    if (!p && !this.held && !this.cmd) {
+      this.gripT = 0;
+      this.pinch = 0;
+    }
   }
 
   /** Where the keyboard moves from: the pointer if there is one, else the claw. */
@@ -625,10 +837,10 @@ export class Arm {
       ropes;
     const status: Status = this.held
       ? 'holding'
-      : this.grip > 0.01 || this.gripT > 0
-        ? 'grip'
-        : this.reachAt
-          ? 'reach'
+      : this.reachAt && !this.cmd
+        ? 'reach'
+        : this.grip > 0.01 || this.gripT > 0
+          ? 'grip'
           : this.mode === 'track'
             ? 'tracking'
             : still && settled
@@ -725,7 +937,8 @@ export class Arm {
   private tick(dt: number): void {
     const { u, bench } = this.g;
     this.time += dt;
-    const target = this.goal();
+    // Parked until the reach maps are built; anything asked of it in the meantime waits.
+    const target = this.ready ? this.goal() : null;
     if (target) {
       const field = this.held ? this.carryField : this.field;
       if (this.mode === 'park') {
@@ -766,7 +979,9 @@ export class Arm {
       }
       const start = [...this.qT];
       const phi = this.fk(start).a[3];
-      for (let it = 0; it < 2; it++) ikStep(this.g, this.qT, this.c, phi, start, W_ANGLE, 0.1);
+      const edges = { low: CLAW_EDGE, high: edgeAt(this.gripT) };
+      for (let it = 0; it < 2; it++) ikStep(this.g, this.qT, this.c, phi, start, W_ANGLE, 0.1, edges);
+      guard(this.g, this.qT, edges);
       // Out of reach, or the joints behind, the glide waits just ahead of the claw instead of running off.
       const tcp = this.fk(this.q).tcp;
       const ex = this.c.x - tcp.x;
@@ -808,15 +1023,20 @@ export class Arm {
       } else if (there || stopped) this.act(p);
       if (this.cmd && this.cmd.t > 5) this.act(p);
     }
-    // A nav link: tap it once the claw gets there, or as close as it can.
-    if (this.reachAt && !this.tapped && !this.cmd && !this.held && settled && this.cv.x === 0 && this.cv.y === 0) {
-      this.tapped = true;
-      this.gripT = 1;
-      this.pinch = 0.2;
+    // A nav link: the claw shuts to point at it on the way (shut, it is narrow enough to reach up under the top of
+    // the page), and taps it once there, or as close as it can get: a quick open and shut.
+    const pointing = !!this.reachAt && !this.cmd && !this.held;
+    if (pointing && this.pinch <= 0) {
+      if (this.inJaws(p)) this.gripT = this.grip;
+      else if (!this.tapped && settled && this.cv.x === 0 && this.cv.y === 0) {
+        this.tapped = true;
+        this.gripT = TAP_GRIP;
+        this.pinch = TAP_HOLD;
+      } else this.gripT = 1;
     }
     if (this.pinch > 0 && Math.abs(this.grip - this.gripT) < 1e-3) {
       this.pinch -= dt;
-      if (this.pinch <= 0) this.gripT = 0;
+      if (this.pinch <= 0) this.gripT = pointing ? 1 : 0;
     }
     this.cardStep(dt, p);
     const [a, b, c, d] = this.ends(p);
@@ -835,22 +1055,45 @@ export class Arm {
       return d > (v * v) / a ? d / v + v / a : 2 * Math.sqrt(d / a);
     });
     const longest = Math.max(...span, 1e-9);
-    for (let i = 0; i < 4; i++) {
-      const e = this.qT[i] - this.q[i];
+    const e = this.qT.map((t, i) => t - this.q[i]);
+    const next = e.map((ei, i) => {
       const vmax = VMAX[i] * pace * (park ? Math.max(0.05, span[i] / longest) : 1);
       const amax = AMAX[i] * pace;
       // As fast as the joint can go and still stop in time, softening near zero so it lands without buzzing.
-      const vd = Math.sign(e) * Math.min(vmax, Math.sqrt(2 * amax * Math.abs(e)), GAIN * Math.abs(e));
-      const dv = clamp(vd - this.v[i], -amax * dt, amax * dt);
-      this.v[i] += dv;
+      const vd = Math.sign(ei) * Math.min(vmax, Math.sqrt(2 * amax * Math.abs(ei)), GAIN * Math.abs(ei));
+      return this.v[i] + clamp(vd - this.v[i], -amax * dt, amax * dt);
+    });
+    // The claw's own speed, from the joints' (each swings it about its axis): past CLAW_MAX, as when the joints catch
+    // up after falling behind, every joint slows in the same proportion, so the claw keeps its line at its own pace.
+    const p = this.fk(this.q);
+    let vx = 0;
+    let vy = 0;
+    for (let i = 0; i < 4; i++) {
+      vx -= (p.tcp.y - p.j[i].y) * next[i];
+      vy += (p.tcp.x - p.j[i].x) * next[i];
+    }
+    const vc = Math.hypot(vx, vy);
+    const cap = CLAW_MAX * this.g.u;
+    if (vc > cap) for (let i = 0; i < 4; i++) next[i] *= cap / vc;
+    for (let i = 0; i < 4; i++) {
+      const dv = next[i] - this.v[i];
+      this.v[i] = next[i];
       this.q[i] += this.v[i] * dt;
-      if (Math.abs(e) < 2e-4 && Math.abs(this.v[i]) < 0.03) {
+      if (Math.abs(e[i]) < 2e-4 && Math.abs(this.v[i]) < 0.03) {
         this.q[i] = this.qT[i];
         this.v[i] = 0;
       }
       this.fv[i] += (-OMEGA * OMEGA * this.f[i] - 2 * ZETA * OMEGA * this.fv[i] - FLEX[i] * (dv / dt)) * dt;
       this.f[i] += this.fv[i] * dt;
     }
+    // The arm as drawn (servos and springs) stays out of the bench, the wall and the space above the page.
+    guard(this.g, this.q, gripEdges(this.grip), this.f);
+  }
+
+  /** Whether the free card lies between the talons, where shutting them would pinch it. */
+  private inJaws(p: Pose): boolean {
+    const at = unplace(basis(p.j[3], p.a[3], this.g.u), this.card);
+    return at.x > CLAW.pivotX - CARD_R && at.x < JAWS.x + CARD_R && Math.abs(at.y) < JAWS.y + CARD_R;
   }
 
   /** The queued grip, now the claw is there: let go of the card, take it, or pinch the air. */
@@ -922,7 +1165,7 @@ export class Arm {
     const planes: Plane[] = [
       { nx: 0, ny: -1, d: -bench },
       { nx: 1, ny: 0, d: wall },
-      { nx: -1, ny: 0, d: -w },
+      { nx: -1, ny: 0, d: -Math.min(w, this.cardRight) },
       { nx: 0, ny: 1, d: 0 },
     ];
     const boxes: Box[] = PLATES.map((pl) => ({ x0: j0.x + pl.x0 * u, x1: j0.x + pl.x1 * u, y0: j0.y + pl.y0 * u, y1: bench }));

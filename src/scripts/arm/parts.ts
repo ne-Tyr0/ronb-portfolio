@@ -106,6 +106,26 @@ export function talon(side: 1 | -1, angle: number): { outer: Vec[]; inner: Vec[]
 
 export const talonAngle = (grip: number): number => CLAW.open + (CLAW.shut - CLAW.open) * grip;
 
+export interface Edge {
+  x: number;
+  y: number;
+  r: number;
+}
+/** The claw's outer points in its own frame (u), with their radii, at a grip: each talon's pivot, then along it to
+ *  its tip. What keeps these clear of the bench and the top keeps the claw clear. (A point on the claw's centre line
+ *  does not: an open talon curves out past it, and a shut one reaches farther along.) */
+export function clawEdge(grip: number): Edge[] {
+  return ([1, -1] as const).flatMap((side) => {
+    const { spine } = talon(side, talonAngle(grip));
+    return [
+      { x: CLAW.pivotX, y: side * CLAW.pivotY, r: 0.07 },
+      ...[0.2, 0.4, 0.58, 0.74, 0.87, 0.97].map((t) => ({ ...spine[Math.round(t * TALON_N)], r: talonHalf(t) + 0.01 })),
+    ];
+  });
+}
+/** The claw's outer points at every grip it takes (open, part shut and shut), for places it must be able to work. */
+export const CLAW_EDGE: readonly Edge[] = [0, 0.35, 0.7, 1].flatMap(clawEdge);
+
 /** How far the talons close on the card: the most they can shut without biting into it, held with its long side
  *  along the claw (along) or across it. */
 function holdGrip(along: boolean): number {

@@ -84,8 +84,15 @@ function shape(pts: readonly Vec[]): Path2D {
 const shade = (n: Vec): number => smooth(0.25, -0.55, n.x * LIGHT.x + n.y * LIGHT.y);
 /** A part's side (1 its clockwise side, -1 the other) as an outward normal on the sheet. */
 const sideNormal = (b: Basis, side: number): Vec => ({ x: -side * Math.sin(b.a), y: side * Math.cos(b.a) });
-/** The part's side that faces away from the light. */
-const darkSide = (b: Basis): 1 | -1 => (shade(sideNormal(b, 1)) >= shade(sideNormal(b, -1)) ? 1 : -1);
+/** How much of a part's shadow hatching one side carries (1 its clockwise side, -1 the other): all of it on the side
+ *  away from the light, and as the part turns through the light the hatching fades from one side to the other, so
+ *  the shadow never jumps across. */
+const darkWeight = (b: Basis, side: 1 | -1): number =>
+  smooth(-0.3, 0.3, side * (shade(sideNormal(b, 1)) - shade(sideNormal(b, -1))));
+/** The face each part's painted details are on (its label, the upper arm's flange): fixed to the part, as on a real
+ *  machine, so they never swap sides as the arm turns. The face shown at rest: the upper arm's -1, the forearm's and
+ *  the claw's 1. */
+const FACE = { upper: -1, fore: 1, claw: 1 } as const;
 const local = (b: Basis, pts: readonly (readonly [number, number])[]): Vec[] => pts.map(([x, y]) => place(b, x, y));
 
 export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
@@ -266,14 +273,17 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
     const near = ellipse(place(b, x1, 0), rim * u, r * u, b.a, -Math.PI / 2, Math.PI / 2);
     const body = shape([...far, ...near]);
     cover(body);
-    const s = darkSide(b);
-    const band = shape(local(b, [
-      [x0 - rim, s * r * 0.3],
-      [x1 + rim, s * r * 0.3],
-      [x1 + rim, s * r * 1.1],
-      [x0 - rim, s * r * 1.1],
-    ]));
-    hatch(band, place(b, x0, s * r), b.a, Math.max(2.4, 0.03 * u), (x1 - x0 + r) * u, id, HATCH_A, body);
+    for (const s of [1, -1] as const) {
+      const w = darkWeight(b, s);
+      if (w < 0.02) continue;
+      const band = shape(local(b, [
+        [x0 - rim, s * r * 0.3],
+        [x1 + rim, s * r * 0.3],
+        [x1 + rim, s * r * 1.1],
+        [x0 - rim, s * r * 1.1],
+      ]));
+      hatch(band, place(b, x0, s * r), b.a, Math.max(2.4, 0.03 * u), (x1 - x0 + r) * u, id, HATCH_A * w, body);
+    }
     loop(place(b, x0, 0), rim * u, r * u, b.a, lw, id + 1, 1.05, 0.01);
     for (const side of [-1, 1]) {
       line(place(b, x0, side * r), place(b, x1, side * r), lw * (1 + 1.3 * shade(sideNormal(b, side))), id + 2 + side, 0.015 * u);
@@ -436,14 +446,17 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
         const left = edge(-1);
         const body = shape([...right, ...[...left].reverse()]);
         cover(body);
-        const s = darkSide(b0);
-        const band = shape(local(b0, [
-          [0, s * 0.08],
-          [L.base, s * 0.08],
-          [L.base, s * 0.5],
-          [0, s * 0.5],
-        ]));
-        hatch(band, j0, a0 + 0.12, gap * 1.1, L.base * u, 70, HATCH_A, body);
+        for (const s of [1, -1] as const) {
+          const w = darkWeight(b0, s);
+          if (w < 0.02) continue;
+          const band = shape(local(b0, [
+            [0, s * 0.08],
+            [L.base, s * 0.08],
+            [L.base, s * 0.5],
+            [0, s * 0.5],
+          ]));
+          hatch(band, j0, a0 + 0.12, gap * 1.1, L.base * u, 70, HATCH_A * w, body);
+        }
         stroke(right, lw * (1 + 1.4 * shade(sideNormal(b0, 1))), 73);
         stroke(left, lw * (1 + 1.4 * shade(sideNormal(b0, -1))), 71);
         ink();
@@ -454,7 +467,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       const hose = f.hoses[1];
       if (hose.length > 1) tube(hose, Math.max(2.5, 0.045 * u), 300);
 
-      // The upper arm: a long tapered beam, a heavy flange line along its lit side, hatched along its dark side.
+      // The upper arm: a long tapered beam, a heavy flange line along its painted face, hatched along its dark side.
       const b1 = basis(j1, a1, u);
       {
         const body = shape(local(b1, [
@@ -464,14 +477,19 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
           [0, LINK.upper1],
         ]));
         cover(body);
-        const s = darkSide(b1);
-        const band = shape(local(b1, [
-          [0.35, s * 0.01],
-          [L.upper - 0.3, s * 0.01],
-          [L.upper - 0.3, s * LINK.upper2],
-          [0.35, s * LINK.upper1],
-        ]));
-        hatch(band, j1, a1 + s * 0.95, gap * 1.05, L.upper * u * 0.6, 400);
+        for (const d of [1, -1] as const) {
+          const w = darkWeight(b1, d);
+          if (w < 0.02) continue;
+          const band = shape(local(b1, [
+            [0.35, d * 0.01],
+            [L.upper - 0.3, d * 0.01],
+            [L.upper - 0.3, d * LINK.upper2],
+            [0.35, d * LINK.upper1],
+          ]));
+          hatch(band, j1, a1 + d * 0.95, gap * 1.05, L.upper * u * 0.6, 400, HATCH_A * w);
+        }
+        // The flange and its rib are on the upper arm's painted face.
+        const s = -FACE.upper;
         for (const side of [-1, 1]) {
           const w = lw * (1 + 1.5 * shade(sideNormal(b1, side)));
           line(place(b1, 0.2, side * LINK.upper1), place(b1, L.upper - 0.2, side * LINK.upper2), w, 402 + side, 0.02 * u);
@@ -500,7 +518,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
         }
         ink();
         cylinder(b2, FORE.neck1, FORE.sleeve1, FORE.sleeveW, 0.055, 610);
-        const lit = -darkSide(b2);
+        const lit = FACE.fore;
         outline(
           local(b2, [
             [1.04, lit * 0.06],
@@ -523,7 +541,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       const b3 = basis(j3, a3, u);
       {
         cylinder(b3, 0, CLAW.mount1, CLAW.mountW, 0.05, 800);
-        const lit = -darkSide(b3);
+        const lit = FACE.claw;
         outline(
           local(b3, [
             [0.08, lit * 0.04],
