@@ -18,7 +18,6 @@
   /* Type. Archivo for everything you read, Fragment Mono for labels and numbers. */
   --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Fragment Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --wdth-body: 100%;
 
   /* Modular scale, ratio 1.25, base 17px. Large steps are fluid. */
   --step--1: 0.8125rem;                                     /* 13px labels */

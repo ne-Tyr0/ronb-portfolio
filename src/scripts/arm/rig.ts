@@ -58,6 +58,10 @@ const CARD_R = Math.hypot(CARD.w, CARD.h) / 2;
 // JAM_V, u/s, wedged against the base, a wall or another part), the arm stops pressing instead of going through it.
 const JAM = 0.02;
 const JAM_V = 0.3;
+/** Held back by a wedged card this long, s: a move ends there, and a parking arm rests there, instead of pressing on. */
+const BLOCK_REST = 0.25;
+/** How fast the joints ease out of a wedged card the arm is already too deep in, as a share of their top speed. */
+const BACK = 0.2;
 /** The half size of the square that marks a spot the claw is headed for, u. */
 const SPOT = 0.14;
 const SEAT_TIME = 0.16; // s for a gripped card to settle square in the claw
@@ -785,6 +789,10 @@ export class Arm {
   private movers: Mover[] = [];
   /** The card is wedged: a part of the arm is into it, and it cannot get away. */
   private wedged = false;
+  /** How long the force limit has held the joints back, s. */
+  private blocked = 0;
+  /** Parked short, against a wedged card: the arm rests where the card stopped it. */
+  private resting = false;
   private field = new Field(this.g, false);
   private carryField = new Field(this.g, true);
   /** The field the joint targets come from, and how far the joints still are from its posture (easing out). */
@@ -811,6 +819,7 @@ export class Arm {
     this.reachAt = null;
     this.cmd = null;
     this.mode = 'park';
+    this.resting = false;
     this.qT = [...PARK];
     this.movers = [];
     this.field = new Field(g, false);
@@ -1029,6 +1038,7 @@ export class Arm {
       if (this.mode === 'park') {
         // Take over from wherever the joints are: the glide starts at the claw.
         this.mode = 'track';
+        this.resting = false;
         this.c = { ...this.fk(this.q).tcp };
         this.cv = { x: 0, y: 0 };
         this.handOver(field, this.q);
@@ -1086,11 +1096,26 @@ export class Arm {
       this.cv = { x: 0, y: 0 };
     }
     this.servos(dt);
+    // Parking into a card wedged against the base (the claw parks beside it): where the card holds the joints is
+    // where the arm rests, its springs let go into the pose as drawn, so it settles and its loop stops, instead of
+    // pressing on for ever.
+    if (this.mode === 'park' && (this.resting || this.blocked > BLOCK_REST)) {
+      if (!this.resting) {
+        this.resting = true;
+        this.q = this.q.map((v, i) => v + this.f[i]);
+        this.f = [0, 0, 0, 0];
+        this.fv = [0, 0, 0, 0];
+        this.v = [0, 0, 0, 0];
+      }
+      this.qT = [...this.q];
+    }
     this.grip += clamp(this.gripT - this.grip, -GRIP_RATE * dt, GRIP_RATE * dt);
 
     const p = this.pose();
     const settled = this.settled();
-    const cmd = this.cmd;
+    // A click or a link waits, with the arm parked, until the reach maps are built: judged before that, the parked
+    // claw counts as there and shuts on nothing, and the click is lost.
+    const cmd = this.ready ? this.cmd : null;
     if (cmd) {
       cmd.t += dt;
       // There, and calm: the joints nearly still, so the card is taken or let go without a flick.
@@ -1105,12 +1130,12 @@ export class Arm {
       } else if (cmd.card && gap(this.card, cmd.from) > 0.15 * u) {
         // Knocked away on the way down: back up over it.
         cmd.down = false;
-      } else if (there || stopped || (cmd.card && cmd.down && this.wedged)) this.act(p);
+      } else if (there || stopped || this.blocked > BLOCK_REST || (cmd.card && cmd.down && this.wedged)) this.act(p);
       if (this.cmd && this.cmd.t > 5) this.act(p);
     }
     // A nav link: the claw shuts to point at it on the way (shut, it is narrow enough to reach up under the top of
     // the page), and taps it once there, or as close as it can get: a quick open and shut.
-    const pointing = !!this.reachAt && !this.cmd && !this.held;
+    const pointing = this.ready && !!this.reachAt && !this.cmd && !this.held;
     if (pointing && this.pinch <= 0) {
       if (this.inJaws(p)) this.gripT = this.grip;
       else if (!this.tapped && settled && this.cv.x === 0 && this.cv.y === 0) {
@@ -1176,15 +1201,38 @@ export class Arm {
     // The arm as drawn (servos and springs) stays out of the bench, the wall, its own base and the space above the page.
     guard(this.g, this.q, gripEdges(this.grip), this.f);
     // The force limit: a step that would press deeper into a wedged card is not taken, and the joints stop there.
-    if (was) {
-      const d = this.depthInCard();
-      if (d > JAM * this.g.u && d > was.d + 1e-3) {
-        this.q = was.q;
-        this.f = was.f;
-        this.fv = was.fv;
-        this.v = this.v.map(() => 0);
-      }
+    if (!was) {
+      this.blocked = 0;
+      return;
     }
+    const lim = JAM * this.g.u;
+    let d = this.depthInCard();
+    if (d > lim && d > was.d + 1e-3) {
+      this.q = was.q;
+      this.f = was.f;
+      this.fv = was.fv;
+      this.v = this.v.map(() => 0);
+      this.blocked += dt;
+      d = was.d;
+    } else this.blocked = 0;
+    // Already deeper than that (the card, wedged, was pushed back into the claw): the joints ease out, a little a step.
+    if (d > lim) this.backOff(d, lim / 2, dt);
+  }
+
+  /** Eases the joints out of a wedged card, from depth d (px) towards depth to, each no faster than BACK of its top
+   *  speed: a Newton step along the depth's gradient over the joints, found by nudging each in turn. */
+  private backOff(d: number, to: number, dt: number): void {
+    const h = 1e-3;
+    const grad = this.q.map((_, i) => {
+      this.q[i] += h;
+      const di = this.depthInCard();
+      this.q[i] -= h;
+      return (di - d) / h;
+    });
+    const n = grad.reduce((s, x) => s + x * x, 0);
+    if (n < 1e-9) return;
+    const k = (d - to) / n;
+    for (let i = 0; i < 4; i++) this.q[i] -= clamp(k * grad[i], -BACK * VMAX[i] * dt, BACK * VMAX[i] * dt);
   }
 
   /** How deep the arm as drawn is into the free card, px. */

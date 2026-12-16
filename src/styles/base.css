@@ -7,7 +7,6 @@
 
 html {
   font-family: var(--font-sans);
-  font-stretch: var(--wdth-body);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: var(--c-ground);
