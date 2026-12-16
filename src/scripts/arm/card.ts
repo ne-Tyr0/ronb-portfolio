@@ -23,6 +23,17 @@ export interface Mover extends Circle {
   vx: number;
   vy: number;
 }
+interface Edge {
+  p: Vec;
+  q: Vec;
+  /** Outward normal. */
+  nx: number;
+  ny: number;
+  len: number;
+  /** Along the edge. */
+  tx: number;
+  ty: number;
+}
 interface Contact {
   /** The contact point, relative to the card's centre. */
   rx: number;
@@ -105,7 +116,16 @@ export class Card {
     return this.local.map((p) => ({ x: this.x + (p.x * c - p.y * s) * this.u, y: this.y + (p.x * s + p.y * c) * this.u }));
   }
 
-  step(dt: number, planes: readonly Plane[], boxes: readonly Box[], movers: readonly Mover[]): void {
+  /** How far the deepest of these circles is into the card, px (0 when none touches it). */
+  depth(circles: readonly Circle[]): number {
+    const edges = this.edges();
+    let most = 0;
+    for (const m of circles) most = Math.max(most, this.hit(m, edges)?.depth ?? 0);
+    return most;
+  }
+
+  /** fixed: solid circles (the arm's base housing), as solid as the bench. */
+  step(dt: number, planes: readonly Plane[], boxes: readonly Box[], movers: readonly Mover[], fixed: readonly Circle[] = []): void {
     if (this.asleep) {
       // Only something moving can wake it: a part of the arm pressing in.
       const pushing = movers.filter((m) => Math.abs(m.vx) + Math.abs(m.vy) > 0.02 * this.u);
@@ -115,7 +135,7 @@ export class Card {
     }
     const u = this.u;
     this.vy += GRAVITY * u * dt;
-    const contacts = this.contacts(planes, boxes, movers);
+    const contacts = this.contacts(planes, boxes, movers, fixed);
     for (const c of contacts) {
       const rn = c.rx * c.ny - c.ry * c.nx;
       c.kn = 1 / (1 + (rn * rn) / this.inertia);
@@ -158,7 +178,7 @@ export class Card {
     this.a += this.w * dt;
     // Push out of what it still overlaps, without adding speed: a few passes, each against fresh contacts.
     for (let pass = 0; pass < 3; pass++) {
-      const over = this.contacts(planes, boxes, movers).filter((c) => c.depth > SLOP * u);
+      const over = this.contacts(planes, boxes, movers, fixed).filter((c) => c.depth > SLOP * u);
       if (!over.length) break;
       for (const c of over) {
         const rn = c.rx * c.ny - c.ry * c.nx;
@@ -169,15 +189,15 @@ export class Card {
         this.a += (rn * p) / this.inertia;
       }
     }
-    // The bench, the walls and the base plates are solid. Whatever the arm pushed, the card ends no deeper in them than
+    // The bench, the walls and the base are solid. Whatever the arm pushed, the card ends no deeper in them than
     // it rests (SLOP, so it still touches and its friction holds), moved straight out, never into the bench however
     // hard a claw presses it into a corner, and loses its speed into them.
     for (let pass = 0; pass < 3; pass++) {
-      const fixed = this.contacts(planes, boxes, []).filter((c) => c.depth > SLOP * u);
-      if (!fixed.length) break;
+      const solid = this.contacts(planes, boxes, [], fixed).filter((c) => c.depth > SLOP * u);
+      if (!solid.length) break;
       let dx = 0;
       let dy = 0;
-      for (const c of fixed) {
+      for (const c of solid) {
         const need = c.depth - SLOP * u - (dx * c.nx + dy * c.ny);
         if (need > 0) {
           dx += need * c.nx;
@@ -186,7 +206,7 @@ export class Card {
       }
       this.x += dx;
       this.y += dy;
-      for (const c of fixed) {
+      for (const c of solid) {
         const vn = this.vx * c.nx + this.vy * c.ny;
         if (vn < 0) {
           this.vx -= vn * c.nx;
@@ -218,7 +238,53 @@ export class Card {
     this.w += (c.rx * py - c.ry * px) / this.inertia;
   }
 
-  private contacts(planes: readonly Plane[], boxes: readonly Box[], movers: readonly Mover[]): Contact[] {
+  /** The card's edges with their outward normals. */
+  private edges(): Edge[] {
+    const pts = this.corners();
+    return pts.map((p, i) => {
+      const q = pts[(i + 1) % pts.length];
+      const ex = q.x - p.x;
+      const ey = q.y - p.y;
+      const el = Math.hypot(ex, ey) || 1;
+      // The outline runs clockwise on screen, so the outward normal is (ey, -ex).
+      return { p, q, nx: ey / el, ny: -ex / el, len: el, tx: ex / el, ty: ey / el };
+    });
+  }
+
+  /** Where a circle overlaps the card: the point on the card, the way the card must move to get clear, and how far. */
+  private hit(m: Circle, edges: readonly Edge[]): { p: Vec; nx: number; ny: number; depth: number } | null {
+    const reach = Math.hypot(CARD.w, CARD.h) * 0.5 * this.u;
+    if (Math.hypot(m.x - this.x, m.y - this.y) > reach + m.r) return null;
+    // The circle's centre inside the card: out through the nearest edge.
+    let inside: { s: number; e: Edge } | null = null;
+    for (const e of edges) {
+      const s = (m.x - e.p.x) * e.nx + (m.y - e.p.y) * e.ny;
+      if (s > 0) {
+        inside = null;
+        break;
+      }
+      if (!inside || s > inside.s) inside = { s, e };
+    }
+    if (inside) {
+      const { s, e } = inside;
+      return { p: { x: m.x - e.nx * s, y: m.y - e.ny * s }, nx: -e.nx, ny: -e.ny, depth: -s + m.r };
+    }
+    let best: Vec | null = null;
+    let bd = Infinity;
+    for (const e of edges) {
+      const t = clamp((m.x - e.p.x) * e.tx + (m.y - e.p.y) * e.ty, 0, e.len);
+      const c = { x: e.p.x + e.tx * t, y: e.p.y + e.ty * t };
+      const d = Math.hypot(m.x - c.x, m.y - c.y);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    if (!best || bd >= m.r || bd <= 1e-6) return null;
+    return { p: best, nx: (best.x - m.x) / bd, ny: (best.y - m.y) / bd, depth: m.r - bd };
+  }
+
+  private contacts(planes: readonly Plane[], boxes: readonly Box[], movers: readonly Mover[], fixed: readonly Circle[] = []): Contact[] {
     const out: Contact[] = [];
     const pts = this.corners();
     const at = (p: Vec, nx: number, ny: number, depth: number, vx = 0, vy = 0): void => {
@@ -242,17 +308,9 @@ export class Card {
       at(p, nx, ny, depth, m.vx * k, m.vy * k);
       out[out.length - 1].arm = true;
     };
-    // The card's outward edge normals, for anything poking into it.
-    const edges = pts.map((p, i) => {
-      const q = pts[(i + 1) % pts.length];
-      const ex = q.x - p.x;
-      const ey = q.y - p.y;
-      const el = Math.hypot(ex, ey) || 1;
-      // The outline runs clockwise on screen, so the outward normal is (ey, -ex).
-      return { p, q, nx: ey / el, ny: -ex / el, len: el, tx: ex / el, ty: ey / el };
-    });
-    const inside = (v: Vec): { s: number; e: (typeof edges)[number] } | null => {
-      let best: { s: number; e: (typeof edges)[number] } | null = null;
+    const edges = this.edges();
+    const inside = (v: Vec): { s: number; e: Edge } | null => {
+      let best: { s: number; e: Edge } | null = null;
       for (const e of edges) {
         const s = (v.x - e.p.x) * e.nx + (v.y - e.p.y) * e.ny;
         if (s > 0) return null;
@@ -260,29 +318,15 @@ export class Card {
       }
       return best;
     };
-    // The arm first and the bench and walls last: each pass ends on the fixed things, so a claw pressing down can
+    // The arm first and the bench, walls and base last: each pass ends on the fixed things, so a claw pressing down can
     // squeeze the card out sideways but never through the bench.
-    const reach = Math.hypot(CARD.w, CARD.h) * 0.5 * this.u;
     for (const m of movers) {
-      if (Math.hypot(m.x - this.x, m.y - this.y) > reach + m.r) continue;
-      const hit = inside(m);
-      if (hit) {
-        // The circle's centre is inside the card: out through the nearest edge.
-        armAt({ x: m.x - hit.e.nx * hit.s, y: m.y - hit.e.ny * hit.s }, -hit.e.nx, -hit.e.ny, -hit.s + m.r, m);
-        continue;
-      }
-      let best: Vec | null = null;
-      let bd = Infinity;
-      for (const e of edges) {
-        const t = clamp((m.x - e.p.x) * e.tx + (m.y - e.p.y) * e.ty, 0, e.len);
-        const c = { x: e.p.x + e.tx * t, y: e.p.y + e.ty * t };
-        const d = Math.hypot(m.x - c.x, m.y - c.y);
-        if (d < bd) {
-          bd = d;
-          best = c;
-        }
-      }
-      if (best && bd < m.r && bd > 1e-6) armAt(best, (best.x - m.x) / bd, (best.y - m.y) / bd, m.r - bd, m);
+      const h = this.hit(m, edges);
+      if (h) armAt(h.p, h.nx, h.ny, h.depth, m);
+    }
+    for (const m of fixed) {
+      const h = this.hit(m, edges);
+      if (h) at(h.p, h.nx, h.ny, h.depth);
     }
     for (const pl of planes) {
       for (const p of pts) {

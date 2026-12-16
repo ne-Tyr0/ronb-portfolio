@@ -729,6 +729,24 @@ Owner, after the pass: "There is still a small issue with the mechanical arm nea
 - Now the forearm and the claw mount carry their hatching and their heavier wall line on the face opposite the label, always: the side they shade at rest. The heavier talon edge is fixed the same way. At rest the arm looks the same (only the forearm's shaded wall line is a touch heavier).
 - Checks: check, build, audit and perf pass.
 
+## Robot arm: card marker and limits (2026-12-16)
+
+Owner: "If I spam click the sim card, I see this circle that doesn't really represent clearly to what it does and it looks weird when spammed ... There's also a sim card glitch that happens when I push it into the robot arm. please fix the limits." Answers: corner brackets on the target; finish each move; the base is solid and the arm stops.
+
+**The marker.** The circle was the next waypoint, not the target: it hopped from above the card to the card, and every click redrew it at full size, so a burst of clicks read as flicker. Now four small corner marks frame what the claw is going for: the card (they turn and follow it) or the spot clicked, and stay until the claw gets there. They close in once on a new target (`--dur-base`, `--ease-out`), then hold still.
+
+**Rapid clicks.** Another click on the card while the claw is going for it, closing on it or putting it down, or on the spot it is already headed for, is ignored, so a move never restarts halfway and the marks never jump. Once the claw holds the card, a click puts it down, as before.
+
+**The limits.** The card passed through the base: only the arm's moving parts pushed it, and nothing stood in its way at the base. Pushed against the base, the arm drove 31 to 40 px into the card.
+- The base is solid to the card, like the bench and the walls: the card stops against it.
+- The claw can't reach into its own base: the reach maps, the reflex that keeps parts clear and each move all keep its edge out of the base.
+- When the card is jammed (pressed, nearly still, against something solid) the arm stops pushing, like a force limit: a step that would press further into it is undone.
+- The arm's worst overlap with the card when pushing it into the base: 40 to 8 px at 1440, 31 to 3 px at 390. The card no longer passes through the base at any width.
+
+**Picking it up again.** With the base solid, a card resting against it sat where the claw could not come straight down on it at 1440 (the nearest it could pick up was 0.95 u away, on end 1.21 u), and the claw went round and knocked it. Two changes: the claw now waits above the card only as high as it can come straight down from, and when the card is between its open talons, closing takes it, as a gripper takes whatever is between its jaws. A card touching the base is now picked up flat or on end at 1440, 1280, 1024, 768, 390 and 375.
+
+Checks: check, build, contrast, audit and perf pass; the glitch probe matches the last build (one extra frame at 7.6 u/s in a fast sweep, peak 8.5 u/s unchanged); parking, link reach and every card spot work at all widths; the reach maps take 6 to 10 ms longer to build, still in slices, no long tasks.
+
 ## Rejected
 | What | Why |
 | --- | --- |

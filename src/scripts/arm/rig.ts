@@ -54,6 +54,12 @@ const JAWS = CLAW_EDGE.reduce(
   { x: 0, y: 0 },
 );
 const CARD_R = Math.hypot(CARD.w, CARD.h) / 2;
+// The arm's force limit: when a part presses deeper than JAM (u) into a card that cannot get away (it moves slower than
+// JAM_V, u/s, wedged against the base, a wall or another part), the arm stops pressing instead of going through it.
+const JAM = 0.02;
+const JAM_V = 0.3;
+/** The half size of the square that marks a spot the claw is headed for, u. */
+const SPOT = 0.14;
 const SEAT_TIME = 0.16; // s for a gripped card to settle square in the claw
 const STEP = 1 / 240;
 // Heights, u: the lowest the claw's hold point goes empty (its tips just clear the bench), the lowest it carries the
@@ -148,7 +154,14 @@ interface Keep {
   floor: boolean;
   top: boolean;
   wall: boolean;
+  /** The arm's own base: the housing at J0. */
+  base: boolean;
 }
+
+/** How far the arm keeps from the middle of its own base, u: the base housing and a little room. */
+const BASE_R = HOUSING[0].r + 0.04;
+/** The claw's farthest edge point from its wrist, u: within this (and BASE_R) of J0 it can touch the base. */
+const CLAW_SPAN = CLAW_EDGE.reduce((m, e) => Math.max(m, Math.hypot(e.x, e.y) + e.r), 0);
 
 /** Which edges of the claw keep clear of what: of the bench and the wall (low), and of the top of the page (high). */
 interface Edges {
@@ -192,16 +205,24 @@ function farthest(edge: readonly Edge[], a: number, dx: number, dy: number): Edg
   return edge[t[Math.floor((turn - Math.floor(turn)) * BINS) % BINS]];
 }
 
-/** The points that keep clear of the bench, the wall and the top of the page: the elbow's housing, the forearm's cuff,
- *  the wrist and the claw's hold point, of all three; and the claw's edge that sticks out farthest down, left and up,
- *  each of the one thing it faces. */
+/** The points that keep clear of the bench, the wall, the top of the page and the arm's own base: the elbow's housing,
+ *  the forearm's cuff, the wrist and the claw's hold point, of all four; the claw's edge that sticks out farthest down,
+ *  left and up, each of the one thing it faces; and, near the base, the claw's edge nearest it. */
 const keepOuts = (g: Geometry, p: Pose, edges: Edges): Keep[] => {
-  const { u } = g;
+  const { u, j0 } = g;
   const a = p.a[3];
   const b3 = basis(p.j[3], a, u);
-  const all = { floor: true, top: true, wall: true };
-  const at = (e: Edge, floor: boolean, top: boolean, wall: boolean): Keep => ({ P: place(b3, e.x, e.y), k: 3, m: e.r, floor, top, wall });
-  return [
+  const all = { floor: true, top: true, wall: true, base: true };
+  const at = (e: Edge, floor: boolean, top: boolean, wall: boolean, base = false): Keep => ({
+    P: place(b3, e.x, e.y),
+    k: 3,
+    m: e.r,
+    floor,
+    top,
+    wall,
+    base,
+  });
+  const out = [
     { P: p.j[2], k: 1, m: HOUSING[2].r, ...all },
     { P: along(p.j[2], (FORE.sleeve1 + FORE.cuff1) * 0.5 * u, p.a[2]), k: 2, m: FORE.cuffW, ...all },
     { P: p.j[3], k: 2, m: 0.32, ...all },
@@ -210,7 +231,33 @@ const keepOuts = (g: Geometry, p: Pose, edges: Edges): Keep[] => {
     at(farthest(edges.low, a, -1, 0), false, false, true),
     at(farthest(edges.high, a, 0, -1), false, true, false),
   ];
+  if (gap(p.j[3], j0) < (BASE_R + CLAW_SPAN) * u) {
+    let near = edges.low[0];
+    let least = Infinity;
+    for (const e of edges.low) {
+      const P = place(b3, e.x, e.y);
+      const d = gap(P, j0) / u - e.r;
+      if (d < least) {
+        least = d;
+        near = e;
+      }
+    }
+    out.push(at(near, false, false, false, true));
+  }
+  return out;
 };
+/** How far P (radius m, u) is into the arm's base, px, and the row that moves it straight out; null when it is clear. */
+function baseRow(g: Geometry, p: Pose, P: Vec, k: number, m: number): { J: number[]; e: number } | null {
+  const { u, j0 } = g;
+  const dx = P.x - j0.x;
+  const dy = P.y - j0.y;
+  const d = Math.hypot(dx, dy) || 1e-6;
+  const need = (BASE_R + m) * u;
+  if (d >= need) return null;
+  const jx = jacobian(p, P, k, 'x', u);
+  const jy = jacobian(p, P, k, 'y', u);
+  return { J: jx.map((v, i) => (dx * v + dy * jy[i]) / d), e: (need - d) / u };
+}
 /** The claw's edge points at a grip, to the nearest hundredth: each worked out once, with its lookup tables, since the
  *  arm asks for them every step. */
 const edgeCache = new Map<number, Edge[]>();
@@ -239,9 +286,14 @@ const CEILING = 0.03;
 
 /** Whether every part keeps clear of the bench, the wall and the top of the page, within tol u. */
 function clearOf(g: Geometry, p: Pose, tol: number): boolean {
-  const { u, bench, wall } = g;
-  for (const { P, m, floor, top, wall: side } of keepOuts(g, p, FIELD_EDGES)) {
-    if ((floor && P.y > bench - (m - tol) * u) || (side && P.x < wall + (m + 0.1 - tol) * u) || (top && P.y < (m + CEILING - tol) * u)) {
+  const { u, bench, wall, j0 } = g;
+  for (const { P, m, floor, top, wall: side, base } of keepOuts(g, p, FIELD_EDGES)) {
+    if (
+      (floor && P.y > bench - (m - tol) * u) ||
+      (side && P.x < wall + (m + 0.1 - tol) * u) ||
+      (top && P.y < (m + CEILING - tol) * u) ||
+      (base && gap(P, j0) < (BASE_R + m - tol) * u)
+    ) {
       return false;
     }
   }
@@ -270,13 +322,15 @@ function guard(g: Geometry, q: number[], edges: Edges, off?: readonly number[]):
         for (let k = 0; k < 4; k++) A[i * 4 + k] += J[i] * J[k];
       }
     };
-    for (const { P, k, m, floor, top, wall: side } of keepOuts(g, p, edges)) {
+    for (const { P, k, m, floor, top, wall: side, base } of keepOuts(g, p, edges)) {
       const fy = bench - m * u;
       if (floor && P.y > fy) row(jacobian(p, P, k, 'y', u), (fy - P.y) / u);
       const ty = (m + CEILING) * u;
       if (top && P.y < ty) row(jacobian(p, P, k, 'y', u), (ty - P.y) / u);
       const sx = wall + (m + 0.1) * u;
       if (side && P.x < sx) row(jacobian(p, P, k, 'x', u), (sx - P.x) / u);
+      const r = base ? baseRow(g, p, P, k, m) : null;
+      if (r) row(r.J, r.e);
     }
     if (!inside) return;
     for (let i = 0; i < 4; i++) A[i * 4 + i] += 1e-3 * EFFORT[i];
@@ -313,13 +367,15 @@ function ikStep(
   row(jac(p.tcp, 3, 'x'), (t.x - p.tcp.x) / u, 1);
   row(jac(p.tcp, 3, 'y'), (t.y - p.tcp.y) / u, 1);
   row([1, 1, 1, 1], wrap(phi - p.a[3]), wAngle);
-  for (const { P, k, m, floor, top, wall: side } of keepOuts(g, p, edges)) {
+  for (const { P, k, m, floor, top, wall: side, base } of keepOuts(g, p, edges)) {
     const fy = bench - m * u;
     if (floor && P.y > fy) row(jac(P, k, 'y'), (fy - P.y) / u, W_KEEP);
     const sx = wall + (m + 0.1) * u;
     if (side && P.x < sx) row(jac(P, k, 'x'), (sx - P.x) / u, W_KEEP);
     const ty = (m + CEILING) * u;
     if (top && P.y < ty) row(jac(P, k, 'y'), (ty - P.y) / u, W_KEEP);
+    const r = base ? baseRow(g, p, P, k, m) : null;
+    if (r) row(r.J, r.e, W_KEEP);
   }
   for (let i = 0; i < 4; i++) {
     A[i * 4 + i] += LAMBDA * LAMBDA * EFFORT[i] + mu * mu;
@@ -472,6 +528,16 @@ class Field {
   }
 
   /** The farthest right the claw reaches, px, at both heights a pick-up uses (over the card and down on it). */
+  /** How high above (x, low) the claw can come straight down to it, no higher than high: the highest place in reach
+   *  with every place below it, down to low, in reach too. Null when low itself is out of reach there. */
+  straightAbove(x: number, low: number, high: number): number | null {
+    const c = Math.round(clamp((x - this.x0) / this.cx, 0, this.cols - 1));
+    let r = Math.round(clamp((low - this.y0) / this.cy, 0, this.rows - 1));
+    if (!this.ok[r * this.cols + c]) return null;
+    while (r > 0 && this.y0 + (r - 1) * this.cy >= high && this.ok[(r - 1) * this.cols + c]) r--;
+    return this.y0 + r * this.cy;
+  }
+
   reachRight(): number {
     const { u, bench } = this.g;
     let x = 0;
@@ -668,8 +734,9 @@ export interface Frame {
   grip: number;
   /** The pointer, drawn as a cross. */
   aim: Vec | null;
-  /** A queued grip, until the claw gets there. */
-  cmd: Vec | null;
+  /** What a queued grip is for, until the claw gets there: the card, or the spot where it will grip or put the card
+   *  down. Centre and angle, its half width and height (u), and how long ago it was asked for (s). */
+  target: { x: number; y: number; a: number; hw: number; hh: number; t: number } | null;
   card: { x: number; y: number; a: number; held: boolean };
   /** The hoses' points: the base cable, then the hose over the upper arm. */
   hoses: Vec[][];
@@ -716,6 +783,8 @@ export class Arm {
   private cardV = { x: 0, y: 0, w: 0 };
   private last: { x: number; y: number; a: number } | null = null;
   private movers: Mover[] = [];
+  /** The card is wedged: a part of the arm is into it, and it cannot get away. */
+  private wedged = false;
   private field = new Field(this.g, false);
   private carryField = new Field(this.g, true);
   /** The field the joint targets come from, and how far the joints still are from its posture (easing out). */
@@ -786,11 +855,17 @@ export class Arm {
     this.aim = p;
   }
 
-  /** A click or tap: go there and grip. On or near the card, go for the card; holding it, put it down there. */
+  /** A click or tap: go there and grip. On or near the card, go for the card; holding it, put it down there. Each move
+   *  finishes: another click on the card while the claw is going for it, closing on it or putting it down, or on the
+   *  spot it is already headed for, does nothing, so rapid clicks never restart a move halfway. */
   click(p: Vec): void {
     const { u } = this.g;
+    const onCard = gap(p, this.card) < 0.6 * u;
+    const busy = (!!this.cmd && (this.cmd.card || this.held)) || (this.held && this.seat.t < 1);
+    if (onCard && busy) return;
+    if (this.cmd && !this.cmd.card && gap(this.clampT(p), this.cmd.at) < 0.3 * u) return;
     this.aim = p;
-    const forCard = !this.held && gap(p, this.card) < 0.6 * u;
+    const forCard = !this.held && onCard;
     this.cmd = { at: this.clampT(forCard ? this.card : p), t: 0, card: forCard, down: false, from: { x: this.card.x, y: this.card.y } };
   }
 
@@ -855,7 +930,11 @@ export class Arm {
       tcp: p.tcp,
       grip: this.grip,
       aim: this.aim,
-      cmd: this.cmd?.at ?? null,
+      target: !this.cmd
+        ? null
+        : this.cmd.card && !this.held
+          ? { x: c.x, y: c.y, a: c.a, hw: CARD.w / 2, hh: CARD.h / 2, t: this.cmd.t }
+          : { x: this.cmd.at.x, y: this.cmd.at.y, a: 0, hw: SPOT, hh: SPOT, t: this.cmd.t },
       card: { x: c.x, y: c.y, a: c.a, held: this.held },
       hoses: [this.cable.pts, this.hose.pts],
       status,
@@ -877,10 +956,16 @@ export class Arm {
     const cmd = this.cmd;
     if (cmd) {
       if (cmd.card) {
-        // Over the card first, then straight down: the claw closes round its top, its tips clear of the bench.
+        // Over the card first, then straight down: the claw closes round its top, its tips clear of the bench. Down means
+        // as near the card as the claw can get (by the base, beside it), and over means above that, as high as the claw
+        // can still come straight down from (OVER at most), so it never goes round what it cannot reach and comes at
+        // the card sideways.
         const { u, bench } = this.g;
         const at = this.clampT({ x: this.card.x, y: Math.min(this.card.y, bench - GRAB * u) });
-        cmd.at = cmd.down ? at : this.clampT({ x: at.x, y: at.y - OVER * u });
+        const down = this.field.fit(at);
+        const clear = this.field.straightAbove(down.x, down.y, down.y - OVER * u);
+        const over = clear !== null && down.y - clear >= 0.35 * u ? clear : down.y - OVER * u;
+        cmd.at = cmd.down ? at : this.clampT({ x: down.x, y: over });
       }
       return cmd.at;
     }
@@ -1020,7 +1105,7 @@ export class Arm {
       } else if (cmd.card && gap(this.card, cmd.from) > 0.15 * u) {
         // Knocked away on the way down: back up over it.
         cmd.down = false;
-      } else if (there || stopped) this.act(p);
+      } else if (there || stopped || (cmd.card && cmd.down && this.wedged)) this.act(p);
       if (this.cmd && this.cmd.t > 5) this.act(p);
     }
     // A nav link: the claw shuts to point at it on the way (shut, it is narrow enough to reach up under the top of
@@ -1046,6 +1131,8 @@ export class Arm {
 
   /** Each joint chases its target with its own limits; parking, they pace themselves to arrive together. */
   private servos(dt: number): void {
+    // Pressing a wedged card: where the joints were, and how deep the arm was into the card.
+    const was = this.wedged ? { q: [...this.q], f: [...this.f], fv: [...this.fv], d: this.depthInCard() } : null;
     const park = this.mode === 'park';
     const pace = park ? PARK_PACE : 1;
     const span = this.qT.map((t, i) => {
@@ -1086,8 +1173,30 @@ export class Arm {
       this.fv[i] += (-OMEGA * OMEGA * this.f[i] - 2 * ZETA * OMEGA * this.fv[i] - FLEX[i] * (dv / dt)) * dt;
       this.f[i] += this.fv[i] * dt;
     }
-    // The arm as drawn (servos and springs) stays out of the bench, the wall and the space above the page.
+    // The arm as drawn (servos and springs) stays out of the bench, the wall, its own base and the space above the page.
     guard(this.g, this.q, gripEdges(this.grip), this.f);
+    // The force limit: a step that would press deeper into a wedged card is not taken, and the joints stop there.
+    if (was) {
+      const d = this.depthInCard();
+      if (d > JAM * this.g.u && d > was.d + 1e-3) {
+        this.q = was.q;
+        this.f = was.f;
+        this.fv = was.fv;
+        this.v = this.v.map(() => 0);
+      }
+    }
+  }
+
+  /** How deep the arm as drawn is into the free card, px. */
+  private depthInCard(): number {
+    const p = this.pose();
+    return this.card.depth(colliders(p.j, p.a, this.grip, this.g.u));
+  }
+
+  /** Whether the card's centre lies between the open talons, where closing them takes it. */
+  private betweenJaws(p: Pose): boolean {
+    const at = unplace(basis(p.j[3], p.a[3], this.g.u), this.card);
+    return at.x > CLAW.pivotX && at.x < JAWS.x && Math.abs(at.y) < JAWS.y;
   }
 
   /** Whether the free card lies between the talons, where shutting them would pinch it. */
@@ -1098,12 +1207,15 @@ export class Arm {
 
   /** The queued grip, now the claw is there: let go of the card, take it, or pinch the air. */
   private act(p: Pose): void {
+    const forCard = !!this.cmd?.card;
     this.cmd = null;
     if (this.held) {
       this.release();
       return;
     }
-    if (gap(p.tcp, this.card) < 0.35 * this.g.u) {
+    // At the card, or as near as the claw gets with the card between its talons (up against the base, say): closing
+    // takes it, as a gripper takes whatever is between its jaws.
+    if (gap(p.tcp, this.card) < 0.35 * this.g.u || (forCard && this.betweenJaws(p))) {
       this.take(p);
       return;
     }
@@ -1144,6 +1256,7 @@ export class Arm {
       vy: prev[i] ? (m.y - prev[i].y) / dt : 0,
     }));
     if (this.held) {
+      this.wedged = false;
       const s = this.seat;
       s.t = Math.min(1, s.t + dt / SEAT_TIME);
       const k = smooth(0, 1, s.t);
@@ -1169,7 +1282,10 @@ export class Arm {
       { nx: 0, ny: 1, d: 0 },
     ];
     const boxes: Box[] = PLATES.map((pl) => ({ x0: j0.x + pl.x0 * u, x1: j0.x + pl.x1 * u, y0: j0.y + pl.y0 * u, y1: bench }));
-    c.step(dt, planes, boxes, this.movers);
+    // The base housing is as solid as the plates: the card never passes through the arm's base.
+    const base = [{ x: j0.x, y: j0.y, r: HOUSING[0].r * u }];
+    c.step(dt, planes, boxes, this.movers, base);
+    this.wedged = c.depth(this.movers) > JAM * u && Math.hypot(c.vx, c.vy) < JAM_V * u;
   }
 
   /** Where the hoses attach: the cable from under J0 up the base link's outer side into J1, and the hose from J1's

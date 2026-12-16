@@ -8,7 +8,7 @@ import type { Frame, Geometry } from './rig';
 import { CARD, CLAW, FORE, HOUSING, L, LINK, PLATES, cardOutline, talon, talonAngle } from './parts';
 import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
 import { rgba, token } from '../color';
-import { px } from '../tokens';
+import { easing, px, time } from '../tokens';
 
 export interface Ink {
   size(g: Geometry): void;
@@ -105,6 +105,9 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
   const GROUND = token('--c-ground');
   const HATCH_A = Number.parseFloat(token('--arm-hatch-o')) || 0.85;
   const ECHO_A = Number.parseFloat(token('--arm-echo')) || 0.55;
+  // The target marks close in on what the claw is going for over a small state change's time.
+  const LOCK = time('--dur-base') / 1000;
+  const lockEase = easing('--ease-out');
   const LINE = px('--arm-ink-w');
   const ECHO = px('--arm-ink-echo');
   const HATCH = px('--arm-ink-hatch');
@@ -609,7 +612,22 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
         line({ x: f.aim.x - r, y: f.aim.y - r }, { x: f.aim.x + r, y: f.aim.y + r }, lw, 990);
         line({ x: f.aim.x - r, y: f.aim.y + r }, { x: f.aim.x + r, y: f.aim.y - r }, lw, 991);
       }
-      if (f.cmd) loop(f.cmd, 0.12 * u, 0.12 * u, 0, lw * 0.8, 992, 1.15);
+      // Corner marks framing what the claw is going for (the card, or the spot), from the click until it gets there.
+      // They close in on it as the move begins, then hold.
+      if (f.target) {
+        const tg = f.target;
+        const k = LOCK > 0 ? lockEase(Math.min(1, tg.t / LOCK)) : 1;
+        const grow = 1 + 0.4 * (1 - k);
+        const hx = (tg.hw + 0.08) * grow;
+        const hy = (tg.hh + 0.08) * grow;
+        const leg = Math.min(0.1, hx * 0.6, hy * 0.6);
+        const b = basis(tg, tg.a, u);
+        for (const [n, [sx, sy]] of [[-1, -1], [1, -1], [1, 1], [-1, 1]].entries()) {
+          const c = place(b, sx * hx, sy * hy);
+          line(c, place(b, sx * (hx - leg), sy * hy), lw * 0.9, 992 + n * 2);
+          line(c, place(b, sx * hx, sy * (hy - leg)), lw * 0.9, 993 + n * 2);
+        }
+      }
       ink();
     },
   };
