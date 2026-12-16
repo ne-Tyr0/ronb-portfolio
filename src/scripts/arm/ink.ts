@@ -91,7 +91,8 @@ const darkWeight = (b: Basis, side: 1 | -1): number =>
   smooth(-0.3, 0.3, side * (shade(sideNormal(b, 1)) - shade(sideNormal(b, -1))));
 /** The face each part's painted details are on (its label, the upper arm's flange): fixed to the part, as on a real
  *  machine, so they never swap sides as the arm turns. The face shown at rest: the upper arm's -1, the forearm's and
- *  the claw's 1. */
+ *  the claw's 1. The forearm and the claw mount turn far enough for the light to swing round them, so their shadow
+ *  (hatching and the heavier wall line) is fixed too, on the face opposite the label, as at rest. */
 const FACE = { upper: -1, fore: 1, claw: 1 } as const;
 const local = (b: Basis, pts: readonly (readonly [number, number])[]): Vec[] => pts.map(([x, y]) => place(b, x, y));
 
@@ -267,26 +268,22 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
   };
 
   /** A cylinder seen side on, along a part from x0 to x1 (u), radius r: the far rim as a whole ellipse, two walls and
-   *  the near rim's arc, hatching along the wall away from the light. */
-  const cylinder = (b: Basis, x0: number, x1: number, r: number, rim: number, id: number): void => {
+   *  the near rim's arc, hatching along its shaded wall (dark: the part's side, fixed, so it never swaps). */
+  const cylinder = (b: Basis, x0: number, x1: number, r: number, rim: number, id: number, dark: number): void => {
     const far = ellipse(place(b, x0, 0), rim * u, r * u, b.a, Math.PI / 2, Math.PI * 1.5);
     const near = ellipse(place(b, x1, 0), rim * u, r * u, b.a, -Math.PI / 2, Math.PI / 2);
     const body = shape([...far, ...near]);
     cover(body);
-    for (const s of [1, -1] as const) {
-      const w = darkWeight(b, s);
-      if (w < 0.02) continue;
-      const band = shape(local(b, [
-        [x0 - rim, s * r * 0.3],
-        [x1 + rim, s * r * 0.3],
-        [x1 + rim, s * r * 1.1],
-        [x0 - rim, s * r * 1.1],
-      ]));
-      hatch(band, place(b, x0, s * r), b.a, Math.max(2.4, 0.03 * u), (x1 - x0 + r) * u, id, HATCH_A * w, body);
-    }
+    const band = shape(local(b, [
+      [x0 - rim, dark * r * 0.3],
+      [x1 + rim, dark * r * 0.3],
+      [x1 + rim, dark * r * 1.1],
+      [x0 - rim, dark * r * 1.1],
+    ]));
+    hatch(band, place(b, x0, dark * r), b.a, Math.max(2.4, 0.03 * u), (x1 - x0 + r) * u, id, HATCH_A, body);
     loop(place(b, x0, 0), rim * u, r * u, b.a, lw, id + 1, 1.05, 0.01);
     for (const side of [-1, 1]) {
-      line(place(b, x0, side * r), place(b, x1, side * r), lw * (1 + 1.3 * shade(sideNormal(b, side))), id + 2 + side, 0.015 * u);
+      line(place(b, x0, side * r), place(b, x1, side * r), lw * (side === dark ? 2.3 : 1), id + 2 + side, 0.015 * u);
     }
     stroke(near, lw, id + 4, 0.5);
     ink();
@@ -513,11 +510,11 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
         ]));
         cover(neck);
         for (const side of [-1, 1]) {
-          const w = lw * (1 + 1.3 * shade(sideNormal(b2, side)));
+          const w = lw * (side === -FACE.fore ? 2.3 : 1);
           line(place(b2, FORE.neck0, side * FORE.neckW0), place(b2, FORE.neck1, side * FORE.neckW1), w, 602 + side);
         }
         ink();
-        cylinder(b2, FORE.neck1, FORE.sleeve1, FORE.sleeveW, 0.055, 610);
+        cylinder(b2, FORE.neck1, FORE.sleeve1, FORE.sleeveW, 0.055, 610, -FACE.fore);
         const lit = FACE.fore;
         outline(
           local(b2, [
@@ -540,7 +537,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       // card if it holds one, then the two talons.
       const b3 = basis(j3, a3, u);
       {
-        cylinder(b3, 0, CLAW.mount1, CLAW.mountW, 0.05, 800);
+        cylinder(b3, 0, CLAW.mount1, CLAW.mountW, 0.05, 800, -FACE.claw);
         const lit = FACE.claw;
         outline(
           local(b3, [
@@ -597,7 +594,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
           const body = shape([...outer, ...[...inner].reverse()]);
           cover(body);
           hatch(body, spine[8], a3 + side * 1.2, gap * 0.85, 0.5 * u, 870 + side);
-          stroke(outer, lw * (1.2 + 1.3 * shade(sideNormal(b3, side))), 880 + side);
+          stroke(outer, lw * (side === -FACE.claw ? 2.5 : 1.2), 880 + side);
           stroke(inner, lw * 0.9, 884 + side);
           stroke(spine.slice(3, 12), lw * 0.5, 888 + side, 0.4);
         }

@@ -722,6 +722,13 @@ Measured first with scripted runs of the arm (jumps, sweeps, jitter, link reache
 - Faster first response. Building the two reach maps took 140 to 190 ms in one block at load (380 to 420 ms on a phone with the CPU slowed 4x), freezing the page. The build is now cut into 6 ms slices between frames and takes 52 to 79 ms; the solver skips ahead when it stalls and the claw's outline is looked up from tables, so the maps are the same place for place. Blocking time on the slowed phone fell from 330 to 420 ms to about 60 ms; on desktop to 0 to 22 ms. The arm is drawn parked until the maps are ready.
 - Checks: check, build, contrast, audit (no problems) and perf (all budgets met: phone LCP 908 ms, a tap on the arm 64 ms to the next paint, 60 fps following the pointer). Drawing takes 1.2 to 2.2 ms a frame (median); at rest nothing is drawn.
 
+### Shading near the claw, fixed to one side (2026-12-16)
+
+Owner, after the pass: "There is still a small issue with the mechanical arm near the claw, where the shading keeps changing sides, overlapping the panel, etc. I would suggest to just keep it as one consistent side". The pass had fixed the labels to one face but left the shading following the light, fading from one side to the other; on the forearm and the claw mount it then ran across the labels. Answers: the shading stays fixed, away from the labels; for the base and upper arm, "The whole arm looks consistent asides the part near the claw".
+- Measured over about 1,200 poses at each of 1440, 1024 and 390: the base and upper arm never leave their resting side (0%), so they are unchanged. The forearm's shading sat on the other side 57 to 78% of the time, the claw mount's 28 to 49%.
+- Now the forearm and the claw mount carry their hatching and their heavier wall line on the face opposite the label, always: the side they shade at rest. The heavier talon edge is fixed the same way. At rest the arm looks the same (only the forearm's shaded wall line is a touch heavier).
+- Checks: check, build, audit and perf pass.
+
 ## Rejected
 | What | Why |
 | --- | --- |
