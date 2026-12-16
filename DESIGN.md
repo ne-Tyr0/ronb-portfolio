@@ -747,6 +747,21 @@ Owner: "If I spam click the sim card, I see this circle that doesn't really repr
 
 Checks: check, build, contrast, audit and perf pass; the glitch probe matches the last build (one extra frame at 7.6 u/s in a fast sweep, peak 8.5 u/s unchanged); parking, link reach and every card spot work at all widths; the reach maps take 6 to 10 ms longer to build, still in slices, no long tasks.
 
+## Optimization and bug pass (2026-12-17)
+
+Owner: "optimize and check for bugs". Measured first, then walked the built page at 1440, 1024, 768, 390 and 375 (intro, scrolling, the bar's current section, every link, the 404 page, the specimen, keyboard, taps, resizing) and drove the arm through its edge cases.
+
+**Optimized.** The page used Archivo's width file (90 KB) but never sets a width (it was fixed at 100%), so it now loads the weight-only file (35 KB). Fonts per visit fall from 113 KB to 59 KB, and the name paints on a throttled phone in 904 ms, from 1,228 ms. The page renders pixel for pixel the same at 1440 and 390. The `--wdth-body` token went with it.
+
+**Bugs fixed.**
+- A click or tap on the card while the arm was still building its reach maps (during the intro, or right after a resize) was lost: the parked claw counted as arrived, shut on nothing, and never went for the card. Clicks and link taps now wait until the maps are ready, then the claw goes.
+- After the card-limits change, a card wedged against the base could stop the arm from parking: the force limit held it short of its park pose for good, so it stayed on "Parking" and its frame loop never stopped (a constant drain on battery). Now a parking arm held back by a wedged card rests where it is, and a move held back that way ends there. The arm also eases its claw back out of a wedged card it is already in (the base can push the card back into the claw): its deepest press when pushing a card into the base fell from 0.071 u to 0.027 u, and sweeping across the card at 390 from 6 px to 2 px.
+- A stale comment in src/data/transmit.ts pointed at a component and a tag that no longer exist.
+
+**Checked and fine.** No console errors, no sideways scroll at any width; the bar marks the right section all the way down; Work, About, Contact and Back to top land in place; the keyboard drives the arm to the card, takes it and puts it down; a tap takes it on a phone; resizing while it holds the card, or three times in a row while the maps build, keeps working; parking, link reaches and every card spot along the bench work at all widths; the drawing costs 1.2 to 1.9 ms a frame and nothing runs at rest.
+
+Checks: check, build, contrast, audit and perf pass.
+
 ## Rejected
 | What | Why |
 | --- | --- |
