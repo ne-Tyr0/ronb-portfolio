@@ -1,0 +1,618 @@
+---
+// The nav console (DESIGN.md "Nav console"), for the hero's header: the owner's sketch (a RON plate, the sections
+// under a bracket, a kill switch) built as painted plates after the shuttle's trim panel, laid out like a Swiss
+// instrument on one grid, with steel hardware drawn by src/scripts/drafts/console-gear.ts. The robot arm does every
+// click: a visitor's click only gives it the order (src/scripts/drafts/nav-console.ts). The RON plate sits in the
+// header; the rig (sections and kill switch) hangs where the arm can reach it, placed by the script.
+import Mark from '../Mark.astro';
+import Ron from '../Ron.astro';
+import { sections } from '../../data/sections';
+
+// Each screw sits at its own turn, as screws do.
+const turn = (i: number) => `--a: ${[23, -38, 61, -12, 47, -55, 8, -29, 72, -64][i % 10]}deg`;
+// A hex nut's corners, round (0, cy), radius r.
+const hex = (r: number, cy = 0) =>
+  [0, 60, 120, 180, 240, 300]
+    .map((d) => `${(r * Math.cos((d * Math.PI) / 180)).toFixed(2)},${(cy + r * Math.sin((d * Math.PI) / 180)).toFixed(2)}`)
+    .join(' ');
+---
+
+<div class="console" data-console>
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="cg-rod" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" class="s-lo" />
+        <stop offset="0.2" class="s-mid" />
+        <stop offset="0.36" class="s-hi" />
+        <stop offset="0.55" class="s-mid" />
+        <stop offset="0.86" class="s-lo" />
+        <stop offset="1" class="s-dark" />
+      </linearGradient>
+      <linearGradient id="cg-nut" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" class="s-hi" />
+        <stop offset="0.45" class="s-mid" />
+        <stop offset="1" class="s-dark" />
+      </linearGradient>
+      <radialGradient id="cg-nut-face" cx="0.38" cy="0.32" r="0.8">
+        <stop offset="0" class="s-mid" />
+        <stop offset="1" class="s-lo" />
+      </radialGradient>
+      <radialGradient id="cg-bush" cx="0.4" cy="0.35" r="0.7">
+        <stop offset="0" class="s-hi" />
+        <stop offset="0.6" class="s-mid" />
+        <stop offset="1" class="s-lo" />
+      </radialGradient>
+      <radialGradient id="cg-collar" cx="0.36" cy="0.3" r="0.75">
+        <stop offset="0" class="s-lo" />
+        <stop offset="0.55" class="s-anod" />
+        <stop offset="1" class="s-anod" />
+      </radialGradient>
+      <radialGradient id="cg-ball" cx="0.36" cy="0.3" r="0.72">
+        <stop offset="0" class="s-hi" />
+        <stop offset="0.5" class="s-mid" />
+        <stop offset="1" class="s-dark" />
+      </radialGradient>
+      <linearGradient id="cg-chrome" x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" class="s-hi" />
+        <stop offset="0.28" class="s-mid" />
+        <stop offset="0.42" class="s-hi" />
+        <stop offset="0.56" class="s-mid" />
+        <stop offset="1" class="s-lo" />
+      </linearGradient>
+      <linearGradient id="cg-chrome-in" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" class="s-dark" />
+        <stop offset="0.3" class="s-lo" />
+        <stop offset="0.6" class="s-dark" />
+        <stop offset="0.9" class="s-lo" />
+        <stop offset="1" class="s-dark" />
+      </linearGradient>
+      <linearGradient id="cg-hinge" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" class="s-hi" />
+        <stop offset="0.4" class="s-mid" />
+        <stop offset="0.8" class="s-lo" />
+        <stop offset="1" class="s-dark" />
+      </linearGradient>
+      <linearGradient id="cg-base" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" class="s-lo" />
+        <stop offset="0.08" class="s-anod" />
+        <stop offset="1" class="s-anod" />
+      </linearGradient>
+      <filter id="cg-soft" x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation="2.6" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="plate name spot" data-spot="nav">
+    <span class="screw l" style={turn(0)}></span>
+    <span class="m-logo"><Mark size="var(--name-mark)" /></span>
+    <span class="m-word"><Ron size="var(--name-word)" /></span>
+    <span class="m-name">Ron Araneta</span>
+    <span class="screw r" style={turn(1)}></span>
+  </div>
+
+  <div class="rig" data-rig>
+    <div class="rig-body">
+      <nav class="plate sections" aria-label="Sections">
+        <span class="screw tl" style={turn(2)}></span>
+        <span class="screw tr" style={turn(3)}></span>
+        <span class="screw bl" style={turn(4)}></span>
+        <span class="screw br" style={turn(5)}></span>
+        <p class="bracket" aria-hidden="true"><span>Sections</span></p>
+        <ul>
+          {
+            sections.map((s, i) => (
+              <li>
+                <a class="mod col" href={`#${s.id}`} data-sec={s.id}>
+                  <span class="legend">{s.title}</span>
+                  <span class="lamp" aria-hidden="true" />
+                  <svg class="gear" viewBox="-50 -60 100 120" aria-hidden="true" focusable="false" data-gear>
+                    <g class="cast">
+                      <rect x="-33" y="-42" width="8" height="94" rx="4" />
+                      <rect x="31" y="-42" width="8" height="94" rx="4" />
+                      <circle cx="3" cy="4" r="14" />
+                    </g>
+                    {[-32, 32].map((x) => (
+                      <g transform={`translate(${x} 0)`}>
+                        <ellipse class="washer" cx="0" cy="-45" rx="6.5" ry="2.6" />
+                        <ellipse class="washer" cx="0" cy="45" rx="6.5" ry="2.6" />
+                        <rect class="rod" x="-3.5" y="-46" width="7" height="92" rx="3.5" />
+                      </g>
+                    ))}
+                    <polygon class="nut" points={hex(14)} />
+                    <polygon class="nut-face" points={hex(11.6)} />
+                    <circle class="bush" r="8" />
+                    <circle class="thread" r="6.8" />
+                    <circle class="collar" r="5.8" />
+                    <circle class="hole" r="3.2" />
+                    <g class="lever" data-lever />
+                  </svg>
+                  <span class="idx" aria-hidden="true">{`0${i + 1}`}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="plate kill" data-kill data-state="safe">
+        <span class="screw tl" style={turn(6)}></span>
+        <span class="screw tr" style={turn(7)}></span>
+        <span class="screw bl" style={turn(8)}></span>
+        <span class="screw br" style={turn(9)}></span>
+        <p class="bracket" aria-hidden="true"><span>System</span></p>
+        <div class="col" aria-hidden="true">
+          <span class="legend">Kill</span>
+          <span class="lamp red"></span>
+          <span class="k-body">
+            <span class="k-on">On</span>
+            <span class="k-off">Off</span>
+            <svg class="kgear" viewBox="-32 -60 64 120" focusable="false" data-kgear>
+              <g class="cast">
+                <rect x="-17" y="-47" width="40" height="94" rx="4" />
+              </g>
+              <rect class="k-base" x="-20" y="-52" width="40" height="94" rx="4" />
+              <polygon class="nut" points={hex(11, 6)} />
+              <polygon class="nut-face" points={hex(9, 6)} />
+              <circle class="bush" cy="6" r="5.8" />
+              <g class="bat" data-bat />
+              <g class="cover" data-cover />
+              <rect class="hinge" x="-24" y="-52" width="48" height="11" rx="5.5" />
+              <circle class="pin" cx="-20" cy="-46.5" r="2.2" />
+              <circle class="pin" cx="20" cy="-46.5" r="2.2" />
+            </svg>
+          </span>
+          <span class="idx">00</span>
+        </div>
+        <button class="k-hit" type="button" aria-label="Kill switch" data-kill-btn></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .console {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    /* The RON plate's mark and wordmark, by height. */
+    --name-mark: calc(var(--name-plate-h) * 0.5);
+    --name-word: calc(var(--name-plate-h) * 0.42);
+  }
+  .defs {
+    position: absolute;
+    inline-size: 0;
+    block-size: 0;
+    overflow: hidden;
+  }
+  .s-hi {
+    stop-color: var(--steel-hi);
+  }
+  .s-mid {
+    stop-color: var(--steel-mid);
+  }
+  .s-lo {
+    stop-color: var(--steel-lo);
+  }
+  .s-dark {
+    stop-color: var(--steel-dark);
+  }
+  .s-anod {
+    stop-color: var(--anodised);
+  }
+
+  /* A plate: painted grey with a fine grain, lit from the top left; its top edge catches the light, its thickness
+     shows below it, and it throws a soft shadow on the page. */
+  .plate {
+    position: relative;
+    border-radius: var(--plate-r);
+    background:
+      var(--paint-noise),
+      linear-gradient(172deg, var(--paint-hi), var(--paint-lo));
+    box-shadow:
+      inset 0 var(--hair) 0 var(--paint-edge),
+      inset 0 calc(var(--hair) * -1) 0 var(--shade),
+      0 calc(var(--hair) * 2) 0 var(--paint-side),
+      0 var(--space-1) var(--space-2) var(--shade),
+      0 var(--space-4) var(--space-6) var(--shade);
+    color: var(--legend);
+  }
+  /* A slotted screw: a domed steel head, its slot at its own turn. */
+  .screw {
+    position: absolute;
+    inline-size: var(--screw);
+    block-size: var(--screw);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, var(--steel-hi), var(--steel-mid) 42%, var(--steel-lo) 88%);
+    box-shadow:
+      0 var(--hair) var(--hair) var(--shade),
+      inset 0 calc(var(--hair) * -1) var(--hair) var(--shade);
+  }
+  .screw::after {
+    content: '';
+    position: absolute;
+    inset: 43% 10%;
+    border-radius: var(--hair);
+    background: var(--steel-dark);
+    box-shadow: 0 var(--hair) 0 var(--steel-mid);
+    rotate: var(--a);
+  }
+  .tl,
+  .tr {
+    inset-block-start: var(--space-2);
+  }
+  .bl,
+  .br {
+    inset-block-end: var(--space-2);
+  }
+  .tl,
+  .bl {
+    inset-inline-start: var(--space-2);
+  }
+  .tr,
+  .br {
+    inset-inline-end: var(--space-2);
+  }
+
+  /* The RON plate, in the header. */
+  .name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: var(--name-plate-h);
+    padding-inline: calc(var(--space-3) + var(--screw) + var(--space-2));
+  }
+  .name .screw {
+    inset-block-start: calc(50% - var(--screw) / 2);
+  }
+  .name .l {
+    inset-inline-start: var(--space-2);
+  }
+  .name .r {
+    inset-inline-end: var(--space-2);
+  }
+  .name .m-name {
+    font-weight: var(--weight-strong);
+    font-size: var(--legend-size);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+
+  /* The rig: the sections and the kill switch, hung where the arm can reach them and the parked arm hides neither
+     (the script sets where, and how far below the header; until then it waits out of sight). It scales with the
+     arm. */
+  .rig {
+    position: absolute;
+    inset-block-start: calc((var(--bar-h) - var(--name-plate-h)) / 2 + var(--drop, 0px));
+    inset-inline-start: var(--rig-x, 0px);
+    z-index: 1;
+    /* Its own size wherever it hangs, so the place worked out for it is the place it fits. */
+    inline-size: max-content;
+  }
+  .rig:not([data-placed]) {
+    visibility: hidden;
+  }
+  .rig-body {
+    --z: calc(clamp(var(--console-min), calc(var(--arm-u, 160) / var(--console-u)), var(--console-max)) * var(--fit, 1));
+    zoom: var(--z);
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  /* Hung below the header, each plate hangs from its edge on two steel rods. */
+  .rig[data-drop] .plate::before {
+    content: '';
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline: var(--space-5);
+    block-size: max(0px, calc((var(--drop) - (var(--bar-h) + var(--name-plate-h)) / 2) / var(--z)));
+    background:
+      linear-gradient(90deg, var(--steel-lo), var(--steel-hi) 35%, var(--steel-lo)) left / var(--rod) 100% no-repeat,
+      linear-gradient(90deg, var(--steel-lo), var(--steel-hi) 35%, var(--steel-lo)) right / var(--rod) 100% no-repeat;
+  }
+
+  .sections,
+  .kill {
+    padding: var(--plate-pad) var(--plate-pad) var(--space-4);
+  }
+  /* The bracket over the switches, as on the trim panel: a line with its ends turned down, its name in a gap at the
+     middle. */
+  .bracket {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-2);
+    padding-inline: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    line-height: 1;
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  .bracket::before,
+  .bracket::after {
+    content: '';
+    flex: 1;
+    min-inline-size: var(--space-2);
+    block-size: var(--space-1);
+    margin-block-start: var(--space-1);
+    border-block-start: calc(var(--hair) * 1.5) solid currentColor;
+  }
+  .bracket::before {
+    border-inline-start: calc(var(--hair) * 1.5) solid currentColor;
+  }
+  .bracket::after {
+    border-inline-end: calc(var(--hair) * 1.5) solid currentColor;
+  }
+  .sections ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* One column of the instrument: its name, its lamp, its switch, its number, on one centre line. The sections and
+     the kill switch share it, so their rows line up across both plates. */
+  .col {
+    display: grid;
+    grid-template-rows: auto auto auto auto;
+    justify-items: center;
+    gap: var(--space-1);
+    inline-size: var(--mod-w);
+  }
+  .mod {
+    border-radius: var(--radius);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mod:focus-visible {
+    outline: var(--focus-width) solid var(--legend);
+    outline-offset: var(--space-1);
+  }
+  .legend {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-strong);
+    font-size: var(--legend-size);
+    line-height: 1;
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  /* The lamp: a dark window cut into the plate, lit white when the section is the one you are in; the kill switch's
+     is red glass, lit when it is thrown. */
+  .lamp {
+    inline-size: var(--lamp-w);
+    block-size: var(--lamp-h);
+    margin-block: var(--space-1);
+    border-radius: var(--hair);
+    background: linear-gradient(var(--glass), var(--steel-dark));
+    box-shadow:
+      inset 0 var(--hair) var(--hair) var(--shade),
+      0 var(--hair) 0 var(--paint-edge);
+  }
+  .mod[data-on] .lamp {
+    background: linear-gradient(var(--lamp), var(--steel-hi));
+    box-shadow:
+      inset 0 0 0 var(--hair) var(--lamp),
+      0 0 var(--space-2) var(--lamp-glow),
+      0 0 var(--space-4) var(--lamp-glow),
+      0 var(--hair) 0 var(--paint-edge);
+  }
+  .lamp.red {
+    background: linear-gradient(var(--signal-off), var(--steel-dark));
+  }
+  .kill[data-state='on'] .lamp.red {
+    background: linear-gradient(var(--signal), var(--signal-off));
+    box-shadow:
+      inset 0 0 0 var(--hair) var(--signal),
+      0 0 var(--space-2) var(--signal-glow),
+      0 0 var(--space-5) var(--signal-glow),
+      0 var(--hair) 0 var(--paint-edge);
+  }
+  .gear,
+  .kgear {
+    display: block;
+    block-size: var(--gear-h);
+    inline-size: auto;
+    overflow: visible;
+  }
+  .gear {
+    aspect-ratio: 100 / 120;
+  }
+  .kgear {
+    aspect-ratio: 64 / 120;
+  }
+  .idx {
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    line-height: 1;
+    color: var(--legend-dim);
+  }
+  .kill .idx {
+    visibility: hidden;
+  }
+
+  /* The hardware's parts. */
+  .cast {
+    fill: var(--shade);
+    filter: url(#cg-soft);
+  }
+  .washer {
+    fill: var(--steel-lo);
+    stroke: var(--steel-mid);
+    stroke-width: 0.8;
+  }
+  .rod {
+    fill: url(#cg-rod);
+  }
+  .nut {
+    fill: url(#cg-nut);
+  }
+  .nut-face {
+    fill: url(#cg-nut-face);
+  }
+  .bush {
+    fill: url(#cg-bush);
+  }
+  .thread {
+    fill: none;
+    stroke: var(--steel-dark);
+    stroke-width: 0.7;
+    stroke-dasharray: 1.2 1.2;
+    opacity: 0.7;
+  }
+  .collar {
+    fill: url(#cg-collar);
+  }
+  .hole {
+    fill: var(--steel-dark);
+  }
+  .lever :global(.lv-shadow),
+  .bat :global(.bt-shadow),
+  .cover :global(.cv-shadow) {
+    fill: var(--shade);
+    filter: url(#cg-soft);
+  }
+  .lever :global(.lv-stem),
+  .bat :global(.bt-stem) {
+    fill: url(#cg-rod);
+  }
+  .lever :global(.lv-rib-d) {
+    fill: none;
+    stroke: var(--steel-dark);
+    stroke-width: 1.1;
+    opacity: 0.55;
+  }
+  .lever :global(.lv-rib-l) {
+    fill: none;
+    stroke: var(--steel-hi);
+    stroke-width: 0.8;
+    opacity: 0.6;
+  }
+  .lever :global(.lv-end) {
+    stroke: var(--steel-dark);
+    stroke-width: 0.5;
+  }
+  .bat :global(.bt-ball) {
+    fill: url(#cg-ball);
+  }
+  .cover :global(.cv-shell) {
+    stroke: var(--steel-dark);
+    stroke-width: 0.8;
+  }
+  .cover :global(.cv-sheen) {
+    fill: var(--steel-hi);
+  }
+  .cover :global(.cv-lip) {
+    fill: none;
+    stroke: var(--steel-hi);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .k-base {
+    fill: url(#cg-base);
+  }
+  .hinge {
+    fill: url(#cg-hinge);
+  }
+  .pin {
+    fill: url(#cg-ball);
+  }
+
+  /* The kill switch, after the guarded toggle: the cover over the toggle, ON over OFF beside it, level with its
+     tip up and down. */
+  .k-body {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    inline-size: 100%;
+  }
+  .k-on,
+  .k-off {
+    position: absolute;
+    inset-inline-start: 0;
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    line-height: 1;
+    text-transform: uppercase;
+    translate: 0 -50%;
+  }
+  .k-on {
+    inset-block-start: 38.3%;
+  }
+  .k-off {
+    inset-block-start: 71.7%;
+  }
+  /* The whole plate takes the order; the arm does the rest. */
+  .k-hit {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    border-radius: var(--plate-r);
+    background: none;
+    cursor: pointer;
+  }
+  .k-hit:focus-visible {
+    outline: var(--focus-width) solid var(--legend);
+    outline-offset: var(--space-1);
+  }
+
+  /* Phones: the same instrument, drawn smaller (its sizes are tokens), narrow enough for the band the phone's arm
+     can reach: the kill switch hangs under the sections, at their right end, on two short rods of its own. */
+  @media (width < 48rem) {
+    .rig-body {
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    /* Its name and lamp beside the switch, so it stays short. */
+    .kill .bracket,
+    .kill .idx {
+      display: none;
+    }
+    .kill .col {
+      grid-template-columns: auto auto;
+      grid-template-rows: auto auto;
+      grid-template-areas:
+        'legend body'
+        'lamp body';
+      align-items: center;
+      justify-items: start;
+      column-gap: var(--space-3);
+      inline-size: auto;
+    }
+    .kill .legend {
+      grid-area: legend;
+      align-self: end;
+    }
+    .kill .lamp {
+      grid-area: lamp;
+      align-self: start;
+    }
+    .kill .k-body {
+      grid-area: body;
+      padding-inline-start: calc(var(--label-size) * 2.6);
+    }
+    .kill {
+      padding-block: var(--plate-pad);
+    }
+    .rig .kill::before,
+    .rig[data-drop] .kill::before {
+      content: '';
+      position: absolute;
+      inset-block-end: 100%;
+      inset-inline: var(--space-5);
+      block-size: var(--space-3);
+      background:
+        linear-gradient(90deg, var(--steel-lo), var(--steel-hi) 35%, var(--steel-lo)) left / var(--rod) 100% no-repeat,
+        linear-gradient(90deg, var(--steel-lo), var(--steel-hi) 35%, var(--steel-lo)) right / var(--rod) 100% no-repeat;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .plate {
+      border: var(--hair) solid CanvasText;
+    }
+    .mod[data-on] .lamp {
+      background: Highlight;
+    }
+  }
+</style>

@@ -90,29 +90,42 @@
   --arm-idle: 3200ms;      /* the arm parks after the pointer rests this long */
   --arm-boil: 125ms;       /* the ink redraws its wobble this often, like hand-drawn animation */
 
-  /* The nav panel drafts (DESIGN.md "Nav panel drafts"): the header as a row of screwed plates, after the owner's
-     sketch, rendered in the site's greys, with one red lamp on the kill switch, the page's only colour. */
-  --plate-hi: oklch(0.35 0 0);        /* a plate's top, where the light falls */
-  --plate-lo: oklch(0.285 0 0);       /* its foot */
-  --plate-grain: oklch(1 0 0 / 0.025); /* the brushed grain across it */
-  --plate-seam: oklch(0.135 0 0);     /* the dark seam round a plate, and the recesses cut into it */
-  --plate-bevel: oklch(0.5 0 0);      /* light catching a plate's top edge */
-  --plate-shadow: oklch(0.06 0 0 / 0.65);
-  --metal-hi: oklch(0.95 0 0);        /* bright metal: screw heads, levers, the guards */
-  --metal-mid: oklch(0.66 0 0);
-  --metal-lo: oklch(0.34 0 0);
-  --cap-hi: oklch(0.3 0 0);           /* a key cap's face: darker than the plate, so a lit legend shows */
-  --cap-lo: oklch(0.215 0 0);
+  /* The nav console (DESIGN.md "Nav console"): painted plates after the shuttle's trim panel, laid out like a Swiss
+     instrument, steel hardware, lit from the top left. One red lamp, on the kill switch, is the page's only colour. */
+  --paint-hi: oklch(0.5 0 0);         /* a painted plate's top, where the light falls */
+  --paint-lo: oklch(0.43 0 0);        /* its foot */
+  --paint-edge: oklch(0.68 0 0);      /* the chamfer along its top edge, catching the light */
+  --paint-side: oklch(0.27 0 0);      /* the plate's thickness, seen below it */
+  --paint-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.09'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --legend: oklch(0.97 0 0);          /* the white legends, printed on the paint */
+  --legend-dim: oklch(0.91 0 0);      /* the small index numbers */
+  --steel-hi: oklch(0.97 0 0);        /* polished steel: guards, nuts, levers, the cover */
+  --steel-mid: oklch(0.68 0 0);
+  --steel-lo: oklch(0.36 0 0);
+  --steel-dark: oklch(0.19 0 0);      /* screw slots, the inside of the cover */
+  --anodised: oklch(0.16 0 0);        /* black anodised parts: the collars, the kill switch's base */
+  --shade: oklch(0.04 0 0 / 0.55);    /* shadows cast on the plates and the page */
+  --glass: oklch(0.2 0 0);            /* an indicator window, dark */
+  --lamp: oklch(0.99 0 0);            /* and lit */
+  --lamp-glow: oklch(1 0 0 / 0.5);
   --signal: oklch(0.64 0.21 28);      /* the kill switch's lamp, lit */
-  --signal-off: oklch(0.31 0.07 28);  /* and dark */
-  --plate-h: 2.75rem;                 /* a plate in the header, 44px */
-  --panel-drop: 4rem;                 /* how far the section plate hangs below the header, as in the sketch */
-  --screw: 0.5rem;                    /* 8px */
-  --lever: 1.375rem;                  /* a toggle's lever, collar to tip */
-  --mark-plate: 1.375rem;             /* the TA mark on the name plate */
-  --ron-plate: 1.25rem;               /* the RON wordmark on the name plate, by height */
-  --pend-unit: 120;                   /* the arm's unit (px) at which the hanging plate is drawn 1:1; bigger arms, bigger plate */
-  --pend-max: 1.45;                   /* up to this much bigger */
+  --signal-off: oklch(0.3 0.08 28);   /* and dark */
+  --signal-glow: oklch(0.64 0.21 28 / 0.55);
+  /* Sizes, drawn for an arm of --console-u px; the console scales with the arm, within min and max (and a little
+     less where it must, to hang where the arm can reach it). Phones have their own, smaller drawing, below. */
+  --console-u: 160;
+  --console-min: 0.7;
+  --console-max: 1.25;
+  --plate-r: 0.5rem;                  /* a plate's corners */
+  --plate-pad: 1.25rem;
+  --screw: 0.625rem;
+  --gear-h: 5.375rem;                 /* a switch's drawing, guards and all; its width follows the drawing */
+  --mod-w: 5.5rem;                    /* one column of the instrument */
+  --legend-size: 0.9375rem;           /* 15px at --console-u */
+  --lamp-w: 1.75rem;
+  --lamp-h: 0.4375rem;
+  --name-plate-h: 2.5rem;             /* the RON plate in the header */
+  --rod: 0.3125rem;                   /* the rods a hanging plate hangs from */
   --dur-snap: 90ms;                   /* a toggle snaps over centre, a latch lets go */
   --kill-wait: 3000ms;                /* the kill switch's guard drops back this long after it is left */
 
@@ -150,6 +163,22 @@
     --cols: 12;
     --gutter: var(--space-5);
     --margin: clamp(var(--space-6), 4vw, var(--space-8));
+  }
+}
+
+/* Phones: the console's own sizes, drawn for the phone's smaller arm. */
+@media (width < 48rem) {
+  :root {
+    --console-u: 74;
+    --console-min: 0.85;
+    --console-max: 1.15;
+    --plate-pad: 0.625rem;
+    --screw: 0.4375rem;
+    --gear-h: 2.75rem;
+    --mod-w: 3.75rem;
+    --legend-size: 0.6875rem;
+    --lamp-w: 1.25rem;
+    --lamp-h: 0.3125rem;
   }
 }
 

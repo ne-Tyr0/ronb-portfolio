@@ -5,6 +5,10 @@ import { parsePrimitives, contrast, hex, inGamut } from '../src/lib/oklch.mjs';
 
 const css = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const tokens = parsePrimitives(css);
+// The nav console's paint and legends, which are not mono-* primitives.
+for (const m of css.matchAll(/--((?:paint|legend|signal|lamp|glass)[\w-]*):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
+  tokens[m[1]] = { L: +m[2], C: +m[3], H: +m[4] };
+}
 const ratio = (a, b) => contrast(tokens[a], tokens[b]);
 
 // [foreground, background, minimum, why]. Every pairing the page uses.
@@ -16,6 +20,11 @@ const pairs = [
   ['mono-ground', 'mono-text', 4.5, 'text on a filled button, selected text'],
   ['mono-strong', 'mono-ground', 3, 'field borders, unlit dots (non-text)'],
   ['mono-strong', 'mono-raised', 3, 'field borders on the footer (non-text)'],
+  ['legend', 'paint-hi', 4.5, 'nav console legends, at the lightest of the paint'],
+  ['legend', 'paint-lo', 4.5, 'nav console legends, at the foot of the paint'],
+  ['legend-dim', 'paint-hi', 4.5, 'the console index numbers'],
+  ['signal', 'signal-off', 3, 'the kill lamp lit, against it unlit (non-text)'],
+  ['lamp', 'glass', 3, 'a section lamp lit, against it unlit (non-text)'],
 ];
 
 let failed = 0;

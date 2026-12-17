@@ -1,18 +1,12 @@
 ---
-// Nav panel drafts (DESIGN.md "Nav panel drafts", 2026-12-17). The owner's brief: an interactive nav bar after their
-// sketch (three screwed plates: RON, the section buttons under a bracket, a kill switch), Swiss engineering with an
-// analog feel, the robot arm pressing the buttons. This page is the home page with that header, and a picker:
-//   Switch    A guarded toggles (a talon flicks one), B latching push buttons (a pin slides out of the claw and presses
-//             one), C keys with a lit legend (the shut claw taps one). ?d=a|b|c
-//   Arm       how far the arm's part goes, in three mock scenarios. ?s=1|2|3
-//             1  the arm presses in the hero; the bar that follows the page presses at once.
-//             2  the section switches live in the hero only; the bar keeps the name and the kill switch.
-//             3  the arm always presses: from the bar, the page goes back up first.
-//   Marks     a switchboard: the TA mark and the RON wordmark, each on or off in each place (the name plate, the
-//             hero's name, the footer, the intro, the tab), to see them alone and together. ?nav= hero= foot= intro=
-//             tab=, each l (mark), w (wordmark), b (both) or n (neither).
-// The keyboard always goes at once. The kill switch lifts its guard, then flips; what it sets off (the crash screen,
-// the game, the repair) is the next phase, so here it only says so.
+// The nav console (DESIGN.md "Nav console", 2026-12-17). The owner's brief: an interactive nav bar after their sketch
+// (a RON plate, the sections under a bracket, a kill switch), Swiss engineering with an analog feel, and the robot arm
+// does the clicking. One design: painted plates after the shuttle's trim panel, laid out like a Swiss instrument, with
+// guarded paddle toggles the arm flips up and a guarded kill switch it opens and throws. This page is the home page
+// with that header, and a switchboard for the marks: the TA mark and the RON wordmark, each on or off in each place
+// (the name plate, the hero's name, the footer, the intro, the tab). ?nav= hero= foot= intro= tab=, each l (mark),
+// w (wordmark), b (both) or n (neither). The keyboard always goes at once. What the kill switch sets off (the crash
+// screen, the game, the repair) is the next stage, so here it only says so.
 import Base from '../../layouts/Base.astro';
 import Hero from '../../components/Hero.astro';
 import Work from '../../components/Work.astro';
@@ -20,7 +14,8 @@ import About from '../../components/About.astro';
 import Footer from '../../components/Footer.astro';
 import Mark from '../../components/Mark.astro';
 import Ron from '../../components/Ron.astro';
-import Panel from '../../components/drafts/Panel.astro';
+import Console from '../../components/drafts/Console.astro';
+import ConsoleBar from '../../components/drafts/ConsoleBar.astro';
 import taRaw from '../../assets/ta-mark.svg?raw';
 import ronRaw from '../../assets/ron-mark.svg?raw';
 import { url } from '../../lib/url';
@@ -36,13 +31,11 @@ const spots = [
 ];
 ---
 
-<Base title="Nav panel drafts" description="Drafts of the interactive nav panel." noindex>
+<Base title="Nav console" description="A draft of the interactive nav console." noindex>
   <script is:inline>
     (function () {
       var q = new URLSearchParams(location.search);
       var r = document.documentElement.dataset;
-      r.draft = /^[abc]$/.test(q.get('d') || '') ? q.get('d') : 'a';
-      r.scenario = /^[123]$/.test(q.get('s') || '') ? q.get('s') : '1';
       // The draft intro, before first paint, as Base.astro starts the live one; its script ends it. A safety net
       // takes it down if that script never runs.
       if (!r.motion && q.get('intro') !== 'n') {
@@ -57,12 +50,12 @@ const spots = [
   </script>
 
   <header class="dbar" data-dbar data-away>
-    <Panel where="bar" />
+    <ConsoleBar />
   </header>
 
   <main id="main" tabindex="-1">
     <Hero>
-      <Panel slot="top" where="hero" />
+      <Console slot="top" />
       <span slot="name" class="spot hero-spot" data-spot="hero">
         <span class="m-logo"><Mark size="calc(var(--name-size) * 0.66)" /></span>
         <span class="m-word"><Ron size="calc(var(--name-size) * 0.7)" /></span>
@@ -89,30 +82,12 @@ const spots = [
 
   <p class="toast label" role="status" data-toast></p>
 
-  <aside class="picker" aria-label="Draft picker" data-picker>
+  <aside class="picker" aria-label="Marks switchboard" data-picker>
     <div class="pk-head">
-      <p class="k">Nav drafts</p>
+      <p class="k">Nav console</p>
       <button type="button" class="pk-fold" data-fold aria-expanded="true" aria-controls="pk-body">Hide</button>
     </div>
     <div class="pk-body" id="pk-body">
-      <fieldset>
-        <legend class="k">Switch</legend>
-        <div class="seg">
-          <label><input type="radio" name="d" value="a" /><span>A Toggles</span></label>
-          <label><input type="radio" name="d" value="b" /><span>B Latching</span></label>
-          <label><input type="radio" name="d" value="c" /><span>C Keys</span></label>
-        </div>
-        <p class="note" data-note="d"></p>
-      </fieldset>
-      <fieldset>
-        <legend class="k">Arm</legend>
-        <div class="seg">
-          <label><input type="radio" name="s" value="1" /><span>1 Hero</span></label>
-          <label><input type="radio" name="s" value="2" /><span>2 Panel</span></label>
-          <label><input type="radio" name="s" value="3" /><span>3 Always</span></label>
-        </div>
-        <p class="note" data-note="s"></p>
-      </fieldset>
       <fieldset>
         <legend class="k">Marks</legend>
         <table class="board">
@@ -146,7 +121,7 @@ const spots = [
 </Base>
 
 <script>
-  import '../../scripts/drafts/nav-drafts';
+  import '../../scripts/drafts/nav-console';
 </script>
 
 <style is:global>
@@ -194,12 +169,14 @@ const spots = [
 </style>
 
 <style>
-  /* The bar that follows the page: the same plates, flat, slid in once the hero's header has gone. */
+  /* The bar that follows the page: the console's repeater, slid in once the hero's header has gone. */
   .dbar {
     position: fixed;
     inset: 0 0 auto;
     z-index: 6;
     display: flex;
+    align-items: center;
+    min-block-size: var(--bar-h);
     padding-inline: var(--margin);
     border-block-end: var(--border);
     background: var(--c-ground);
@@ -213,10 +190,6 @@ const spots = [
     transition:
       translate var(--dur-base) var(--ease-out),
       visibility 0s linear var(--dur-base);
-  }
-  /* Scenario 2: the section switches live in the hero only. */
-  :global(:root[data-scenario='2']) .dbar :global(.sections) {
-    visibility: hidden;
   }
 
   /* The draft intro, as "Logo intro: Seam": the pen draws, the ink fills, the pen runs on into a horizon line, and
@@ -403,40 +376,6 @@ const spots = [
   legend {
     margin-block-end: var(--space-1);
     padding: 0;
-  }
-  .seg {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border: var(--border);
-    border-radius: var(--radius);
-  }
-  .seg label {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-block-size: var(--space-6);
-    cursor: pointer;
-  }
-  .seg label + label {
-    border-inline-start: var(--border);
-  }
-  .seg input {
-    position: absolute;
-    opacity: 0;
-  }
-  .seg input:checked + span {
-    color: var(--c-ground);
-  }
-  .seg label:has(input:checked) {
-    background: var(--c-text);
-  }
-  .seg label:has(input:focus-visible) {
-    outline: var(--focus-width) solid var(--c-text);
-    outline-offset: var(--hair);
-  }
-  .note {
-    margin-block-start: var(--space-1);
-    color: var(--c-muted);
   }
   .board {
     inline-size: 100%;

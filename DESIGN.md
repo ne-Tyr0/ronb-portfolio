@@ -801,6 +801,36 @@ Reach, measured at the actual press points: scenario 2 reaches all three switche
 
 **Open, for the owner.** Pick a draft, a scenario and the marks for each place. Then the crash screen, the game and the repair.
 
+## Nav console (2026-12-17)
+
+Owner's verdict on the three drafts above: an F. "What I meant by the robot arm interacting was that the robot clicks not the user"; the panels and the kill switch were not to their liking. "Improve tenfold on a single design, also think about swiss engineering/minimalism ... but don't make it too minimal."
+
+Answers before the redesign:
+- Who clicks: the arm, always, at every size. A visitor's click is only the order; a switch never flips itself. The keyboard still goes straight to the section.
+- Off the hero: a slim bar follows the page; a click on it goes back to the arm, the arm works the real switch, then the page travels.
+- Design: between the shuttle trim panel (grey painted plate, white legends under a bracket, steel wire guards, ribbed paddle toggles, slotted screws) and the Swiss instrument panel (a strict grid, grotesk legends, lit indicator windows). Rendered objects, as on the reference board.
+- Kill switch: the arm lifts the cover and flips the toggle; the lamp lights red. The crash screen is the next stage.
+
+The drafts' three switch types, three scenarios and the visitor-worked kill switch are gone (Panel.astro and nav-drafts.ts deleted); the marks switchboard stays.
+
+**Where to look.** /drafts/nav/ (noindex). The picker at the bottom right keeps only the marks.
+
+**The console.** Painted plates hung from the header on steel rods: the name plate (RON) in the header, a "Sections" plate and a "System" plate. The paint is a lit gradient with a faint grain, a chamfered top edge, the plate's thickness below it and four slotted screws. Each section is one column of the grid: its legend (Archivo, uppercase), a lamp window, a ribbed paddle toggle on a hex nut between two wire guards, and its index (01 to 03, Fragment Mono). The kill switch is the same column on its own plate: "Kill", a red lamp, and a bat toggle under a chrome flip cover hinged at the top. The section in view lights its lamp and its lever stands up; the others rest down. All the hardware is SVG with shared gradients (src/scripts/drafts/console-gear.ts draws the lever, the bat and the cover at any angle, lit from the top left). Every size and colour is a token (`--paint-*`, `--legend*`, `--steel-*`, `--lamp*`, `--signal*`, `--console-*`, `--plate-*`, `--gear-h`, `--mod-w`), with smaller ones for phones.
+
+**How the arm clicks.** A click on a switch is an order (`arm:press` with a path): the claw lines up just under the lever's tip, waits until its joints have settled, then pushes straight up along the lever. The lever follows the claw as it goes (5 to 9 frames), snaps over at the top (`--dur-snap`), the lamp lights, and the page travels. Click to travel: 1.1 to 1.7 s on desktop and tablet, 1.6 to 2.4 s on phones. The kill switch takes two pushes: up under the cover's lip (the cover follows the claw, then swings open), then under the bat (the toggle follows, the red lamp lights). A note says the crash screen comes next, and 3 s later (`--kill-wait`) the cover drops and knocks the toggle back off. On the keyboard, and in still mode (reduced motion or Save-Data), the same steps happen at once without the arm.
+
+**Where it hangs.** Worked out at load, after the fonts, from the arm's own reach map: the parked arm covers much of what it can reach, so the console hangs beside it, at the place nearest the middle where every push is clean. Clean means both ends of the push are reachable, every point along it is too, and the joints turn smoothly along the push and over the last 0.4u of the way in (no posture seam, where the wrist would swing round). The scale steps down from 1.3 to 0.78 times until a place fits. It finds one at every size checked (1920, 1440, 1280, 1024, 768, 430, 414, 390 and 360). The kill switch sits at the console's right end rather than the page's far right corner, because the claw cannot reach the top right corner. On phones the kill plate hangs under the sections plate, at its right end, its name and lamp beside the switch, so the console is narrow enough for the band the phone's arm can reach.
+
+**The bar.** Off the hero, a slim bar follows the page with the same plates at bar size: RON, one lamp and name per section, and Kill. A click scrolls back to the hero, the arm works the real switch, then the page travels (2.4 s to Contact at 1440). On phones the bar hides while scrolling down.
+
+**Arm changes** (src/scripts/arm): a press along a path (`from`), with the line-up checked for seams (`smooth`) and the approach; a lever push waits for the joints to settle (every joint under 0.4 rad/s, any blend across a seam under 0.05 rad) and blends across a seam faster while lining up; `parked()` gives the parked arm's outline for the placement; `pressTip` reports the tip during a push so the lever can follow it. The home page does not press: the glitch diagnostics at 1440, 1024 and 390 match the live build (74bd168) exactly, and the home page is pixel-identical to it at 1440 and 390.
+
+Tried and dropped: hanging the console just under the header (it sat on the parked arm); short rods (the plates straddled the header line); a column of switches on phones (the top lever was out of reach); one row on phones (the left levers fell in the dead zone near the base); checking 0.8u of the approach for seams (no place on phones); pushing as soon as the claw stopped (a wrist still blending across a seam carried the push off the lever).
+
+**Checked.** Check, build and contrast pass (the legends are 5.50:1 on the paint at worst, the index numbers 4.59:1, each lamp lit against unlit 3.79:1 red and 17.59:1 white; these pairs are now in the contrast check). In real time at all nine sizes: every section click is pressed by the arm, the lever follows the claw, the page travels and arrives; the kill switch lifts, flips, lights and resets; the keyboard travels at once (0.44 s); from the bar the page goes back to the arm, the arm presses, then it travels. Pushes traced frame by frame are straight. No console errors.
+
+**Open, for the owner.** The console as a whole, and the marks for each place. Then the crash screen, the game and the repair.
+
 ## Rejected
 | What | Why |
 | --- | --- |

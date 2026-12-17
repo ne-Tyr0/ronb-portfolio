@@ -6,7 +6,7 @@
 // readout. ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame for stills.
 import { Arm, geometry, type Frame, type Status, type Tool, type Vec } from './rig';
 import { createInk } from './ink';
-import { colliders } from './parts';
+import { colliders, type Circle } from './parts';
 import { time } from '../tokens';
 
 const WORDS: Record<Status, string> = {
@@ -19,28 +19,39 @@ const WORDS: Record<Status, string> = {
   press: 'Pressing',
 };
 
-/** What a nav button sends the arm (event 'arm:press' on the hero): the part to press, the tool, and what to run at
- *  contact. The arm sets accepted when it takes the press; if it cannot reach, the button presses itself. */
+/** What a nav button sends the arm (event 'arm:press' on the hero): the part to press (its centre), or a path for the
+ *  tool's tip in viewport coordinates (it lines up at the first point and pushes to the second: under a lever, then up
+ *  past its centre); the tool; what to run at contact; and, for a path, what to tell each frame of the push about
+ *  where the tip is (viewport coordinates), so the part can move with it. The arm sets accepted when it takes the
+ *  press. */
 export interface PressRequest {
-  el: Element;
+  el?: Element;
+  path?: [Vec, Vec];
   tool: Tool;
   done: () => void;
+  track?: (tip: Vec) => void;
   accepted?: boolean;
 }
 
 /** A switch the pointer is over or focus is on (event 'arm:prime' on the hero): the claw lines up to press it with
- *  the tool, so a click only has to push. el null: the pointer or focus left. */
+ *  the tool (its centre, or a path as in PressRequest), so a click only has to push. Neither: the pointer or focus
+ *  left. */
 export interface PrimeRequest {
-  el: Element | null;
+  el?: Element | null;
+  path?: [Vec, Vec] | null;
   tool: Tool;
 }
 
-/** What a page asks the arm (event 'arm:can' on the hero): could it press at each of these points with this tool?
- *  The answers come back in ok, one per point; all false until its reach maps are built ('arm:ready' says when). */
+/** What a page asks the arm (event 'arm:can' on the hero): could it press at each of these points (hero
+ *  coordinates) with this tool, each from the matching point of froms if given (a push along a line)? The answers
+ *  come back in ok, one per point; all false until its reach maps are built ('arm:ready' says when). With them, in
+ *  park, the parked arm as circles (hero coordinates), for the page to keep clear of. */
 export interface CanRequest {
   pts: Vec[];
+  froms?: Vec[];
   tool: Tool;
   ok?: boolean[];
+  park?: Circle[];
 }
 // The status light: lit while the arm moves or holds, dark when parked.
 const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act', press: 'act' };
@@ -81,10 +92,18 @@ function mount(root: HTMLElement): void {
     if (light) light.dataset.state = LIGHT[f.status];
   };
 
+  // A push along a path: each frame, where the tool's tip is, in viewport coordinates, for the part it moves.
+  let track: ((tip: Vec) => void) | null = null;
   const draw = (): Frame => {
     const f = arm.frame();
     ink.draw(f);
     readout(f);
+    if (track) {
+      const t = arm.pressTip;
+      const r = root.getBoundingClientRect();
+      if (t) track({ x: t.x + r.left, y: t.y + r.top });
+      if (f.status !== 'press') track = null;
+    }
     return f;
   };
 
@@ -208,20 +227,25 @@ function mount(root: HTMLElement): void {
     }
     root.addEventListener('arm:prime', (e) => {
       const d = (e as CustomEvent<PrimeRequest>).detail;
-      arm.prime(d.el ? centre(d.el) : null, d.tool);
-      if (d.el) input();
+      const from = d.path ? local(d.path[0].x, d.path[0].y) : undefined;
+      const p = d.path ? local(d.path[1].x, d.path[1].y) : d.el ? centre(d.el) : null;
+      arm.prime(p, d.tool, from);
+      if (p) input();
       else wake();
     });
     root.addEventListener('arm:can', (e) => {
       const d = (e as CustomEvent<CanRequest>).detail;
-      d.ok = d.pts.map((p) => arm.canPress(p, d.tool));
+      d.ok = d.pts.map((p, i) => arm.canPress(p, d.tool, d.froms?.[i]));
+      d.park = arm.parked();
     });
     // A nav button asks to be pressed: the claw lines up and presses it, and the button acts at contact.
     root.addEventListener('arm:press', (e) => {
       const d = (e as CustomEvent<PressRequest>).detail;
-      const p = centre(d.el);
-      if (!arm.canPress(p, d.tool) || !arm.press(p, d.tool, d.done)) return;
+      const from = d.path && local(d.path[0].x, d.path[0].y);
+      const p = d.path ? local(d.path[1].x, d.path[1].y) : d.el && centre(d.el);
+      if (!p || !arm.canPress(p, d.tool, from) || !arm.press(p, d.tool, d.done, from)) return;
       d.accepted = true;
+      track = d.track ?? null;
       input();
     });
     // The sheet takes the keyboard: arrows move the target (Shift for bigger steps), Space or Enter grips.

@@ -12,7 +12,7 @@
 // clockwise; the readouts flip them to the usual counterclockwise sense.
 import { Card, type Box, type Mover, type Plane } from './card';
 import { Rope, type End } from './rope';
-import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, clawEdge, colliders, type Edge } from './parts';
+import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, clawEdge, colliders, type Circle, type Edge } from './parts';
 import { UP, along, basis, clamp, gap, place, smooth, unplace, wrap, type Vec } from './math';
 
 export type { Vec } from './math';
@@ -63,6 +63,15 @@ const FLICK_GRIP = 0.6;
 const PRESS_PACE = 0.5;
 /** Seconds without getting closer that end the line-up. */
 const PRESS_STALL = 0.3;
+// The most a joint may turn, rad, between points of the reach map's posture 0.05u apart, for a way to count as smooth:
+// along a clean way it turns a few hundredths; across a seam, a few tenths.
+const SEAM = 0.12;
+// How much of the way in to a lever's line-up point must be clean, u.
+const APPROACH = 0.4;
+// Settled enough to push a lever: every joint turning slower than this, rad/s, and what is left of a blend across a
+// seam less than this, rad.
+const CALM = 0.4;
+const CALM_EASE = 0.05;
 /** How shut the claw is for each tool: open for the pin, so it shows between the talons; half shut to flick; shut to
  *  tap. */
 const PRESS_GRIP = { pin: 0, flick: FLICK_GRIP, tap: 1 } as const;
@@ -103,6 +112,9 @@ const SHARE = 0.7;
 // into the field's: seconds, and the most of each joint's top speed the easing may use.
 const EASE = 0.35;
 const EASE_RATE = 0.3;
+// And while lining up to push a lever.
+const EASE_QUICK = 0.15;
+const EASE_RATE_QUICK = 0.7;
 // The slowest the speed limit takes the glide, u/s.
 const CROSS = 1.2;
 
@@ -815,6 +827,8 @@ export class Arm {
    *  and backing off), the seconds in that phase, and what to run on contact. */
   private pressing: {
     at: Vec;
+    /** For a push along a line: where the tool's tip lines up. */
+    from?: Vec;
     tool: Tool;
     phase: 0 | 1 | 2;
     t: number;
@@ -952,15 +966,16 @@ export class Arm {
 
   /** Press a button at `to`: the claw lines up short of it along its own axis, then pushes, and the pin slides out of
    *  its centre onto the button ('pin'), a half-shut talon sweeps through the lever ('flick'), or the shut claw taps it
-   *  ('tap'). done runs at contact. Holding the card, it lets go first. One press at a time, and clicks wait for it:
-   *  false if one is under way. */
-  press(to: Vec, tool: Tool, done: () => void): boolean {
+   *  ('tap'). With `from`, the tool's tip lines up at `from` instead and pushes along the line to `to` (under a lever,
+   *  then up past its centre). done runs at contact. Holding the card, it lets go first. One press at a time, and
+   *  clicks wait for it: false if one is under way. */
+  press(to: Vec, tool: Tool, done: () => void, from?: Vec): boolean {
     if (this.pressing) return false;
     if (this.held) this.release();
     this.cmd = null;
     this.reachAt = null;
     this.pinch = 0;
-    this.pressing = { at: { ...to }, tool, phase: 0, t: 0, done };
+    this.pressing = { at: { ...to }, from: from && { ...from }, tool, phase: 0, t: 0, done };
     this.primed = null;
     this.gripT = PRESS_GRIP[tool];
     return true;
@@ -968,19 +983,57 @@ export class Arm {
 
   /** The pointer is over a switch at p (null: it left): the claw goes to where it would press it from, takes the
    *  tool's grip and waits there, so a click only has to push. Before the reach maps are built, it points instead. */
-  prime(p: Vec | null, tool: Tool): void {
+  prime(p: Vec | null, tool: Tool, from?: Vec): void {
     if (!p || !this.ready) return this.reach(p);
-    this.reach(this.pressPoints(p, tool).off);
+    this.reach(this.pressPoints(p, tool, from).off);
     this.primed = tool;
   }
 
-  /** Whether the claw can press a button at p with this tool. Before the reach maps are built, no. */
-  canPress(p: Vec, tool: Tool): boolean {
+  /** The parked arm as circles (sheet px): what a page keeps its own parts clear of, so the arm at rest hides none. */
+  parked(): Circle[] {
+    const p = fkq(this.g, PARK);
+    return colliders(p.j, p.a, 0, this.g.u);
+  }
+
+  /** Whether the claw can press a button at p with this tool (from `from`, for a push along a line). Before the reach
+   *  maps are built, no. A push along a line also needs a clean way there: the last of the way in to where it lines
+   *  up, and the push itself, straight and with no seam (see smooth). */
+  canPress(p: Vec, tool: Tool, from?: Vec): boolean {
     if (!this.ready) return false;
-    const { on } = this.pressPoints(p, tool);
+    const { on, off } = this.pressPoints(p, tool, from);
+    if (!this.settles(on, tool)) return false;
+    if (!from) return true;
+    if (!this.settles(off, tool) || !this.smooth(off, on)) return false;
+    // The last of the way in from where it parks: the wrist may swing round on the way (hanging down at rest, it
+    // pushes up), but not close to the lever.
+    const park = this.fk(PARK).tcp;
+    const d = Math.hypot(off.x - park.x, off.y - park.y) || 1;
+    const k = Math.min(1, (APPROACH * this.g.u) / d);
+    return this.smooth({ x: off.x + (park.x - off.x) * k, y: off.y + (park.y - off.y) * k }, off);
+  }
+
+  /** Whether the claw can go straight from a to b with no sudden change of posture: every point on the way in reach,
+   *  and the map's posture changing a little at a time along it. Across a seam, where the wrist must swing round, the
+   *  claw circles before it settles, and a lever it pushes would be pushed from the side. */
+  private smooth(a: Vec, b: Vec): boolean {
+    const step = 0.05 * this.g.u;
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+    const q = [0, 0, 0, 0];
+    const prev = [0, 0, 0, 0];
+    for (let i = 0; i <= n; i++) {
+      const p = { x: a.x + ((b.x - a.x) * i) / n, y: a.y + ((b.y - a.y) * i) / n };
+      if (!this.field.reaches(p)) return false;
+      this.field.pose(p, q);
+      if (i > 0 && q.some((v, j) => Math.abs(v - prev[j]) > SEAM)) return false;
+      prev.splice(0, 4, ...q);
+    }
+    return true;
+  }
+
+  /** Whether the claw's hold point can be put at t with the tool's grip: on the reach map, and the arm's own solver,
+   *  from the map's posture there, with its guards (the top of the page, the wall), leaves it on t. */
+  private settles(on: Vec, tool: Tool): boolean {
     if (!this.field.reaches(on)) return false;
-    // The map says so; the arm's own solver has the last word: from the map's posture there, its steps toward the
-    // spot and its guards (the top of the page, the wall) must leave the claw on it.
     const q = [0, 0, 0, 0];
     this.field.pose(on, q);
     const start = [...q];
@@ -993,7 +1046,7 @@ export class Arm {
 
   /** Where the claw's hold point goes to press p with a tool (on) and where it starts from (off), along the axis the
    *  claw will have there: the field's own posture, found in a few rounds, since the axis depends on the spot. */
-  private pressPoints(p: Vec, tool: Tool): { on: Vec; off: Vec } {
+  private pressPoints(p: Vec, tool: Tool, from?: Vec): { on: Vec; off: Vec } {
     const { u } = this.g;
     const tip = PRESS_TIP[tool];
     const q = [0, 0, 0, 0];
@@ -1006,8 +1059,26 @@ export class Arm {
       const s = Math.sin(a);
       on = { x: p.x - (tip.x * c - tip.y * s) * u, y: p.y - (tip.x * s + tip.y * c) * u };
     }
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    if (from) return { on, off: { x: from.x - (tip.x * c - tip.y * s) * u, y: from.y - (tip.x * s + tip.y * c) * u } };
     const run = PRESS_RUN[tool] * u;
-    return { on, off: { x: on.x - Math.cos(a) * run, y: on.y - Math.sin(a) * run } };
+    return { on, off: { x: on.x - c * run, y: on.y - s * run } };
+  }
+
+  /** Where the tool's tip is while a press pushes (null otherwise, and while it lines up): for a page that moves a
+   *  part with it, a lever the claw is pushing over. */
+  get pressTip(): Vec | null {
+    const pr = this.pressing;
+    if (!pr || pr.phase === 0) return null;
+    const { u } = this.g;
+    const k = this.fk(this.q);
+    const a = k.a[3];
+    const tip = pr.tool === 'pin' ? { x: CLAW.pin * this.pin, y: 0 } : PRESS_TIP[pr.tool];
+    return {
+      x: k.tcp.x + (tip.x * Math.cos(a) - tip.y * Math.sin(a)) * u,
+      y: k.tcp.y + (tip.x * Math.sin(a) + tip.y * Math.cos(a)) * u,
+    };
   }
 
   /** Where the keyboard moves from: the pointer if there is one, else the claw. */
@@ -1091,7 +1162,7 @@ export class Arm {
   private goal(): Vec | null {
     const pr = this.pressing;
     if (pr) {
-      if (!pr.on || !pr.off) Object.assign(pr, this.pressPoints(pr.at, pr.tool));
+      if (!pr.on || !pr.off) Object.assign(pr, this.pressPoints(pr.at, pr.tool, pr.from));
       // A flick or a tap moves onto the button and stays a beat; the pin does the travel while the claw holds still.
       const there = pr.tool === 'pin' ? pr.phase < 2 || pr.t < PRESS_DWELL : pr.phase === 1 || (pr.phase === 2 && pr.t < PRESS_DWELL);
       return (there ? pr.on : pr.off) ?? null;
@@ -1172,9 +1243,11 @@ export class Arm {
       for (let i = 0; i < 4; i++) this.ease[i] += last[i] - this.qT[i];
     }
     this.fieldQ = [...this.qT];
-    const fade = 1 - Math.exp(-dt / EASE);
+    // Lining up to push a lever, it waits for the blend to finish (see tick), so there it blends faster.
+    const quick = !!this.pressing?.from;
+    const fade = 1 - Math.exp(-dt / (quick ? EASE_QUICK : EASE));
     for (let i = 0; i < 4; i++) {
-      const cap = EASE_RATE * VMAX[i] * dt;
+      const cap = (quick ? EASE_RATE_QUICK : EASE_RATE) * VMAX[i] * dt;
       this.ease[i] -= clamp(this.ease[i] * fade, -cap, cap);
       this.qT[i] += this.ease[i];
     }
@@ -1290,9 +1363,15 @@ export class Arm {
         pr.best = undefined;
       };
       if (pr.phase === 0) {
-        // Lined up near enough, and slowing: the push takes it the rest of the way.
-        const near = d < 0.12 * u && Math.hypot(this.cv.x, this.cv.y) < 0.8 * u;
-        if (near || stalled(0.6) || pr.t > 3) next(1);
+        // Lined up near enough, and slowing: the push takes it the rest of the way. A push along a line (a lever) lines
+        // up closely, or it would come at the lever from the side; going round a place it cannot reach on the way, it
+        // can be no nearer for a while, so only a stall close in counts.
+        // It also waits for the joints to settle: crossing a seam on the way in, the joints blend across it over time
+        // (see follow), and until they have, the claw sits off where it is headed and a push would go off the line.
+        const line = !!pr.from;
+        const calm = !line || (this.ease.every((e) => Math.abs(e) < CALM_EASE) && this.v.every((w) => Math.abs(w) < CALM));
+        const near = calm && d < (line ? 0.04 : 0.12) * u && Math.hypot(this.cv.x, this.cv.y) < (line ? 0.4 : 0.8) * u;
+        if (near || (calm && stalled(line ? 0.15 : 0.6)) || pr.t > 3) next(1);
       } else if (pr.phase === 1) {
         if (pr.tool === 'pin') this.pinT = 1;
         if (pr.tool === 'pin' ? this.pin >= 1 : there || stalled(0.25) || pr.t > 1) {

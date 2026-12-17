@@ -1,0 +1,142 @@
+---
+// The bar that follows the page once the hero has gone (DESIGN.md "Nav console"): a repeater of the console, like a
+// cockpit's annunciator strip. Its lamps show the section you are in; a click on one sends the page back up to the
+// arm, which works the real switch, and then the page goes on (src/scripts/drafts/nav-console.ts). The RON plate
+// goes back to the top.
+import Mark from '../Mark.astro';
+import Ron from '../Ron.astro';
+import { sections } from '../../data/sections';
+---
+
+<div class="strip">
+  <a class="plate name spot" href="#top" data-spot="nav" data-bar-top>
+    <span class="m-logo"><Mark size="var(--bar-mark)" /></span>
+    <span class="m-word"><Ron size="var(--bar-word)" /></span>
+    <span class="m-name">Ron Araneta</span>
+  </a>
+  <nav class="plate ann" aria-label="Sections">
+    <ul>
+      {
+        sections.map((s) => (
+          <li>
+            <a class="seg" href={`#${s.id}`} data-sec={s.id}>
+              <span class="lamp" aria-hidden="true" />
+              <span>{s.title}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <button class="plate kill" type="button" data-kill-bar aria-label="Kill switch">
+    <span class="lamp red" aria-hidden="true"></span>
+    <span aria-hidden="true">Kill</span>
+  </button>
+</div>
+
+<style>
+  .strip {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    --bar-plate: calc(var(--bar-h) - var(--space-3));
+    --bar-mark: calc(var(--bar-plate) * 0.5);
+    --bar-word: calc(var(--bar-plate) * 0.42);
+  }
+  .plate {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    block-size: var(--bar-plate);
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--plate-r);
+    background:
+      var(--paint-noise),
+      linear-gradient(172deg, var(--paint-hi), var(--paint-lo));
+    box-shadow:
+      inset 0 var(--hair) 0 var(--paint-edge),
+      0 var(--hair) 0 var(--paint-side),
+      0 var(--space-1) var(--space-2) var(--shade);
+    color: var(--legend);
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .name .m-name {
+    font-family: var(--font-sans);
+    font-weight: var(--weight-strong);
+  }
+  .ann {
+    padding-inline: var(--space-1);
+  }
+  .ann ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .seg {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding-inline: var(--space-3);
+    color: inherit;
+    text-decoration: none;
+  }
+  .lamp {
+    inline-size: var(--space-3);
+    block-size: calc(var(--lamp-h) * 0.8);
+    border-radius: var(--hair);
+    background: linear-gradient(var(--glass), var(--steel-dark));
+    box-shadow:
+      inset 0 var(--hair) var(--hair) var(--shade),
+      0 var(--hair) 0 var(--paint-edge);
+  }
+  .seg[data-on] .lamp {
+    background: linear-gradient(var(--lamp), var(--steel-hi));
+    box-shadow:
+      0 0 var(--space-1) var(--lamp-glow),
+      0 0 var(--space-3) var(--lamp-glow);
+  }
+  .lamp.red {
+    background: linear-gradient(var(--signal-off), var(--steel-dark));
+  }
+  .plate:focus-visible,
+  .seg:focus-visible {
+    outline: var(--focus-width) solid var(--legend);
+    outline-offset: var(--hair);
+  }
+  /* Phones: the plates keep their lamps and the section names; the RON plate shows its mark, the kill plate its lamp. */
+  @media (width < 48rem) {
+    .strip {
+      gap: var(--space-2);
+    }
+    .plate {
+      padding-inline: var(--space-2);
+    }
+    .seg {
+      gap: var(--space-1);
+      padding-inline: var(--space-2);
+    }
+    .kill > span:last-child,
+    .name .m-name {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .kill {
+      min-inline-size: var(--touch);
+      justify-content: center;
+    }
+  }
+</style>
