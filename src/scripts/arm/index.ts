@@ -3,7 +3,9 @@
 // The hero marks its parts with data attributes: data-arm on the hero, data-arm-layer for the drawing,
 // data-arm-top (the header: the arm hangs below it), data-arm-bench (the name block: the bench is its top edge),
 // data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
-// readout. ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame for stills.
+// readout, and data-arm-hang on hardware hanging from the header (the nav strip's switches: no part of the arm goes
+// above their underside). ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame
+// for stills.
 import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Tool, type Vec } from './rig';
 import { createInk } from './ink';
 import { colliders, type Circle } from './parts';
@@ -84,6 +86,7 @@ function mount(root: HTMLElement): void {
   const word = root.querySelector<HTMLElement>('[data-arm-status]');
   const aimOut = root.querySelector<HTMLElement>('[data-aim]');
   const navLinks = [...root.querySelectorAll<HTMLElement>('[data-reach]')];
+  const hangs = [...root.querySelectorAll<Element>('[data-arm-hang]')];
   const rec = new URLSearchParams(location.search).has('rec');
   const still = document.documentElement.dataset.motion === 'still';
   const idleAfter = time('--arm-idle') / 1000;
@@ -185,9 +188,16 @@ function mount(root: HTMLElement): void {
     const r = root.getBoundingClientRect();
     const top = bar.getBoundingClientRect().bottom - r.top;
     const bench = block.getBoundingClientRect().top - r.top;
-    const next = geometry(r.width, r.height, top, bench);
+    // Hardware a page hangs from the header (data-arm-hang) is drawn at the arm's scale, so the unit goes out first;
+    // then the arm keeps below the lowest of it.
+    let ceil = 0;
+    if (hangs.length) {
+      root.style.setProperty('--arm-u', String(Math.round(geometry(r.width, r.height, top, bench).u)));
+      for (const e of hangs) ceil = Math.max(ceil, e.getBoundingClientRect().bottom - r.top);
+    }
+    const next = geometry(r.width, r.height, top, bench, ceil);
     // The observer also fires for changes that move nothing the arm stands on; only a real change resets it.
-    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench) {
+    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.ceil === g.ceil) {
       draw();
       return;
     }

@@ -103,10 +103,14 @@
   --strip-word: 1.125rem;             /* the RON wordmark's height */
   --strip-mark: 1.5rem;
   --strip-cell: 1.25rem;              /* the space either side of a switch's name */
-  --strip-secs-u: 4.4;                /* where the sections start, in the arm's unit from the left edge */
-  --strip-cell-w: 6rem;               /* a section's cell, from desktop width */
-  --strip-kill-room: 5.5rem;          /* the least room the sections leave for Kill */
-  --strip-max: 112rem;                /* the strip at its widest (as on a 1920 screen): past it, the far right is out of the arm's reach */
+  /* Where the arm pushes up best (DESIGN.md "Nav strip"), in its unit from the page's left edge: from about 4.4 to 7.6
+     on a landscape screen, and Kill's cover out to about 10. */
+  --strip-secs-u: 4.75;               /* the first section's middle, on a landscape screen */
+  --strip-cell-w: 5rem;               /* a section's cell there; 6rem from desktop width */
+  --strip-kill-room: 4rem;            /* the least room the sections leave for Kill */
+  --strip-reach-u: 9.7;               /* the strip ends here at most, so Kill stays in reach on short wide screens */
+  --strip-max: 112rem;                /* the strip at its widest (as on a 1920 screen) */
+  --strip-lean: 1.25fr auto 0.75fr;   /* portrait and phones: the sections a little right of the middle, clear of the arm's shoulder */
   /* The hardware is drawn for an arm of --ink-u px (the arm's unit); it scales with the arm, within min and max. Its
      drawings' widths at that size: */
   --ink-u: 104;
@@ -151,6 +155,12 @@
     --cols: 12;
     --gutter: var(--space-5);
     --margin: clamp(var(--space-6), 4vw, var(--space-8));
+  }
+}
+
+@media (width >= 64rem) {
+  :root {
+    --strip-cell-w: 6rem;
   }
 }
 

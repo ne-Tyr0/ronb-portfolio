@@ -70,9 +70,10 @@ const SEAM = 0.12;
 const APPROACH = 0.4;
 // The rod: a telescoping rod that slides out of the claw's centre, along its axis, to press what the claw cannot reach
 // (the switches along the top of the page). Its tip, in u past the hold point, the most it reaches (in, it is inside
-// the yoke: ROD_IN in parts.ts). The nearest the claw comes to a switch before the rod takes over; how fast it goes out and back, u/s; how
-// far out the arm starts to blend into its aimed posture; how far from straight up it may come at a switch, and how
-// much a slant counts against a plan, against a longer rod (u per rad); how hard the solver holds the aim; the gap kept between the arm and the switches; and how shut the claw is round it.
+// the yoke: ROD_IN in parts.ts). The nearest the claw comes to a switch before the rod takes over; how fast it goes
+// out and back, u/s; how far out the arm starts to turn into its aimed posture; how far from straight up it may come
+// at a switch, and how much a slant counts against a plan, against a longer rod (u per rad); how hard the solver holds
+// the aim; the gap kept between the arm and the switches; and how shut the claw is round it.
 export const ROD_MAX = 3.6;
 const ROD_MIN = 0.12;
 const ROD_OUT = 6;
@@ -83,6 +84,17 @@ const ROD_SLANT = 1.5;
 const W_AIM = 8;
 const ROD_CLEAR = 0.08;
 const ROD_GRIP = 0.55;
+// Turning into the aimed posture: the claw glides to the nearest place on the reach map (the stage), then the joints
+// turn from the map's posture there to the aimed one, no faster than ROD_TURN rad/s for the joint that turns most,
+// within ROD_TURN_MIN..MAX s. How much the turn counts against a plan, u per rad of all the joints together; and the
+// farthest the aimed hold point may be from the stage, u.
+const ROD_TURN = 2.2;
+const ROD_TURN_MIN = 0.22;
+const ROD_TURN_MAX = 0.9;
+const ROD_SWING = 0.35;
+const ROD_STAGE = 1.6;
+// The step the rod's length is tried in, u (in threes first, then back over the last in ones).
+const ROD_STEP = 0.04;
 
 // Settled enough to push a lever: every joint turning slower than this, rad/s, and what is left of a blend across a
 // seam less than this, rad.
@@ -153,14 +165,17 @@ export interface Geometry {
   wall: number;
   /** The base joint. */
   j0: Vec;
+  /** How high any part of the arm (and the card) may go: the top of the page, or the underside of hardware a page hangs
+   *  there (the nav strip's switches), so the arm never passes through it. */
+  ceil: number;
 }
 
-export function geometry(w: number, h: number, top: number, bench: number): Geometry {
+export function geometry(w: number, h: number, top: number, bench: number, ceil = 0): Geometry {
   const drawH = Math.max(1, bench - top);
   // As big as the sheet allows: the parked arm stands about 3.35u above the bench.
   const u = clamp(Math.min(w * (w < 600 ? 0.19 : 0.15), drawH / 3.6), 26, 200);
   const wall = 0.24 * u;
-  return { w, h, u, top, bench, wall, j0: { x: wall + 0.95 * u, y: bench - J0_HIGH * u } };
+  return { w, h, u, top, bench, wall, j0: { x: wall + 0.95 * u, y: bench - J0_HIGH * u }, ceil };
 }
 
 /** The way the claw should point at t, with the shoulder at j1: straight down near the bench, ready to pick up; out at
@@ -195,6 +210,27 @@ function fkq(g: Geometry, q: readonly number[]): Pose {
   const j2 = along(j1, L.upper * u, a1);
   const j3 = along(j2, L.fore * u, a2);
   return { q: [...q], a: [a0, a1, a2, a3], j: [j0, j1, j2, j3], tcp: along(j3, CLAW.hold * u, a3) };
+}
+
+/** The park pose for g: PARK, or, where hardware hangs low over the sheet (see Geometry.ceil) and the elbow would be
+ *  up in it, the nearest pose with the upper arm lowered and the elbow bent to match, so the arm clears it and the
+ *  bench, and the claw still hangs straight down. */
+function parkPose(g: Geometry): number[] {
+  if (!g.ceil || clearOf(g, fkq(g, PARK), -0.02)) return [...PARK];
+  let best: number[] | null = null;
+  let least = Infinity;
+  for (let k1 = 0.02; k1 <= 0.8; k1 += 0.02) {
+    for (let k2 = -0.8; k2 <= 0.8; k2 += 0.02) {
+      const cost = k1 * k1 + k2 * k2;
+      if (cost >= least) continue;
+      const q = [PARK[0], PARK[1] + k1, PARK[2] + k2, PARK[3] - k1 - k2];
+      if (q.some((v, i) => v < LIMITS[i][0] || v > LIMITS[i][1])) continue;
+      if (!clearOf(g, fkq(g, q), -0.02)) continue;
+      best = q;
+      least = cost;
+    }
+  }
+  return best ?? [...PARK];
 }
 
 /** A point that keeps clear: where it is, the last joint that moves it, its radius (u), and what it keeps clear of. */
@@ -337,12 +373,12 @@ const CEILING = 0.03;
 
 /** Whether every part keeps clear of the bench, the wall and the top of the page, within tol u. */
 function clearOf(g: Geometry, p: Pose, tol: number): boolean {
-  const { u, bench, wall, j0 } = g;
+  const { u, bench, wall, j0, ceil } = g;
   for (const { P, m, floor, top, wall: side, base } of keepOuts(g, p, FIELD_EDGES)) {
     if (
       (floor && P.y > bench - (m - tol) * u) ||
       (side && P.x < wall + (m + 0.1 - tol) * u) ||
-      (top && P.y < (m + CEILING - tol) * u) ||
+      (top && P.y < ceil + (m + CEILING - tol) * u) ||
       (base && gap(P, j0) < (BASE_R + m - tol) * u)
     ) {
       return false;
@@ -376,7 +412,7 @@ function guard(g: Geometry, q: number[], edges: Edges, off?: readonly number[]):
     for (const { P, k, m, floor, top, wall: side, base } of keepOuts(g, p, edges)) {
       const fy = bench - m * u;
       if (floor && P.y > fy) row(jacobian(p, P, k, 'y', u), (fy - P.y) / u);
-      const ty = (m + CEILING) * u;
+      const ty = g.ceil + (m + CEILING) * u;
       if (top && P.y < ty) row(jacobian(p, P, k, 'y', u), (ty - P.y) / u);
       const sx = wall + (m + 0.1) * u;
       if (side && P.x < sx) row(jacobian(p, P, k, 'x', u), (sx - P.x) / u);
@@ -423,7 +459,7 @@ function ikStep(
     if (floor && P.y > fy) row(jac(P, k, 'y'), (fy - P.y) / u, W_KEEP);
     const sx = wall + (m + 0.1) * u;
     if (side && P.x < sx) row(jac(P, k, 'x'), (sx - P.x) / u, W_KEEP);
-    const ty = (m + CEILING) * u;
+    const ty = g.ceil + (m + CEILING) * u;
     if (top && P.y < ty) row(jac(P, k, 'y'), (ty - P.y) / u, W_KEEP);
     const r = base ? baseRow(g, p, P, k, m) : null;
     if (r) row(r.J, r.e, W_KEEP);
@@ -459,6 +495,8 @@ function ikStep(
  *  bench and the wall. A target out of reach moves to the nearest place in it; the claw's way goes round the places
  *  it cannot reach, never through them; and its speed is held to what the joints can follow. */
 class Field {
+  /** Where the arm parks (see parkPose). */
+  private readonly park: number[];
   private readonly x0: number;
   private readonly y0: number;
   private readonly cx: number;
@@ -481,6 +519,7 @@ class Field {
     private readonly carry: boolean,
   ) {
     const { u, j0, w, bench } = g;
+    this.park = parkPose(g);
     const cell = 0.2 * u;
     this.x0 = j0.x + 0.5 * u;
     this.y0 = 0.15 * u;
@@ -560,7 +599,7 @@ class Field {
       return;
     }
     const i = this.inReach(t.x, t.y);
-    for (let j = 0; j < 4; j++) out[j] = i < 0 ? PARK[j] : this.q[i * 4 + j];
+    for (let j = 0; j < 4; j++) out[j] = i < 0 ? this.park[j] : this.q[i * 4 + j];
   }
 
   /** Where to head now from a on the way to b (in reach): b itself when the line between is clear, else the farthest
@@ -632,6 +671,18 @@ class Field {
 
   private centre(i: number): Vec {
     return { x: this.x0 + (i % this.cols) * this.cx, y: this.y0 + ((i / this.cols) | 0) * this.cy };
+  }
+
+  /** Where the claw can glide to for t: t itself when it is in reach, else the nearest place in reach, if that is
+   *  within max px. Null if there is none. */
+  stage(t: Vec, max: number): Vec | null {
+    if (this.reaches(t)) return t;
+    const f = this.fit(t);
+    if (this.reaches(f)) return gap(f, t) <= max ? f : null;
+    const k = this.inReach(t.x, t.y);
+    if (k < 0) return null;
+    const c = this.centre(k);
+    return this.reaches(c) && gap(c, t) <= max ? c : null;
   }
 
   /** The place nearest (x, y). */
@@ -712,7 +763,7 @@ class Field {
       queued[k] = 1;
       queue.push(k);
     };
-    for (const seed of [PARK, [0.3, 0.9, 1.5, 0.4]]) {
+    for (const seed of [this.park, [0.3, 0.9, 1.5, 0.4]]) {
       const t = fkq(this.g, seed).tcp;
       const i = this.index(t.x, t.y);
       const q = [...seed];
@@ -815,8 +866,12 @@ export interface RodPlan {
   contact: Vec;
   stroke: number;
   /** The arm's posture there, aimed: near the top of the sheet the claw hangs pointing down, so to point the rod up
-   *  the arm lifts its forearm and turns its wrist, a posture of its own that it blends into on the way in. */
+   *  the arm lifts its forearm and turns its wrist, a posture of its own that it turns into from the stage. */
   q: number[];
+  /** Where the claw glides to on the reach map before it turns (at itself, when the map reaches it), and how long
+   *  the turn takes, s. */
+  stage: Vec;
+  turn: number;
 }
 
 export interface Frame {
@@ -860,6 +915,8 @@ export class Arm {
   g: Geometry = geometry(1, 1, 0, 1);
   private readonly idleAfter: number;
   private mode: 'track' | 'park' = 'park';
+  /** Where it parks, for this geometry (see parkPose). */
+  private park = [...PARK];
   private q = [...PARK];
   private v = [0, 0, 0, 0];
   private f = [0, 0, 0, 0];
@@ -889,9 +946,13 @@ export class Arm {
     /** Lining up: the nearest the claw has come, and how long ago. */
     best?: number;
     since?: number;
-    /** With the rod: where the claw holds still, aimed, and how far the rod goes. */
+    /** With the rod: where the claw holds still, aimed, and how far the rod goes; and the seconds spent turning into
+     *  the aimed posture so far. */
     plan?: RodPlan;
+    turned?: number;
   } | null = null;
+  /** How far into its aimed posture the arm has turned, 0..1 (see follow). */
+  private aimK = 0;
   /** A nav switch the pointer is over: the claw waits lined up to press it, with the tool's grip. */
   private primed: Tool | null = null;
   /** The press pin, 0 in to 1 out, and where it is headed. */
@@ -940,14 +1001,18 @@ export class Arm {
   }
 
   resize(g: Geometry): void {
+    const first = this.g.w === 1;
     this.g = g;
     const { u, j0, bench, w } = g;
+    this.park = parkPose(g);
+    // The first time, it starts parked (later, it moves there from where it was).
+    if (first) this.q = [...this.park];
     this.aim = null;
     this.reachAt = null;
     this.cmd = null;
     this.mode = 'park';
     this.resting = false;
-    this.qT = [...PARK];
+    this.qT = [...this.park];
     this.movers = [];
     // A press cut short by the resize still counts, so whatever waits on it goes ahead.
     const pressed = this.pressing?.phase === 2 ? null : this.pressing?.done;
@@ -1051,7 +1116,7 @@ export class Arm {
 
   /** The parked arm as circles (sheet px): what a page keeps its own parts clear of, so the arm at rest hides none. */
   parked(): Circle[] {
-    const p = fkq(this.g, PARK);
+    const p = fkq(this.g, this.park);
     return colliders(p.j, p.a, 0, this.g.u);
   }
 
@@ -1066,7 +1131,7 @@ export class Arm {
     if (!this.settles(off, tool) || !this.smooth(off, on)) return false;
     // The last of the way in from where it parks: the wrist may swing round on the way (hanging down at rest, it
     // pushes up), but not close to the lever.
-    const park = this.fk(PARK).tcp;
+    const park = this.fk(this.park).tcp;
     const d = Math.hypot(off.x - park.x, off.y - park.y) || 1;
     const k = Math.min(1, (APPROACH * this.g.u) / d);
     return this.smooth({ x: off.x + (park.x - off.x) * k, y: off.y + (park.y - off.y) * k }, off);
@@ -1093,7 +1158,7 @@ export class Arm {
   primeRod(ask: RodAsk | null): void {
     const plan = ask && this.rodPlan(ask);
     if (!plan) return this.reach(null);
-    this.reach(plan.at);
+    this.reach(plan.stage);
     this.primed = 'rod';
   }
 
@@ -1123,6 +1188,7 @@ export class Arm {
     let bestScore = Infinity;
     const devs = [0];
     for (let d = 0.05; d <= Math.min(cone, ROD_CONE) + 1e-9; d += 0.05) devs.push(d, -d);
+    const qs = [0, 0, 0, 0];
     for (const dev of devs) {
       // Up at the switch from below, dev off straight up (the page's y runs down); it meets the face to one side.
       const aim = -Math.PI / 2 + dev;
@@ -1130,37 +1196,73 @@ export class Arm {
       const uy = Math.sin(aim);
       const contact = { x: t.x - Math.sign(dev) * Math.min((travel * Math.tan(Math.abs(dev))) / 2, span), y: t.y };
       const stroke = travel / Math.cos(dev) / u;
-      for (let r = ROD_MIN; r <= ROD_MAX + 1e-9; r += 0.04) {
-        const score = r + ROD_SLANT * Math.abs(dev);
-        if (score >= bestScore) break;
+      // A plan with the rod r long, or null.
+      const tryRod = (r: number): RodPlan | null => {
         const at = { x: contact.x - ux * r * u, y: contact.y - uy * r * u };
-        if (!this.field.reaches(at) || !this.rodClear(at, contact, aim, avoid)) continue;
-        const q = this.aimPose(at, aim, avoid);
-        if (!q || !this.wayIn(at)) continue;
-        best = { at, aim, reach: r, q, contact, stroke };
-        bestScore = score;
+        if (!this.rodClear(at, contact, aim, avoid)) return null;
+        // The stage: where the claw can glide to, and from where the arm turns into its aimed posture. (The way in may
+        // cross a seam: the turn waits for the joints to settle, so unlike a lever, nothing is pushed off line.)
+        const stage = this.field.stage(at, ROD_STAGE * u);
+        if (!stage) return null;
+        this.field.pose(stage, qs);
+        const q = this.aimPose(at, aim, avoid, qs);
+        if (!q || !this.turnClear(qs, q)) return null;
+        const most = Math.max(...q.map((v, i) => Math.abs(v - qs[i]!)));
+        return { at, aim, reach: r, q, contact, stroke, stage, turn: clamp(most / ROD_TURN, ROD_TURN_MIN, ROD_TURN_MAX) };
+      };
+      // The shortest rod: in coarse steps, then back over the last step in fine ones.
+      for (let r = ROD_MIN; r <= ROD_MAX + 1e-9; r += ROD_STEP * 3) {
+        if (r + ROD_SLANT * Math.abs(dev) >= bestScore) break;
+        let plan = tryRod(r);
+        if (!plan) continue;
+        for (let f = Math.max(ROD_MIN, r - ROD_STEP * 2); f < r - 1e-9; f += ROD_STEP) {
+          const finer = tryRod(f);
+          if (finer) {
+            plan = finer;
+            break;
+          }
+        }
+        // The turn counts against a plan: an aimed posture far from the map's own is a big swing near the switches.
+        this.field.pose(plan.stage, qs);
+        const swing = plan.q.reduce((sum, v, i) => sum + Math.abs(v - qs[i]!), 0);
+        const full = plan.reach + ROD_SLANT * Math.abs(dev) + ROD_SWING * swing;
+        if (full < bestScore) {
+          best = plan;
+          bestScore = full;
+        }
         break;
       }
     }
     return best;
   }
 
+  /** Whether the arm, turning joint by joint from posture a to b, keeps every part clear of the bench, the wall, its
+   *  base and the top (the page's hardware there) all the way. */
+  private turnClear(a: readonly number[], b: readonly number[]): boolean {
+    const q = [0, 0, 0, 0];
+    for (let s = 1; s < 8; s++) {
+      for (let i = 0; i < 4; i++) q[i] = a[i]! + ((b[i]! - a[i]!) * s) / 8;
+      if (!clearOf(this.g, this.fk(q), 0.02)) return false;
+    }
+    return true;
+  }
+
   /** The arm's posture with the claw's hold point at `at`, pointing along aim, worked out directly: for each lean of
    *  the base, the elbow that puts the wrist where it must be (it bends one way only), then the wrist turned to aim.
-   *  Of those within the joints' ranges, the one nearest the map's own posture there, so the arm changes least. Then
+   *  Of those within the joints' ranges, the one nearest the given posture (the map's own at the stage), so the arm
+   *  turns least. Then
    *  its guards; null if that moves it off the spot or off aim, or any part comes near the boxes. */
-  private aimPose(at: Vec, aim: number, avoid: readonly Keepout[]): number[] | null {
+  private aimPose(at: Vec, aim: number, avoid: readonly Keepout[], natural: readonly number[]): number[] | null {
     const { u, j0 } = this.g;
-    const natural = [0, 0, 0, 0];
-    this.field.pose(at, natural);
     const wx = at.x - Math.cos(aim) * CLAW.hold * u;
     const wy = at.y - Math.sin(aim) * CLAW.hold * u;
     const U = L.upper * u;
     const F = L.fore * u;
     const air = ROD_CLEAR * u;
     const edges = { low: CLAW_EDGE, high: edgeAt(ROD_GRIP) };
-    let best: number[] | null = null;
-    let bestCost = Infinity;
+    // Every posture within the joints' ranges, cheapest first; then the guards and the boxes, in that order, until one
+    // passes (most never need checking).
+    const found: { q: number[]; cost: number }[] = [];
     for (let q0 = LIMITS[0]![0]; q0 <= LIMITS[0]![1] + 1e-9; q0 += 0.05) {
       const a0 = UP + q0;
       const j1x = j0.x + Math.cos(a0) * L.base * u;
@@ -1174,19 +1276,21 @@ export class Arm {
       const a1 = Math.atan2(dy, dx) - Math.atan2(F * Math.sin(q2), U + F * Math.cos(q2));
       const q = [q0, wrap(a1 - a0), q2, wrap(aim - a1 - q2)];
       if (q.some((v, i) => v < LIMITS[i]![0] || v > LIMITS[i]![1])) continue;
-      const cost = q.reduce((sum, v, i) => sum + Math.abs(v - natural[i]!) * (i === 0 ? 2 : 1), 0);
-      if (cost >= bestCost) continue;
+      found.push({ q, cost: q.reduce((sum, v, i) => sum + Math.abs(v - natural[i]!) * (i === 0 ? 2 : 1), 0) });
+    }
+    found.sort((x, y) => x.cost - y.cost);
+    for (const { q } of found) {
+      // A posture well into the bench, the wall, the base or the top is no use: the guards would move it off the spot.
+      if (!clearOf(this.g, this.fk(q), 0.03)) continue;
       guard(this.g, q, edges);
       const k = this.fk(q);
       if (gap(k.tcp, at) > 0.04 * u || Math.abs(wrap(aim - k.a[3]!)) > 0.03) continue;
       const clear = colliders(k.j, k.a, ROD_GRIP, u).every((c) =>
         avoid.every((b) => Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.y0 - c.y, 0, c.y - b.y1)) > c.r + air),
       );
-      if (!clear) continue;
-      best = q;
-      bestCost = cost;
+      if (clear) return q;
     }
-    return best;
+    return null;
   }
 
   /** Whether the rod, out from `at` to just short of t, keeps off every box (its own switch is the one it ends at). */
@@ -1199,14 +1303,6 @@ export class Arm {
       if (avoid.some((b) => p.x > b.x0 - 0.03 * u && p.x < b.x1 + 0.03 * u && p.y > b.y0 - 0.03 * u && p.y < b.y1 + 0.03 * u)) return false;
     }
     return true;
-  }
-
-  /** Whether the last of the way in from where the arm parks to `at` is clean (see smooth). */
-  private wayIn(at: Vec): boolean {
-    const park = this.fk(PARK).tcp;
-    const d = Math.hypot(at.x - park.x, at.y - park.y) || 1;
-    const k = Math.min(1, (APPROACH * this.g.u) / d);
-    return this.smooth({ x: at.x + (park.x - at.x) * k, y: at.y + (park.y - at.y) * k }, at);
   }
 
   /** Whether the claw can go straight from a to b with no sudden change of posture: every point on the way in reach,
@@ -1335,7 +1431,8 @@ export class Arm {
       grip: this.grip,
       pin: this.pin,
       rod: this.rod,
-      aim: this.aim,
+      // The pointer up among a page's hardware is not where the arm goes: no cross there.
+      aim: this.aim && this.aim.y >= this.g.ceil ? this.aim : null,
       target: !this.cmd
         ? null
         : this.cmd.card && !this.held
@@ -1361,8 +1458,9 @@ export class Arm {
   private goal(): Vec | null {
     const pr = this.pressing;
     if (pr) {
-      // With the rod, the claw goes to where it aims from and holds still there; the rod does the rest.
-      if (pr.plan) return pr.plan.at;
+      // With the rod, the claw glides to its stage, turns into its aimed posture there (see follow) and holds still;
+      // the rod does the rest.
+      if (pr.plan) return pr.plan.stage;
       if (!pr.on || !pr.off) Object.assign(pr, this.pressPoints(pr.at, pr.tool, pr.from));
       // A flick or a tap moves onto the button and stays a beat; the pin does the travel while the claw holds still.
       const there = pr.tool === 'pin' ? pr.phase < 2 || pr.t < PRESS_DWELL : pr.phase === 1 || (pr.phase === 2 && pr.t < PRESS_DWELL);
@@ -1455,19 +1553,31 @@ export class Arm {
     let phi = this.fk(this.qT).a[3];
     let w = W_ANGLE;
     let rounds = 2;
-    // Coming in to press with the rod, the arm blends into its aimed posture over the last of the way, and the wrist
-    // turns to aim.
-    const plan = this.pressing?.plan;
-    if (plan) {
-      const k = smooth(0, 1, 1 - gap(this.c, plan.at) / (ROD_BLEND * this.g.u));
+    let to = this.c;
+    // Coming in to press with the rod, over the last of the way to its stage the arm turns joint by joint into its
+    // aimed posture, at the plan's pace (and never ahead of the claw closing in), and the wrist turns to aim. Where the
+    // aimed hold point is off the map, the claw leaves the stage for it as it turns. Then it holds the posture while
+    // the rod goes out and back.
+    const pr = this.pressing;
+    const plan = pr?.plan;
+    this.aimK = 0;
+    if (pr && plan) {
+      let k = 1;
+      if (pr.phase === 0) {
+        const near = smooth(0, 1, 1 - gap(this.c, plan.stage) / (ROD_BLEND * this.g.u));
+        if (near > 0) pr.turned = (pr.turned ?? 0) + dt;
+        k = Math.min(near, smooth(0, 1, (pr.turned ?? 0) / plan.turn));
+      }
+      this.aimK = k;
       for (let i = 0; i < 4; i++) this.qT[i] += (plan.q[i]! - this.qT[i]!) * k;
       phi += wrap(plan.aim - phi) * k;
       w += (W_AIM - W_ANGLE) * k;
+      to = { x: this.c.x + (plan.at.x - this.c.x) * k, y: this.c.y + (plan.at.y - this.c.y) * k };
       if (k > 0) rounds = 6;
     }
     const start = [...this.qT];
     const edges = { low: CLAW_EDGE, high: edgeAt(this.gripT) };
-    for (let it = 0; it < rounds; it++) ikStep(this.g, this.qT, this.c, phi, start, w, 0.1, edges);
+    for (let it = 0; it < rounds; it++) ikStep(this.g, this.qT, to, phi, start, w, 0.1, edges);
     guard(this.g, this.qT, edges);
   }
 
@@ -1506,7 +1616,7 @@ export class Arm {
       const ex = this.c.x - tcp.x;
       const ey = this.c.y - tcp.y;
       const el = Math.hypot(ex, ey);
-      if (el > 0.5 * u) {
+      if (el > 0.5 * u && this.aimK === 0) {
         this.c = { x: tcp.x + (ex / el) * 0.5 * u, y: tcp.y + (ey / el) * 0.5 * u };
         const out = (this.cv.x * ex + this.cv.y * ey) / el;
         if (out > 0) {
@@ -1516,7 +1626,7 @@ export class Arm {
       }
     } else if (this.mode === 'track') {
       this.mode = 'park';
-      this.qT = [...PARK];
+      this.qT = [...this.park];
       this.cv = { x: 0, y: 0 };
     }
     this.servos(dt);
@@ -1564,7 +1674,7 @@ export class Arm {
       const there = gap(p.tcp, this.goalAt) < 0.06 * u && Math.hypot(this.cv.x, this.cv.y) < 0.3 * u;
       // Whether the claw has stopped getting closer to where it is headed: the solver and the guards (the top of the
       // page, the wall) can settle it a little off the line, and then it goes on from there rather than hunt.
-      const d = gap(p.tcp, this.goalAt);
+      const d = gap(p.tcp, pr.plan ? pr.plan.at : this.goalAt);
       if (pr.best === undefined || d < pr.best - 0.02 * u) {
         pr.best = d;
         pr.since = 0;
@@ -1583,8 +1693,9 @@ export class Arm {
         const aimed = Math.abs(wrap(pr.plan.aim - k.a[3])) < 0.025;
         const calm = this.v.every((w) => Math.abs(w) < CALM);
         if (pr.phase === 0) {
-          const near = d < 0.03 * u && Math.hypot(this.cv.x, this.cv.y) < 0.3 * u;
-          if ((calm && aimed && (near || stalled(0.12))) || pr.t > 3) {
+          // Turned all the way, still, and on the spot (or as near as the guards let it come).
+          const turned = this.aimK > 0.999 && Math.hypot(this.cv.x, this.cv.y) < 0.3 * u;
+          if ((calm && aimed && turned && (d < 0.03 * u || stalled(0.12))) || pr.t > 4) {
             next(1);
             const dx = pr.plan.contact.x - k.tcp.x;
             const dy = pr.plan.contact.y - k.tcp.y;
@@ -1600,6 +1711,10 @@ export class Arm {
           if (pr.t > PRESS_DWELL && this.rod <= ROD_IN + 1e-3) {
             this.pressing = null;
             this.gripT = 0;
+            // From the aimed posture back to the map's own at the easing's pace, not in one jump.
+            const nat = [0, 0, 0, 0];
+            (this.held ? this.carryField : this.field).pose(this.c, nat);
+            for (let i = 0; i < 4; i++) this.ease[i] = this.qT[i]! - nat[i]!;
           }
         }
       } else if (pr.phase === 0) {
@@ -1825,7 +1940,7 @@ export class Arm {
       { nx: 0, ny: -1, d: -bench },
       { nx: 1, ny: 0, d: wall },
       { nx: -1, ny: 0, d: -Math.min(w, this.cardRight) },
-      { nx: 0, ny: 1, d: 0 },
+      { nx: 0, ny: 1, d: this.g.ceil },
     ];
     const boxes: Box[] = PLATES.map((pl) => ({ x0: j0.x + pl.x0 * u, x1: j0.x + pl.x1 * u, y0: j0.y + pl.y0 * u, y1: bench }));
     // The base housing is as solid as the plates: the card never passes through the arm's base.
