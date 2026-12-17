@@ -1,0 +1,34 @@
+---
+// The owner's RON wordmark (drawn by the owner, 2026-12-17). Inline so it takes the text colour and costs no request.
+// Sized by its height, so it lines up with type and with the TA mark.
+import raw from '../assets/ron-mark.svg?raw';
+
+interface Props {
+  size?: string;
+  label?: string;
+}
+const { size = '1em', label } = Astro.props;
+---
+
+<span
+  class="ron"
+  style={`--ron-size:${size}`}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  set:html={raw}
+/>
+
+<style>
+  .ron {
+    display: inline-block;
+    block-size: var(--ron-size);
+    aspect-ratio: 228 / 100; /* the wordmark's viewBox */
+    line-height: 0;
+    color: inherit;
+  }
+  .ron :global(svg) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+</style>

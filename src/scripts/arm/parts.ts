@@ -43,6 +43,8 @@ export const CLAW = {
   pivotX: 0.52,
   pivotY: 0.27,
   hold: 0.88,
+  /** The press pin: it slides out of the yoke, along the claw, this far past the hold point at full stroke. */
+  pin: 0.38,
   open: 0.75,
   shut: -0.04,
 } as const;

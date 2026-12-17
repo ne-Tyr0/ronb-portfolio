@@ -587,6 +587,28 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
           }
         }
         ink();
+        // The press pin: a rod that slides out of the yoke between the talons, a pad on its tip.
+        if (f.pin > 0.001) {
+          const tip = CLAW.yoke1 + 0.04 + (CLAW.hold + CLAW.pin - CLAW.yoke1 - 0.04) * f.pin;
+          const rod = local(b3, [
+            [CLAW.yoke1, -0.03],
+            [tip - 0.04, -0.03],
+            [tip - 0.04, 0.03],
+            [CLAW.yoke1, 0.03],
+          ]);
+          cover(shape(rod));
+          line(rod[0], rod[1], lw * 0.9, 1010, 0.006 * u);
+          line(rod[3], rod[2], lw * 0.9, 1011, 0.006 * u);
+          const pad = local(b3, [
+            [tip - 0.04, -0.07],
+            [tip, -0.07],
+            [tip, 0.07],
+            [tip - 0.04, 0.07],
+          ]);
+          cover(shape(pad));
+          outline(pad, lw, 1012, 0.006 * u);
+          ink();
+        }
         if (f.card.held) sim(f.card, 900);
         const angle = talonAngle(f.grip);
         for (const side of [-1, 1] as const) {

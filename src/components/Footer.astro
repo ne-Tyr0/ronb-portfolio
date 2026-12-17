@@ -60,7 +60,7 @@ const built = new Date().toISOString().slice(0, 10);
     </form>
   </div>
   <div class="grid base label">
-    <a class="ident" href={home ? '#top' : url()}><Mark /><span>Ron Araneta</span></a>
+    <a class="ident" href={home ? '#top' : url()}><slot name="ident"><Mark /><span>Ron Araneta</span></slot></a>
     <span>Built {built}</span>
     <a class="up" href={home ? '#top' : url()}>{home ? 'Back to top' : 'Home page'}</a>
   </div>

@@ -90,6 +90,32 @@
   --arm-idle: 3200ms;      /* the arm parks after the pointer rests this long */
   --arm-boil: 125ms;       /* the ink redraws its wobble this often, like hand-drawn animation */
 
+  /* The nav panel drafts (DESIGN.md "Nav panel drafts"): the header as a row of screwed plates, after the owner's
+     sketch, rendered in the site's greys, with one red lamp on the kill switch, the page's only colour. */
+  --plate-hi: oklch(0.35 0 0);        /* a plate's top, where the light falls */
+  --plate-lo: oklch(0.285 0 0);       /* its foot */
+  --plate-grain: oklch(1 0 0 / 0.025); /* the brushed grain across it */
+  --plate-seam: oklch(0.135 0 0);     /* the dark seam round a plate, and the recesses cut into it */
+  --plate-bevel: oklch(0.5 0 0);      /* light catching a plate's top edge */
+  --plate-shadow: oklch(0.06 0 0 / 0.65);
+  --metal-hi: oklch(0.95 0 0);        /* bright metal: screw heads, levers, the guards */
+  --metal-mid: oklch(0.66 0 0);
+  --metal-lo: oklch(0.34 0 0);
+  --cap-hi: oklch(0.3 0 0);           /* a key cap's face: darker than the plate, so a lit legend shows */
+  --cap-lo: oklch(0.215 0 0);
+  --signal: oklch(0.64 0.21 28);      /* the kill switch's lamp, lit */
+  --signal-off: oklch(0.31 0.07 28);  /* and dark */
+  --plate-h: 2.75rem;                 /* a plate in the header, 44px */
+  --panel-drop: 4rem;                 /* how far the section plate hangs below the header, as in the sketch */
+  --screw: 0.5rem;                    /* 8px */
+  --lever: 1.375rem;                  /* a toggle's lever, collar to tip */
+  --mark-plate: 1.375rem;             /* the TA mark on the name plate */
+  --ron-plate: 1.25rem;               /* the RON wordmark on the name plate, by height */
+  --pend-unit: 120;                   /* the arm's unit (px) at which the hanging plate is drawn 1:1; bigger arms, bigger plate */
+  --pend-max: 1.45;                   /* up to this much bigger */
+  --dur-snap: 90ms;                   /* a toggle snaps over centre, a latch lets go */
+  --kill-wait: 3000ms;                /* the kill switch's guard drops back this long after it is left */
+
   /* Motion: mechanical, no bounce. */
   --dur-fast: 150ms;         /* hovers */
   --dur-base: 250ms;         /* small state changes, the bar sliding in */
@@ -134,5 +160,6 @@
     --dur-base: 0ms;
     --dur-travel: 0ms;
     --dur-travel-max: 0ms;
+    --dur-snap: 0ms;
   }
 }

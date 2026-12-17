@@ -16,7 +16,10 @@ import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, clawEdg
 import { UP, along, basis, clamp, gap, place, smooth, unplace, wrap, type Vec } from './math';
 
 export type { Vec } from './math';
-export type Status = 'parked' | 'parking' | 'tracking' | 'reach' | 'grip' | 'holding';
+export type Status = 'parked' | 'parking' | 'tracking' | 'reach' | 'grip' | 'holding' | 'press';
+/** How the claw presses a button: a pin slides out of its centre, a half-shut talon flicks a lever, or the shut claw
+ *  taps. */
+export type Tool = 'pin' | 'flick' | 'tap';
 
 /** Joint ranges: the base swings from a little into the wall to well out; the elbow only bends one way, so the arm
  *  cannot flip; the wrist turns most of the way round. */
@@ -47,6 +50,22 @@ const GRIP_RATE = 5; // open to shut, per second
 // Tapping a link: the pointing claw opens this far and shuts again, after holding open this long (s).
 const TAP_GRIP = 0.55;
 const TAP_HOLD = 0.12;
+/** A press: how long the pin takes to slide out or back (s), how long it stays on the button (s), how far short of
+ *  the button a flick or a tap starts along the arm's reach (u), the grip a flick sweeps with, and the pace of the push
+ *  as a share of the claw's top speed. */
+const PIN_TIME = 0.11;
+const PRESS_DWELL = 0.09;
+const PRESS_RUN = { pin: 0.05, flick: 0.32, tap: 0.18 } as const;
+/** Where each tool touches the button, in the claw's frame from the hold point (u): the pin's tip at full stroke, the
+ *  upper talon's tip half shut, the shut claw's tips. */
+const PRESS_TIP = { pin: { x: CLAW.pin, y: 0 }, flick: { x: 0.19, y: -0.16 }, tap: { x: 0.13, y: 0 } } as const;
+const FLICK_GRIP = 0.6;
+const PRESS_PACE = 0.5;
+/** Seconds without getting closer that end the line-up. */
+const PRESS_STALL = 0.3;
+/** How shut the claw is for each tool: open for the pin, so it shows between the talons; half shut to flick; shut to
+ *  tap. */
+const PRESS_GRIP = { pin: 0, flick: FLICK_GRIP, tap: 1 } as const;
 // Where the talons can close, in the claw's frame (u), grown by the card's half diagonal: a claw that has not taken the
 // card never shuts while the card lies in there, or it would pinch the card and carry it off.
 const JAWS = CLAW_EDGE.reduce(
@@ -476,6 +495,21 @@ class Field {
     return { x: p.x + (t.x - p.x) * s, y: p.y + (t.y - p.y) * s };
   }
 
+  /** Whether t is in reach: on the map, and the places round it all in reach, so the posture there is whole. */
+  reaches(t: Vec): boolean {
+    const fx = (t.x - this.x0) / this.cx;
+    const fy = (t.y - this.y0) / this.cy;
+    if (fx < 0 || fy < 0 || fx > this.cols - 1 || fy > this.rows - 1) return false;
+    const c0 = Math.floor(fx);
+    const r0 = Math.floor(fy);
+    for (let k = 0; k < 4; k++) {
+      const c = Math.min(this.cols - 1, c0 + (k & 1));
+      const r = Math.min(this.rows - 1, r0 + (k >> 1));
+      if (!this.ok[r * this.cols + c]) return false;
+    }
+    return true;
+  }
+
   /** The posture for the claw at t, blended from the places in reach round it. */
   pose(t: Vec, out: number[]): void {
     const fx = clamp((t.x - this.x0) / this.cx, 0, this.cols - 1);
@@ -736,6 +770,8 @@ export interface Frame {
   tcp: Vec;
   /** 0 open, 1 shut. */
   grip: number;
+  /** The press pin: 0 in, 1 out. */
+  pin: number;
   /** The pointer, drawn as a cross. */
   aim: Vec | null;
   /** What a queued grip is for, until the claw gets there: the card, or the spot where it will grip or put the card
@@ -775,6 +811,25 @@ export class Arm {
   private aim: Vec | null = null;
   private reachAt: Vec | null = null;
   private tapped = false;
+  /** A press under way: the button, where the claw starts from, the tool, the phase (0 lining up, 1 pushing, 2 on it
+   *  and backing off), the seconds in that phase, and what to run on contact. */
+  private pressing: {
+    at: Vec;
+    tool: Tool;
+    phase: 0 | 1 | 2;
+    t: number;
+    done: () => void;
+    on?: Vec;
+    off?: Vec;
+    /** Lining up: the nearest the claw has come, and how long ago. */
+    best?: number;
+    since?: number;
+  } | null = null;
+  /** A nav switch the pointer is over: the claw waits lined up to press it, with the tool's grip. */
+  private primed: Tool | null = null;
+  /** The press pin, 0 in to 1 out, and where it is headed. */
+  private pin = 0;
+  private pinT = 0;
   /** A queued grip. For the card: over it first, then down (and where the card was when the claw started down). */
   private cmd: { at: Vec; t: number; card: boolean; down: boolean; from: Vec } | null = null;
   private idle = Infinity;
@@ -822,6 +877,11 @@ export class Arm {
     this.resting = false;
     this.qT = [...PARK];
     this.movers = [];
+    // A press cut short by the resize still counts, so whatever waits on it goes ahead.
+    const pressed = this.pressing?.phase === 2 ? null : this.pressing?.done;
+    this.pressing = null;
+    this.pin = this.pinT = 0;
+    pressed?.();
     this.field = new Field(g, false);
     this.carryField = new Field(g, true);
     // Until the maps are built (see work), the card may go to the sheet's edge.
@@ -868,6 +928,7 @@ export class Arm {
    *  finishes: another click on the card while the claw is going for it, closing on it or putting it down, or on the
    *  spot it is already headed for, does nothing, so rapid clicks never restart a move halfway. */
   click(p: Vec): void {
+    if (this.pressing) return;
     const { u } = this.g;
     const onCard = gap(p, this.card) < 0.6 * u;
     const busy = (!!this.cmd && (this.cmd.card || this.held)) || (this.held && this.seat.t < 1);
@@ -882,10 +943,71 @@ export class Arm {
   reach(p: Vec | null): void {
     this.reachAt = p && this.clampT(p);
     this.tapped = false;
-    if (!p && !this.held && !this.cmd) {
+    this.primed = null;
+    if (!p && !this.held && !this.cmd && !this.pressing) {
       this.gripT = 0;
       this.pinch = 0;
     }
+  }
+
+  /** Press a button at `to`: the claw lines up short of it along its own axis, then pushes, and the pin slides out of
+   *  its centre onto the button ('pin'), a half-shut talon sweeps through the lever ('flick'), or the shut claw taps it
+   *  ('tap'). done runs at contact. Holding the card, it lets go first. One press at a time, and clicks wait for it:
+   *  false if one is under way. */
+  press(to: Vec, tool: Tool, done: () => void): boolean {
+    if (this.pressing) return false;
+    if (this.held) this.release();
+    this.cmd = null;
+    this.reachAt = null;
+    this.pinch = 0;
+    this.pressing = { at: { ...to }, tool, phase: 0, t: 0, done };
+    this.primed = null;
+    this.gripT = PRESS_GRIP[tool];
+    return true;
+  }
+
+  /** The pointer is over a switch at p (null: it left): the claw goes to where it would press it from, takes the
+   *  tool's grip and waits there, so a click only has to push. Before the reach maps are built, it points instead. */
+  prime(p: Vec | null, tool: Tool): void {
+    if (!p || !this.ready) return this.reach(p);
+    this.reach(this.pressPoints(p, tool).off);
+    this.primed = tool;
+  }
+
+  /** Whether the claw can press a button at p with this tool. Before the reach maps are built, no. */
+  canPress(p: Vec, tool: Tool): boolean {
+    if (!this.ready) return false;
+    const { on } = this.pressPoints(p, tool);
+    if (!this.field.reaches(on)) return false;
+    // The map says so; the arm's own solver has the last word: from the map's posture there, its steps toward the
+    // spot and its guards (the top of the page, the wall) must leave the claw on it.
+    const q = [0, 0, 0, 0];
+    this.field.pose(on, q);
+    const start = [...q];
+    const phi = this.fk(q).a[3];
+    const edges = { low: CLAW_EDGE, high: edgeAt(PRESS_GRIP[tool]) };
+    for (let it = 0; it < 4; it++) ikStep(this.g, q, on, phi, start, W_ANGLE, 0.1, edges);
+    guard(this.g, q, edges);
+    return gap(this.fk(q).tcp, on) < 0.05 * this.g.u;
+  }
+
+  /** Where the claw's hold point goes to press p with a tool (on) and where it starts from (off), along the axis the
+   *  claw will have there: the field's own posture, found in a few rounds, since the axis depends on the spot. */
+  private pressPoints(p: Vec, tool: Tool): { on: Vec; off: Vec } {
+    const { u } = this.g;
+    const tip = PRESS_TIP[tool];
+    const q = [0, 0, 0, 0];
+    let on = { ...p };
+    let a = 0;
+    for (let i = 0; i < 4; i++) {
+      this.field.pose(this.field.fit(this.clampT(on)), q);
+      a = this.fk(q).a[3];
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      on = { x: p.x - (tip.x * c - tip.y * s) * u, y: p.y - (tip.x * s + tip.y * c) * u };
+    }
+    const run = PRESS_RUN[tool] * u;
+    return { on, off: { x: on.x - Math.cos(a) * run, y: on.y - Math.sin(a) * run } };
   }
 
   /** Where the keyboard moves from: the pointer if there is one, else the claw. */
@@ -913,13 +1035,17 @@ export class Arm {
       !settled ||
       this.grip !== this.gripT ||
       !!this.cmd ||
+      !!this.pressing ||
+      this.pin > 0 ||
       this.pinch > 0 ||
       this.seat.t < 1 ||
       (!this.held && !this.card.asleep) ||
       this.cv.x !== 0 ||
       this.cv.y !== 0 ||
       ropes;
-    const status: Status = this.held
+    const status: Status = this.pressing
+      ? 'press'
+      : this.held
       ? 'holding'
       : this.reachAt && !this.cmd
         ? 'reach'
@@ -938,6 +1064,7 @@ export class Arm {
       j: p.j,
       tcp: p.tcp,
       grip: this.grip,
+      pin: this.pin,
       aim: this.aim,
       target: !this.cmd
         ? null
@@ -962,6 +1089,13 @@ export class Arm {
   /** Where to go now: a queued grip (following the card if that is what it is for), a nav link, the pointer; else
    *  park, holding the card or not. */
   private goal(): Vec | null {
+    const pr = this.pressing;
+    if (pr) {
+      if (!pr.on || !pr.off) Object.assign(pr, this.pressPoints(pr.at, pr.tool));
+      // A flick or a tap moves onto the button and stays a beat; the pin does the travel while the claw holds still.
+      const there = pr.tool === 'pin' ? pr.phase < 2 || pr.t < PRESS_DWELL : pr.phase === 1 || (pr.phase === 2 && pr.t < PRESS_DWELL);
+      return (there ? pr.on : pr.off) ?? null;
+    }
     const cmd = this.cmd;
     if (cmd) {
       if (cmd.card) {
@@ -1028,6 +1162,29 @@ export class Arm {
     this.fieldQ = null;
   }
 
+  /** The joint targets at the glide: the field's posture, eased in from the hand-over, then put exactly on it. */
+  private follow(field: Field, dt: number): void {
+    field.pose(this.c, this.qT);
+    // Where neighbouring places are reached two different ways (a seam), the posture would jump faster than a joint
+    // can follow: the jump goes into the easing instead, so the joints cross over at their own pace.
+    const last = this.fieldQ;
+    if (last && this.qT.some((v, i) => Math.abs(v - last[i]) > SHARE * VMAX[i] * dt * 1.5)) {
+      for (let i = 0; i < 4; i++) this.ease[i] += last[i] - this.qT[i];
+    }
+    this.fieldQ = [...this.qT];
+    const fade = 1 - Math.exp(-dt / EASE);
+    for (let i = 0; i < 4; i++) {
+      const cap = EASE_RATE * VMAX[i] * dt;
+      this.ease[i] -= clamp(this.ease[i] * fade, -cap, cap);
+      this.qT[i] += this.ease[i];
+    }
+    const start = [...this.qT];
+    const phi = this.fk(start).a[3];
+    const edges = { low: CLAW_EDGE, high: edgeAt(this.gripT) };
+    for (let it = 0; it < 2; it++) ikStep(this.g, this.qT, this.c, phi, start, W_ANGLE, 0.1, edges);
+    guard(this.g, this.qT, edges);
+  }
+
   private tick(dt: number): void {
     const { u, bench } = this.g;
     this.time += dt;
@@ -1046,7 +1203,7 @@ export class Arm {
       this.goalAt = field.fit(target);
       const way = field.route(this.c, this.goalAt);
       // No faster than the joints can follow, here and a little ahead; down onto the card at a slower, careful pace.
-      let top = VLIN * u * (this.cmd?.card && this.cmd.down ? 0.4 : 1);
+      let top = VLIN * u * (this.cmd?.card && this.cmd.down ? 0.4 : this.pressing?.phase === 1 ? PRESS_PACE : 1);
       const dx = way.at.x - this.c.x;
       const dy = way.at.y - this.c.y;
       const d = Math.hypot(dx, dy);
@@ -1057,26 +1214,7 @@ export class Arm {
         top = Math.min(top, field.speedAt(this.c, ux, uy), field.speedAt(ahead, ux, uy));
       }
       this.glide(way.at, way.left, dt, top);
-      // The joint angles there: the field's posture, eased in from the hand-over, then put exactly on the glide.
-      field.pose(this.c, this.qT);
-      // Where neighbouring places are reached two different ways (a seam), the posture would jump faster than a joint
-      // can follow: the jump goes into the easing instead, so the joints cross over at their own pace.
-      const last = this.fieldQ;
-      if (last && this.qT.some((v, i) => Math.abs(v - last[i]) > SHARE * VMAX[i] * dt * 1.5)) {
-        for (let i = 0; i < 4; i++) this.ease[i] += last[i] - this.qT[i];
-      }
-      this.fieldQ = [...this.qT];
-      const fade = 1 - Math.exp(-dt / EASE);
-      for (let i = 0; i < 4; i++) {
-        const cap = EASE_RATE * VMAX[i] * dt;
-        this.ease[i] -= clamp(this.ease[i] * fade, -cap, cap);
-        this.qT[i] += this.ease[i];
-      }
-      const start = [...this.qT];
-      const phi = this.fk(start).a[3];
-      const edges = { low: CLAW_EDGE, high: edgeAt(this.gripT) };
-      for (let it = 0; it < 2; it++) ikStep(this.g, this.qT, this.c, phi, start, W_ANGLE, 0.1, edges);
-      guard(this.g, this.qT, edges);
+      this.follow(field, dt);
       // Out of reach, or the joints behind, the glide waits just ahead of the claw instead of running off.
       const tcp = this.fk(this.q).tcp;
       const ex = this.c.x - tcp.x;
@@ -1133,10 +1271,49 @@ export class Arm {
       } else if (there || stopped || this.blocked > BLOCK_REST || (cmd.card && cmd.down && this.wedged)) this.act(p);
       if (this.cmd && this.cmd.t > 5) this.act(p);
     }
+    // A press: line up, push, a beat on the button, back off.
+    const pr = this.ready ? this.pressing : null;
+    if (pr) {
+      pr.t += dt;
+      const there = gap(p.tcp, this.goalAt) < 0.06 * u && Math.hypot(this.cv.x, this.cv.y) < 0.3 * u;
+      // Whether the claw has stopped getting closer to where it is headed: the solver and the guards (the top of the
+      // page, the wall) can settle it a little off the line, and then it goes on from there rather than hunt.
+      const d = gap(p.tcp, this.goalAt);
+      if (pr.best === undefined || d < pr.best - 0.02 * u) {
+        pr.best = d;
+        pr.since = 0;
+      } else pr.since = (pr.since ?? 0) + dt;
+      const stalled = (s: number): boolean => (pr.since ?? 0) > PRESS_STALL && d < s * u;
+      const next = (phase: 1 | 2): void => {
+        pr.phase = phase;
+        pr.t = 0;
+        pr.best = undefined;
+      };
+      if (pr.phase === 0) {
+        // Lined up near enough, and slowing: the push takes it the rest of the way.
+        const near = d < 0.12 * u && Math.hypot(this.cv.x, this.cv.y) < 0.8 * u;
+        if (near || stalled(0.6) || pr.t > 3) next(1);
+      } else if (pr.phase === 1) {
+        if (pr.tool === 'pin') this.pinT = 1;
+        if (pr.tool === 'pin' ? this.pin >= 1 : there || stalled(0.25) || pr.t > 1) {
+          next(2);
+          pr.done();
+        }
+      } else {
+        if (pr.t > PRESS_DWELL) this.pinT = 0;
+        if (pr.t > PRESS_DWELL && this.pin <= 0 && (there || pr.t > 1)) {
+          this.pressing = null;
+          this.gripT = 0;
+        }
+      }
+    }
+    this.pin = clamp(this.pin + clamp(this.pinT - this.pin, -dt / PIN_TIME, dt / PIN_TIME), 0, 1);
+
     // A nav link: the claw shuts to point at it on the way (shut, it is narrow enough to reach up under the top of
     // the page), and taps it once there, or as close as it can get: a quick open and shut.
-    const pointing = this.ready && !!this.reachAt && !this.cmd && !this.held;
-    if (pointing && this.pinch <= 0) {
+    const pointing = this.ready && !!this.reachAt && !this.cmd && !this.held && !this.pressing;
+    if (pointing && this.primed) this.gripT = PRESS_GRIP[this.primed];
+    else if (pointing && this.pinch <= 0) {
       if (this.inJaws(p)) this.gripT = this.grip;
       else if (!this.tapped && settled && this.cv.x === 0 && this.cv.y === 0) {
         this.tapped = true;

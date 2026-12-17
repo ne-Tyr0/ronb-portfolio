@@ -4,7 +4,7 @@
 // data-arm-top (the header: the arm hangs below it), data-arm-bench (the name block: the bench is its top edge),
 // data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
 // readout. ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame for stills.
-import { Arm, geometry, type Frame, type Status, type Vec } from './rig';
+import { Arm, geometry, type Frame, type Status, type Tool, type Vec } from './rig';
 import { createInk } from './ink';
 import { colliders } from './parts';
 import { time } from '../tokens';
@@ -16,9 +16,34 @@ const WORDS: Record<Status, string> = {
   reach: 'Reaching',
   grip: 'Grip',
   holding: 'Holding',
+  press: 'Pressing',
 };
+
+/** What a nav button sends the arm (event 'arm:press' on the hero): the part to press, the tool, and what to run at
+ *  contact. The arm sets accepted when it takes the press; if it cannot reach, the button presses itself. */
+export interface PressRequest {
+  el: Element;
+  tool: Tool;
+  done: () => void;
+  accepted?: boolean;
+}
+
+/** A switch the pointer is over or focus is on (event 'arm:prime' on the hero): the claw lines up to press it with
+ *  the tool, so a click only has to push. el null: the pointer or focus left. */
+export interface PrimeRequest {
+  el: Element | null;
+  tool: Tool;
+}
+
+/** What a page asks the arm (event 'arm:can' on the hero): could it press at each of these points with this tool?
+ *  The answers come back in ok, one per point; all false until its reach maps are built ('arm:ready' says when). */
+export interface CanRequest {
+  pts: Vec[];
+  tool: Tool;
+  ok?: boolean[];
+}
 // The status light: lit while the arm moves or holds, dark when parked.
-const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act' };
+const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act', press: 'act' };
 
 const root = document.querySelector<HTMLElement>('[data-arm]');
 if (root) mount(root);
@@ -104,6 +129,7 @@ function mount(root: HTMLElement): void {
       building = false;
       draw();
       wake();
+      root.dispatchEvent(new CustomEvent('arm:ready'));
       return;
     }
     slices.port2.postMessage(0);
@@ -111,6 +137,7 @@ function mount(root: HTMLElement): void {
   const build = (): void => {
     if (rec) {
       arm.work(Infinity);
+      queueMicrotask(() => root.dispatchEvent(new CustomEvent('arm:ready')));
       return;
     }
     if (still || building) return;
@@ -132,6 +159,7 @@ function mount(root: HTMLElement): void {
     arm.resize(g);
     build();
     root.style.setProperty('--arm-wall', `${g.wall}px`);
+    root.style.setProperty('--arm-u', String(Math.round(g.u)));
     ink.size(g);
     draw();
     wake();
@@ -178,6 +206,24 @@ function mount(root: HTMLElement): void {
       a.addEventListener('pointerleave', stop);
       a.addEventListener('blur', stop);
     }
+    root.addEventListener('arm:prime', (e) => {
+      const d = (e as CustomEvent<PrimeRequest>).detail;
+      arm.prime(d.el ? centre(d.el) : null, d.tool);
+      if (d.el) input();
+      else wake();
+    });
+    root.addEventListener('arm:can', (e) => {
+      const d = (e as CustomEvent<CanRequest>).detail;
+      d.ok = d.pts.map((p) => arm.canPress(p, d.tool));
+    });
+    // A nav button asks to be pressed: the claw lines up and presses it, and the button acts at contact.
+    root.addEventListener('arm:press', (e) => {
+      const d = (e as CustomEvent<PressRequest>).detail;
+      const p = centre(d.el);
+      if (!arm.canPress(p, d.tool) || !arm.press(p, d.tool, d.done)) return;
+      d.accepted = true;
+      input();
+    });
     // The sheet takes the keyboard: arrows move the target (Shift for bigger steps), Space or Enter grips.
     sheet.addEventListener('keydown', (e) => {
       const p = arm.aimPoint;
@@ -206,6 +252,17 @@ function mount(root: HTMLElement): void {
         aim: (x: number, y: number) => (arm.point({ x, y }), at()),
         click: (x: number, y: number) => (arm.click({ x, y }), at()),
         leave: () => arm.point(null),
+        press: (i: number, tool: Tool) => {
+          const a = navLinks[i];
+          const r = { el: a, tool, done: () => void 0, accepted: false };
+          root.dispatchEvent(new CustomEvent('arm:press', { detail: r }));
+          at();
+          return r.accepted;
+        },
+        canPress: (i: number, tool: Tool) => {
+          const a = navLinks[i];
+          return !!a && arm.canPress(centre(a), tool);
+        },
         reach: (i: number) => {
           const a = navLinks[i];
           arm.reach(a ? centre(a) : null);

@@ -2,27 +2,30 @@
 // The hero (DESIGN.md "Monochrome"): a robot arm bolted to the left wall, drawn live in the owner's ink style, with
 // a SIM card on the bench it can pick up, carry and drop. It follows the pointer, grips on a click, and reaches for
 // the header's links. The name sits along the foot; its top edge is the bench. A small status in the corner says
-// what the arm is doing and where it aims.
+// what the arm is doing and where it aims. The header and the name are slots, with the live ones as their fallback, so
+// a draft page can put its own in.
 import Mark from './Mark.astro';
 import { sections } from '../data/sections';
 ---
 
 <section class="hero" id="top" data-arm aria-labelledby="hero-name">
   <header class="top" data-arm-top>
-    <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
-    <nav class="links" aria-label="Sections">
-      <ul>
-        {
-          sections.map((s) => (
-            <li>
-              <a href={`#${s.id}`} data-reach>
-                {s.title}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+    <slot name="top">
+      <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
+      <nav class="links" aria-label="Sections">
+        <ul>
+          {
+            sections.map((s) => (
+              <li>
+                <a href={`#${s.id}`} data-reach>
+                  {s.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+    </slot>
   </header>
 
   <div
@@ -37,7 +40,7 @@ import { sections } from '../data/sections';
 
   <div class="foot" data-arm-bench>
     <div class="title">
-      <h1 id="hero-name">Ron Araneta</h1>
+      <h1 id="hero-name"><slot name="name">Ron Araneta</slot></h1>
       <p class="lede">A high-school builder making software for space science.</p>
     </div>
     <div class="readout label" aria-hidden="true">

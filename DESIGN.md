@@ -762,6 +762,45 @@ Owner: "optimize and check for bugs". Measured first, then walked the built page
 
 Checks: check, build, contrast, audit and perf pass.
 
+## Nav panel drafts (2026-12-17)
+
+Owner's brief: an interactive navigation bar after their sketch (three plates: RON, the buttons, a kill switch at the far right), "swiss engineering design but ... an analog feel", and the arm does the clicking: it lines up, then presses, "something mechanical that comes out from the center of the claw or just the claw itself". Three drafts. Then the kill switch, its crash screen and game, then optimization; this entry is the first stage only.
+
+Answers before drafting:
+- Arm reach: "I want to see three different mock scenarios before I decide".
+- Drafts: the switch type and how the arm works it, one each. The section in view stays lit.
+- Finish: rendered mono, one red lamp.
+- RON mark: "Show me places where it can be then I'll decide", with toggles for the mark and the wordmark in each place, alone and together.
+- Kill switch, for the next stage: a blue crash screen; the game and the terminal repair in the site's greys; one wave, about 30 to 45 s, either outcome starts the repair, Esc or Skip leaves; lift the guard, then flip, worked by the visitor, not the arm.
+
+**Where to look.** /drafts/nav/ (noindex). The picker at the bottom right switches the draft (`?d=a|b|c`), the scenario (`?s=1|2|3`) and the marks (`?nav= hero= foot= intro= tab=`, each `l` mark, `w` wordmark, `b` both, `n` neither). It keeps every choice in the address, so a reload or a shared link shows the same page. `intro=n` empties the intro, so it skips it.
+
+**The panel.** Three brushed plates, screwed on, with a seam, a bevel and a drop shadow, after the sketch: the name plate on the left, the section plate in the middle, the kill switch plate at the far right. In the hero the section plate hangs from the header on two rods, like a crane pendant, low enough for the claw to reach it (the claw cannot reach up close to its own base). Its place is worked out from the arm's own reach map at each size: the nearest place to the middle where the claw can press all three switches, set inside that band rather than at its edge. The plate grows with the arm (`--arm-u`), up to 1.45 times. On phones the switches stack in a column (scenarios 2 and 3). When the hero leaves, the same panel follows the page as a slim bar, its hardware at half size.
+
+**The drafts** (each from a real control, drawn in the site's mono):
+- A, guarded toggles (the shuttle's trim panel): a ribbed bat lever between two wire guards; up is on. The arm half shuts its claw and flicks the lever with a talon.
+- B, latching push buttons (an aircraft's caution panel): a square cap with a skirt that latches in and shows a lit bar; the last one pops out. A pin slides out of the centre of the claw and presses it, the claw held still.
+- C, square keys with the legend on the cap (a lab instrument's keypad): the key in view glows. The shut claw taps it.
+
+**How the arm presses.** A click or tap on a hero switch asks the arm (event `arm:press`). It works out where the claw must be for its tool's tip to land on the switch, lines up just short of it, pushes along the claw's own axis at half pace, stays a beat, and backs off; the page travels at the moment of contact. Pointing at a switch (or focusing it) primes the arm: the claw goes to its line-up spot and takes the tool's grip, so a click only has to push. If the arm cannot reach, or the press takes longer than 4 s, the switch presses itself. The keyboard and reduced motion always go at once. If the claw stops getting closer while lining up or pushing (the guards at the top of the page can settle it a little off the line), it goes on from there instead of hunting: the slowest press fell from 3.8 s to 2.4 s. Click to contact is 0.5 to 2.4 s, and 0.4 to 2.1 s when the pointer was already over the switch.
+
+**The scenarios.**
+1. Hero: the arm presses in the hero; the bar that follows the page presses at once.
+2. Panel: the same, but on phones the section plate hangs lower, beside the arm, so it can reach.
+3. Always: from the bar the page first goes back to the hero, the arm presses, then it travels (about 2 s at 1440).
+
+Reach, measured at the actual press points: scenario 2 reaches all three switches in every draft at 1920, 1440, 1280, 1024, 768, 390, 375 and 360. In scenario 1, at 1024 and 768 B and C reach some switches, and at 390 none: those press themselves.
+
+**Kill switch (stage one).** The guard lifts on the first click (the cover swings up and the lamp lights red), the lever flips on the second, then a note says the crash screen comes next and it resets. The cover drops back 3 s after the pointer or the keyboard leaves. The guard comes before the lever in tab order.
+
+**Marks.** The owner's RON wordmark (src/assets/ron-mark.svg, cleaned of its embedded metadata) and the TA mark can each go in the name plate, the hero's name, the footer, the intro and the tab icon. The intro draws whichever is chosen, with the live Seam's pen and parting.
+
+**Arm changes** (src/scripts/arm): the press, the pin, the priming, and the reach check, which now asks the arm's own solver as well as the reach map. The home page does not use them: the glitch diagnostics at 1440, 1024 and 390 match the committed build exactly. Tried and dropped: not blending the reach map across a seam (it added speed spikes on phones) and solving the push from the joints rather than the map (the claw fell away from the button).
+
+**Checked.** Check, build and contrast pass (the plate legends are 4.56:1 at worst). In real time: a click presses and travels in every draft; on a phone a tap does the same in every draft (2.1 to 2.2 s); the keyboard travels at once; scenario 3 from the bar goes to the hero, presses and travels; the kill switch lifts, flips, resets and drops back, by mouse and by keyboard; the marks switchboard, its address and the intro replay work. No console errors.
+
+**Open, for the owner.** Pick a draft, a scenario and the marks for each place. Then the crash screen, the game and the repair.
+
 ## Rejected
 | What | Why |
 | --- | --- |
