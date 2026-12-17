@@ -4,7 +4,7 @@
 // data-arm-top (the header: the arm hangs below it), data-arm-bench (the name block: the bench is its top edge),
 // data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
 // readout. ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame for stills.
-import { Arm, geometry, type Frame, type Status, type Tool, type Vec } from './rig';
+import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Tool, type Vec } from './rig';
 import { createInk } from './ink';
 import { colliders, type Circle } from './parts';
 import { time } from '../tokens';
@@ -24,12 +24,19 @@ const WORDS: Record<Status, string> = {
  *  past its centre); the tool; what to run at contact; and, for a path, what to tell each frame of the push about
  *  where the tip is (viewport coordinates), so the part can move with it. The arm sets accepted when it takes the
  *  press. */
+/** A switch the rod pushes up, as RodAsk in rig.ts, in viewport coordinates. */
+export type RodRequest = RodAsk;
+
 export interface PressRequest {
   el?: Element;
   path?: [Vec, Vec];
+  /** Press with the rod instead (tool 'rod'). */
+  rod?: RodRequest;
   tool: Tool;
   done: () => void;
   track?: (tip: Vec) => void;
+  /** The press is over: the arm has let go of the part. */
+  end?: () => void;
   accepted?: boolean;
 }
 
@@ -39,6 +46,7 @@ export interface PressRequest {
 export interface PrimeRequest {
   el?: Element | null;
   path?: [Vec, Vec] | null;
+  rod?: RodRequest | null;
   tool: Tool;
 }
 
@@ -50,6 +58,9 @@ export interface CanRequest {
   pts: Vec[];
   froms?: Vec[];
   tool: Tool;
+  /** Switches the rod presses (as in PressRequest, viewport coordinates): answers in rodOk. */
+  rods?: RodRequest[];
+  rodOk?: boolean[];
   ok?: boolean[];
   park?: Circle[];
 }
@@ -94,6 +105,7 @@ function mount(root: HTMLElement): void {
 
   // A push along a path: each frame, where the tool's tip is, in viewport coordinates, for the part it moves.
   let track: ((tip: Vec) => void) | null = null;
+  let end: (() => void) | null = null;
   const draw = (): Frame => {
     const f = arm.frame();
     ink.draw(f);
@@ -103,6 +115,11 @@ function mount(root: HTMLElement): void {
       const r = root.getBoundingClientRect();
       if (t) track({ x: t.x + r.left, y: t.y + r.top });
       if (f.status !== 'press') track = null;
+    }
+    if (end && f.status !== 'press') {
+      const e = end;
+      end = null;
+      e();
     }
     return f;
   };
@@ -225,8 +242,20 @@ function mount(root: HTMLElement): void {
       a.addEventListener('pointerleave', stop);
       a.addEventListener('blur', stop);
     }
+    // A rod request, in the sheet's own coordinates.
+    const box = (b: Keepout): Keepout => {
+      const r = root.getBoundingClientRect();
+      return { x0: b.x0 - r.left, y0: b.y0 - r.top, x1: b.x1 - r.left, y1: b.y1 - r.top };
+    };
+    const ask = (r: RodRequest): RodAsk => ({ ...r, at: local(r.at.x, r.at.y), avoid: r.avoid.map(box) });
     root.addEventListener('arm:prime', (e) => {
       const d = (e as CustomEvent<PrimeRequest>).detail;
+      if (d.rod !== undefined) {
+        arm.primeRod(d.rod && ask(d.rod));
+        if (d.rod) input();
+        else wake();
+        return;
+      }
       const from = d.path ? local(d.path[0].x, d.path[0].y) : undefined;
       const p = d.path ? local(d.path[1].x, d.path[1].y) : d.el ? centre(d.el) : null;
       arm.prime(p, d.tool, from);
@@ -236,16 +265,26 @@ function mount(root: HTMLElement): void {
     root.addEventListener('arm:can', (e) => {
       const d = (e as CustomEvent<CanRequest>).detail;
       d.ok = d.pts.map((p, i) => arm.canPress(p, d.tool, d.froms?.[i]));
+      d.rodOk = d.rods?.map((r) => !!arm.rodPlan(ask(r)));
       d.park = arm.parked();
     });
     // A nav button asks to be pressed: the claw lines up and presses it, and the button acts at contact.
     root.addEventListener('arm:press', (e) => {
       const d = (e as CustomEvent<PressRequest>).detail;
+      if (d.rod) {
+        if (!arm.pressRod(ask(d.rod), d.done)) return;
+        d.accepted = true;
+        track = d.track ?? null;
+        end = d.end ?? null;
+        input();
+        return;
+      }
       const from = d.path && local(d.path[0].x, d.path[0].y);
       const p = d.path ? local(d.path[1].x, d.path[1].y) : d.el && centre(d.el);
       if (!p || !arm.canPress(p, d.tool, from) || !arm.press(p, d.tool, d.done, from)) return;
       d.accepted = true;
       track = d.track ?? null;
+      end = d.end ?? null;
       input();
     });
     // The sheet takes the keyboard: arrows move the target (Shift for bigger steps), Space or Enter grips.

@@ -12,14 +12,14 @@
 // clockwise; the readouts flip them to the usual counterclockwise sense.
 import { Card, type Box, type Mover, type Plane } from './card';
 import { Rope, type End } from './rope';
-import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, clawEdge, colliders, type Circle, type Edge } from './parts';
+import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, ROD_IN, clawEdge, colliders, type Circle, type Edge } from './parts';
 import { UP, along, basis, clamp, gap, place, smooth, unplace, wrap, type Vec } from './math';
 
 export type { Vec } from './math';
 export type Status = 'parked' | 'parking' | 'tracking' | 'reach' | 'grip' | 'holding' | 'press';
 /** How the claw presses a button: a pin slides out of its centre, a half-shut talon flicks a lever, or the shut claw
  *  taps. */
-export type Tool = 'pin' | 'flick' | 'tap';
+export type Tool = 'pin' | 'flick' | 'tap' | 'rod';
 
 /** Joint ranges: the base swings from a little into the wall to well out; the elbow only bends one way, so the arm
  *  cannot flip; the wrist turns most of the way round. */
@@ -55,10 +55,10 @@ const TAP_HOLD = 0.12;
  *  as a share of the claw's top speed. */
 const PIN_TIME = 0.11;
 const PRESS_DWELL = 0.09;
-const PRESS_RUN = { pin: 0.05, flick: 0.32, tap: 0.18 } as const;
+const PRESS_RUN = { pin: 0.05, flick: 0.32, tap: 0.18, rod: 0 } as const;
 /** Where each tool touches the button, in the claw's frame from the hold point (u): the pin's tip at full stroke, the
  *  upper talon's tip half shut, the shut claw's tips. */
-const PRESS_TIP = { pin: { x: CLAW.pin, y: 0 }, flick: { x: 0.19, y: -0.16 }, tap: { x: 0.13, y: 0 } } as const;
+const PRESS_TIP = { pin: { x: CLAW.pin, y: 0 }, flick: { x: 0.19, y: -0.16 }, tap: { x: 0.13, y: 0 }, rod: { x: 0, y: 0 } } as const;
 const FLICK_GRIP = 0.6;
 const PRESS_PACE = 0.5;
 /** Seconds without getting closer that end the line-up. */
@@ -68,13 +68,29 @@ const PRESS_STALL = 0.3;
 const SEAM = 0.12;
 // How much of the way in to a lever's line-up point must be clean, u.
 const APPROACH = 0.4;
+// The rod: a telescoping rod that slides out of the claw's centre, along its axis, to press what the claw cannot reach
+// (the switches along the top of the page). Its tip, in u past the hold point, the most it reaches (in, it is inside
+// the yoke: ROD_IN in parts.ts). The nearest the claw comes to a switch before the rod takes over; how fast it goes out and back, u/s; how
+// far out the arm starts to blend into its aimed posture; how far from straight up it may come at a switch, and how
+// much a slant counts against a plan, against a longer rod (u per rad); how hard the solver holds the aim; the gap kept between the arm and the switches; and how shut the claw is round it.
+export const ROD_MAX = 3.6;
+const ROD_MIN = 0.12;
+const ROD_OUT = 6;
+const ROD_BACK = 7;
+const ROD_BLEND = 1.2;
+const ROD_CONE = 1.05;
+const ROD_SLANT = 1.5;
+const W_AIM = 8;
+const ROD_CLEAR = 0.08;
+const ROD_GRIP = 0.55;
+
 // Settled enough to push a lever: every joint turning slower than this, rad/s, and what is left of a blend across a
 // seam less than this, rad.
 const CALM = 0.4;
 const CALM_EASE = 0.05;
 /** How shut the claw is for each tool: open for the pin, so it shows between the talons; half shut to flick; shut to
  *  tap. */
-const PRESS_GRIP = { pin: 0, flick: FLICK_GRIP, tap: 1 } as const;
+const PRESS_GRIP = { pin: 0, flick: FLICK_GRIP, tap: 1, rod: ROD_GRIP } as const;
 // Where the talons can close, in the claw's frame (u), grown by the card's half diagonal: a claw that has not taken the
 // card never shuts while the card lies in there, or it would pinch the card and carry it off.
 const JAWS = CLAW_EDGE.reduce(
@@ -770,6 +786,39 @@ class Field {
 }
 
 /** Everything the drawing needs for one moment of the arm. */
+/** A box the arm keeps out of (sheet px): the bar along the top and the switches hanging from it. */
+export interface Keepout {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** How the arm presses a switch with the rod: where the claw holds still (its hold point), the way it points (the
+ *  rod's way), and how far the rod reaches from there to the switch, u. */
+/** A switch for the rod to push up (sheet px): the middle of its underside; how far up to push it; boxes the arm
+ *  keeps clear of (the bar and the switches; the switch's own box ends at its underside); the most the rod may slant
+ *  from straight up (rad; at most ROD_CONE); and how far to either side of the middle the rod may meet the face. */
+export interface RodAsk {
+  at: Vec;
+  travel: number;
+  avoid: readonly Keepout[];
+  cone?: number;
+  span?: number;
+}
+
+export interface RodPlan {
+  at: Vec;
+  aim: number;
+  reach: number;
+  /** Where the rod first meets the switch, and how far it goes on from there, u. */
+  contact: Vec;
+  stroke: number;
+  /** The arm's posture there, aimed: near the top of the sheet the claw hangs pointing down, so to point the rod up
+   *  the arm lifts its forearm and turns its wrist, a posture of its own that it blends into on the way in. */
+  q: number[];
+}
+
 export interface Frame {
   g: Geometry;
   /** Joint angles as drawn (servo plus flex), each relative to the link before. */
@@ -784,6 +833,8 @@ export interface Frame {
   grip: number;
   /** The press pin: 0 in, 1 out. */
   pin: number;
+  /** The rod's tip, u past the hold point; ROD_IN when it is in. */
+  rod: number;
   /** The pointer, drawn as a cross. */
   aim: Vec | null;
   /** What a queued grip is for, until the claw gets there: the card, or the spot where it will grip or put the card
@@ -838,12 +889,19 @@ export class Arm {
     /** Lining up: the nearest the claw has come, and how long ago. */
     best?: number;
     since?: number;
+    /** With the rod: where the claw holds still, aimed, and how far the rod goes. */
+    plan?: RodPlan;
   } | null = null;
   /** A nav switch the pointer is over: the claw waits lined up to press it, with the tool's grip. */
   private primed: Tool | null = null;
   /** The press pin, 0 in to 1 out, and where it is headed. */
   private pin = 0;
   private pinT = 0;
+  /** The rod's tip, u past the hold point (ROD_IN: in), and where it is headed. */
+  private rod = ROD_IN;
+  private rodT = ROD_IN;
+  /** Rod plans already worked out, by switch and size. */
+  private plans = new Map<string, RodPlan | null>();
   /** A queued grip. For the card: over it first, then down (and where the card was when the claw started down). */
   private cmd: { at: Vec; t: number; card: boolean; down: boolean; from: Vec } | null = null;
   private idle = Infinity;
@@ -895,6 +953,8 @@ export class Arm {
     const pressed = this.pressing?.phase === 2 ? null : this.pressing?.done;
     this.pressing = null;
     this.pin = this.pinT = 0;
+    this.rod = this.rodT = ROD_IN;
+    this.plans.clear();
     pressed?.();
     this.field = new Field(g, false);
     this.carryField = new Field(g, true);
@@ -1012,6 +1072,143 @@ export class Arm {
     return this.smooth({ x: off.x + (park.x - off.x) * k, y: off.y + (park.y - off.y) * k }, off);
   }
 
+  /** Push a switch up with the rod (see RodAsk): the claw goes to where it can hold still under it (see rodPlan),
+   *  turns to aim, the rod slides out to the switch and on, done runs at the end of its stroke, and the rod goes back
+   *  in. One press at a time: false if one is under way, or the arm has no way to it. */
+  pressRod(ask: RodAsk, done: () => void): boolean {
+    if (this.pressing) return false;
+    const plan = this.rodPlan(ask);
+    if (!plan) return false;
+    if (this.held) this.release();
+    this.cmd = null;
+    this.reachAt = null;
+    this.pinch = 0;
+    this.pressing = { at: { ...ask.at }, tool: 'rod', phase: 0, t: 0, done, plan };
+    this.primed = null;
+    this.gripT = ROD_GRIP;
+    return true;
+  }
+
+  /** The pointer is over a switch the rod presses: the claw goes to where it would hold still for it and waits. */
+  primeRod(ask: RodAsk | null): void {
+    const plan = ask && this.rodPlan(ask);
+    if (!plan) return this.reach(null);
+    this.reach(plan.at);
+    this.primed = 'rod';
+  }
+
+  /** How the rod pushes a switch up: where the claw holds still, turned to aim the rod, with the rod as short as it
+   *  can be and as near straight up as it can come; the whole arm clear of the boxes to avoid (the bar and its
+   *  switches) and the rod clear of all but its own switch; and a clean way in from where it parks. A slanted rod
+   *  still pushes the switch straight up: it meets the switch's face a little to one side, so it slides across the
+   *  face as it goes, and goes further to push it as far. Null if there is no way, or the reach maps are not built
+   *  yet. Worked out once per switch and size. */
+  rodPlan(ask: RodAsk): RodPlan | null {
+    if (!this.ready) return null;
+    const { at: t, avoid } = ask;
+    const key = [t.x, t.y, ask.travel, (ask.cone ?? ROD_CONE) * 100, ask.span ?? 0, ...avoid.flatMap((b) => [b.x0, b.y0, b.x1, b.y1])]
+      .map(Math.round)
+      .join(',');
+    let plan = this.plans.get(key);
+    if (plan === undefined) {
+      plan = this.solveRod(ask);
+      this.plans.set(key, plan);
+    }
+    return plan;
+  }
+
+  private solveRod({ at: t, travel, avoid, cone = ROD_CONE, span = 0 }: RodAsk): RodPlan | null {
+    const { u } = this.g;
+    let best: RodPlan | null = null;
+    let bestScore = Infinity;
+    const devs = [0];
+    for (let d = 0.05; d <= Math.min(cone, ROD_CONE) + 1e-9; d += 0.05) devs.push(d, -d);
+    for (const dev of devs) {
+      // Up at the switch from below, dev off straight up (the page's y runs down); it meets the face to one side.
+      const aim = -Math.PI / 2 + dev;
+      const ux = Math.cos(aim);
+      const uy = Math.sin(aim);
+      const contact = { x: t.x - Math.sign(dev) * Math.min((travel * Math.tan(Math.abs(dev))) / 2, span), y: t.y };
+      const stroke = travel / Math.cos(dev) / u;
+      for (let r = ROD_MIN; r <= ROD_MAX + 1e-9; r += 0.04) {
+        const score = r + ROD_SLANT * Math.abs(dev);
+        if (score >= bestScore) break;
+        const at = { x: contact.x - ux * r * u, y: contact.y - uy * r * u };
+        if (!this.field.reaches(at) || !this.rodClear(at, contact, aim, avoid)) continue;
+        const q = this.aimPose(at, aim, avoid);
+        if (!q || !this.wayIn(at)) continue;
+        best = { at, aim, reach: r, q, contact, stroke };
+        bestScore = score;
+        break;
+      }
+    }
+    return best;
+  }
+
+  /** The arm's posture with the claw's hold point at `at`, pointing along aim, worked out directly: for each lean of
+   *  the base, the elbow that puts the wrist where it must be (it bends one way only), then the wrist turned to aim.
+   *  Of those within the joints' ranges, the one nearest the map's own posture there, so the arm changes least. Then
+   *  its guards; null if that moves it off the spot or off aim, or any part comes near the boxes. */
+  private aimPose(at: Vec, aim: number, avoid: readonly Keepout[]): number[] | null {
+    const { u, j0 } = this.g;
+    const natural = [0, 0, 0, 0];
+    this.field.pose(at, natural);
+    const wx = at.x - Math.cos(aim) * CLAW.hold * u;
+    const wy = at.y - Math.sin(aim) * CLAW.hold * u;
+    const U = L.upper * u;
+    const F = L.fore * u;
+    const air = ROD_CLEAR * u;
+    const edges = { low: CLAW_EDGE, high: edgeAt(ROD_GRIP) };
+    let best: number[] | null = null;
+    let bestCost = Infinity;
+    for (let q0 = LIMITS[0]![0]; q0 <= LIMITS[0]![1] + 1e-9; q0 += 0.05) {
+      const a0 = UP + q0;
+      const j1x = j0.x + Math.cos(a0) * L.base * u;
+      const j1y = j0.y + Math.sin(a0) * L.base * u;
+      const dx = wx - j1x;
+      const dy = wy - j1y;
+      const d = Math.hypot(dx, dy);
+      const c2 = (d * d - U * U - F * F) / (2 * U * F);
+      if (c2 < -1 || c2 > 1) continue;
+      const q2 = Math.acos(c2);
+      const a1 = Math.atan2(dy, dx) - Math.atan2(F * Math.sin(q2), U + F * Math.cos(q2));
+      const q = [q0, wrap(a1 - a0), q2, wrap(aim - a1 - q2)];
+      if (q.some((v, i) => v < LIMITS[i]![0] || v > LIMITS[i]![1])) continue;
+      const cost = q.reduce((sum, v, i) => sum + Math.abs(v - natural[i]!) * (i === 0 ? 2 : 1), 0);
+      if (cost >= bestCost) continue;
+      guard(this.g, q, edges);
+      const k = this.fk(q);
+      if (gap(k.tcp, at) > 0.04 * u || Math.abs(wrap(aim - k.a[3]!)) > 0.03) continue;
+      const clear = colliders(k.j, k.a, ROD_GRIP, u).every((c) =>
+        avoid.every((b) => Math.hypot(Math.max(b.x0 - c.x, 0, c.x - b.x1), Math.max(b.y0 - c.y, 0, c.y - b.y1)) > c.r + air),
+      );
+      if (!clear) continue;
+      best = q;
+      bestCost = cost;
+    }
+    return best;
+  }
+
+  /** Whether the rod, out from `at` to just short of t, keeps off every box (its own switch is the one it ends at). */
+  private rodClear(at: Vec, t: Vec, aim: number, avoid: readonly Keepout[]): boolean {
+    const { u } = this.g;
+    const end = { x: t.x - Math.cos(aim) * 0.1 * u, y: t.y - Math.sin(aim) * 0.1 * u };
+    const n = Math.max(2, Math.ceil(gap(at, end) / (0.03 * u)));
+    for (let i = 0; i <= n; i++) {
+      const p = { x: at.x + ((end.x - at.x) * i) / n, y: at.y + ((end.y - at.y) * i) / n };
+      if (avoid.some((b) => p.x > b.x0 - 0.03 * u && p.x < b.x1 + 0.03 * u && p.y > b.y0 - 0.03 * u && p.y < b.y1 + 0.03 * u)) return false;
+    }
+    return true;
+  }
+
+  /** Whether the last of the way in from where the arm parks to `at` is clean (see smooth). */
+  private wayIn(at: Vec): boolean {
+    const park = this.fk(PARK).tcp;
+    const d = Math.hypot(at.x - park.x, at.y - park.y) || 1;
+    const k = Math.min(1, (APPROACH * this.g.u) / d);
+    return this.smooth({ x: at.x + (park.x - at.x) * k, y: at.y + (park.y - at.y) * k }, at);
+  }
+
   /** Whether the claw can go straight from a to b with no sudden change of posture: every point on the way in reach,
    *  and the map's posture changing a little at a time along it. Across a seam, where the wrist must swing round, the
    *  claw circles before it settles, and a lever it pushes would be pushed from the side. */
@@ -1074,7 +1271,7 @@ export class Arm {
     const { u } = this.g;
     const k = this.fk(this.q);
     const a = k.a[3];
-    const tip = pr.tool === 'pin' ? { x: CLAW.pin * this.pin, y: 0 } : PRESS_TIP[pr.tool];
+    const tip = pr.tool === 'pin' ? { x: CLAW.pin * this.pin, y: 0 } : pr.tool === 'rod' ? { x: this.rod, y: 0 } : PRESS_TIP[pr.tool];
     return {
       x: k.tcp.x + (tip.x * Math.cos(a) - tip.y * Math.sin(a)) * u,
       y: k.tcp.y + (tip.x * Math.sin(a) + tip.y * Math.cos(a)) * u,
@@ -1107,6 +1304,7 @@ export class Arm {
       this.grip !== this.gripT ||
       !!this.cmd ||
       !!this.pressing ||
+      this.rod !== this.rodT ||
       this.pin > 0 ||
       this.pinch > 0 ||
       this.seat.t < 1 ||
@@ -1136,6 +1334,7 @@ export class Arm {
       tcp: p.tcp,
       grip: this.grip,
       pin: this.pin,
+      rod: this.rod,
       aim: this.aim,
       target: !this.cmd
         ? null
@@ -1162,6 +1361,8 @@ export class Arm {
   private goal(): Vec | null {
     const pr = this.pressing;
     if (pr) {
+      // With the rod, the claw goes to where it aims from and holds still there; the rod does the rest.
+      if (pr.plan) return pr.plan.at;
       if (!pr.on || !pr.off) Object.assign(pr, this.pressPoints(pr.at, pr.tool, pr.from));
       // A flick or a tap moves onto the button and stays a beat; the pin does the travel while the claw holds still.
       const there = pr.tool === 'pin' ? pr.phase < 2 || pr.t < PRESS_DWELL : pr.phase === 1 || (pr.phase === 2 && pr.t < PRESS_DWELL);
@@ -1251,10 +1452,22 @@ export class Arm {
       this.ease[i] -= clamp(this.ease[i] * fade, -cap, cap);
       this.qT[i] += this.ease[i];
     }
+    let phi = this.fk(this.qT).a[3];
+    let w = W_ANGLE;
+    let rounds = 2;
+    // Coming in to press with the rod, the arm blends into its aimed posture over the last of the way, and the wrist
+    // turns to aim.
+    const plan = this.pressing?.plan;
+    if (plan) {
+      const k = smooth(0, 1, 1 - gap(this.c, plan.at) / (ROD_BLEND * this.g.u));
+      for (let i = 0; i < 4; i++) this.qT[i] += (plan.q[i]! - this.qT[i]!) * k;
+      phi += wrap(plan.aim - phi) * k;
+      w += (W_AIM - W_ANGLE) * k;
+      if (k > 0) rounds = 6;
+    }
     const start = [...this.qT];
-    const phi = this.fk(start).a[3];
     const edges = { low: CLAW_EDGE, high: edgeAt(this.gripT) };
-    for (let it = 0; it < 2; it++) ikStep(this.g, this.qT, this.c, phi, start, W_ANGLE, 0.1, edges);
+    for (let it = 0; it < rounds; it++) ikStep(this.g, this.qT, this.c, phi, start, w, 0.1, edges);
     guard(this.g, this.qT, edges);
   }
 
@@ -1362,7 +1575,34 @@ export class Arm {
         pr.t = 0;
         pr.best = undefined;
       };
-      if (pr.phase === 0) {
+      if (pr.plan) {
+        // The rod: lined up, aimed and still, it slides out (as far as the switch along the way the claw really
+        // points, and on by the stroke), done runs at the end of the stroke, and it goes back in.
+        // (Its posture is the plan's own there, so a blend across a seam in the map does not hold it up.)
+        const k = this.fk(this.q);
+        const aimed = Math.abs(wrap(pr.plan.aim - k.a[3])) < 0.025;
+        const calm = this.v.every((w) => Math.abs(w) < CALM);
+        if (pr.phase === 0) {
+          const near = d < 0.03 * u && Math.hypot(this.cv.x, this.cv.y) < 0.3 * u;
+          if ((calm && aimed && (near || stalled(0.12))) || pr.t > 3) {
+            next(1);
+            const dx = pr.plan.contact.x - k.tcp.x;
+            const dy = pr.plan.contact.y - k.tcp.y;
+            this.rodT = Math.min(ROD_MAX + 1, (dx * Math.cos(k.a[3]) + dy * Math.sin(k.a[3])) / u + pr.plan.stroke);
+          }
+        } else if (pr.phase === 1) {
+          if (this.rod >= this.rodT - 1e-3 || pr.t > 2) {
+            next(2);
+            pr.done();
+          }
+        } else {
+          if (pr.t > PRESS_DWELL) this.rodT = ROD_IN;
+          if (pr.t > PRESS_DWELL && this.rod <= ROD_IN + 1e-3) {
+            this.pressing = null;
+            this.gripT = 0;
+          }
+        }
+      } else if (pr.phase === 0) {
         // Lined up near enough, and slowing: the push takes it the rest of the way. A push along a line (a lever) lines
         // up closely, or it would come at the lever from the side; going round a place it cannot reach on the way, it
         // can be no nearer for a while, so only a stall close in counts.
@@ -1387,6 +1627,8 @@ export class Arm {
       }
     }
     this.pin = clamp(this.pin + clamp(this.pinT - this.pin, -dt / PIN_TIME, dt / PIN_TIME), 0, 1);
+    const rv = (this.rodT > this.rod ? ROD_OUT : ROD_BACK) * dt;
+    this.rod = clamp(this.rod + clamp(this.rodT - this.rod, -rv, rv), ROD_IN, ROD_MAX + 1);
 
     // A nav link: the claw shuts to point at it on the way (shut, it is narrow enough to reach up under the top of
     // the page), and taps it once there, or as close as it can get: a quick open and shut.

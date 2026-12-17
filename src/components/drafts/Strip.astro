@@ -1,0 +1,258 @@
+---
+// The nav strip (DESIGN.md "Nav strip"), the owner's pick of three stills: the page's own header, rule and type
+// across the top (RON on the left, the sections in the middle, the kill switch on the right, after their sketch), and
+// only the switches drawn in the arm's ink (src/scripts/drafts/ink-svg.ts), hanging under the rule where the arm
+// works. The arm does every click: a visitor's click is only the order, and the claw presses the switch with a rod
+// that slides out of its centre (src/scripts/drafts/nav-strip.ts). In the hero's header; with `bar`, the same strip
+// without the hardware, for the bar that follows the page.
+import Mark from '../Mark.astro';
+import Ron from '../Ron.astro';
+import { sections } from '../../data/sections';
+import { BUTTON, KILL, button, guard } from '../../scripts/drafts/ink-svg';
+
+interface Props {
+  bar?: boolean;
+}
+const { bar = false } = Astro.props;
+const id = bar ? 'sb' : 'sh';
+---
+
+<div class:list={['strip', { bar }]} data-strip={bar ? 'bar' : 'hero'}>
+  <a class="ident spot" href="#top" data-spot="nav" data-strip-top>
+    <span class="m-logo"><Mark size="var(--strip-mark)" /></span>
+    <span class="m-word"><Ron size="var(--strip-word)" /></span>
+    <span class="m-name">Ron Araneta</span>
+  </a>
+  <nav class="secs" aria-label="Sections">
+    <span class="tag" aria-hidden="true">Sections</span>
+    <ul>
+      {
+        sections.map((s, i) => (
+          <li>
+            <a class="sw" href={`#${s.id}`} data-sec={s.id}>
+              <span class="lamp" aria-hidden="true" />
+              <span class="name">{s.title}</span>
+              {!bar && (
+                <svg
+                  class="ink button"
+                  viewBox={`${-BUTTON.half} 0 ${BUTTON.half * 2} ${BUTTON.height}`}
+                  aria-hidden="true"
+                  focusable="false"
+                  data-button
+                  set:html={button(`${id}-b${i}`, i + 1)}
+                />
+              )}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="kill" data-kill data-state="safe">
+    <button type="button" class="sw kbtn" data-kill-btn={bar ? undefined : ''} data-kill-bar={bar ? '' : undefined} aria-label="Kill switch">
+      <span class="klamp" aria-hidden="true"></span>
+      <span class="name" aria-hidden="true">Kill</span>
+    </button>
+    {
+      !bar && (
+        <svg
+          class="ink guard"
+          viewBox={`${-KILL.half} 0 ${KILL.half * 2} ${KILL.height}`}
+          aria-hidden="true"
+          focusable="false"
+          data-guard
+          set:html={guard(`${id}-k`, 9)}
+        />
+      )
+    }
+  </div>
+</div>
+
+<style>
+  /* RON at the left; the sections in the middle and the kill switch at the far right. From desktop width the sections
+     sit where the arm reaches up under them best: from --strip-secs-u of the arm's unit out from the left edge (a
+     little right of the middle, as in the still the owner picked), and never closer to Kill than --strip-kill-room. On
+     the widest screens the strip stops at the width the arm reaches across. */
+  .strip {
+    flex: 1;
+    align-self: stretch;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: stretch;
+    max-inline-size: var(--strip-max);
+    /* The hardware's scale: the arm's own, within bounds. */
+    --k: clamp(var(--ink-k-min), calc(var(--arm-u, var(--ink-u)) / var(--ink-u)), var(--ink-k-max));
+  }
+  .ident {
+    justify-self: start;
+    align-self: center;
+    color: var(--c-text);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .secs {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .tag {
+    align-self: center;
+    margin-block-start: calc(var(--strip-lamp-h) + var(--space-1));
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+  ul {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+  }
+  .kill {
+    justify-self: end;
+    position: relative;
+    display: flex;
+  }
+  /* A hairline sets the kill switch apart from the sections, as in the still. */
+  .kill::before {
+    content: '';
+    position: absolute;
+    inset-block: var(--space-3);
+    inset-inline-start: 0;
+    inline-size: var(--hair);
+    background: var(--c-rule);
+  }
+  @media (width >= 64rem) {
+    .strip {
+      grid-template-columns: 1fr auto;
+    }
+    .secs {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: min(
+        calc(var(--arm-u, var(--ink-u)) * var(--strip-secs-u) * 1px),
+        calc(100% - var(--margin) - var(--strip-cell-w) * 3 - var(--strip-kill-room))
+      );
+    }
+    .tag {
+      position: absolute;
+      inset-inline-end: calc(100% + var(--space-2));
+      inset-block: 0;
+      display: flex;
+      align-items: center;
+      margin: 0;
+      padding-block-start: calc(var(--strip-lamp-h) + var(--space-1));
+      white-space: nowrap;
+    }
+    li {
+      inline-size: var(--strip-cell-w);
+    }
+    li .sw {
+      flex: 1;
+    }
+  }
+  /* A switch: a lamp over its name, the hardware hanging under the rule. */
+  .sw {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--space-1);
+    padding-inline: var(--strip-cell);
+    border: 0;
+    background: none;
+    color: var(--c-text);
+    font: inherit;
+    font-family: var(--font-sans);
+    font-size: var(--strip-size);
+    font-weight: 600;
+    letter-spacing: var(--track-label);
+    line-height: 1;
+    text-transform: uppercase;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .kbtn {
+    padding-inline-end: 0;
+  }
+  .lamp {
+    inline-size: var(--strip-lamp-w);
+    block-size: var(--strip-lamp-h);
+    background: var(--c-rule);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .sw[data-on] .lamp {
+    background: var(--c-text);
+  }
+  .klamp {
+    inline-size: var(--strip-kill-lamp);
+    block-size: var(--strip-kill-lamp);
+    margin-block: calc((var(--strip-lamp-h) - var(--strip-kill-lamp)) / 2);
+    border-radius: 50%;
+    background: var(--signal-off);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
+  }
+  .kill[data-state='on'] .klamp {
+    background: var(--signal);
+    box-shadow: 0 0 var(--space-2) var(--signal-glow);
+  }
+  .sw:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sw:hover .name {
+      color: var(--c-muted);
+    }
+  }
+  /* The hardware hangs from the rule, centred under its name, at the arm's scale. */
+  .ink {
+    position: absolute;
+    inset-block-start: calc(100% + var(--hair));
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    max-inline-size: none;
+    block-size: auto;
+    overflow: visible;
+    fill: none;
+    stroke: var(--c-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .button {
+    inline-size: calc(var(--ink-button-w) * var(--k));
+  }
+  .guard {
+    inline-size: calc(var(--ink-kill-w) * var(--k));
+  }
+  .ink :global(.line) {
+    stroke-width: 1.4;
+  }
+  .ink :global(.fine) {
+    stroke-width: 0.8;
+  }
+  .ink :global(.hatch) {
+    stroke-width: 0.55;
+    opacity: var(--arm-hatch-o);
+  }
+  .ink :global(.fill) {
+    fill: var(--c-ground);
+    stroke: none;
+  }
+  /* The bar's strip: no hardware, so no room under it. */
+  .bar .tag {
+    display: none;
+  }
+  @media (width < 64rem) {
+    .tag {
+      display: none;
+    }
+  }
+</style>

@@ -49,6 +49,9 @@ export const CLAW = {
   shut: -0.04,
 } as const;
 
+/** The rod's tip when it is in (inside the yoke), u past the hold point: see the rod in rig.ts. */
+export const ROD_IN = -(CLAW.hold - CLAW.yoke1 - 0.04);
+
 /** The SIM card from the owner's mood board: width, height and the cut corner. */
 export const CARD = { w: 0.3, h: 0.5, cut: 0.07 } as const;
 

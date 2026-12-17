@@ -5,7 +5,7 @@
 // the forearm is a sleeve with a label and a knurled cuff; the claw is the sketch's claw. While anything moves the
 // lines boil (a fresh wobble every --arm-boil, like hand-drawn animation); at rest they hold still.
 import type { Frame, Geometry } from './rig';
-import { CARD, CLAW, FORE, HOUSING, L, LINK, PLATES, cardOutline, talon, talonAngle } from './parts';
+import { CARD, CLAW, FORE, HOUSING, L, LINK, PLATES, ROD_IN, cardOutline, talon, talonAngle } from './parts';
 import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
 import { rgba, token } from '../color';
 import { easing, px, time } from '../tokens';
@@ -607,6 +607,49 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
           ]);
           cover(shape(pad));
           outline(pad, lw, 1012, 0.006 * u);
+          ink();
+        }
+        // The rod: a telescoping rod out of the yoke between the talons, in tubes (more the further out it is), each
+        // thinner than the last, a collar where each comes out of the one before, and a pad on its tip. It reaches the
+        // switches along the top.
+        if (f.rod > ROD_IN + 0.005) {
+          const x0 = CLAW.yoke1;
+          const tip = CLAW.hold + f.rod;
+          const span = tip - x0;
+          const n = clamp(Math.ceil(span / 0.7), 2, 6);
+          for (let i = 0; i < n; i++) {
+            const w = 0.046 - i * (0.024 / (n - 1));
+            const a0 = x0 + (span * i) / n;
+            const a1 = i === n - 1 ? tip - 0.03 : x0 + (span * (i + 1)) / n + 0.02;
+            if (a1 <= a0) continue;
+            const tube = local(b3, [
+              [a0, -w],
+              [a1, -w],
+              [a1, w],
+              [a0, w],
+            ]);
+            cover(shape(tube));
+            line(tube[0], tube[1], lw * 0.9, 1020 + i * 4, 0.006 * u);
+            line(tube[3], tube[2], lw * 0.9, 1021 + i * 4, 0.006 * u);
+            if (i > 0) {
+              const collar = local(b3, [
+                [a0, -(w + 0.014)],
+                [a0 + 0.025, -(w + 0.014)],
+                [a0 + 0.025, w + 0.014],
+                [a0, w + 0.014],
+              ]);
+              cover(shape(collar));
+              outline(collar, lw * 0.8, 1022 + i * 4, 0.004 * u);
+            }
+          }
+          const pad = local(b3, [
+            [tip - 0.03, -0.055],
+            [tip, -0.055],
+            [tip, 0.055],
+            [tip - 0.03, 0.055],
+          ]);
+          cover(shape(pad));
+          outline(pad, lw, 1040, 0.005 * u);
           ink();
         }
         if (f.card.held) sim(f.card, 900);

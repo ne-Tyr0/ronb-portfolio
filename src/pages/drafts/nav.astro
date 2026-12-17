@@ -1,12 +1,12 @@
 ---
-// The nav console (DESIGN.md "Nav console", 2026-12-17). The owner's brief: an interactive nav bar after their sketch
-// (a RON plate, the sections under a bracket, a kill switch), Swiss engineering with an analog feel, and the robot arm
-// does the clicking. One design: painted plates after the shuttle's trim panel, laid out like a Swiss instrument, with
-// guarded paddle toggles the arm flips up and a guarded kill switch it opens and throws. This page is the home page
-// with that header, and a switchboard for the marks: the TA mark and the RON wordmark, each on or off in each place
-// (the name plate, the hero's name, the footer, the intro, the tab). ?nav= hero= foot= intro= tab=, each l (mark),
-// w (wordmark), b (both) or n (neither). The keyboard always goes at once. What the kill switch sets off (the crash
-// screen, the game, the repair) is the next stage, so here it only says so.
+// The nav strip (DESIGN.md "Nav strip", 2026-12-17). The owner's brief: an interactive nav bar after their sketch
+// (RON, the sections, a kill switch in the far right corner), Swiss engineering with an analog feel, and the robot arm
+// does the clicking. Of three stills the owner picked C: the page's own header, rule and type, with only the switches
+// drawn in the arm's ink, hanging under the rule; the claw comes under one and a rod slides out of its centre to push
+// it. This page is the home page with that header, and a switchboard for the marks: the TA mark and the RON wordmark,
+// each on or off in each place (the name, the hero's name, the footer, the intro, the tab). ?nav= hero= foot= intro=
+// tab=, each l (mark), w (wordmark), b (both) or n (neither). The keyboard always goes at once. What the kill switch
+// sets off (the crash screen, the game, the repair) is the next stage, so here it only says so.
 import Base from '../../layouts/Base.astro';
 import Hero from '../../components/Hero.astro';
 import Work from '../../components/Work.astro';
@@ -14,8 +14,7 @@ import About from '../../components/About.astro';
 import Footer from '../../components/Footer.astro';
 import Mark from '../../components/Mark.astro';
 import Ron from '../../components/Ron.astro';
-import Console from '../../components/drafts/Console.astro';
-import ConsoleBar from '../../components/drafts/ConsoleBar.astro';
+import Strip from '../../components/drafts/Strip.astro';
 import taRaw from '../../assets/ta-mark.svg?raw';
 import ronRaw from '../../assets/ron-mark.svg?raw';
 import { url } from '../../lib/url';
@@ -23,7 +22,7 @@ import { url } from '../../lib/url';
 // The intro's pen needs each path's length as 1.
 const pen = (raw: string) => raw.replaceAll('<path ', '<path pathLength="1" ');
 const spots = [
-  { id: 'nav', name: 'Name plate' },
+  { id: 'nav', name: 'Header' },
   { id: 'hero', name: 'Hero name' },
   { id: 'foot', name: 'Footer' },
   { id: 'intro', name: 'Intro' },
@@ -31,7 +30,7 @@ const spots = [
 ];
 ---
 
-<Base title="Nav console" description="A draft of the interactive nav console." noindex>
+<Base title="Nav strip" description="A draft of the interactive nav strip." noindex>
   <script is:inline>
     (function () {
       var q = new URLSearchParams(location.search);
@@ -50,12 +49,12 @@ const spots = [
   </script>
 
   <header class="dbar" data-dbar data-away>
-    <ConsoleBar />
+    <Strip bar />
   </header>
 
   <main id="main" tabindex="-1">
     <Hero>
-      <Console slot="top" />
+      <Strip slot="top" />
       <span slot="name" class="spot hero-spot" data-spot="hero">
         <span class="m-logo"><Mark size="calc(var(--name-size) * 0.66)" /></span>
         <span class="m-word"><Ron size="calc(var(--name-size) * 0.7)" /></span>
@@ -84,7 +83,7 @@ const spots = [
 
   <aside class="picker" aria-label="Marks switchboard" data-picker>
     <div class="pk-head">
-      <p class="k">Nav console</p>
+      <p class="k">Nav strip</p>
       <button type="button" class="pk-fold" data-fold aria-expanded="true" aria-controls="pk-body">Hide</button>
     </div>
     <div class="pk-body" id="pk-body">
@@ -121,7 +120,7 @@ const spots = [
 </Base>
 
 <script>
-  import '../../scripts/drafts/nav-console';
+  import '../../scripts/drafts/nav-strip';
 </script>
 
 <style is:global>
@@ -152,7 +151,7 @@ const spots = [
   .hero-spot {
     gap: var(--space-5);
   }
-  /* Phones: the name plate shows a mark only; with neither chosen, the TA mark stands in. */
+  /* Phones: the header shows a mark only; with neither chosen, the TA mark stands in. */
   @media (width < 48rem) {
     [data-spot='nav'] .m-name {
       position: absolute;
@@ -169,7 +168,7 @@ const spots = [
 </style>
 
 <style>
-  /* The bar that follows the page: the console's repeater, slid in once the hero's header has gone. */
+  /* The bar that follows the page: the strip again, without the hardware, slid in once the hero's header has gone. */
   .dbar {
     position: fixed;
     inset: 0 0 auto;

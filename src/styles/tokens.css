@@ -90,42 +90,30 @@
   --arm-idle: 3200ms;      /* the arm parks after the pointer rests this long */
   --arm-boil: 125ms;       /* the ink redraws its wobble this often, like hand-drawn animation */
 
-  /* The nav console (DESIGN.md "Nav console"): painted plates after the shuttle's trim panel, laid out like a Swiss
-     instrument, steel hardware, lit from the top left. One red lamp, on the kill switch, is the page's only colour. */
-  --paint-hi: oklch(0.5 0 0);         /* a painted plate's top, where the light falls */
-  --paint-lo: oklch(0.43 0 0);        /* its foot */
-  --paint-edge: oklch(0.68 0 0);      /* the chamfer along its top edge, catching the light */
-  --paint-side: oklch(0.27 0 0);      /* the plate's thickness, seen below it */
-  --paint-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.09'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-  --legend: oklch(0.97 0 0);          /* the white legends, printed on the paint */
-  --legend-dim: oklch(0.91 0 0);      /* the small index numbers */
-  --steel-hi: oklch(0.97 0 0);        /* polished steel: guards, nuts, levers, the cover */
-  --steel-mid: oklch(0.68 0 0);
-  --steel-lo: oklch(0.36 0 0);
-  --steel-dark: oklch(0.19 0 0);      /* screw slots, the inside of the cover */
-  --anodised: oklch(0.16 0 0);        /* black anodised parts: the collars, the kill switch's base */
-  --shade: oklch(0.04 0 0 / 0.55);    /* shadows cast on the plates and the page */
-  --glass: oklch(0.2 0 0);            /* an indicator window, dark */
-  --lamp: oklch(0.99 0 0);            /* and lit */
-  --lamp-glow: oklch(1 0 0 / 0.5);
+  /* The nav strip (DESIGN.md "Nav strip"): the page's own header, rule and type, with the switches drawn in the arm's
+     ink, hanging under the rule where the arm presses them with its rod. One red lamp, on the kill switch, is the
+     page's only colour. */
   --signal: oklch(0.64 0.21 28);      /* the kill switch's lamp, lit */
   --signal-off: oklch(0.3 0.08 28);   /* and dark */
   --signal-glow: oklch(0.64 0.21 28 / 0.55);
-  /* Sizes, drawn for an arm of --console-u px; the console scales with the arm, within min and max (and a little
-     less where it must, to hang where the arm can reach it). Phones have their own, smaller drawing, below. */
-  --console-u: 160;
-  --console-min: 0.7;
-  --console-max: 1.25;
-  --plate-r: 0.5rem;                  /* a plate's corners */
-  --plate-pad: 1.25rem;
-  --screw: 0.625rem;
-  --gear-h: 5.375rem;                 /* a switch's drawing, guards and all; its width follows the drawing */
-  --mod-w: 5.5rem;                    /* one column of the instrument */
-  --legend-size: 0.9375rem;           /* 15px at --console-u */
-  --lamp-w: 1.75rem;
-  --lamp-h: 0.4375rem;
-  --name-plate-h: 2.5rem;             /* the RON plate in the header */
-  --rod: 0.3125rem;                   /* the rods a hanging plate hangs from */
+  --strip-size: 0.8125rem;            /* the switches' names */
+  --strip-lamp-w: 1.125rem;           /* a section's lamp, a bar over its name */
+  --strip-lamp-h: 0.1875rem;
+  --strip-kill-lamp: 0.4375rem;       /* the kill switch's lamp, round */
+  --strip-word: 1.125rem;             /* the RON wordmark's height */
+  --strip-mark: 1.5rem;
+  --strip-cell: 1.25rem;              /* the space either side of a switch's name */
+  --strip-secs-u: 4.4;                /* where the sections start, in the arm's unit from the left edge */
+  --strip-cell-w: 6rem;               /* a section's cell, from desktop width */
+  --strip-kill-room: 5.5rem;          /* the least room the sections leave for Kill */
+  --strip-max: 112rem;                /* the strip at its widest (as on a 1920 screen): past it, the far right is out of the arm's reach */
+  /* The hardware is drawn for an arm of --ink-u px (the arm's unit); it scales with the arm, within min and max. Its
+     drawings' widths at that size: */
+  --ink-u: 104;
+  --ink-k-min: 0.66;
+  --ink-k-max: 1.9;
+  --ink-button-w: 2rem;
+  --ink-kill-w: 2.5rem;
   --dur-snap: 90ms;                   /* a toggle snaps over centre, a latch lets go */
   --kill-wait: 3000ms;                /* the kill switch's guard drops back this long after it is left */
 
@@ -166,19 +154,13 @@
   }
 }
 
-/* Phones: the console's own sizes, drawn for the phone's smaller arm. */
+/* Phones: the strip's names smaller, its cells closer. */
 @media (width < 48rem) {
   :root {
-    --console-u: 74;
-    --console-min: 0.85;
-    --console-max: 1.15;
-    --plate-pad: 0.625rem;
-    --screw: 0.4375rem;
-    --gear-h: 2.75rem;
-    --mod-w: 3.75rem;
-    --legend-size: 0.6875rem;
-    --lamp-w: 1.25rem;
-    --lamp-h: 0.3125rem;
+    --strip-size: 0.6875rem;
+    --strip-cell: 0.625rem;
+    --strip-word: 0.9375rem;
+    --strip-mark: 1.25rem;
   }
 }
 
