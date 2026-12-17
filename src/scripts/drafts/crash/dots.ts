@@ -1,6 +1,7 @@
 // The dot-matrix screen the crash game runs on (DESIGN.md "Crash screen"): a grid of square dots with a gap between
 // them, every dot drawn, the unlit ones faint, as on an LCD. A frame is a level per dot (0 to 3); sprites, type and
-// shapes are drawn into it, then it is painted in one pass, one fill colour per level.
+// shapes are drawn into it, then it is painted: only the dots that changed since the last frame, one fill colour per
+// level, so a frame costs what moved, not the screen.
 import { ADVANCE, FONT, type Bitmap } from './bitmaps';
 import { token } from '../../tokens';
 
@@ -13,8 +14,9 @@ export class Dots {
   ox = 0;
   oy = 0;
   buf = new Uint8Array(0);
+  /** What is on the canvas now. */
+  private shown = new Uint8Array(0);
   private readonly ctx: CanvasRenderingContext2D;
-  private grid: HTMLCanvasElement | null = null;
   private fills: string[] = [];
   private dpr = 1;
 
@@ -43,25 +45,15 @@ export class Dots {
     this.canvas.width = Math.round(w * this.dpr);
     this.canvas.height = Math.round(h * this.dpr);
     this.fills = ['--dot-off', '--dot-dim', '--dot-mid', '--dot-on'].map(token);
-    this.grid = this.drawGrid(w, h);
-  }
-
-  /** The unlit grid, drawn once per size. */
-  private drawGrid(w: number, h: number): HTMLCanvasElement {
-    const c = document.createElement('canvas');
-    c.width = this.canvas.width;
-    c.height = this.canvas.height;
-    const g = c.getContext('2d');
-    if (!g) return c;
-    g.scale(this.dpr, this.dpr);
+    // The unlit grid, once per size; from here on only changed dots are painted.
+    const g = this.ctx;
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.fillStyle = token('--c-ground');
     g.fillRect(0, 0, w, h);
-    g.fillStyle = this.fills[0] ?? '#000';
-    const s = this.dot();
-    for (let y = 0; y < this.rows; y++) {
-      for (let x = 0; x < this.cols; x++) g.fillRect(this.ox + x * this.pitch, this.oy + y * this.pitch, s, s);
-    }
-    return c;
+    this.shown = new Uint8Array(this.cols * this.rows);
+    this.shown.fill(255);
+    this.buf.fill(0);
+    this.paint();
   }
 
   /** A dot's side, CSS px: the pitch less the gap. */
@@ -119,23 +111,24 @@ export class Dots {
     }
   }
 
+  /** Paint the dots that changed: each is opaque and covers its own square, so it is painted over in its new level. */
   paint(): void {
-    const { ctx, pitch, cols, rows, buf, ox, oy } = this;
+    const { ctx, pitch, cols, buf, shown, ox, oy } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    if (this.grid) {
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(this.grid, 0, 0);
-      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    }
     const s = this.dot();
-    for (let level = 1; level <= 3; level++) {
+    const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    const used = [false, false, false, false];
+    for (let i = 0; i < buf.length; i++) {
+      const v = buf[i] ?? 0;
+      if (v === shown[i]) continue;
+      shown[i] = v;
+      paths[v]!.rect(ox + (i % cols) * pitch, oy + Math.floor(i / cols) * pitch, s, s);
+      used[v] = true;
+    }
+    for (let level = 0; level < 4; level++) {
+      if (!used[level]) continue;
       ctx.fillStyle = this.fills[level] ?? '#fff';
-      ctx.beginPath();
-      for (let y = 0; y < rows; y++) {
-        const row = y * cols;
-        for (let x = 0; x < cols; x++) if (buf[row + x] === level) ctx.rect(ox + x * pitch, oy + y * pitch, s, s);
-      }
-      ctx.fill();
+      ctx.fill(paths[level]!);
     }
   }
 }

@@ -2,9 +2,10 @@
 // click on a switch is only the order. The claw goes under the switch, aims, and a rod slides out of its centre and
 // pushes the button in; the button follows the rod in and springs back out with it, and the page travels. The lamps
 // show the section you are in. From the bar that follows the page, the page first goes back up to the arm. The kill
-// switch is the arm's too: the rod pushes its cover up until it springs open, then flips the toggle, and the red lamp
-// lights. The keyboard always goes at once, and so does still mode, without the arm. No switch ever moves without
-// the arm, but for the kill switch's cover dropping back.
+// switch is the arm's too: the rod pushes its cover up until it springs open, then flips the toggle, the red lamp
+// lights, and the site crashes (scripts/drafts/crash, loaded once the arm sets off for it). The keyboard always goes
+// at once, and so does still mode, without the arm. No switch ever moves without the arm, but for the kill switch
+// going back to safe when the site restarts.
 // Also here: the marks switchboard and the draft intro.
 import { easing, time } from '../tokens';
 import { url } from '../../lib/url';
@@ -373,22 +374,15 @@ for (const a of links) {
 }
 
 // ---- The kill switch: the rod pushes the cover's lip up until it springs open, then pushes the toggle's ball up past
-// centre and it snaps on; the lamp lights. What it sets off (the crash screen, the game, the repair) comes next; for
-// now it says so, and the cover drops back, knocking the toggle off.
+// centre and it snaps on; the lamp lights, and a moment later the site crashes. When it restarts, the switch is safe
+// again under the intro. Should the crash screen's code not load, the cover drops back, knocking the toggle off.
 const kills = [...document.querySelectorAll<HTMLElement>('[data-kill]')];
 const guardSvg = document.querySelector<SVGSVGElement>('[data-strip="hero"] [data-guard]');
 const coverG = guardSvg?.querySelector<SVGGElement>('[data-cover]');
 const stemG = guardSvg?.querySelector<SVGGElement>('[data-stem]');
 const ballG = guardSvg?.querySelector<SVGGElement>('[data-ball]');
-const toastEl = document.querySelector<HTMLElement>('[data-toast]');
-let toastTimer = 0;
-const toast = (text: string): void => {
-  if (!toastEl) return;
-  toastEl.textContent = text;
-  toastEl.setAttribute('data-on', '');
-  clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => toastEl.removeAttribute('data-on'), time('--kill-wait'));
-};
+let crashCode: Promise<typeof import('./crash')> | null = null;
+const loadCrash = (): Promise<typeof import('./crash')> => (crashCode ??= import('./crash'));
 
 if (guardSvg && coverG && stemG && ballG) {
   const { hinge, length, pivot, bat, ball, coverHalf } = KILL;
@@ -434,10 +428,26 @@ if (guardSvg && coverG && stemG && ballG) {
       },
     );
   };
+  /** The site back: at its top, the switch safe, the intro playing over it, focus back on the switch. */
+  const restart = (): void => {
+    k.run?.stop();
+    k.run = null;
+    setCover(0);
+    setBat(0);
+    state('safe');
+    busy = false;
+    scrollTo({ top: 0, behavior: 'instant' });
+    playIntro();
+    document.querySelector<HTMLButtonElement>('[data-kill-btn]')?.focus({ preventScroll: true });
+  };
   const fire = (): void => {
     state('on');
-    toast('Kill switch on. The crash screen, the game and the repair come in the next stage.');
-    setTimeout(reset, time('--kill-wait'));
+    setTimeout(() => {
+      loadCrash().then(
+        (m) => m.crash({ still, restart }),
+        () => setTimeout(reset, time('--kill-wait')),
+      );
+    }, time('--crash-hold'));
   };
   const openCover = (then: () => void): void => {
     k.run?.stop();
@@ -516,6 +526,7 @@ if (guardSvg && coverG && stemG && ballG) {
   const start = (arm: boolean, fromBar: boolean): void => {
     if (busy) return;
     busy = true;
+    void loadCrash().catch(() => void 0);
     if (!arm) return now();
     if (fromBar) toArm(byArm);
     else byArm();

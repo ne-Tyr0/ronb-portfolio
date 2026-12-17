@@ -3,7 +3,8 @@
 // page: the site crashes to a blue screen (its own, in the page's type, with the bug that did it shown in dots where a
 // crash screen puts its code); the screen drops to a dot-matrix display in the page's greys where the bugs it let loose
 // are cleared with the ship; then the blue screen comes back and a terminal writes over it, top to bottom, repairing
-// the site, and the logo intro plays it back in. data-beat says which: crash, game or repair. Skip, or Esc, leaves.
+// the site, and the logo intro plays it back in. data-beat says which: crash, drop (the dot screen running down over
+// the blue), game or repair. Skip, or Esc, leaves. In still mode (data-still) there is no game: Restart.
 import Ron from '../Ron.astro';
 import { BEETLE } from '../../scripts/drafts/crash/bitmaps';
 
@@ -23,8 +24,10 @@ const oy = (side - bug.h) / 2;
     <div class="main">
       <h2 id="crash-title" class="head">The site crashed.</h2>
       <p class="lede">
-        You hit the kill switch and everything stopped. On the way down, bugs got loose in the memory. Clear them and the
-        site repairs itself.
+        You hit the kill switch and everything stopped. On the way down, bugs got loose in the memory.
+        <span class="play">&#32;Clear them and the site repairs itself.</span><span class="calm"
+          >&#32;Restart and the site repairs itself.</span
+        >
       </p>
       <p class="pct"><span data-pct>0</span>% dumped</p>
     </div>
@@ -42,18 +45,28 @@ const oy = (side - bug.h) / 2;
   </section>
 
   <section class="game" data-game>
-    <canvas data-dots role="img" aria-label="The crash game: your ship at the bottom clears the bugs at the top"></canvas>
+    <canvas
+      data-dots
+      tabindex="-1"
+      role="img"
+      aria-label="The crash game: your ship at the foot clears the bugs at the top. Arrow keys or A and D move it, Space fires."
+    ></canvas>
     <p class="hint label">
       <span class="fine">← → or A D to move · Space to fire</span>
       <span class="coarse">Drag to move · the ship fires on its own</span>
     </p>
   </section>
 
-  <section class="term" data-term aria-live="polite">
+  <section class="term" data-term aria-hidden="true">
     <pre data-term-text></pre>
   </section>
+  <i class="term-edge" data-term-edge aria-hidden="true"></i>
+  <i class="wipe" data-wipe aria-hidden="true"></i>
 
-  <button class="leave label" type="button" data-crash-skip>Skip <kbd>Esc</kbd></button>
+  <button class="leave label" type="button" data-crash-skip>
+    <span class="play">Skip</span><span class="calm">Restart</span> <kbd>Esc</kbd>
+  </button>
+  <p class="sr-only" aria-live="polite" data-crash-say></p>
 </div>
 
 <style>
@@ -158,6 +171,8 @@ const oy = (side - bug.h) / 2;
     display: block;
     inline-size: 100%;
     block-size: 100%;
+    outline: none;
+    touch-action: none;
   }
   .hint {
     position: absolute;
@@ -180,14 +195,23 @@ const oy = (side - bug.h) / 2;
   }
 
   /* The repair: a terminal writes over the blue screen, top to bottom; the dark comes down with the writing, its
-     edge a hairline in the text colour just under the newest line, the head that writes. */
+     edge a hairline in the text colour just under the newest line, the head that writes. The script moves both. */
   .term {
     position: absolute;
-    inset: 0 0 auto;
-    block-size: 0;
+    inset: 0;
     background: var(--c-ground);
-    border-block-end: var(--border-strong);
-    overflow: hidden;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path var(--dur-fast) var(--ease-out);
+  }
+  .term-edge,
+  .wipe {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: var(--hair);
+    background: var(--c-text);
+  }
+  .term-edge {
+    transition: transform var(--dur-fast) var(--ease-out);
   }
   pre {
     margin: 0;
@@ -227,12 +251,26 @@ const oy = (side - bug.h) / 2;
   }
 
   /* Which beat shows. */
-  [data-beat='crash'] .game,
-  [data-beat='crash'] .term,
-  [data-beat='game'] .bsod,
-  [data-beat='game'] .term,
-  [data-beat='repair'] .game {
+  .game,
+  .term,
+  .term-edge,
+  .wipe,
+  [data-beat='game'] .bsod {
     display: none;
+  }
+  [data-beat='drop'] :is(.game, .wipe),
+  [data-beat='game'] .game,
+  [data-beat='repair'] :is(.term, .term-edge) {
+    display: block;
+  }
+
+  /* Still mode: no game, so the crash screen says Restart. */
+  .calm,
+  [data-still] .play {
+    display: none;
+  }
+  [data-still] .calm {
+    display: inline;
   }
 
   @media (width < 48rem) {

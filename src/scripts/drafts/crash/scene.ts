@@ -9,10 +9,16 @@ import { px } from '../../tokens';
 
 export type Kind = 'beetle' | 'mite';
 export interface Bug {
+  /** Its place in the formation: column and row. */
+  i: number;
+  j: number;
+  /** Where it is now, its top left, dots. */
   x: number;
   y: number;
   kind: Kind;
   alive: boolean;
+  /** Still in the frame behind the one about to leave it: not drawn. */
+  wait?: boolean;
 }
 export interface Spot {
   x: number;
@@ -38,15 +44,22 @@ export interface Game {
   hits: number;
   /** The bubble's words. */
   say: string;
+  /** Whether the ship shows: it blinks while its shield recovers, and is gone when it is down. */
+  ship: boolean;
+  /** The frame the bugs break out of, while they do: its centre, dots, and how bright. */
+  frame: (Spot & { level: number }) | null;
 }
 
 export const HITS = 3;
-const SPRITE: Record<Kind, readonly Bitmap[]> = { beetle: BEETLE, mite: MITE };
+export const SPRITE: Record<Kind, readonly Bitmap[]> = { beetle: BEETLE, mite: MITE };
 /** The formation: six to a row, four rows, beetles behind and mites in front; the pitch between them, dots. */
-const PER = 6;
-const ROWS: readonly Kind[] = ['beetle', 'beetle', 'mite', 'mite'];
-const GX = 15;
-const GY = 11;
+export const PER = 6;
+export const ROWS: readonly Kind[] = ['beetle', 'beetle', 'mite', 'mite'];
+export const GX = 15;
+export const GY = 11;
+/** The formation's size, dots. */
+export const FORM_W = (PER - 1) * GX + BEETLE[0]!.w;
+export const FORM_H = (ROWS.length - 1) * GY + MITE[0]!.h;
 /** The readouts either side want this many dots of margin. */
 const SIDE = 34;
 
@@ -90,15 +103,23 @@ export function draw(d: Dots, g: Game): void {
     const star = STAR[tw > 0.85 ? 1 : 0] as Bitmap;
     d.blit(star, s.x - (star.w >> 1), s.y - (star.h >> 1), tw > 0.85 ? 2 : 1);
   }
-  for (const b of g.bugs) if (b.alive) d.blit(SPRITE[b.kind][step] as Bitmap, b.x, b.y);
+  for (const b of g.bugs) if (b.alive && !b.wait) d.blit(SPRITE[b.kind][step] as Bitmap, b.x, b.y);
   for (const s of g.shots) d.blit(SHOT, s.x - 1, s.y);
   for (const s of g.spits) d.blit(SPIT, s.x, s.y, 2);
   for (const b of g.bursts) burst(d, b);
-  const sx = Math.round(g.shipX - (SHIP.w >> 1));
-  d.blit(SHIP, sx, L.shipY);
-  d.blit(FLAME[Math.floor(g.t * 12) % 2] as Bitmap, sx + 6, L.shipY + SHIP.h);
+  if (g.frame) {
+    const f = g.frame;
+    const side = BEETLE[0]!.w + 4;
+    d.box(Math.round(f.x - side / 2), Math.round(f.y - side / 2), side, side, f.level);
+  }
+  if (g.ship) {
+    const sx = Math.round(g.shipX - (SHIP.w >> 1));
+    d.blit(SHIP, sx, L.shipY);
+    d.blit(FLAME[Math.floor(g.t * 12) % 2] as Bitmap, sx + 6, L.shipY + SHIP.h);
+  }
   bubble(d, L, g.say);
-  readouts(d, L, g);
+  // The readouts light once the bugs are in place and the wave is on.
+  if (!g.frame) readouts(d, L, g);
 }
 
 /** The hits left and the bugs fixed: either side of the column, low, as on the reference; or along the foot. */
@@ -123,7 +144,7 @@ function readouts(d: Dots, L: Layout, g: Game): void {
 }
 
 /** A bug going off: three puffs of smoke that swell and thin, and sparks thrown past them. */
-function burst(d: Dots, b: Burst): void {
+export function burst(d: Dots, b: Burst): void {
   const level = b.t < 0.35 ? 3 : b.t < 0.7 ? 2 : 1;
   if (b.t < 0.25) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) d.set(b.x + i, b.y + j, 3);
   const puffs: readonly (readonly [number, number, number])[] = [
@@ -162,13 +183,26 @@ function bubble(d: Dots, L: Layout, say: string): void {
   d.set(tx + 1, y + h + 1, 3);
 }
 
-/** The bugs' formation, centred in the column. */
+/** Where a bug's place in the formation is, with the formation's top left at (x, y). */
+export function slot(b: Bug, x: number, y: number): Spot {
+  return { x: x + b.i * GX + (b.kind === 'mite' ? 1 : 0), y: y + b.j * GY };
+}
+
+/** The formation's top left, at rest: centred in the column, at its top. */
+export function home(L: Layout): Spot {
+  return { x: Math.round(L.x0 + (L.w - FORM_W) / 2), y: L.top };
+}
+
+/** The bugs' formation, in place. */
 export function formation(d: Dots): Bug[] {
-  const L = layout(d);
-  const x0 = Math.round(L.x0 + (L.w - (PER - 1) * GX - BEETLE[0]!.w) / 2);
+  const o = home(layout(d));
   const out: Bug[] = [];
   ROWS.forEach((kind, j) => {
-    for (let i = 0; i < PER; i++) out.push({ x: x0 + i * GX + (kind === 'mite' ? 1 : 0), y: L.top + j * GY, kind, alive: true });
+    for (let i = 0; i < PER; i++) {
+      const b: Bug = { i, j, x: 0, y: 0, kind, alive: true };
+      Object.assign(b, slot(b, o.x, o.y));
+      out.push(b);
+    }
   });
   return out;
 }
@@ -217,5 +251,7 @@ export function sample(d: Dots): Game {
     stars: sky(d),
     hits: 1,
     say: `${bugs.filter((b) => b.alive).length} BUGS LOOSE`,
+    ship: true,
+    frame: null,
   };
 }
