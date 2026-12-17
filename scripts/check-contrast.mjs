@@ -5,8 +5,8 @@ import { parsePrimitives, contrast, hex, inGamut } from '../src/lib/oklch.mjs';
 
 const css = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const tokens = parsePrimitives(css);
-// The nav strip's red lamp, which is not a mono-* primitive.
-for (const m of css.matchAll(/--((?:signal)[\w-]*):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
+// The nav strip's red lamp and the crash screen's blue, which are not mono-* primitives.
+for (const m of css.matchAll(/--((?:signal|crash)[\w-]*):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
   tokens[m[1]] = { L: +m[2], C: +m[3], H: +m[4] };
 }
 const ratio = (a, b) => contrast(tokens[a], tokens[b]);
@@ -19,9 +19,11 @@ const pairs = [
   ['mono-muted', 'mono-raised', 4.5, 'secondary text on the footer and panels'],
   ['mono-ground', 'mono-text', 4.5, 'text on a filled button, selected text'],
   ['mono-strong', 'mono-ground', 3, 'field borders, unlit dots (non-text)'],
-  ['mono-strong', 'mono-raised', 3, 'field borders on the footer (non-text)'],
+  ['mono-strong', 'mono-raised', 3, 'field borders on the footer; a dim dot against an unlit one on the crash game (non-text)'],
   ['signal', 'signal-off', 3, 'the kill lamp lit, against it unlit (non-text)'],
   ['mono-text', 'mono-rule', 3, 'a section lamp lit, against it unlit (non-text)'],
+  ['mono-text', 'crash-blue', 4.5, 'text on the crash screen'],
+  ['crash-soft', 'crash-blue', 4.5, 'secondary text on the crash screen'],
 ];
 
 let failed = 0;

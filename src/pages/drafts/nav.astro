@@ -15,6 +15,7 @@ import Footer from '../../components/Footer.astro';
 import Mark from '../../components/Mark.astro';
 import Ron from '../../components/Ron.astro';
 import Strip from '../../components/drafts/Strip.astro';
+import Crash from '../../components/drafts/Crash.astro';
 import taRaw from '../../assets/ta-mark.svg?raw';
 import ronRaw from '../../assets/ron-mark.svg?raw';
 import { url } from '../../lib/url';
@@ -81,6 +82,8 @@ const spots = [
 
   <p class="toast label" role="status" data-toast></p>
 
+  <Crash />
+
   <aside class="picker" aria-label="Marks switchboard" data-picker>
     <div class="pk-head">
       <p class="k">Nav strip</p>
@@ -121,6 +124,7 @@ const spots = [
 
 <script>
   import '../../scripts/drafts/nav-strip';
+  import '../../scripts/drafts/crash';
 </script>
 
 <style is:global>

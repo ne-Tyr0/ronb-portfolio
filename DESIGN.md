@@ -870,6 +870,26 @@ Tried and dropped: the ceiling only from the first switch's left edge on, so the
 
 **Open, for the owner.** The marks for each place. Then the crash screen, the game and the repair.
 
+## Crash screen (2026-12-17)
+
+Owner: "push, then start the crash screen". The brief (2026-12-17): the kill switch "displays a custom blue screen of death that turns into a very short space game where once finished it will look like the blue screen of death is fixing itself through terminal-style programming then it goes back to the logo animation then website"; the ship after the white ship's silhouette, the game like the green 8-bit one. Decided before: the crash screen blue, the game and the repair in the page's greys; one wave of about 30 to 45 s, and clearing it or taking 3 hits both start the repair; Esc or Skip leaves; original sprites only; the crash screen the site's own, not a copy of Windows'.
+
+Stills first, as for the nav strip, one design, drawn by the real code (design/shots/crash, gitignored; ?crash=crash, game or repair on /drafts/nav/).
+
+**The story.** The kill switch crashes the site; on the way down, bugs got loose in the memory; you clear them with the ship; the site repairs itself and restarts. So the game's enemies are software bugs, not aliens, and the repair's log reports what you fixed.
+
+**The crash** (src/components/drafts/Crash.astro). Over the whole page, a blue of its own (`--crash-blue`, #1633b1; the page's near-white on it at 8.1:1, `--crash-soft` for the labels at 6.0:1), the second colour the site ever shows, and only here. The page's own grid and type: the RON wordmark and "System halt" at the top; "The site crashed." in Archivo at `--crash-head`; a short paragraph; the dump's percentage counting up. At the foot, where a crash screen puts its code, the bug that did it in dots in a square frame, beside the stop code (KILL_SWITCH_ENGAGED), what failed and how many bugs are loose, in Fragment Mono. No sad face, no QR code.
+
+**The game** (src/scripts/drafts/crash). A dot-matrix display in the page's greys fills the screen, after the green reference's signature: every dot drawn, square, with a gap, the unlit ones faint (`--dot-off`), lit in three levels (`--dot-dim`, `--dot-mid`, `--dot-on`); about 170 dots across the shorter side (`--dot-across`, 4 to 9 px a dot). As on the reference the play is a tall column down the middle: a speech bubble at the top says how many bugs are loose; the formation (six to a row, beetles behind, mites in front, legs stepping in two frames); the ship at the foot; four-pointed stars that twinkle; chevron shots; the bugs spit zigzags; a bug goes off in puffs and sparks. On a wide screen the readouts sit either side, low (SHIELD with three hearts, FIXED with the count), as the reference's do; narrower, along the foot. The ship is the white ship from above: a long dagger of a hull with a slot of a cockpit, and a round engine pod either side at the back, each a ring lit round a dark core, a flame flickering under it. All of it, sprites and the 5 by 7 type, drawn dot by dot for this site (bitmaps.ts). The page's controls stay page controls: Skip with its Esc key at the top right, the hint at the foot ("← → or A D to move · Space to fire"; on touch, "Drag to move · the ship fires on its own").
+
+**The repair.** The blue screen comes back at 100%, and a terminal writes over it from the top: each line it prints brings the page's dark down with it, its edge a hairline in the text colour just under the newest line, so the writing visibly wipes the crash away (`--crash-term`, 13 to 22 px). The log: reading the dump, bugs fixed (24 of 24, or how many, with the rest quarantined), patching the arm, its rod and the strip, resetting the kill switch, clearing the screen, redrawing the ink, reloading the type, rebuilding the page, restarting.
+
+**Then, to build once the look is approved.** The kill switch fires, the page stops dead and cuts to blue (a crash is a cut, not a fade), and the dump counts to 100% in about 2.5 s. The blue drops to the dot grid behind a line that runs down the screen, and the bug in the frame breaks out and multiplies into the formation. One wave: the formation sways and steps down, so it reaches the ship within about 45 s whatever you do; clearing it, losing the third heart, or the formation landing all end it, and the bubble says so. Then the cut back to blue and the repair; at "restarting" the writing head runs to the foot, the logo intro plays, and the page is back at the top with the kill switch safe. Skip or Esc at any point goes straight to the intro. In still mode (reduced motion, Save-Data) the crash screen shows with a Restart button and no game. The game's code loads only when the kill switch fires.
+
+**Checked.** Check, build and contrast pass (two new pairs). The home page is pixel-identical to the live build. The draft page's script grows by 3.9 kB gzipped (the crash code, before it is split off to load on the kill switch).
+
+**Open, for the owner.** The look of the three beats; then the build.
+
 ## Rejected
 | What | Why |
 | --- | --- |

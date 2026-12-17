@@ -121,6 +121,21 @@
   --dur-snap: 90ms;                   /* a toggle snaps over centre, a latch lets go */
   --kill-wait: 3000ms;                /* the kill switch's guard drops back this long after it is left */
 
+  /* The crash screen (DESIGN.md "Crash screen"): the kill switch crashes the site to a blue screen, the bugs it let
+     loose are cleared on a dot-matrix screen in the page's greys, and the site repairs itself in a terminal. The blue
+     is the second colour the page ever shows, and only there. */
+  --crash-blue: oklch(0.4 0.2 266);   /* #1633b1: the crash screen's ground; the text on it is --c-text, 8.1:1 */
+  --crash-soft: oklch(0.84 0.06 266); /* secondary text on the blue */
+  --crash-head: clamp(2.5rem, 1.1rem + 5.2vw, 6.5rem);
+  --crash-pct: clamp(1.66rem, 1.2rem + 1.6vw, 2.6rem);
+  --crash-main: 52rem;                /* the crash screen's words, at most this wide */
+  --crash-lede: 38rem;
+  --crash-term: clamp(0.8125rem, 0.6rem + 0.9vw, 1.4rem); /* the repair's terminal: 13px on a phone, 22px wide */
+  --dot-across: 170;                  /* the dot-matrix screen is about this many dots across its shorter side */
+  --dot-pitch-min: 4;                 /* a dot and its gap, px, at least and at most */
+  --dot-pitch-max: 9;
+  --z-crash: 50;                      /* over everything, the intro included */
+
   /* Motion: mechanical, no bounce. */
   --dur-fast: 150ms;         /* hovers */
   --dur-base: 250ms;         /* small state changes, the bar sliding in */
@@ -148,6 +163,11 @@
   --c-strong: var(--mono-strong);
   --c-muted: var(--mono-muted);
   --c-text: var(--mono-text);
+  /* The dot-matrix screen's dots: unlit, dim, mid and full. */
+  --dot-off: var(--mono-raised);
+  --dot-dim: var(--mono-strong);
+  --dot-mid: var(--mono-muted);
+  --dot-on: var(--mono-text);
 }
 
 @media (min-width: 48rem) {

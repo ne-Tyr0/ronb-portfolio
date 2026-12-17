@@ -1,0 +1,259 @@
+---
+// The crash screen (DESIGN.md "Crash screen"): what the kill switch sets off. Three beats on one screen, over the whole
+// page: the site crashes to a blue screen (its own, in the page's type, with the bug that did it shown in dots where a
+// crash screen puts its code); the screen drops to a dot-matrix display in the page's greys where the bugs it let loose
+// are cleared with the ship; then the blue screen comes back and a terminal writes over it, top to bottom, repairing
+// the site, and the logo intro plays it back in. data-beat says which: crash, game or repair. Skip, or Esc, leaves.
+import Ron from '../Ron.astro';
+import { BEETLE } from '../../scripts/drafts/crash/bitmaps';
+
+// The culprit, drawn in dots as the game draws it: the bug that crashed the site.
+const bug = BEETLE[0]!;
+const cells: { x: number; y: number }[] = [];
+for (let y = 0; y < bug.h; y++) for (let x = 0; x < bug.w; x++) if (bug.px[y * bug.w + x]) cells.push({ x, y });
+const pad = 2;
+const side = Math.max(bug.w, bug.h) + pad * 2;
+const ox = (side - bug.w) / 2;
+const oy = (side - bug.h) / 2;
+---
+
+<div class="crash" data-crash data-beat="crash" role="dialog" aria-modal="true" aria-labelledby="crash-title" hidden>
+  <section class="bsod" data-bsod>
+    <p class="top label"><Ron size="1.125rem" /><span>System halt</span></p>
+    <div class="main">
+      <h2 id="crash-title" class="head">The site crashed.</h2>
+      <p class="lede">
+        You hit the kill switch and everything stopped. On the way down, bugs got loose in the memory. Clear them and the
+        site repairs itself.
+      </p>
+      <p class="pct"><span data-pct>0</span>% dumped</p>
+    </div>
+    <div class="dump">
+      <svg class="culprit" viewBox={`0 0 ${side} ${side}`} aria-hidden="true">
+        <rect class="frame" x="0.5" y="0.5" width={side - 1} height={side - 1} />
+        {cells.map((c) => <rect class="px" x={ox + c.x + 0.1} y={oy + c.y + 0.1} width="0.8" height="0.8" />)}
+      </svg>
+      <dl class="label">
+        <div><dt>Stop code</dt><dd>KILL_SWITCH_ENGAGED</dd></div>
+        <div><dt>What failed</dt><dd>nav.strip › kill › hero.arm</dd></div>
+        <div><dt>Bugs loose</dt><dd data-loose>24</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="game" data-game>
+    <canvas data-dots role="img" aria-label="The crash game: your ship at the bottom clears the bugs at the top"></canvas>
+    <p class="hint label">
+      <span class="fine">← → or A D to move · Space to fire</span>
+      <span class="coarse">Drag to move · the ship fires on its own</span>
+    </p>
+  </section>
+
+  <section class="term" data-term aria-live="polite">
+    <pre data-term-text></pre>
+  </section>
+
+  <button class="leave label" type="button" data-crash-skip>Skip <kbd>Esc</kbd></button>
+</div>
+
+<style>
+  .crash {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-crash);
+    color: var(--c-text);
+    background: var(--crash-blue);
+    overflow: hidden;
+  }
+  .crash[hidden] {
+    display: none;
+  }
+
+  /* The blue screen: the page's grid and type, set as a crash screen. */
+  .bsod {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-7);
+    padding: var(--space-5) var(--margin) var(--space-7);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin: 0;
+    color: var(--crash-soft);
+  }
+  .top :global(.ron) {
+    color: var(--c-text);
+  }
+  .main {
+    align-self: center;
+    max-inline-size: var(--crash-main);
+  }
+  .head {
+    margin: 0;
+    font-size: var(--crash-head);
+    font-weight: var(--weight-display);
+    line-height: var(--lh-head);
+    letter-spacing: var(--track-display);
+  }
+  .lede {
+    max-inline-size: var(--crash-lede);
+    margin: var(--space-5) 0 0;
+    font-size: var(--lede-size);
+    line-height: var(--lh-snug);
+  }
+  .pct {
+    margin: var(--space-6) 0 0;
+    font-size: var(--crash-pct);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--lh-head);
+  }
+  .dump {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-5);
+  }
+  .culprit {
+    flex: none;
+    inline-size: var(--space-10);
+    block-size: var(--space-10);
+  }
+  .culprit .frame {
+    fill: none;
+    stroke: var(--c-text);
+    stroke-width: 0.12;
+  }
+  .culprit .px {
+    fill: var(--c-text);
+  }
+  dl {
+    display: grid;
+    gap: var(--space-2);
+    margin: 0;
+    color: var(--c-text);
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: var(--space-10) 1fr;
+    gap: var(--space-4);
+  }
+  dt {
+    color: var(--crash-soft);
+  }
+  dd {
+    margin: 0;
+    text-transform: none;
+  }
+
+  /* The game: the dot-matrix screen fills the page. */
+  .game {
+    position: absolute;
+    inset: 0;
+    background: var(--c-ground);
+  }
+  canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .hint {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: var(--space-2);
+    margin: 0;
+    text-align: center;
+    color: var(--c-muted);
+  }
+  .coarse {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .fine {
+      display: none;
+    }
+    .coarse {
+      display: inline;
+    }
+  }
+
+  /* The repair: a terminal writes over the blue screen, top to bottom; the dark comes down with the writing, its
+     edge a hairline in the text colour just under the newest line, the head that writes. */
+  .term {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: 0;
+    background: var(--c-ground);
+    border-block-end: var(--border-strong);
+    overflow: hidden;
+  }
+  pre {
+    margin: 0;
+    padding: calc(var(--space-5) + var(--space-7)) var(--margin) var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--crash-term);
+    line-height: var(--lh-body);
+    color: var(--c-muted);
+    white-space: pre-wrap;
+  }
+  pre :global(b) {
+    font-weight: inherit;
+    color: var(--c-text);
+  }
+
+  .leave {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--margin);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    padding-inline: var(--space-4);
+    color: var(--c-text);
+    background: none;
+    border: var(--border-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  kbd {
+    font: inherit;
+    color: var(--c-muted);
+  }
+  [data-beat='crash'] kbd {
+    color: var(--crash-soft);
+  }
+
+  /* Which beat shows. */
+  [data-beat='crash'] .game,
+  [data-beat='crash'] .term,
+  [data-beat='game'] .bsod,
+  [data-beat='game'] .term,
+  [data-beat='repair'] .game {
+    display: none;
+  }
+
+  @media (width < 48rem) {
+    .bsod {
+      gap: var(--space-6);
+      padding-block-end: var(--space-6);
+    }
+    .main {
+      align-self: start;
+      padding-block-start: var(--space-7);
+    }
+    .dump {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .culprit {
+      inline-size: var(--space-9);
+      block-size: var(--space-9);
+    }
+    dl div {
+      grid-template-columns: var(--space-9) 1fr;
+    }
+  }
+</style>
