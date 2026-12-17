@@ -76,7 +76,7 @@ Phase 6 (2026-12-15): monochrome. Day retires; Night becomes one dark mode in a 
 - 2026-12-06 Phase 2 redo: per-mode tokens, before-paint mode selection, masthead switch, shared hero with code-split effects, Low data at 1 Hz, Day reading sections on paper, specimen generated from tokens, Day serif and sans variants. One critique round (DESIGN.md).
 
 ## Next
-1. Owner reviews the nav strip (/drafts/nav/) and picks the marks, and says whether Kill may sit where the arm's reach ends on short wide screens; then the crash screen, the space game and the terminal repair.
+1. The crash screen, the space game and the terminal repair. The nav strip is confirmed (owner: "this was the exact concept"; Kill stays in reach: "Keep it in reach"); the marks for each place are still open.
 2. Owner reviews the monochrome site, then designs Work and About (the current versions are plain stand-ins). Open: whether the footer gets a toy of its own again (the lit grid and dial were removed); the unused Instrument Serif package can be uninstalled. Each push needs the owner's OK.
 3. Owner reviews the Seam intro (any load of the home page), now in the page's colours.
 4. Content from the owner (see open decisions); each piece that lands removes a [PLACEHOLDER].

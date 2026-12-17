@@ -866,7 +866,9 @@ Tried and dropped: the ceiling only from the first switch's left edge on, so the
 
 **Checked** (this pass). Check, build and contrast pass. Plans for every switch at 37 sizes, 320 to 3440 wide. In real time at 18 sizes (1920x1080, 1536x730, 1440x760, 1366x650, 1280x600, 1024x768, 962x770, 900x700, 800x600, 1024x1366, 820x1180, 768x1024, 844x390, 430x740, 390x844, 375x667, 360x740, 320x568), a click or a tap on each section: pressed by the arm every time (54 of 54), the button all the way in and back out, and the page travels 1.6 to 2.6 s after the click (was up to 3.3 s) and arrives. Kill at 11 sizes: the cover opens at 1.6 to 2.5 s, the toggle is on at 2.4 to 3.5 s, and it resets. The keyboard travels at once and fires Kill at once; from the bar the page goes back to the arm, the arm presses, then it travels (3.2 s to Contact at 1440x900). Under stress at 962x770, 1440x760, 1920x1080 and 390x844 (the pointer swept along the header, each switch hovered, quick clicks, a double click, a scroll and a resize mid-press, a section clicked during Kill): the arm never in the header nor through a switch (1px at most, was up to 71px), the rod never out without a press, no other button moves, no errors; the only jumps are the arm rescaling when the window is resized mid-press, and the next press after that still comes (1.8 to 2.6 s). The arm loads parked and still at every desktop size. The home page is pixel-identical to the live build at 1440 and 390, and its arm's glitch diagnostics match exactly. Its arm script is 4.1 kB bigger gzipped (21.6 kB, was 17.5): the rod's code, which the strip needs once it moves to the home page.
 
-**Open, for the owner.** The strip, the rod, Kill's place on short wide screens, and the marks for each place. Then the crash screen, the game and the repair.
+**Decided.** Kill stays where the arm reaches (owner: "Keep it in reach"): on short wide screens it sits where the reach ends, not in the far corner.
+
+**Open, for the owner.** The marks for each place. Then the crash screen, the game and the repair.
 
 ## Rejected
 | What | Why |
