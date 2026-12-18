@@ -14,6 +14,7 @@ import { Card, type Box, type Mover, type Plane } from './card';
 import { Rope, type End } from './rope';
 import { CARD, CLAW, CLAW_EDGE, FORE, HOLD, HOUSING, J0_HIGH, L, PLATES, ROD_IN, clawEdge, colliders, type Circle, type Edge } from './parts';
 import { UP, along, basis, clamp, gap, place, smooth, unplace, wrap, type Vec } from './math';
+import { armUnit } from './unit';
 
 export type { Vec } from './math';
 export type Status = 'parked' | 'parking' | 'tracking' | 'reach' | 'grip' | 'holding' | 'press';
@@ -171,9 +172,7 @@ export interface Geometry {
 }
 
 export function geometry(w: number, h: number, top: number, bench: number, ceil = 0): Geometry {
-  const drawH = Math.max(1, bench - top);
-  // As big as the sheet allows: the parked arm stands about 3.35u above the bench.
-  const u = clamp(Math.min(w * (w < 600 ? 0.19 : 0.15), drawH / 3.6), 26, 200);
+  const u = armUnit(w, Math.max(1, bench - top));
   const wall = 0.24 * u;
   return { w, h, u, top, bench, wall, j0: { x: wall + 0.95 * u, y: bench - J0_HIGH * u }, ceil };
 }

@@ -2,7 +2,7 @@
 // The specimen: the design system on one page (DESIGN.md "Monochrome"). The colour table is generated from
 // tokens.css, so it cannot drift from what ships. Not linked from the site.
 import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
+import StripBar from '../components/StripBar.astro';
 import Footer from '../components/Footer.astro';
 import Mark from '../components/Mark.astro';
 import tokensCss from '../styles/tokens.css?raw';
@@ -34,7 +34,7 @@ const steps = [
 ---
 
 <Base title="Specimen · Ron Araneta" description="The site’s colours and type." noindex>
-  <Nav />
+  <StripBar away />
   <main id="main" class="grid spec" tabindex="-1">
     <header class="head">
       <p class="label">Specimen</p>

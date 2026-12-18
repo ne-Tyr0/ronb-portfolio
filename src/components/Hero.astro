@@ -6,6 +6,7 @@
 // a draft page can put its own in.
 import Mark from './Mark.astro';
 import { sections } from '../data/sections';
+import { UNIT } from '../scripts/arm/unit';
 ---
 
 <section class="hero" id="top" data-arm aria-labelledby="hero-name">
@@ -51,6 +52,22 @@ import { sections } from '../data/sections';
 
   <div class="layer" data-arm-layer aria-hidden="true"></div>
 </section>
+
+<!--
+  The arm's unit before first paint (src/scripts/arm/unit.ts, the same numbers): the nav strip is set out in it, and
+  painted at a stand-in unit it jumped into place when the arm's script arrived on a slow load.
+-->
+<script is:inline define:vars={{ UNIT }}>
+  const hero = document.querySelector('[data-arm]');
+  const top = hero?.querySelector('[data-arm-top]');
+  const bench = hero?.querySelector('[data-arm-bench]');
+  if (hero && top && bench) {
+    const w = hero.getBoundingClientRect().width;
+    const drawH = Math.max(1, bench.getBoundingClientRect().top - top.getBoundingClientRect().bottom);
+    const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(w * (w < UNIT.narrow ? UNIT.slim : UNIT.wide), drawH / UNIT.tall)));
+    hero.style.setProperty('--arm-u', String(Math.round(u)));
+  }
+</script>
 
 <script>
   import '../scripts/arm/index';

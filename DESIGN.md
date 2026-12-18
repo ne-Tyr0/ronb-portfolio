@@ -964,6 +964,28 @@ Owner: "The draft looks good, push it to the main page". The home page now has w
 - The home page matches the draft pixel for pixel at 1440, 1024 and 390, apart from two live status dots caught at different moments.
 - The draft page still sets the marks from its address, its switchboard still changes them, and its own intro still plays, also after the crash.
 
+## The strip's bar on every page (2026-12-18)
+
+Owner, asked whether the 404 page and the specimen should get a header in the strip's look, without the hanging buttons: "Yes, add it". The old bar (Nav.astro) is gone; every page now has the strip.
+
+**The bar away from the arm** (StripBar.astro and Strip.astro with `away`).
+- The same RON wordmark, lamps over the section names, the hairline and Kill with its round lamp, there from the start.
+- On a phone it steps out of the way while you scroll down and comes back on any scroll up, as the old bar did.
+- Its links go to the home page's sections. RON goes to the home page.
+- There is no arm to reach up to the switches, so the sections sit a little right of the middle at every width, as they do on a phone. On the home page, from desktop width, they sit where the arm pushes up under them best.
+- Kill takes you to the arm. It links to the home page with ?kill. There the intro plays, and once it is over and the arm is ready, the arm swings the guard aside, as a click on Kill there would have it. The address drops ?kill. In still mode the guard opens at once. Kill always goes through the arm, as the home page's bar already sends the page back up to it first.
+
+**A jump fixed on the home page.** On a slow load the strip painted before the arm's script had set the arm's unit. Its sections then jumped about 300 px to the right and its hanging buttons grew when the arm arrived (a layout shift of 0.018 on desktop, under the 0.1 budget but plain to see). Hero.astro now sets the unit before first paint, from the hero's own size, with the arm's numbers (src/scripts/arm/unit.ts, shared with rig.ts). The sections paint in place from the first frame. Once loaded, the home page is pixel-identical to the live build at 1440 and 390.
+
+**Checked.**
+- Check, build and contrast pass. The audit finds no problems on the home page, the specimen and the 404 at 1440 and 390, with the keyboard pass.
+- The speed budgets are all met, with layout shift 0 on phone and desktop. The JS is 28.6 KB.
+- On the 404 and the specimen at 1440, 1024 and 390: the bar is in place with no sideways overflow. The keyboard goes from the skip link to RON, the sections and Kill, each with its ring. On a phone the bar hides on a scroll down and comes back on a scroll up.
+- From the specimen, by real clicks at 1440 and 390 (touch), with no errors:
+  - About lands on its section of the home page;
+  - Kill lands on the home page, the intro plays and the arm pushes the guard aside, about 5 s after the click.
+- The home page's tests pass as before at 1440, 1024 and 390 and in still mode: all six pushes, the prompt, the crash and the restart. It still matches the draft.
+
 ## Rejected
 | What | Why |
 | --- | --- |

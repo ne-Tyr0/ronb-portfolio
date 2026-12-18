@@ -321,7 +321,11 @@ const warm = (list: (() => RodRequest)[] = rods): void => {
   };
   idle(next);
 };
-hero?.addEventListener('arm:ready', () => warm());
+let armReady = false;
+hero?.addEventListener('arm:ready', () => {
+  armReady = true;
+  warm();
+});
 
 for (const b of buttons) {
   // The pointer over a switch: the claw goes under it and waits, so a click only has to push.
@@ -697,6 +701,29 @@ if (guardSvg && plateG && depthG && killBarrel) {
   };
   killBtn?.addEventListener('click', (e) => onKill(e.detail !== 0 && !still, false));
   killBar?.addEventListener('click', (e) => onKill(e.detail !== 0 && !still, true));
+  // Kill on a page without the arm comes here (?kill): once the intro is over and the arm is ready, the arm swings
+  // the guard aside, as a click on Kill here would have it. Still mode opens it at once. The address drops ?kill.
+  if (query.has('kill')) {
+    const u = new URL(location.href);
+    u.searchParams.delete('kill');
+    history.replaceState(history.state, '', u);
+    const openIt = (): void => void setTimeout(() => onKill(!still, false), still ? 0 : time('--dur-base'));
+    const afterIntro = (): void => {
+      if (armReady || still) return openIt();
+      // The arm is still working out its reach: it takes the order once ready, or the order waits for it as any does.
+      const ready = (): void => {
+        clearTimeout(late);
+        openIt();
+      };
+      hero?.addEventListener('arm:ready', ready, { once: true });
+      const late = setTimeout(() => {
+        hero?.removeEventListener('arm:ready', ready);
+        openIt();
+      }, time('--kill-wait'));
+    };
+    if (root.dataset.intro === 'play') document.addEventListener('intro-end', afterIntro, { once: true });
+    else afterIntro();
+  }
   coverBtn?.addEventListener('click', (e) => {
     if (busy || ks !== 'open') return;
     busy = true;

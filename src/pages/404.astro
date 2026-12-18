@@ -2,13 +2,13 @@
 // Not found. Every free static host serves dist/404.html for unknown paths; asset URLs are absolute (with the
 // base), so it renders the same at any depth.
 import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
+import StripBar from '../components/StripBar.astro';
 import Footer from '../components/Footer.astro';
 import { url } from '../lib/url';
 ---
 
 <Base title="Not found · Ron Araneta" description="This page does not exist." noindex>
-  <Nav />
+  <StripBar away />
   <main id="main" class="grid lost" tabindex="-1">
     <div class="body">
       <p class="label">404 · Not found</p>

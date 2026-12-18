@@ -1,13 +1,41 @@
 ---
-// The bar that follows the page with the nav strip (DESIGN.md "Nav strip"): the strip again, without the hardware,
-// slid in once the hero's header has gone. Its switches send the page back up to the arm first (src/scripts/strip).
-// The pages without the arm keep components/Nav.astro.
+// The bar that follows the page with the nav strip (DESIGN.md "Nav strip"): the strip again, without the hardware.
+// On the home page it slides in once the hero's header has gone, and its switches send the page back up to the arm
+// first (src/scripts/strip). With `away`, on a page without the arm (the 404, the specimen), it is there from the
+// start and its links go to the home page (Strip.astro). On a phone it steps out of the way while you scroll down and
+// comes back on any scroll up, or when focus moves into it (on the home page src/scripts/strip does this).
 import Strip from './Strip.astro';
+
+interface Props {
+  away?: boolean;
+}
+const { away = false } = Astro.props;
 ---
 
-<header class="dbar" data-dbar data-away>
-  <Strip bar />
+<header class="dbar" data-dbar data-away={away ? undefined : ''} data-dbar-away={away ? '' : undefined}>
+  <Strip bar away={away} />
 </header>
+
+<script>
+  // Away from the home page only: there the strip's own script runs the bar.
+  const bar = document.querySelector<HTMLElement>('[data-dbar-away]');
+  if (bar) {
+    const phone = matchMedia('(width < 48rem)');
+    let last = scrollY;
+    addEventListener(
+      'scroll',
+      () => {
+        const y = scrollY;
+        if (Math.abs(y - last) < 8) return;
+        const keep = 'travel' in document.documentElement.dataset || bar.contains(document.activeElement);
+        bar.toggleAttribute('data-hidden', phone.matches && y > last && !keep);
+        last = y;
+      },
+      { passive: true },
+    );
+    bar.addEventListener('focusin', () => bar.removeAttribute('data-hidden'));
+  }
+</script>
 
 <style>
   .dbar {
