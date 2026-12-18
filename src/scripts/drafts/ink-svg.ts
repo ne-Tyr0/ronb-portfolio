@@ -2,23 +2,73 @@
 // line, overshooting its ends a touch, with fine hatching on the shaded side. Made at build time (src/components/drafts/
 // Strip.astro) from a fixed seed per part, so each part wobbles its own way and the same way on every load. The parts
 // that move are groups the page moves (src/scripts/drafts/nav-strip.ts): a push button's barrel slides up into its
-// nut; the kill switch's cover folds up on its hinge and its toggle flips up. Units are the drawings' own; the page
-// scales them with the arm.
+// nut; the kill switch's guard swings aside on its pin. Units are the drawings' own; the page scales them with the arm.
 
 /** A push button, hanging from the bar's rule: a nut, and a ribbed barrel that slides up into it. Its underside, out,
  *  is at y = BUTTON.bottom; pushed all the way in, it has gone up by BUTTON.travel. */
 export const BUTTON = { half: 16, height: 48, nut: 7, barrel: 10, bottom: 37, travel: 21 } as const;
 /** The most the arm's rod may slant from straight up to push a button (rad). */
 export const BUTTON_CONE = 0.45;
+/** Kill's button takes the rod at more of a slant: it sits at the strip's far end, where the arm cannot come straight up
+ *  under it (up to 0.8 rad on wide screens); its barrel is guided, so it still goes straight in (rad). */
+export const KILL_CONE = 0.85;
 
-/** The kill switch, hanging from the rule: a cover hinged along its top, and under it a toggle on a nut. The cover's
- *  lip is at y = hinge + length; the toggle's ball, down (off), at pivot + length, round radius ball. Open, the cover
- *  stands at COVER_OPEN (radians from hanging down); it springs open once pushed past COVER_DETENT. */
-export const KILL = { half: 20, height: 44, hinge: 3, length: 34, coverHalf: 12, pivot: 16, bat: 12, ball: 3 } as const;
-export const COVER_DETENT = 1.15;
-export const COVER_OPEN = 1.75;
+/** The kill switch: a push button like the sections', behind a guard. The guard is a teardrop plate, as a keyhole's
+ *  cover is, on a pin just under the rule over the button's middle, hanging in front of the button by its own weight:
+ *  a small round about the pin, a disc over the button's underside. Nudged up under the disc right of the middle, it
+ *  swings aside to the left, in the page's own plane, and a detent in the pin holds it there; nudged up again, it is
+ *  knocked off the detent and swings back down. Its shape keeps it under the rule all the way up to the detent and a
+ *  little past: the small round turns about the pin, and the disc's top stays below the rule. In the plate's own
+ *  units, from the pin:
+ *  - pin: the pin, this far under the rule
+ *  - r: the small round's radius; R: the disc's; L: from the pin to the disc's centre (shut, the disc's foot is under
+ *    the button's underside); ring: the striped warning disc on it, its radius
+ *  - open: at the detent (radians from hanging down, to the left); detent: nudged this far, it flies there
+ *  - nudge: where the rod meets the shut disc to open it, x; lift: where it meets the open disc to knock it off, x (both
+ *    in the drawing's units, from the button's middle) */
+export const GUARD = {
+  pin: 5,
+  r: 4.5,
+  R: 15,
+  L: 26,
+  ring: 10.5,
+  open: 1,
+  detent: 0.2,
+  nudge: 6,
+  lift: -22,
+} as const;
 
 const f = (n: number): string => n.toFixed(2);
+
+type Pt = [number, number];
+
+/** The guard plate's outline, about its pin: over the small round, down its right side, round the disc's foot, and
+ *  up its left side (the two rounds' outer tangents). */
+export function plateOutline(): Pt[] {
+  const { r, R, L } = GUARD;
+  const b = Math.asin((R - r) / L);
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI + b + (i / 10) * (Math.PI - 2 * b);
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  for (let i = 0; i <= 24; i++) {
+    const a = -b + (i / 24) * (Math.PI + 2 * b);
+    pts.push([Math.cos(a) * R, L + Math.sin(a) * R]);
+  }
+  return pts;
+}
+
+/** A point of the plate (about its pin) with the plate swung a radians aside, in the drawing's units. */
+export const swung = ([x, y]: Pt, a: number): Pt => [x * Math.cos(a) - y * Math.sin(a), GUARD.pin + x * Math.sin(a) + y * Math.cos(a)];
+
+/** The plate's bounds, swung a radians aside, in the drawing's units. */
+export function plateBox(a: number): { x0: number; y0: number; x1: number; y1: number } {
+  const pts = plateOutline().map((p) => swung(p, a));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
 
 /** A small, fixed random source: the same wobble on every build. */
 function rng(seed: number): (a: number) => number {
@@ -28,8 +78,6 @@ function rng(seed: number): (a: number) => number {
     return ((s / 2147483647) * 2 - 1) * a;
   };
 }
-
-type Pt = [number, number];
 
 /** A line through points, inked twice, each pass a little off the true line and overshooting its ends. */
 function rough(j: (a: number) => number, pts: Pt[], { closed = false, jit = 0.4, over = 1.1 } = {}): string {
@@ -66,24 +114,6 @@ function ring(j: (a: number) => number, cx: number, cy: number, r: number, n = 1
   return d;
 }
 
-/** A rounded box's outline as points. */
-function box(x: number, y: number, w: number, h: number, r: number): Pt[] {
-  const pts: Pt[] = [];
-  const corners: [number, number, number][] = [
-    [x + w - r, y + r, -90],
-    [x + w - r, y + h - r, 0],
-    [x + r, y + h - r, 90],
-    [x + r, y + r, 180],
-  ];
-  for (const [cx, cy, a0] of corners) {
-    for (let k = 0; k <= 3; k++) {
-      const a = ((a0 + k * 30) * Math.PI) / 180;
-      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-    }
-  }
-  return pts;
-}
-
 /** Hatching across a box, slanted, clipped to it (the clip's id must be unique on the page). */
 function hatch(j: (a: number) => number, id: string, x: number, y: number, w: number, h: number, gap: number): string {
   let d = '';
@@ -110,23 +140,53 @@ export function button(id: string, seed: number): string {
   return s;
 }
 
-/** The kill switch: hinge, toggle ([data-stem] and [data-ball], down), cover ([data-cover], closed). */
-export function guard(id: string, seed: number): string {
+/** How far the plate's thickness shows below and to the right of its face, as light from the top left. */
+export const PLATE_DEPTH: Pt = [1.3, 1.7];
+
+/** The guard's two groups' transforms, swung a radians aside: its thickness, then its face. */
+export const plateTransforms = (a: number): [string, string] => {
+  const deg = ((a * 180) / Math.PI).toFixed(3);
+  return [`translate(${PLATE_DEPTH[0]} ${GUARD.pin + PLATE_DEPTH[1]}) rotate(${deg})`, `translate(0 ${GUARD.pin}) rotate(${deg})`];
+};
+
+/** The kill switch: the push button ([data-barrel]), and the guard plate, swung by the page: its thickness
+ *  ([data-plate-depth]) and its face ([data-plate]), each a group drawn about the pin, hanging shut (or swung a
+ *  radians aside, as a still). */
+export function killSwitch(id: string, seed: number, a = 0): string {
   const j = rng(seed * 104729 + 3);
-  const { hinge, length, coverHalf: cw, pivot, bat, ball } = KILL;
+  const { R, L, ring: rr } = GUARD;
+  const [depthAt, faceAt] = plateTransforms(a);
+  const outline = plateOutline();
+  const d = `M${outline.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}Z`;
+  const foot = L + R;
   let s = '';
-  // The toggle, behind the cover: its nut, its stem (drawn hanging down), its ball.
-  s += `<circle class="fill" cx="0" cy="${pivot}" r="5.5"/>` + ink(ring(j, 0, pivot, 5.5)) + ink(ring(j, 0, pivot, 2.4, 12), 'fine');
-  s += `<g data-stem>${ink(rough(j, [[-2, pivot + 2], [-1.3, pivot + bat], [1.3, pivot + bat], [2, pivot + 2]], { over: 0.3 }))}</g>`;
-  s += `<g data-ball><circle class="fill" cx="0" cy="${pivot + bat}" r="${ball}"/>${ink(ring(j, 0, pivot + bat, ball, 12))}</g>`;
-  // The cover, hinged along its top.
-  let cover = `<path class="fill" d="M${-cw} ${hinge}H${cw}V${hinge + length}H${-cw}Z"/>`;
-  cover += ink(rough(j, box(-cw, hinge, cw * 2, length, 3), { closed: true }));
-  cover += hatch(j, `${id}-h`, cw * 0.4, hinge + 2, cw * 0.55, length - 4, 2);
-  cover += ink(rough(j, [[-4, hinge + length - 5], [4, hinge + length - 5]], { over: 0.3 }));
-  s += `<g data-cover>${cover}</g>`;
-  // The hinge, over all.
-  s += ink(rough(j, [[-cw - 3, hinge], [cw + 3, hinge]], { over: 0.3 }));
-  s += ink(ring(j, -cw - 3, hinge, 2, 10), 'fine') + ink(ring(j, cw + 3, hinge, 2, 10), 'fine');
+  // The button, as the sections'.
+  s += button(`${id}-b`, seed);
+  // The plate's thickness: the outline again, a little down and to the right, shaded.
+  s += `<g data-plate-depth transform="${depthAt}">`;
+  s += `<clipPath id="${id}-dc"><path d="${d}"/></clipPath>`;
+  s += `<path class="fill" d="${d}"/>`;
+  let shade = '';
+  for (let t = -foot; t < R * 2 + foot; t += 1.5) shade += `M${f(-R + t + j(0.3))} ${f(foot)}L${f(-R + t + foot + 6 + j(0.3))} ${f(-6)}`;
+  s += `<path class="hatch" clip-path="url(#${id}-dc)" d="${shade}"/>`;
+  s += ink(rough(j, outline, { closed: true, jit: 0.3, over: 0.4 }), 'fine');
+  s += '</g>';
+  // The face: the outline; on the disc, a warning disc of bands; at the top, the pin.
+  s += `<g data-plate transform="${faceAt}">`;
+  s += `<path class="fill" d="${d}"/>`;
+  s += `<clipPath id="${id}-fc"><circle cx="0" cy="${L}" r="${rr}"/></clipPath>`;
+  let stripes = '';
+  for (let b = -rr * 2; b < rr * 2; b += 6) {
+    for (let k = 0; k < 3.2; k += 0.7) {
+      const x0 = b + k + j(0.12);
+      stripes += `M${f(x0 - rr)} ${f(L + rr)}L${f(x0 + rr)} ${f(L - rr)}`;
+    }
+  }
+  s += `<path class="stripe" clip-path="url(#${id}-fc)" d="${stripes}"/>`;
+  s += ink(ring(j, 0, L, rr, 22), 'fine');
+  s += ink(rough(j, outline, { closed: true }));
+  s += `<circle class="fill" cx="0" cy="0" r="2.4"/>` + ink(ring(j, 0, 0, 2.4, 12)) + ink(ring(j, 0, 0, 3.5, 14), 'fine');
+  s += `<circle class="pin" cx="0" cy="0" r="0.8"/>`;
+  s += '</g>';
   return s;
 }

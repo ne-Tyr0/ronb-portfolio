@@ -3,18 +3,23 @@
 // across the top (RON on the left, the sections in the middle, the kill switch on the right, after their sketch), and
 // only the switches drawn in the arm's ink (src/scripts/drafts/ink-svg.ts), hanging under the rule where the arm
 // works. The arm does every click: a visitor's click is only the order, and the claw presses the switch with a rod
-// that slides out of its centre (src/scripts/drafts/nav-strip.ts). In the hero's header; with `bar`, the same strip
-// without the hardware, for the bar that follows the page.
+// that slides out of its centre (src/scripts/drafts/nav-strip.ts). Kill is a push button like the sections', behind a
+// guard plate: a click has the arm swing the guard aside, the next has it press the button (and the page asks first,
+// components/drafts/KillAsk.astro); a click on the open guard has the arm let it swing back. In the hero's header;
+// with `bar`, the same strip without the hardware, for the bar that follows the page.
 import Mark from '../Mark.astro';
 import Ron from '../Ron.astro';
 import { sections } from '../../data/sections';
-import { BUTTON, KILL, button, guard } from '../../scripts/drafts/ink-svg';
+import { BUTTON, GUARD, button, killSwitch, plateBox } from '../../scripts/drafts/ink-svg';
 
 interface Props {
   bar?: boolean;
 }
 const { bar = false } = Astro.props;
 const id = bar ? 'sb' : 'sh';
+// The open guard's target: over the plate, swung aside, and no further right than the button's nut.
+const open = plateBox(GUARD.open);
+const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)}; --cover-x1: ${-BUTTON.half + 2.5}; --cover-y1: ${open.y1.toFixed(1)}`;
 ---
 
 <div class:list={['strip', { bar }]} data-strip={bar ? 'bar' : 'hero'}>
@@ -50,23 +55,30 @@ const id = bar ? 'sb' : 'sh';
     </ul>
   </nav>
   <div class="kill" data-kill data-state="safe">
-    <button type="button" class="sw kbtn" data-kill-btn={bar ? undefined : ''} data-kill-bar={bar ? '' : undefined} aria-label="Kill switch">
+    <button
+      type="button"
+      class="sw kbtn"
+      data-kill-btn={bar ? undefined : ''}
+      data-kill-bar={bar ? '' : undefined}
+      aria-label="Kill switch: open its cover"
+    >
       <span class="klamp" aria-hidden="true"></span>
       <span class="name" aria-hidden="true">Kill</span>
+      {
+        !bar && (
+          <svg
+            class="ink button"
+            viewBox={`${-BUTTON.half} 0 ${BUTTON.half * 2} ${BUTTON.height}`}
+            aria-hidden="true"
+            focusable="false"
+            data-guard
+            data-arm-hang
+            set:html={killSwitch(`${id}-k`, 9)}
+          />
+        )
+      }
     </button>
-    {
-      !bar && (
-        <svg
-          class="ink guard"
-          viewBox={`${-KILL.half} 0 ${KILL.half * 2} ${KILL.height}`}
-          aria-hidden="true"
-          focusable="false"
-          data-guard
-          data-arm-hang
-          set:html={guard(`${id}-k`, 9)}
-        />
-      )
-    }
+    {!bar && <button type="button" class="kcover" data-kill-cover aria-label="Close the kill switch's cover" style={coverAt} hidden />}
   </div>
 </div>
 
@@ -189,6 +201,8 @@ const id = bar ? 'sb' : 'sh';
     text-transform: uppercase;
     text-decoration: none;
     cursor: pointer;
+    /* On a phone the arm's press is the feedback, not the browser's tap flash. */
+    -webkit-tap-highlight-color: transparent;
   }
   .kbtn {
     padding-inline-end: 0;
@@ -212,11 +226,34 @@ const id = bar ? 'sb' : 'sh';
       background-color var(--dur-fast) var(--ease-out),
       box-shadow var(--dur-fast) var(--ease-out);
   }
+  /* Armed (the cover open, or the page asking): lit. Pressed for good: lit, and glowing. */
+  .kill:is([data-state='open'], [data-state='ask']) .klamp {
+    background: var(--signal);
+  }
   .kill[data-state='on'] .klamp {
     background: var(--signal);
     box-shadow: 0 0 var(--space-2) var(--signal-glow);
   }
-  .sw:focus-visible {
+  /* The open cover's target: over the plate, swung aside (the drawing's units, scaled as the drawing is), at least a
+     finger's size, out to the left, never over the button. */
+  .kcover {
+    --u: calc(var(--ink-button-w) * var(--k) / var(--units));
+    position: absolute;
+    inset-block-start: calc(100% + var(--hair));
+    inset-inline-end: calc(50% - var(--cover-x1) * var(--u));
+    inline-size: max(var(--touch), calc((var(--cover-x1) - var(--cover-x0)) * var(--u)));
+    block-size: max(var(--touch), calc(var(--cover-y1) * var(--u)));
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kcover[hidden] {
+    display: none;
+  }
+  .sw:focus-visible,
+  .kcover:focus-visible {
     outline: var(--focus-width) solid var(--c-text);
     outline-offset: calc(var(--focus-width) * -1);
   }
@@ -242,9 +279,6 @@ const id = bar ? 'sb' : 'sh';
   .button {
     inline-size: calc(var(--ink-button-w) * var(--k));
   }
-  .guard {
-    inline-size: calc(var(--ink-kill-w) * var(--k));
-  }
   .ink :global(.line) {
     stroke-width: 1.4;
   }
@@ -257,6 +291,14 @@ const id = bar ? 'sb' : 'sh';
   }
   .ink :global(.fill) {
     fill: var(--c-ground);
+    stroke: none;
+  }
+  /* The guard's warning stripes: bands of close hatching. Its pin's head. */
+  .ink :global(.stripe) {
+    stroke-width: 0.5;
+  }
+  .ink :global(.pin) {
+    fill: var(--c-text);
     stroke: none;
   }
   /* The bar's strip: no hardware, so no room under it. */

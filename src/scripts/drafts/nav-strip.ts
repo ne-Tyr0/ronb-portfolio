@@ -2,10 +2,12 @@
 // click on a switch is only the order. The claw goes under the switch, aims, and a rod slides out of its centre and
 // pushes the button in; the button follows the rod in and springs back out with it, and the page travels. The lamps
 // show the section you are in. From the bar that follows the page, the page first goes back up to the arm. The kill
-// switch is the arm's too: the rod pushes its cover up until it springs open, then flips the toggle, the red lamp
-// lights, and the site crashes (scripts/drafts/crash, loaded once the arm sets off for it). The keyboard always goes
-// at once, and so does still mode, without the arm. No switch ever moves without the arm, but for the kill switch
-// going back to safe when the site restarts.
+// switch is the arm's too, in two steps: a push button like the sections', behind a guard plate. The rod nudges the
+// plate aside and the switch is armed; then it presses the button, and the page asks first (components/drafts/
+// KillAsk.astro): Yes, and the site crashes (scripts/drafts/crash, loaded once the arm sets off for the switch). A
+// click on the open plate has the rod knock it off its detent, and it swings back down. The keyboard always goes at
+// once, and so does still mode, without the arm. No switch ever moves without the arm, but for the guard swinging
+// shut once let go, and shut again when the site restarts.
 // Also here: the marks switchboard and the draft intro.
 import { easing, time } from '../tokens';
 import { url } from '../../lib/url';
@@ -13,7 +15,7 @@ import taRaw from '../../assets/ta-mark.svg?raw';
 import ronRaw from '../../assets/ron-mark.svg?raw';
 import type { CanRequest, PressRequest, PrimeRequest, RodRequest } from '../arm/index';
 import type { Keepout, Vec } from '../arm/rig';
-import { BUTTON, BUTTON_CONE, COVER_DETENT, COVER_OPEN, KILL } from './ink-svg';
+import { BUTTON, BUTTON_CONE, GUARD, KILL_CONE, PLATE_DEPTH, plateOutline, plateTransforms, swung } from './ink-svg';
 
 type Mark = 'l' | 'w';
 
@@ -143,6 +145,45 @@ const tween = (from: number, to: number, ms: number, ease: (t: number) => number
   return { stop: () => cancelAnimationFrame(raf) };
 };
 
+// ---- The kill switch's guard plate: how far it is swung aside (radians, to the left of hanging shut). Its outline,
+// face and thickness, with no edge longer than 2 units, so boxes made from its points miss none of it.
+const guardSvg = document.querySelector<SVGSVGElement>('[data-strip="hero"] [data-guard]');
+const plate = { a: 0 };
+const PLATE_PTS: [number, number][] = (() => {
+  const pts = plateOutline();
+  const res: [number, number][] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const [x1, y1] = pts[i]!;
+    const [x2, y2] = pts[(i + 1) % pts.length]!;
+    const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 2));
+    for (let k = 0; k < n; k++) res.push([x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n]);
+  }
+  return res;
+})();
+/** The plate swung aside, as boxes across it in strips, for the arm to keep clear of. Shut, it is inside its
+ *  drawing's own box. Pressed itself, it counts only above the point the rod pushes, as a switch does. */
+const plateKeepouts = (own: SVGSVGElement, at: Vec): Keepout[] => {
+  if (!guardSvg || plate.a < 0.05) return [];
+  const pts: Vec[] = [];
+  for (const p of PLATE_PTS) {
+    const [x, y] = swung(p, plate.a);
+    pts.push(out(guardSvg, x, y), out(guardSvg, x + PLATE_DEPTH[0], y + PLATE_DEPTH[1]));
+  }
+  const xs = pts.map((p) => p.x);
+  const x0 = Math.min(...xs);
+  const w = (Math.max(...xs) - x0) / 5;
+  const boxes: Keepout[] = [];
+  for (let i = 0; i < 5; i++) {
+    const lo = x0 + i * w;
+    const ys = pts.filter((p) => p.x >= lo - 0.5 && p.x <= lo + w + 0.5).map((p) => p.y);
+    if (!ys.length) continue;
+    const y1 = Math.max(...ys);
+    const mine = own === guardSvg && at.x >= lo && at.x <= lo + w;
+    boxes.push({ x0: lo, y0: Math.min(...ys), x1: lo + w, y1: mine ? Math.min(y1, at.y) : y1 });
+  }
+  return boxes;
+};
+
 // ---- What the arm keeps clear of: the bar along the top, and every switch hanging from it. The switch being pressed
 // counts only above the point the rod pushes, so the rod can come up to it.
 const heroTop = document.querySelector<HTMLElement>('[data-arm-top]');
@@ -155,6 +196,7 @@ const keepouts = (own: SVGSVGElement, at: Vec): Keepout[] => {
     const r = svg.getBoundingClientRect();
     all.push({ x0: r.left, y0: r.top, x1: r.right, y1: svg === own ? Math.min(r.bottom, at.y) : r.bottom });
   }
+  all.push(...plateKeepouts(own, at));
   return all;
 };
 /** A push up at (x, y) in a drawing, by travel; the rod may slant up to cone (rad) and meet the face up to span either
@@ -165,26 +207,30 @@ const rodAt = (svg: SVGSVGElement, x: number, y: number, travel: number, span: n
   return { at, travel: travel * k, avoid: keepouts(svg, at), span: span * k, cone };
 };
 
-// ---- The section buttons: momentary, spring loaded. Each follows the rod in, and back out.
-interface Button {
-  id: string;
-  link: HTMLAnchorElement;
+// ---- The push buttons, the sections' and Kill's: momentary, spring loaded. Each follows the rod in, and back out.
+interface Barrel {
   svg: SVGSVGElement;
   barrel: SVGGElement;
   depth: number;
   run: Tween | null;
+  /** The most the rod may slant to push it (rad), if not BUTTON_CONE. */
+  cone?: number;
+}
+interface Button extends Barrel {
+  id: string;
+  link: HTMLAnchorElement;
 }
 const buttons: Button[] = [...document.querySelectorAll<HTMLAnchorElement>('[data-strip="hero"] a[data-sec]')].flatMap((link) => {
   const svg = link.querySelector<SVGSVGElement>('[data-button]');
   const barrel = svg?.querySelector<SVGGElement>('[data-barrel]');
   return svg && barrel ? [{ id: link.dataset.sec ?? '', link, svg, barrel, depth: 0, run: null }] : [];
 });
-const setDepth = (b: Button, d: number): void => {
+const setDepth = (b: Barrel, d: number): void => {
   b.depth = d;
   b.barrel.setAttribute('transform', `translate(0 ${(-d).toFixed(2)})`);
 };
 /** The spring takes a button back out. */
-const release = (b: Button): void => {
+const release = (b: Barrel): void => {
   b.run?.stop();
   if (b.depth <= 0) return;
   b.run = tween(b.depth, 0, time('--dur-snap'), easing('--ease-out'), (d) => setDepth(b, d), () => (b.run = null));
@@ -255,19 +301,18 @@ const prime = (rod: RodRequest | null): void => {
 
 /** The push under a section button: the middle of its underside, in by its whole stroke and a little more, the rod
  *  near upright (a button pushed hard from the side would jam). */
-const buttonRod = (b: Button): RodRequest =>
-  rodAt(b.svg, 0, BUTTON.bottom - b.depth, BUTTON.travel - b.depth + 1.5, BUTTON.barrel - 3, BUTTON_CONE);
+const buttonRod = (b: Barrel): RodRequest =>
+  rodAt(b.svg, 0, BUTTON.bottom - b.depth, BUTTON.travel - b.depth + 1.5, BUTTON.barrel - 3, b.cone ?? BUTTON_CONE);
 
-/** The arm presses a section button with the rod: the button follows the rod in, the lamp lights at the bottom of the
- *  stroke, and the button follows the rod back out. Then the page travels. */
-const press = (b: Button, then: () => void): void => {
+/** The arm presses a push button with the rod: the button follows the rod in, it acts at the bottom of the stroke
+ *  (lit, once), and the button follows the rod back out. */
+const press = (b: Barrel, lit: () => void): void => {
   b.run?.stop();
-  let lit = false;
+  let acted = false;
   const light = (): void => {
-    if (lit) return;
-    lit = true;
-    show(b.id);
-    setTimeout(then, time('--dur-snap') * 2);
+    if (acted) return;
+    acted = true;
+    lit();
   };
   const end = (): void => {
     light();
@@ -308,7 +353,12 @@ const go = (b: Button, arm: boolean): void => {
     busy = false;
     follow(b.link);
   };
-  if (arm) press(b, travel);
+  // The lamp lights at the bottom of the stroke; the page travels a moment later.
+  if (arm)
+    press(b, () => {
+      show(b.id);
+      setTimeout(travel, time('--dur-snap') * 2);
+    });
   else {
     show(b.id);
     setTimeout(travel, time('--dur-snap'));
@@ -330,11 +380,11 @@ const toArm = (then: () => void): void => {
 };
 
 // Work out how the arm presses each switch while the page is idle, once the arm is ready (and again after a resize),
-// so a hover or a click never waits on it.
+// so a hover or a click never waits on it; and Kill's next presses, each time its guard moves.
 const rods: (() => RodRequest)[] = buttons.map((b) => () => buttonRod(b));
-const warm = (): void => {
+const warm = (list: (() => RodRequest)[] = rods): void => {
   if (!hero || still) return;
-  const todo = [...rods];
+  const todo = [...list];
   const idle = (fn: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
   const next = (): void => {
     const r = todo.shift();
@@ -345,7 +395,7 @@ const warm = (): void => {
   };
   idle(next);
 };
-hero?.addEventListener('arm:ready', warm);
+hero?.addEventListener('arm:ready', () => warm());
 
 for (const b of buttons) {
   // The pointer over a switch: the claw goes under it and waits, so a click only has to push.
@@ -373,171 +423,378 @@ for (const a of links) {
   });
 }
 
-// ---- The kill switch: the rod pushes the cover's lip up until it springs open, then pushes the toggle's ball up past
-// centre and it snaps on; the lamp lights, and a moment later the site crashes. When it restarts, the switch is safe
-// again under the intro. Should the crash screen's code not load, the cover drops back, knocking the toggle off.
+// ---- The kill switch, in two steps. Shut, the guard plate hangs in front of the button by its weight. A click has the
+// rod push its disc up, right of the middle, until it passes its detent and flies aside, held there by the detent: the
+// switch is armed, its lamp lit. A click on the open plate has the rod knock it off the detent, and it swings back down
+// by its weight. A click on Kill while it is still swinging waits for it to hang still. A click on Kill, armed, has the rod press the button, and the page asks first (KillAsk.astro): Yes, and the
+// lamp glows and the site crashes; No, or Esc, and the switch is still armed. When the site restarts, the plate is
+// shut again under the intro. Should the crash screen's code not load, the plate swings shut.
 const kills = [...document.querySelectorAll<HTMLElement>('[data-kill]')];
-const guardSvg = document.querySelector<SVGSVGElement>('[data-strip="hero"] [data-guard]');
-const coverG = guardSvg?.querySelector<SVGGElement>('[data-cover]');
-const stemG = guardSvg?.querySelector<SVGGElement>('[data-stem]');
-const ballG = guardSvg?.querySelector<SVGGElement>('[data-ball]');
+const killBtn = document.querySelector<HTMLButtonElement>('[data-kill-btn]');
+const killBar = document.querySelector<HTMLButtonElement>('[data-kill-bar]');
+const coverBtn = document.querySelector<HTMLButtonElement>('[data-kill-cover]');
+const askEl = document.querySelector<HTMLDialogElement>('[data-kill-ask]');
+const plateG = guardSvg?.querySelector<SVGGElement>('[data-plate]');
+const depthG = guardSvg?.querySelector<SVGGElement>('[data-plate-depth]');
+const killBarrel = guardSvg?.querySelector<SVGGElement>('[data-barrel]');
 let crashCode: Promise<typeof import('./crash')> | null = null;
 const loadCrash = (): Promise<typeof import('./crash')> => (crashCode ??= import('./crash'));
 
-if (guardSvg && coverG && stemG && ballG) {
-  const { hinge, length, pivot, bat, ball, coverHalf } = KILL;
-  const k = { cover: 0, bat: 0, run: null as Tween | null };
-  // The cover folds up on its hinge; seen from the front, it shortens (and past level, shows its inside above it).
-  const setCover = (a: number): void => {
-    k.cover = a;
-    const c = Math.cos(a);
-    coverG.setAttribute('transform', `matrix(1 0 0 ${c.toFixed(4)} 0 ${(hinge * (1 - c)).toFixed(3)})`);
-  };
-  // The toggle flips up through level: its stem shortens to nothing, then points up.
-  const setBat = (a: number): void => {
-    k.bat = a;
-    const c = Math.cos(a);
-    stemG.setAttribute('transform', `matrix(1 0 0 ${c.toFixed(4)} 0 ${(pivot * (1 - c)).toFixed(3)})`);
-    ballG.setAttribute('transform', `translate(0 ${(bat * (c - 1)).toFixed(3)})`);
-  };
-  setCover(0);
-  setBat(0);
-  const state = (s: 'safe' | 'open' | 'on'): void => {
+if (guardSvg && plateG && depthG && killBarrel) {
+  const { pin, R, L, open: OPEN, detent: DETENT, nudge: NUDGE, lift: LIFT } = GUARD;
+  const [DX, DY] = PLATE_DEPTH;
+  /** Flying up, the plate rides this far past its detent, then drops back into it (rad). */
+  const CLICK = 0.035;
+  /** Pushed this far past the detent, it is knocked off (rad). */
+  const RAISE = 0.07;
+  /** Open or nearly, the plate is pushed only between these (rad). */
+  const NEAR = [0.85, 1.3] as const;
+  /** Let go, its first swing carries it past hanging straight by this much of where it started: weight, no bounce. */
+  const OVERSHOOT = 0.07;
+
+  type State = 'safe' | 'open' | 'ask' | 'on';
+  let ks: State = 'safe';
+  const state = (s: State): void => {
+    ks = s;
     for (const el of kills) el.dataset.state = s;
+    const label = s === 'safe' ? 'Kill switch: open its cover' : 'Kill switch, armed: press it';
+    killBtn?.setAttribute('aria-label', label);
+    killBar?.setAttribute('aria-label', label);
+    if (coverBtn) {
+      if (s !== 'open' && document.activeElement === coverBtn) killBtn?.focus({ preventScroll: true });
+      coverBtn.hidden = s !== 'open';
+    }
   };
 
-  /** The cover drops back; on its way down it knocks the toggle off, as a guard does. */
-  const reset = (): void => {
-    k.run?.stop();
-    k.run = tween(
-      k.cover,
-      0,
-      time('--dur-base'),
-      easing('--ease-in-out'),
-      (a) => {
-        setCover(a);
-        if (a < COVER_DETENT && k.bat > 0) {
-          setBat(0);
-          state('safe');
-        }
+  // The plate, drawn swung a radians aside; moved by one tween or one swing at a time.
+  let run: Tween | null = null;
+  let swing = 0;
+  const stop = (): void => {
+    run?.stop();
+    run = null;
+    cancelAnimationFrame(swing);
+    swing = 0;
+  };
+  const setPlate = (a: number): void => {
+    plate.a = a;
+    const [d, f] = plateTransforms(a);
+    depthG.setAttribute('transform', d);
+    plateG.setAttribute('transform', f);
+  };
+
+  // Where the disc's underside is to a rod straight under it at x, the plate swung a aside (the drawing's units, for
+  // the face; its thickness shows DX, DY further on), and whether the rod is under the disc at all. Pushed up right of
+  // the disc's middle, it swings away to the left; the underside rises as it goes, so the rod can follow it.
+  const discY = (x: number, a: number): number => {
+    const dx = x + L * Math.sin(a);
+    return pin + L * Math.cos(a) + Math.sqrt(Math.max(0, R * R - dx * dx));
+  };
+  const under = (x: number, a: number): boolean => Math.abs(x + L * Math.sin(a)) <= R;
+  /** The angle between lo and hi at which f, falling as the angle grows, comes to y. */
+  const solve = (f: (a: number) => number, y: number, lo: number, hi: number): number => {
+    for (let i = 0; i < 24; i++) {
+      const m = (lo + hi) / 2;
+      if (f(m) > y) lo = m;
+      else hi = m;
+    }
+    return (lo + hi) / 2;
+  };
+  /** The rod's tip, in the face's own units. */
+  const tipAt = (tip: Vec): Vec => {
+    const p = into(guardSvg, tip);
+    return { x: p.x - DX, y: p.y - DY };
+  };
+
+  /** The push under the shut disc, right of its middle, that swings it past its detent. */
+  const nudgeRod = (): RodRequest => {
+    const y = discY(NUDGE, plate.a);
+    return rodAt(guardSvg, NUDGE + DX, y + DY, y - discY(NUDGE, DETENT) + 1.5, 2);
+  };
+  /** The push under the open disc that knocks it off its detent. */
+  const liftRod = (): RodRequest => {
+    const y = discY(LIFT, Math.max(plate.a, NEAR[0]));
+    return rodAt(guardSvg, LIFT + DX, y + DY, y - discY(LIFT, OPEN + RAISE) + 1, 2);
+  };
+  const killButton: Barrel = { svg: guardSvg, barrel: killBarrel, depth: 0, run: null, cone: KILL_CONE };
+  rods.push(
+    () => (ks === 'safe' ? nudgeRod() : liftRod()),
+    () => buttonRod(killButton),
+  );
+
+  /** Past its detent the plate flies aside, rides a little past where the detent holds it, and settles back. */
+  const fly = (then: () => void): void => {
+    stop();
+    if (still) {
+      setPlate(OPEN);
+      return then();
+    }
+    run = tween(plate.a, OPEN + CLICK, time('--kill-flick'), easing('--ease-out'), setPlate, () => {
+      run = tween(OPEN + CLICK, OPEN, time('--dur-snap'), easing('--ease-out'), setPlate, () => {
+        run = null;
+        then();
+      });
+    });
+  };
+  /** Let go, the plate swings back down by its weight, a little past hanging straight and back, and hangs shut. While
+   *  the rod is still under it, it rides down on the rod (hold), and swings free from where the rod leaves it. The
+   *  lamp goes out as it passes its detent. */
+  let hold = 0;
+  const swingShut = (then: () => void): void => {
+    stop();
+    let a0 = plate.a;
+    let lit = true;
+    const dark = (a: number): void => {
+      if (!lit || a >= DETENT) return;
+      lit = false;
+      state('safe');
+    };
+    if (still) {
+      setPlate(0);
+      dark(0);
+      return then();
+    }
+    const T = time('--kill-swing') / 1000;
+    const w = (2 * Math.PI) / T;
+    const b = -Math.log(OVERSHOOT) / (T / 2);
+    let t0 = performance.now();
+    const step = (now: number): void => {
+      const t = (now - t0) / 1000;
+      const env = Math.exp(-b * t);
+      const free = a0 * env * (Math.cos(w * t) + (b / w) * Math.sin(w * t));
+      if (hold > 0 && hold >= free) {
+        a0 = hold;
+        t0 = now;
+      }
+      const a = hold > 0 ? Math.max(free, hold) : free;
+      setPlate(a);
+      dark(a);
+      if (hold > 0 || a0 * env > 0.002) swing = requestAnimationFrame(step);
+      else {
+        swing = 0;
+        setPlate(0);
+        dark(0);
+        then();
+      }
+    };
+    swing = requestAnimationFrame(step);
+  };
+
+  /** Armed: the cover held aside, the lamp lit. The arm works out its next presses. */
+  const armed = (): void => {
+    state('open');
+    busy = false;
+    warm([() => buttonRod(killButton), liftRod]);
+  };
+  /** A click on Kill while the cover is still swinging down: the order waits for it to hang still. */
+  let closing = false;
+  let queued: (() => void) | null = null;
+  /** Shut: the lamp went out on the way down. */
+  const shut = (): void => {
+    busy = false;
+    closing = false;
+    warm([nudgeRod]);
+    const next = queued;
+    queued = null;
+    next?.();
+  };
+
+  /** The arm's way to open: the rod comes up under the disc and pushes; the plate turns away from it, the rod
+   *  following, until it passes its detent, and flies. */
+  const nudgeOpen = (): void => {
+    let flown = false;
+    const go = (): void => {
+      if (flown) return;
+      flown = true;
+      fly(armed);
+    };
+    order(
+      {
+        rod: nudgeRod(),
+        tool: 'rod',
+        done: go,
+        track: (tip) => {
+          if (flown) return;
+          const { x, y } = tipAt(tip);
+          if (x < 0 || !under(x, 0) || y >= discY(x, 0)) return;
+          const a = solve((v) => discY(x, v), y, 0, Math.asin(Math.min(1, (R - x) / L)));
+          if (a > plate.a) setPlate(a);
+          if (a >= DETENT) go();
+        },
       },
-      () => {
-        k.run = null;
-        state('safe');
-        busy = false;
-      },
+      go,
     );
   };
-  /** The site back: at its top, the switch safe, the intro playing over it, focus back on the switch. */
+  /** The arm's way to shut: the rod comes up under the open disc and knocks it off its detent; the plate rides down
+   *  on the rod as it goes back, and swings shut. */
+  const liftShut = (): void => {
+    let free = false;
+    const letGo = (): void => {
+      if (free) return;
+      free = true;
+      swingShut(shut);
+    };
+    const away = (): void => {
+      hold = 0;
+      letGo();
+    };
+    order(
+      {
+        rod: liftRod(),
+        tool: 'rod',
+        done: letGo,
+        end: away,
+        track: (tip) => {
+          const { x, y } = tipAt(tip);
+          // Below where the disc could be, near open, the rod is no longer under it.
+          if (!under(x, NEAR[0]) || y > discY(x, NEAR[0])) return void (hold = 0);
+          const a = solve((v) => discY(x, v), y, NEAR[0], NEAR[1]);
+          if (free) hold = a;
+          else {
+            if (a > plate.a) setPlate(a);
+            if (a >= OPEN + RAISE * 0.8) letGo();
+          }
+        },
+      },
+      away,
+    );
+    setTimeout(() => (hold = 0), time('--kill-wait') + 2000);
+  };
+
+  // ---- Kill asks first.
+  let asking = false;
+  const ask = (): void => {
+    if (!askEl) return fire();
+    asking = true;
+    state('ask');
+    askEl.showModal();
+    if (still) {
+      askEl.toggleAttribute('data-dim', true);
+      askEl.toggleAttribute('data-in', true);
+      return;
+    }
+    // The page dims first; the prompt comes up a moment later.
+    requestAnimationFrame(() => {
+      askEl.toggleAttribute('data-dim', true);
+      setTimeout(() => asking && askEl.toggleAttribute('data-in', true), time('--ask-wait'));
+    });
+  };
+  /** Yes: the prompt goes, the lamp glows, the site crashes. No: the prompt goes, and the switch is still armed. */
+  const answer = (yes: boolean): void => {
+    if (!askEl || !asking) return;
+    asking = false;
+    askEl.removeAttribute('data-in');
+    askEl.removeAttribute('data-dim');
+    const after = (): void => {
+      if (askEl.open) askEl.close();
+      if (yes) fire();
+      else {
+        state('open');
+        busy = false;
+      }
+    };
+    if (still) after();
+    else setTimeout(after, time('--dur-base'));
+  };
+  askEl?.querySelector('form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    answer((e as SubmitEvent).submitter?.getAttribute('value') === 'yes');
+  });
+  askEl?.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    answer(false);
+  });
+  // Closed some other way (a browser may close it on Esc without asking the page): No.
+  askEl?.addEventListener('close', () => {
+    if (!asking) return;
+    asking = false;
+    askEl.removeAttribute('data-in');
+    askEl.removeAttribute('data-dim');
+    state('open');
+    busy = false;
+  });
+
+  /** The site back: at its top, the switch shut and safe, the intro playing over it, focus back on the switch. */
   const restart = (): void => {
-    k.run?.stop();
-    k.run = null;
-    setCover(0);
-    setBat(0);
+    stop();
+    hold = 0;
+    closing = false;
+    queued = null;
+    setPlate(0);
+    killButton.run?.stop();
+    setDepth(killButton, 0);
     state('safe');
     busy = false;
     scrollTo({ top: 0, behavior: 'instant' });
     playIntro();
-    document.querySelector<HTMLButtonElement>('[data-kill-btn]')?.focus({ preventScroll: true });
+    killBtn?.focus({ preventScroll: true });
+    warm([nudgeRod]);
   };
-  const fire = (): void => {
+  function fire(): void {
     state('on');
     setTimeout(() => {
       loadCrash().then(
         (m) => m.crash({ still, restart }),
-        () => setTimeout(reset, time('--kill-wait')),
+        () => setTimeout(() => swingShut(shut), time('--kill-wait')),
       );
     }, time('--crash-hold'));
-  };
-  const openCover = (then: () => void): void => {
-    k.run?.stop();
-    k.run = tween(k.cover, COVER_OPEN, time('--dur-snap') * 2, easing('--ease-out'), setCover, () => {
-      k.run = null;
-      state('open');
-      then();
-    });
-  };
-  const batOn = (then: () => void): void => {
-    k.run?.stop();
-    k.run = tween(k.bat, Math.PI, time('--dur-snap'), easing('--ease-out'), setBat, () => {
-      k.run = null;
-      then();
-    });
-  };
+  }
 
-  rods.push(() => coverRod(), () => batRod());
-  const coverRod = (): RodRequest =>
-    rodAt(guardSvg, 0, hinge + length * Math.cos(k.cover), length * (Math.cos(k.cover) - Math.cos(COVER_DETENT)) + 3, coverHalf - 2);
-  const batRod = (): RodRequest => rodAt(guardSvg, 0, pivot + bat * Math.cos(k.bat) + ball, bat * Math.cos(k.bat) + 2, ball);
-
-  /** The arm's way: the cover's lip up past its detent, then the toggle's ball up past centre. */
-  const byArm = (): void => {
-    let opened = false;
-    let flipped = false;
-    const flipStep = (): void => {
-      const flipNow = (): void => {
-        if (flipped) return;
-        flipped = true;
-        batOn(fire);
-      };
-      order(
-        {
-          rod: batRod(),
-          tool: 'rod',
-          done: flipNow,
-          track: (tip) => {
-            if (flipped) return;
-            const p = into(guardSvg, tip);
-            if (Math.abs(p.x) > ball * 2.5) return;
-            const a = Math.acos(clamp((p.y - ball - pivot) / bat, -1, 1));
-            if (a > k.bat) setBat(a);
-            if (a >= Math.PI / 2) flipNow();
-          },
-        },
-        flipNow,
-      );
-    };
-    const openNow = (): void => {
-      if (opened) return;
-      opened = true;
-      openCover(flipStep);
-    };
-    order(
-      {
-        rod: coverRod(),
-        tool: 'rod',
-        done: openNow,
-        track: (tip) => {
-          if (opened) return;
-          const p = into(guardSvg, tip);
-          if (Math.abs(p.x) > coverHalf + 3) return;
-          // The rod is under the lip: the cover is as far open as the lip has been pushed up.
-          const a = Math.acos(clamp((p.y - hinge) / length, -1, 1));
-          if (a > k.cover) setCover(a);
-          if (a >= COVER_DETENT) openNow();
-        },
-      },
-      openNow,
-    );
-  };
-  /** The keyboard's way, and still mode's: the same steps, at once. */
-  const now = (): void => openCover(() => batOn(fire));
-
-  const start = (arm: boolean, fromBar: boolean): void => {
-    if (busy) return;
+  /** A click on Kill: shut, the arm swings the guard aside; armed, it presses the button. The keyboard, and still
+   *  mode, go at once. */
+  const onKill = (arm: boolean, fromBar: boolean): void => {
+    if (busy && closing) return void (queued = () => onKill(arm, fromBar));
+    if (busy || (ks !== 'safe' && ks !== 'open')) return;
     busy = true;
     void loadCrash().catch(() => void 0);
-    if (!arm) return now();
-    if (fromBar) toArm(byArm);
-    else byArm();
+    const pressIt = (): void => {
+      if (arm) press(killButton, () => setTimeout(ask, time('--dur-snap') * 2));
+      else ask();
+    };
+    const step = ks === 'open' ? pressIt : arm ? nudgeOpen : () => fly(armed);
+    if (arm && fromBar) toArm(step);
+    else step();
   };
-  document.querySelector<HTMLButtonElement>('[data-kill-btn]')?.addEventListener('click', (e) => start(e.detail !== 0 && !still, false));
-  document.querySelector<HTMLButtonElement>('[data-kill-bar]')?.addEventListener('click', (e) => start(e.detail !== 0 && !still, true));
-  const heroKill = guardSvg.closest<HTMLElement>('[data-kill]');
-  heroKill?.addEventListener('pointerenter', (e) => {
-    if (e.pointerType !== 'touch' && !busy && heroKill.dataset.state === 'safe') prime(coverRod());
+  killBtn?.addEventListener('click', (e) => onKill(e.detail !== 0 && !still, false));
+  killBar?.addEventListener('click', (e) => onKill(e.detail !== 0 && !still, true));
+  coverBtn?.addEventListener('click', (e) => {
+    if (busy || ks !== 'open') return;
+    busy = true;
+    closing = true;
+    if (e.detail !== 0 && !still) liftShut();
+    else swingShut(shut);
   });
-  heroKill?.addEventListener('pointerleave', () => busy || prime(null));
+  // The pointer over Kill, or over its open cover: the claw goes under the part it would push, and waits.
+  killBtn?.addEventListener('pointerenter', (e) => {
+    if (e.pointerType === 'touch' || busy) return;
+    if (ks === 'safe') prime(nudgeRod());
+    else if (ks === 'open') prime(buttonRod(killButton));
+  });
+  killBtn?.addEventListener('pointerleave', () => busy || prime(null));
+  coverBtn?.addEventListener('pointerenter', (e) => {
+    if (e.pointerType !== 'touch' && !busy && ks === 'open') prime(liftRod());
+  });
+  coverBtn?.addEventListener('pointerleave', () => busy || prime(null));
+
+  // ?ask: the switch armed and the page asking, for the design stills. ?rec: the switch's state, for test scripts.
+  if (query.has('ask')) {
+    busy = true;
+    setPlate(OPEN);
+    state('open');
+    ask();
+  }
+  if (query.has('rec')) {
+    const can = (): { ok: boolean[] | undefined; rods: RodRequest[] } => {
+      const rs = [nudgeRod(), buttonRod(killButton), ...(plate.a > NEAR[0] ? [liftRod()] : [])];
+      const d: CanRequest = { pts: [], tool: 'rod', rods: rs };
+      hero?.dispatchEvent(new CustomEvent('arm:can', { detail: d }));
+      return { ok: d.rodOk, rods: rs };
+    };
+    const arm = (): void => {
+      setPlate(OPEN);
+      state('open');
+    };
+    Object.assign(window, { __kill: { state: () => ks, angle: () => plate.a, can, arm } });
+  }
 }
 
 // ---- The bar that follows the page: away while the hero's header is on screen; on a phone, out of the way while

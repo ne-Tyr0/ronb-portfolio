@@ -104,7 +104,7 @@
   --strip-mark: 1.5rem;
   --strip-cell: 1.25rem;              /* the space either side of a switch's name */
   /* Where the arm pushes up best (DESIGN.md "Nav strip"), in its unit from the page's left edge: from about 4.4 to 7.6
-     on a landscape screen, and Kill's cover out to about 10. */
+     on a landscape screen, and Kill out to about 10. */
   --strip-secs-u: 4.75;               /* the first section's middle, on a landscape screen */
   --strip-cell-w: 5rem;               /* a section's cell there; 6rem from desktop width */
   --strip-kill-room: 4rem;            /* the least room the sections leave for Kill */
@@ -116,10 +116,15 @@
   --ink-u: 104;
   --ink-k-min: 0.66;
   --ink-k-max: 1.9;
-  --ink-button-w: 2rem;
-  --ink-kill-w: 2.5rem;
-  --dur-snap: 90ms;                   /* a toggle snaps over centre, a latch lets go */
-  --kill-wait: 3000ms;                /* the kill switch's guard drops back this long after it is left */
+  --ink-button-w: 2rem;               /* a push button, Kill's too */
+  --dur-snap: 90ms;                   /* a button springs back, a latch lets go */
+  --kill-wait: 3000ms;                /* an order waits this long for the arm to take it */
+  --kill-flick: 300ms;                /* Kill's guard, nudged past its detent, flies aside */
+  --kill-swing: 760ms;                /* knocked off its detent, it swings back down: there and back */
+  /* Kill asks first (DESIGN.md "Kill switch, asking"): the page dims and a prompt comes up in front of it. */
+  --ask-w: 30rem;                     /* the prompt, at most this wide */
+  --ask-dim: oklch(0 0 0 / 0.62);     /* the page behind it */
+  --ask-wait: 120ms;                  /* the page dims first, the prompt comes up this much later */
 
   /* The crash screen (DESIGN.md "Crash screen"): the kill switch crashes the site to a blue screen, the bugs it let
      loose are cleared on a dot-matrix screen in the page's greys, and the site repairs itself in a terminal. The blue
@@ -135,7 +140,7 @@
   --dot-pitch-min: 4;                 /* a dot and its gap, px, at least and at most */
   --dot-pitch-max: 9;
   --z-crash: 50;                      /* over everything, the intro included */
-  --crash-hold: 450ms;                /* the toggle up and the lamp lit, before the page cuts to blue */
+  --crash-hold: 450ms;                /* the prompt answered and the lamp glowing, before the page cuts to blue */
   --crash-dump: 2400ms;               /* the dump counts to 100% */
   --crash-wait: 700ms;                /* the dump done, before the dot screen comes down */
   --crash-drop: 700ms;                /* the dot screen runs down over the blue */

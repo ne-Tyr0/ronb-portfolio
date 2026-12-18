@@ -5,8 +5,9 @@
 // drawn in the arm's ink, hanging under the rule; the claw comes under one and a rod slides out of its centre to push
 // it. This page is the home page with that header, and a switchboard for the marks: the TA mark and the RON wordmark,
 // each on or off in each place (the name, the hero's name, the footer, the intro, the tab). ?nav= hero= foot= intro=
-// tab=, each l (mark), w (wordmark), b (both) or n (neither). The keyboard always goes at once. The kill switch crashes
-// the site (components/drafts/Crash.astro): ?crash=crash, game or repair shows a beat still, for the design stills.
+// tab=, each l (mark), w (wordmark), b (both) or n (neither). The keyboard always goes at once. The kill switch asks
+// first (components/drafts/KillAsk.astro), then crashes the site (components/drafts/Crash.astro): ?crash=crash, game
+// or repair shows a beat still, for the design stills; ?ask shows the prompt, armed.
 import Base from '../../layouts/Base.astro';
 import Hero from '../../components/Hero.astro';
 import Work from '../../components/Work.astro';
@@ -16,6 +17,7 @@ import Mark from '../../components/Mark.astro';
 import Ron from '../../components/Ron.astro';
 import Strip from '../../components/drafts/Strip.astro';
 import Crash from '../../components/drafts/Crash.astro';
+import KillAsk from '../../components/drafts/KillAsk.astro';
 import taRaw from '../../assets/ta-mark.svg?raw';
 import ronRaw from '../../assets/ron-mark.svg?raw';
 import { url } from '../../lib/url';
@@ -80,6 +82,7 @@ const spots = [
     <div class="half down"><span class="marks spot" data-spot="intro"><span class="m-logo" set:html={pen(taRaw)} /><span class="m-word" set:html={pen(ronRaw)} /></span></div>
   </div>
 
+  <KillAsk />
   <Crash />
 
   <aside class="picker" aria-label="Marks switchboard" data-picker>
