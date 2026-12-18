@@ -81,6 +81,13 @@ const oy = (side - bug.h) / 2;
   .crash[hidden] {
     display: none;
   }
+  /* Laid out once ahead, unseen, while the prompt asks (data-warm, for a frame or two), so the crash's first frame
+     does not have to lay the screen out from nothing as it comes down. */
+  .crash[hidden][data-warm] {
+    display: block;
+    visibility: hidden;
+    pointer-events: none;
+  }
 
   /* The blue screen: the page's grid and type, set as a crash screen. */
   .bsod {

@@ -126,6 +126,25 @@ const into = (svg: SVGSVGElement, p: Vec): Vec => {
   const { r, k, vb } = box(svg);
   return { x: vb.x + (p.x - r.left) / k, y: vb.y + (p.y - r.top) / k };
 };
+// While the rod pushes a part, its tip comes in every frame, just after the page's own animations (a button springing
+// back, the guard swinging) have written: reading the part's box then would lay the page out again each frame. So
+// the boxes are kept between frames; a scroll, a resize, a font arriving, the hero changing size, or the arm setting
+// its unit on the hero (the strip is laid out in it) clears them.
+const kept = new Map<SVGSVGElement, ReturnType<typeof box>>();
+const unkeep = (): void => kept.clear();
+addEventListener('scroll', unkeep, { passive: true, capture: true });
+addEventListener('resize', unkeep);
+document.fonts?.addEventListener('loadingdone', unkeep);
+if (hero) {
+  new MutationObserver(unkeep).observe(hero, { attributes: true, attributeFilter: ['style'] });
+  new ResizeObserver(unkeep).observe(hero);
+}
+/** As into, from the kept box: for the rod's tip, every frame. */
+const intoKept = (svg: SVGSVGElement, p: Vec): Vec => {
+  let b = kept.get(svg);
+  if (!b) kept.set(svg, (b = box(svg)));
+  return { x: b.vb.x + (p.x - b.r.left) / b.k, y: b.vb.y + (p.y - b.r.top) / b.k };
+};
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** A value moved from one place to another over ms, eased; stop() halts it where it is. */
@@ -333,7 +352,7 @@ const press = (b: Barrel, lit: () => void): void => {
       end: over,
       track: (tip) => {
         if (!pressing) return;
-        const p = into(b.svg, tip);
+        const p = intoKept(b.svg, tip);
         if (Math.abs(p.x) > BUTTON.half) return;
         const d = clamp(BUTTON.bottom - p.y, 0, BUTTON.travel);
         // In with the rod, and back out with it.
@@ -382,10 +401,10 @@ const toArm = (then: () => void): void => {
 // Work out how the arm presses each switch while the page is idle, once the arm is ready (and again after a resize),
 // so a hover or a click never waits on it; and Kill's next presses, each time its guard moves.
 const rods: (() => RodRequest)[] = buttons.map((b) => () => buttonRod(b));
+const idle = (fn: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
 const warm = (list: (() => RodRequest)[] = rods): void => {
   if (!hero || still) return;
   const todo = [...list];
-  const idle = (fn: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
   const next = (): void => {
     const r = todo.shift();
     if (!r) return;
@@ -501,7 +520,7 @@ if (guardSvg && plateG && depthG && killBarrel) {
   };
   /** The rod's tip, in the face's own units. */
   const tipAt = (tip: Vec): Vec => {
-    const p = into(guardSvg, tip);
+    const p = intoKept(guardSvg, tip);
     return { x: p.x - DX, y: p.y - DY };
   };
 
@@ -579,11 +598,25 @@ if (guardSvg && plateG && depthG && killBarrel) {
     swing = requestAnimationFrame(step);
   };
 
-  /** Armed: the cover held aside, the lamp lit. The arm works out its next presses. */
+  /** A screen laid out once, unseen, while the page is idle (data-warm, for two frames: KillAsk.astro, Crash.astro),
+   *  so that its first showing does not have to lay it out from nothing: the prompt as the arm lets go of the button,
+   *  the crash as Yes is pressed. */
+  const warmed = new Set<Element>();
+  const warmUp = (el: HTMLElement | null, shown: (el: HTMLElement) => boolean): void => {
+    if (!el || warmed.has(el) || shown(el)) return;
+    warmed.add(el);
+    el.toggleAttribute('data-warm', true);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.removeAttribute('data-warm')));
+  };
+  const crashEl = document.querySelector<HTMLElement>('[data-crash]');
+  const warmAsk = (): void => warmUp(askEl, (el) => (el as HTMLDialogElement).open);
+  const warmCrash = (): void => warmUp(crashEl, (el) => !el.hidden);
+  /** Armed: the cover held aside, the lamp lit. The arm works out its next presses, and the page its prompt. */
   const armed = (): void => {
     state('open');
     busy = false;
     warm([() => buttonRod(killButton), liftRod]);
+    idle(warmAsk);
   };
   /** A click on Kill while the cover is still swinging down: the order waits for it to hang still. */
   let closing = false;
@@ -672,11 +705,12 @@ if (guardSvg && plateG && depthG && killBarrel) {
       askEl.toggleAttribute('data-in', true);
       return;
     }
-    // The page dims first; the prompt comes up a moment later.
+    // The page dims first; the prompt comes up a moment later. While it asks, the crash is laid out, unseen.
     requestAnimationFrame(() => {
       askEl.toggleAttribute('data-dim', true);
       setTimeout(() => asking && askEl.toggleAttribute('data-in', true), time('--ask-wait'));
     });
+    idle(warmCrash);
   };
   /** Yes: the prompt goes, the lamp glows, the site crashes. No: the prompt goes, and the switch is still armed. */
   const answer = (yes: boolean): void => {

@@ -109,13 +109,24 @@ function mount(root: HTMLElement): void {
   // A push along a path: each frame, where the tool's tip is, in viewport coordinates, for the part it moves.
   let track: ((tip: Vec) => void) | null = null;
   let end: (() => void) | null = null;
+  // Where the hero sits in the viewport, kept between frames: read mid-frame, after the page's own animations have
+  // written, it would lay the page out an extra time every frame. It moves only with a scroll, a resize, a change of
+  // the hero's size or a font arriving, which clear it.
+  let rootBox: DOMRect | null = null;
+  const rootRect = (): DOMRect => (rootBox ??= root.getBoundingClientRect());
+  const moved = (): void => void (rootBox = null);
+  addEventListener('scroll', moved, { passive: true, capture: true });
+  addEventListener('resize', moved);
+  document.fonts?.addEventListener('loadingdone', moved);
+
   const draw = (): Frame => {
     const f = arm.frame();
     ink.draw(f);
-    readout(f);
+    // The rod's tip goes to the page before the readout writes its text: where the hero is, and where the page's own
+    // switches are, are read while the layout is still clean, so the read costs no layout of its own.
     if (track) {
       const t = arm.pressTip;
-      const r = root.getBoundingClientRect();
+      const r = rootRect();
       if (t) track({ x: t.x + r.left, y: t.y + r.top });
       if (f.status !== 'press') track = null;
     }
@@ -124,6 +135,7 @@ function mount(root: HTMLElement): void {
       end = null;
       e();
     }
+    readout(f);
     return f;
   };
 
@@ -186,6 +198,7 @@ function mount(root: HTMLElement): void {
 
   const measure = (): void => {
     const r = root.getBoundingClientRect();
+    rootBox = r;
     const top = bar.getBoundingClientRect().bottom - r.top;
     const bench = block.getBoundingClientRect().top - r.top;
     // Hardware a page hangs from the header (data-arm-hang) is drawn at the arm's scale, so the unit goes out first;

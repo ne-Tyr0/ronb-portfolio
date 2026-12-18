@@ -917,6 +917,26 @@ Tried and dropped: the hinged cover that folded up toward the viewer (owner: no 
 
 **Open, for the owner.** How the plate and the prompt feel, and whether the long slanted push on the widest screens is acceptable or Kill should move in a little there.
 
+## Optimizing the new additions (2026-12-18)
+
+Owner: "push to github, then start optimizing the new additions" (there was nothing to push: main already held the kill switch). The new additions are the nav strip, the kill switch and its prompt, and the crash screen, all on /drafts/nav/. Measured first on the built page at 1440x900 and on a 390x844 phone with its CPU slowed four times, with CPU profiles of every step from a click on Kill to the crash. The strip's and the crash's own code turned out small. While the arm opens, presses and shuts Kill, most of each frame is the arm redrawing its ink. The rest was two page reads that forced a layout every frame, and two first showings laid out from nothing.
+
+**Changed.** Nothing looks or moves differently.
+- The ink (src/scripts/arm/ink.ts). The pen's noise only hashes whole numbers, and along a stroke the same few again and again, so it now keeps the last 1,024 hashes, which saves a sine each time. Each stroke's outline is built in place in buffers kept between strokes, with no arrays per stroke and no reversed copies. On a scripted path of moving frames the arm's work per frame falls from 2.30 to 1.39 ms at 1440 (the draft), from 1.38 to 0.97 ms at 390, and from 2.14 to 1.38 ms on the home page. 96 frames of the arm (home and draft, 1440 and 390: aiming, a card click, About, Kill) match the old build pixel for pixel.
+- Two layout reads per frame. While the rod pushes a part, its tip came back to the page every frame after the strip's own animations had written: a button springing out, the plate swinging. The arm read the hero's box (src/scripts/arm/index.ts) and the strip read the switch's box (src/scripts/drafts/nav-strip.ts) at that moment, and each read laid the page out again. Both boxes are now kept between frames. A scroll, a resize, a font arriving, the hero changing size, or the arm setting its unit clears them. The arm's readout writes its text after those reads, not before.
+- The prompt and the crash, laid out ahead. Each is laid out once, unseen, while the page is idle (data-warm for two frames, KillAsk.astro and Crash.astro): the prompt once Kill is armed, the crash while the prompt asks. The prompt's first opening on the slowed phone falls from 370 to 530 ms to 170 to 210 ms. The crash's longest frame falls from 170 to 520 ms to 120 to 220 ms.
+
+**Measured, old build against new.**
+- *Desktop, 1440.* Script time while the arm works falls by 20 to 30%. Opening Kill: from 1,370 to 1,410 ms to 1,045 to 1,100 ms. Pressing it and the prompt: from 1,235 to 1,262 ms to 889 to 1,001 ms. Shutting the cover: from 1,275 to 1,521 ms to 934 to 1,007 ms. The frame rate stays at 60 fps throughout.
+- *Slowed phone.* The arm opens Kill at about 30 fps where it ran at 15 to 20 (median frame 33 ms, from 50 to 66). It shows 76 to 90 frames in the same 3.5 s, from 55 to 64. Shutting the cover: 84 to 92 frames, from 67 to 69.
+
+**Left as is.**
+- The rest of each frame is the arm itself, the same code as the home page: the canvas filling its strokes, the card's physics, the hoses and the arm steering clear of the strip. Cutting more would change how it moves, or rewrite parts tuned in earlier passes. The slowed phone still runs it at about 30 fps.
+- The prompt's remaining 170 ms on the slowed phone is the browser locking the rest of the page behind a modal. Every modal costs that.
+- The strip plans each press at load, one task per press in idle time, 50 to 120 ms each on the slowed phone. They never hold up a frame the arm is drawing.
+
+**Checked.** Check, build and contrast pass (11 of 11). By real clicks, the arm makes all five pushes, the prompt asks, No, the cover shuts, Yes crashes, at 1440, 1920, 962 and 390. The keyboard path, the crash and back, still mode and the prompt's own keys work as before. A resize in the middle of a press leaves the next click working as before at three sizes, with no errors. The home page matches the live site pixel for pixel at 1440 and 390.
+
 ## Rejected
 | What | Why |
 | --- | --- |

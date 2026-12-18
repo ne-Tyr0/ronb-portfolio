@@ -22,11 +22,24 @@ const hash = (n: number): number => {
   const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
   return s - Math.floor(s);
 };
+// The noise only ever hashes whole numbers, and along a stroke the same few over and over (a pen line takes a point
+// every few px, each a small step along the noise), so it remembers them: the same values, a sine fewer each time.
+const HASHED = 1024;
+const hashedAt = new Float64Array(HASHED).fill(Number.NaN);
+const hashed = new Float64Array(HASHED);
+const hashWhole = (i: number): number => {
+  const k = i & (HASHED - 1);
+  if (hashedAt[k] === i) return hashed[k];
+  const v = hash(i);
+  hashedAt[k] = i;
+  hashed[k] = v;
+  return v;
+};
 const noise = (x: number): number => {
   const i = Math.floor(x);
   const f = x - i;
   const t = f * f * (3 - 2 * f);
-  return hash(i) * (1 - t) + hash(i + 1) * t;
+  return hashWhole(i) * (1 - t) + hashWhole(i + 1) * t;
 };
 /** Smooth noise in [-1, 1]. */
 const wob = (x: number): number => noise(x) * 2 - 1;
@@ -45,17 +58,28 @@ function resample(pts: readonly Vec[], step: number): Vec[] {
 
 /** Add a polygon to a path, wound the same way as every other, so overlapping strokes add up under nonzero fill. */
 function polygon(path: Path2D, pts: readonly Vec[]): void {
+  const n = pts.length;
   let area = 0;
-  for (let i = 0; i < pts.length; i++) {
+  for (let i = 0; i < n; i++) {
     const a = pts[i];
-    const b = pts[(i + 1) % pts.length];
+    const b = pts[(i + 1) % n];
     area += a.x * b.y - b.x * a.y;
   }
-  const list = area < 0 ? [...pts].reverse() : pts;
-  path.moveTo(list[0].x, list[0].y);
-  for (let i = 1; i < list.length; i++) path.lineTo(list[i].x, list[i].y);
+  if (area < 0) {
+    path.moveTo(pts[n - 1].x, pts[n - 1].y);
+    for (let i = n - 2; i >= 0; i--) path.lineTo(pts[i].x, pts[i].y);
+  } else {
+    path.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < n; i++) path.lineTo(pts[i].x, pts[i].y);
+  }
   path.closePath();
 }
+
+// A pen stroke's outline, worked out in place every frame: its length along the way, and the outline's points (down
+// its left edge, then back up its right).
+let strokeCum = new Float64Array(256);
+let strokeX = new Float64Array(512);
+let strokeY = new Float64Array(512);
 
 /** Points round an ellipse (centre c, radii rx and ry in px, turned by rot) from angle t0 to t1. */
 function ellipse(c: Vec, rx: number, ry: number, rot: number, t0: number, t1: number, step = 4): Vec[] {
@@ -128,13 +152,21 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
   const stroke = (pts: readonly Vec[], w: number, id: number, stray = 1): void => {
     const n = pts.length;
     if (n < 2) return;
-    const cum = [0];
-    for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    if (strokeCum.length < n) {
+      strokeCum = new Float64Array(n * 2);
+      strokeX = new Float64Array(n * 4);
+      strokeY = new Float64Array(n * 4);
+    }
+    const cum = strokeCum;
+    cum[0] = 0;
+    for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
     const total = cum[n - 1];
     if (total < 0.5) return;
     const base = id * 13.37 + seed;
-    const left: Vec[] = [];
-    const right: Vec[] = [];
+    // The outline: the left edge forward (0 to n - 1), then the right edge back (n to 2n - 1).
+    const xs = strokeX;
+    const ys = strokeY;
+    const m = n * 2;
     for (let i = 0; i < n; i++) {
       const a = pts[Math.max(0, i - 1)];
       const b = pts[Math.min(n - 1, i + 1)];
@@ -148,10 +180,25 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       const h = (w * press * (0.22 + 0.78 * end)) / 2;
       const cx = pts[i].x + nx * off;
       const cy = pts[i].y + ny * off;
-      left.push({ x: cx + nx * h, y: cy + ny * h });
-      right.push({ x: cx - nx * h, y: cy - ny * h });
+      xs[i] = cx + nx * h;
+      ys[i] = cy + ny * h;
+      xs[m - 1 - i] = cx - nx * h;
+      ys[m - 1 - i] = cy - ny * h;
     }
-    polygon(path, [...left, ...right.reverse()]);
+    // Wound as every other stroke (see polygon).
+    let area = 0;
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m;
+      area += xs[i] * ys[j] - xs[j] * ys[i];
+    }
+    if (area < 0) {
+      path.moveTo(xs[m - 1], ys[m - 1]);
+      for (let i = m - 2; i >= 0; i--) path.lineTo(xs[i], ys[i]);
+    } else {
+      path.moveTo(xs[0], ys[0]);
+      for (let i = 1; i < m; i++) path.lineTo(xs[i], ys[i]);
+    }
+    path.closePath();
   };
   /** A straight pen line from a to b, run on past both ends by over px, as a quick hand does. */
   const line = (a: Vec, b: Vec, w: number, id: number, over = 0): void => {

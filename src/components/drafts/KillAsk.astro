@@ -63,6 +63,16 @@ const box = [Math.floor(open.x0) - pad, -pad, BUTTON.half + pad - (Math.floor(op
       translate var(--dur-base) var(--ease-out),
       scale var(--dur-base) var(--ease-out);
   }
+  /* Laid out once ahead, unseen, while the page is idle (data-warm, for a frame or two), so its first opening does not
+     have to lay out its type and drawing from nothing at the moment the arm lets go of the button. */
+  .ask[data-warm]:not([open]) {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    display: block;
+    visibility: hidden;
+    pointer-events: none;
+  }
   .ask[data-in] {
     opacity: 1;
     translate: 0 0;
