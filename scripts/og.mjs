@@ -9,7 +9,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
   // Still (no intro) and ?rec (the arm's clock stopped): aim the claw over the name and run the arm to rest there.
   await page.goto(`${site.url}?rec&motion=still`, { waitUntil: 'networkidle' });
-  await page.addStyleTag({ content: '[data-bar], .hero .readout { visibility: hidden !important; }' });
+  await page.addStyleTag({ content: '[data-bar], [data-dbar], .hero .readout { visibility: hidden !important; }' });
   await page.waitForFunction(() => '__arm' in window);
   await page.evaluate(() => (window.__arm.aim(700, 250), window.__arm.tick(2500)));
   await page.screenshot({ path: new URL('../public/og.jpg', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'), type: 'jpeg', quality: 86 });

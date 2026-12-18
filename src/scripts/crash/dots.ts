@@ -3,7 +3,7 @@
 // shapes are drawn into it, then it is painted: only the dots that changed since the last frame, one fill colour per
 // level, so a frame costs what moved, not the screen.
 import { ADVANCE, FONT, type Bitmap } from './bitmaps';
-import { token } from '../../tokens';
+import { token } from '../tokens';
 
 export class Dots {
   cols = 0;

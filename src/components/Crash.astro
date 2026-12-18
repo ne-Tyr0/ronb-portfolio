@@ -5,8 +5,8 @@
 // are cleared with the ship; then the blue screen comes back and a terminal writes over it, top to bottom, repairing
 // the site, and the logo intro plays it back in. data-beat says which: crash, drop (the dot screen running down over
 // the blue), game or repair. Skip, or Esc, leaves. In still mode (data-still) there is no game: Restart.
-import Ron from '../Ron.astro';
-import { BEETLE } from '../../scripts/drafts/crash/bitmaps';
+import Ron from './Ron.astro';
+import { BEETLE } from '../scripts/crash/bitmaps';
 
 // The culprit, drawn in dots as the game draws it: the bug that crashed the site.
 const bug = BEETLE[0]!;

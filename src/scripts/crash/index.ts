@@ -5,7 +5,7 @@
 // and the page restarts with the logo intro. Skip, or Esc, goes straight there. In still mode the crash screen shows
 // at 100% with Restart, and nothing moves. stills() shows one beat as it looks mid-way (?crash=crash, game or repair),
 // for the design stills.
-import { time, token } from '../../tokens';
+import { time, token } from '../tokens';
 import { Dots } from './dots';
 import { Wave, type End, type Input } from './game';
 import { draw, sample } from './scene';
@@ -88,7 +88,7 @@ function open(o: Options): void {
   document.documentElement.style.overflow = 'hidden';
   // Everything else on the page is out of reach while it is down.
   inerted = [...document.body.children].filter(
-    (el) => el !== root && !el.hasAttribute('data-dintro') && !(el instanceof HTMLScriptElement) && !el.hasAttribute('inert'),
+    (el) => el !== root && !el.matches('[data-intro-root], [data-dintro]') && !(el instanceof HTMLScriptElement) && !el.hasAttribute('inert'),
   );
   for (const el of inerted) el.setAttribute('inert', '');
   skip?.focus({ preventScroll: true });

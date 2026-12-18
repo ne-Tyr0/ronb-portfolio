@@ -1,11 +1,18 @@
 ---
+// The home page. Its header is the nav strip (DESIGN.md "Nav strip"): the arm presses every switch, and Kill, behind
+// its guard, asks first (KillAsk) and then crashes the site (Crash). The marks are the draft switchboard's defaults:
+// the RON wordmark in the header, the name in type in the hero, the TA mark in the footer, the intro and the tab.
 import Base from '../layouts/Base.astro';
-import Nav from '../components/Nav.astro';
+import StripBar from '../components/StripBar.astro';
+import Strip from '../components/Strip.astro';
 import Hero from '../components/Hero.astro';
 import Work from '../components/Work.astro';
 import About from '../components/About.astro';
 import Footer from '../components/Footer.astro';
+import Mark from '../components/Mark.astro';
 import Intro from '../components/Intro.astro';
+import KillAsk from '../components/KillAsk.astro';
+import Crash from '../components/Crash.astro';
 ---
 
 <Base
@@ -13,12 +20,22 @@ import Intro from '../components/Intro.astro';
   description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools."
   intro
 >
-  <Nav home />
+  <StripBar />
   <main id="main" tabindex="-1">
-    <Hero />
+    <Hero>
+      <Strip slot="top" />
+    </Hero>
     <Work />
     <About />
   </main>
-  <Footer home />
+  <Footer home>
+    <Fragment slot="ident"><Mark /><span class="sr-only">Ron Araneta</span></Fragment>
+  </Footer>
   <Intro />
+  <KillAsk />
+  <Crash />
 </Base>
+
+<script>
+  import '../scripts/strip/index';
+</script>

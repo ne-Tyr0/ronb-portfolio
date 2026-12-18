@@ -1,16 +1,17 @@
 ---
 // The nav strip (DESIGN.md "Nav strip"), the owner's pick of three stills: the page's own header, rule and type
 // across the top (RON on the left, the sections in the middle, the kill switch on the right, after their sketch), and
-// only the switches drawn in the arm's ink (src/scripts/drafts/ink-svg.ts), hanging under the rule where the arm
+// only the switches drawn in the arm's ink (src/scripts/strip/ink-svg.ts), hanging under the rule where the arm
 // works. The arm does every click: a visitor's click is only the order, and the claw presses the switch with a rod
-// that slides out of its centre (src/scripts/drafts/nav-strip.ts). Kill is a push button like the sections', behind a
+// that slides out of its centre (src/scripts/strip). Kill is a push button like the sections', behind a
 // guard plate: a click has the arm swing the guard aside, the next has it press the button (and the page asks first,
-// components/drafts/KillAsk.astro); a click on the open guard has the arm let it swing back. In the hero's header;
-// with `bar`, the same strip without the hardware, for the bar that follows the page.
-import Mark from '../Mark.astro';
-import Ron from '../Ron.astro';
-import { sections } from '../../data/sections';
-import { BUTTON, GUARD, button, killSwitch, plateBox } from '../../scripts/drafts/ink-svg';
+// components/KillAsk.astro); a click on the open guard has the arm let it swing back. In the hero's header;
+// with `bar`, the same strip without the hardware, for the bar that follows the page. The name is the RON wordmark
+// (data-show: l the TA mark, w the wordmark; the draft page's switchboard changes it).
+import Mark from './Mark.astro';
+import Ron from './Ron.astro';
+import { sections } from '../data/sections';
+import { BUTTON, GUARD, button, killSwitch, plateBox } from '../scripts/strip/ink-svg';
 
 interface Props {
   bar?: boolean;
@@ -23,7 +24,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
 ---
 
 <div class:list={['strip', { bar }]} data-strip={bar ? 'bar' : 'hero'}>
-  <a class="ident spot" href="#top" data-spot="nav" data-strip-top>
+  <a class="ident spot" href="#top" data-spot="nav" data-show="w" data-strip-top>
     <span class="m-logo"><Mark size="var(--strip-mark)" /></span>
     <span class="m-word"><Ron size="var(--strip-word)" /></span>
     <span class="m-name">Ron Araneta</span>
@@ -308,6 +309,47 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
   @media (width < 48rem), (width < 64rem) and (orientation: portrait) {
     .tag {
       display: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* The marks in a place (.spot, data-show): the TA mark (l), the RON wordmark (w), both, or neither, when the name is
+     shown in type. Shown marks leave the name for screen readers. */
+  .spot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .spot .m-logo,
+  .spot .m-word {
+    display: none;
+    line-height: 0;
+  }
+  .spot[data-show~='l'] .m-logo,
+  .spot[data-show~='w'] .m-word {
+    display: inline-block;
+  }
+  .spot:is([data-show~='l'], [data-show~='w']) .m-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Phones: the header shows a mark only; with neither chosen, the TA mark stands in. */
+  @media (width < 48rem) {
+    [data-spot='nav'] .m-name {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    [data-spot='nav'][data-show=''] .m-logo {
+      display: inline-block;
     }
   }
 </style>

@@ -1,0 +1,34 @@
+---
+// The bar that follows the page with the nav strip (DESIGN.md "Nav strip"): the strip again, without the hardware,
+// slid in once the hero's header has gone. Its switches send the page back up to the arm first (src/scripts/strip).
+// The pages without the arm keep components/Nav.astro.
+import Strip from './Strip.astro';
+---
+
+<header class="dbar" data-dbar data-away>
+  <Strip bar />
+</header>
+
+<style>
+  .dbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    min-block-size: var(--bar-h);
+    padding-inline: var(--margin);
+    border-block-end: var(--border);
+    background: var(--c-ground);
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      visibility 0s linear;
+  }
+  .dbar:is([data-away], [data-hidden]) {
+    translate: 0 calc(-100% - var(--hair));
+    visibility: hidden;
+    transition:
+      translate var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+</style>

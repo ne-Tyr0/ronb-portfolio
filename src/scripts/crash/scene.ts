@@ -5,7 +5,7 @@
 // keeps the readouts along the foot.
 import { BEETLE, CAP, FLAME, HEART, HEART_OFF, MITE, SHIP, SHOT, SPIT, STAR, type Bitmap } from './bitmaps';
 import { Dots } from './dots';
-import { px } from '../../tokens';
+import { px } from '../tokens';
 
 export type Kind = 'beetle' | 'mite';
 export interface Bug {

@@ -6,8 +6,9 @@
 // it. This page is the home page with that header, and a switchboard for the marks: the TA mark and the RON wordmark,
 // each on or off in each place (the name, the hero's name, the footer, the intro, the tab). ?nav= hero= foot= intro=
 // tab=, each l (mark), w (wordmark), b (both) or n (neither). The keyboard always goes at once. The kill switch asks
-// first (components/drafts/KillAsk.astro), then crashes the site (components/drafts/Crash.astro): ?crash=crash, game
-// or repair shows a beat still, for the design stills; ?ask shows the prompt, armed.
+// first (components/KillAsk.astro), then crashes the site (components/Crash.astro): ?crash=crash, game or repair shows
+// a beat still, for the design stills; ?ask shows the prompt, armed. Shipped on the home page 2026-12-18 with the
+// switchboard's defaults; this page stays as the switchboard (src/scripts/drafts/marks.ts).
 import Base from '../../layouts/Base.astro';
 import Hero from '../../components/Hero.astro';
 import Work from '../../components/Work.astro';
@@ -15,9 +16,10 @@ import About from '../../components/About.astro';
 import Footer from '../../components/Footer.astro';
 import Mark from '../../components/Mark.astro';
 import Ron from '../../components/Ron.astro';
-import Strip from '../../components/drafts/Strip.astro';
-import Crash from '../../components/drafts/Crash.astro';
-import KillAsk from '../../components/drafts/KillAsk.astro';
+import Strip from '../../components/Strip.astro';
+import StripBar from '../../components/StripBar.astro';
+import Crash from '../../components/Crash.astro';
+import KillAsk from '../../components/KillAsk.astro';
 import taRaw from '../../assets/ta-mark.svg?raw';
 import ronRaw from '../../assets/ron-mark.svg?raw';
 import { url } from '../../lib/url';
@@ -51,9 +53,7 @@ const spots = [
     })();
   </script>
 
-  <header class="dbar" data-dbar data-away>
-    <Strip bar />
-  </header>
+  <StripBar />
 
   <main id="main" tabindex="-1">
     <Hero>
@@ -124,78 +124,19 @@ const spots = [
 </Base>
 
 <script>
-  import '../../scripts/drafts/nav-strip';
-  if (new URLSearchParams(location.search).has('crash')) void import('../../scripts/drafts/crash').then((m) => m.stills());
+  import '../../scripts/strip/index';
+  import '../../scripts/drafts/marks';
+  if (new URLSearchParams(location.search).has('crash')) void import('../../scripts/crash').then((m) => m.stills());
 </script>
 
 <style is:global>
-  /* The switchboard's places (data-spot, data-show set by the script): the mark, the wordmark, both, or neither, when
-     the name is shown in type. Shown marks leave the name for screen readers. */
-  .spot {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .spot .m-logo,
-  .spot .m-word {
-    display: none;
-    line-height: 0;
-  }
-  .spot[data-show~='l'] .m-logo,
-  .spot[data-show~='w'] .m-word {
-    display: inline-block;
-  }
-  .spot:is([data-show~='l'], [data-show~='w']) .m-name {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+  /* The marks in the hero's name (.spot: components/Strip.astro). */
   .hero-spot {
     gap: var(--space-5);
-  }
-  /* Phones: the header shows a mark only; with neither chosen, the TA mark stands in. */
-  @media (width < 48rem) {
-    [data-spot='nav'] .m-name {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    [data-spot='nav'][data-show=''] .m-logo {
-      display: inline-block;
-    }
   }
 </style>
 
 <style>
-  /* The bar that follows the page: the strip again, without the hardware, slid in once the hero's header has gone. */
-  .dbar {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 6;
-    display: flex;
-    align-items: center;
-    min-block-size: var(--bar-h);
-    padding-inline: var(--margin);
-    border-block-end: var(--border);
-    background: var(--c-ground);
-    transition:
-      translate var(--dur-base) var(--ease-out),
-      visibility 0s linear;
-  }
-  .dbar:is([data-away], [data-hidden]) {
-    translate: 0 calc(-100% - var(--hair));
-    visibility: hidden;
-    transition:
-      translate var(--dur-base) var(--ease-out),
-      visibility 0s linear var(--dur-base);
-  }
-
   /* The draft intro, as "Logo intro: Seam": the pen draws, the ink fills, the pen runs on into a horizon line, and
      the dark parts along it. */
   .dintro {

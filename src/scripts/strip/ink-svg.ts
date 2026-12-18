@@ -1,7 +1,7 @@
 // The strip's hardware (DESIGN.md "Nav strip"), drawn in the arm's own hand: every line twice, a little off the true
-// line, overshooting its ends a touch, with fine hatching on the shaded side. Made at build time (src/components/drafts/
+// line, overshooting its ends a touch, with fine hatching on the shaded side. Made at build time (src/components/
 // Strip.astro) from a fixed seed per part, so each part wobbles its own way and the same way on every load. The parts
-// that move are groups the page moves (src/scripts/drafts/nav-strip.ts): a push button's barrel slides up into its
+// that move are groups the page moves (src/scripts/strip): a push button's barrel slides up into its
 // nut; the kill switch's guard swings aside on its pin. Units are the drawings' own; the page scales them with the arm.
 
 /** A push button, hanging from the bar's rule: a nut, and a ribbed barrel that slides up into it. Its underside, out,

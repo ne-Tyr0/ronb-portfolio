@@ -937,6 +937,33 @@ Owner: "push to github, then start optimizing the new additions" (there was noth
 
 **Checked.** Check, build and contrast pass (11 of 11). By real clicks, the arm makes all five pushes, the prompt asks, No, the cover shuts, Yes crashes, at 1440, 1920, 962 and 390. The keyboard path, the crash and back, still mode and the prompt's own keys work as before. A resize in the middle of a press leaves the next click working as before at three sizes, with no errors. The home page matches the live site pixel for pixel at 1440 and 390.
 
+## Nav strip on the home page (2026-12-18)
+
+Owner: "The draft looks good, push it to the main page". The home page now has what /drafts/nav/ showed, without the switchboard.
+
+**What moved.**
+- The hero's header is the nav strip: RON on the left, the sections with their push buttons hanging under the rule, and Kill behind its guard plate at the right. The arm presses every switch, as on the draft.
+- The bar that follows the page is the strip again, without the hardware (components/StripBar.astro). Its switches send the page back up to the arm first.
+- Kill asks first (KillAsk.astro) and crashes the site (Crash.astro). When the site comes back, the home page's own logo intro plays again: Intro.astro now replays on an 'intro-replay' event, which the strip sends when it restarts the site. Still mode has no intro, as before.
+- The marks are the switchboard's defaults, as the draft showed them: the RON wordmark in the header, the name in type in the hero, the TA mark alone in the footer (the name kept for screen readers), the TA mark in the intro and the tab.
+- The share image (public/og.jpg) is made again from the new hero, with the strip in its header.
+
+**Where the code lives now.** The parts are no longer drafts: components/Strip.astro, StripBar.astro, KillAsk.astro and Crash.astro; src/scripts/strip (the strip and Kill, and the ink drawings in ink-svg.ts) and src/scripts/crash. /drafts/nav/ stays as the switchboard, built from the same parts. Its own marks code and its own intro are in src/scripts/drafts/marks.ts, so the marks for each place can still be tried there.
+
+**Left as is.** The 404 page and the specimen keep the old bar (Nav.astro). The strip needs the arm, and only the home page has it.
+
+**Checked.**
+- Check, build and contrast pass. The audit finds no problems: axe at 1440 and 390 on the home page, the specimen and the 404, and the keyboard pass. Kill is in the tab order, between Contact and the arm.
+- The speed budgets are all met. The home page's JS grows from 22.9 to 28.4 KB gzipped (the budget is 170). On cold loads of the slowed phone, a tap on the arm answers in 176 to 328 ms against 160 to 384 ms for the live build, and the name paints in 1.8 to 2.0 s against 1.4 to 2.1 s. Both builds were measured in the same runs. The machine was busy, and the live build missed the 200 ms tap budget there too.
+- Real clicks with no ?rec, at 1440, 1024 and 390 (touch), all with no errors:
+  - the arm presses Work;
+  - Kill from the bar takes the page back up and has the guard swung aside;
+  - the arm presses Kill and the prompt asks; No, then the cover shuts;
+  - Kill again and Yes: the site crashes, and Skip brings it back at its top, with the intro playing and focus on Kill.
+- Still mode at 1440 and 390 goes through the same steps at once, with no arm and no intro.
+- The home page matches the draft pixel for pixel at 1440, 1024 and 390, apart from two live status dots caught at different moments.
+- The draft page still sets the marks from its address, its switchboard still changes them, and its own intro still plays, also after the crash.
+
 ## Rejected
 | What | Why |
 | --- | --- |

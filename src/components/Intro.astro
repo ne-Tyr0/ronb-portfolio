@@ -22,6 +22,18 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
   const root = document.documentElement;
   const el = document.querySelector<HTMLElement>('[data-intro-root]');
   if (el && root.dataset.intro === 'play') run(el);
+  // Again when the site restarts after the kill switch's crash (src/scripts/strip), in full motion only: from the
+  // start, on a frame of its own, so the animations begin again.
+  document.addEventListener('intro-replay', () => {
+    if (!el || root.dataset.motion === 'still') return;
+    for (const a of el.getAnimations({ subtree: true })) a.cancel();
+    root.dataset.intro = 'done';
+    delete root.dataset.introSkip;
+    requestAnimationFrame(() => {
+      root.dataset.intro = 'play';
+      run(el);
+    });
+  });
 
   function run(el: HTMLElement) {
     let over = false;
