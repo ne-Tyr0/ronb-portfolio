@@ -1,29 +1,36 @@
 // The crash screen's script (DESIGN.md "Crash screen"), loaded only when the kill switch fires. crash() runs the
-// sequence: the page cuts to the blue screen and the dump counts to 100%; the dot screen runs down over it and the
-// bugs break out of the frame into their formation; one wave; the bubble's verdict; the cut back to blue, and the
-// terminal writes the repair over it, the dark coming down with each line, until the writing head runs to the foot
-// and the page restarts with the logo intro. Skip, or Esc, goes straight there. In still mode the crash screen shows
-// at 100% with Restart, and nothing moves. stills() shows one beat as it looks mid-way (?crash=crash, game or repair),
-// for the design stills.
-import { time, token } from '../tokens';
+// sequence: the page cuts to the blue screen, which holds at 0% while it is read, and the dump counts to 100%; the
+// cut into the game (cuts/bugs.ts: the bugs break out of the frame and eat through the blue on their way to their
+// formation); one wave; the bubble's verdict; the cut back to blue, and the terminal writes the repair over it, the
+// dark coming down with each line; the cut out (cuts/crt.ts: the screen switches off to a dot) and the page restarts
+// with the logo intro, whose pen takes the dot. Skip, or Esc, goes straight there. In still mode the crash screen shows at 100% with
+// Restart, and nothing moves. stills() shows one beat as it looks mid-way (?crash=crash, game or repair), for the
+// design stills. /drafts/crash/ swaps the cuts (useCut) and plays them on their own (rehearse).
+import { time } from '../tokens';
+import type { Cut, Hand, Stage } from './cut';
+import { cut as bugs } from './cuts/bugs';
+import { cut as crt } from './cuts/crt';
 import { Dots } from './dots';
 import { Wave, type End, type Input } from './game';
-import { draw, sample } from './scene';
+import { PER, ROWS, draw, sample } from './scene';
 
 export interface Options {
   still: boolean;
-  /** Put the page back: at its top, the kill switch safe, the intro playing. The crash screen goes after it. */
-  restart: () => void;
+  /** Put the page back: at its top, the kill switch safe, the intro playing (taking the cut's hand, if it left one).
+   *  The crash screen goes after it. */
+  restart: (hand?: Hand) => void;
 }
 
 const root = document.querySelector<HTMLElement>('[data-crash]');
+const tube = root?.querySelector<HTMLElement>('[data-tube]');
+const bsod = root?.querySelector<HTMLElement>('[data-bsod]');
+const fx = root?.querySelector<HTMLCanvasElement>('[data-fx]');
 const canvas = root?.querySelector<HTMLCanvasElement>('[data-dots]');
 const pct = root?.querySelector<HTMLElement>('[data-pct]');
 const term = root?.querySelector<HTMLElement>('[data-term]');
 const termText = root?.querySelector<HTMLElement>('[data-term-text]');
 const termEdge = root?.querySelector<HTMLElement>('[data-term-edge]');
 const game = root?.querySelector<HTMLElement>('[data-game]');
-const wipe = root?.querySelector<HTMLElement>('[data-wipe]');
 const culprit = root?.querySelector<SVGElement>('.culprit');
 const skip = root?.querySelector<HTMLButtonElement>('[data-crash-skip]');
 const say = root?.querySelector<HTMLElement>('[data-crash-say]');
@@ -94,25 +101,31 @@ function open(o: Options): void {
   skip?.focus({ preventScroll: true });
 }
 
-function close(): void {
+function close(hand?: Hand): void {
   if (!root || !opts) return;
   const o = opts;
   opts = null;
   run++;
   cancelAnimationFrame(raf);
-  for (const a of root.getAnimations({ subtree: true })) a.cancel();
   for (const el of inerted) el.removeAttribute('inert');
   inerted = [];
   document.documentElement.style.overflow = '';
-  o.restart();
-  // The intro is up over it by the next frame or two (it starts on a frame of its own); then it goes.
+  o.restart(hand);
+  // The intro is up over it by the next frame or two (it starts on a frame of its own); then it goes, and only then
+  // is it put back, so a cut that ended dark stays dark until the intro covers it.
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       if (opts) return;
       root.hidden = true;
       beat('crash');
-      if (term) term.style.cssText = '';
-      if (termEdge) termEdge.style.cssText = '';
+      for (const a of root.getAnimations({ subtree: true })) a.cancel();
+      for (const el of [tube, bsod, game, term, termEdge]) if (el) el.style.cssText = '';
+      // Whatever a cut added (its lights, its canvases), but what it handed the intro, which is the intro's now.
+      for (const el of root.querySelectorAll('[data-cut-part]')) el.remove();
+      if (fx) {
+        fx.hidden = true;
+        fx.width = fx.height = 0;
+      }
       if (termText) termText.textContent = '';
       if (say) say.textContent = '';
     }),
@@ -197,9 +210,51 @@ addEventListener('resize', () => {
   wave.fit(dots);
 });
 
-/** The dot screen runs down over the blue behind a hairline, the bugs still in their frame. */
+// ---- The cuts: the bugs eat through into the game, and the CRT switches off out of the repair.
+const site: Cut = {
+  ready: (s, part) => (part === 'into' ? bugs : crt).ready?.(s, part),
+  into: (s) => bugs.into(s),
+  out: (s) => crt.out(s),
+};
+let cut: Cut = site;
+/** For /drafts/crash/: the cuts to play, or the site's again. */
+export const useCut = (c: Cut | null): void => {
+  cut = c ?? site;
+};
+
+/** What a cut works with, for this run. */
+function stage(my: number): Stage | null {
+  if (!root || !tube || !bsod || !game || !term || !termText || !termEdge || !fx) return null;
+  return {
+    root,
+    tube,
+    bsod,
+    game,
+    term,
+    text: termText,
+    edge: termEdge,
+    fx,
+    dots,
+    state: wave?.g ?? null,
+    step(dt) {
+      if (!wave || my !== run) return;
+      wave.update(dt, keys);
+      frame();
+    },
+    live: () => my === run,
+  };
+}
+
+/** The dump at 100%, before the cut into the game: the cut gets ready while it holds. */
+async function hold(my: number): Promise<void> {
+  const s = stage(my);
+  if (s) cut.ready?.(s, 'into');
+  await sleep(time('--crash-wait'));
+}
+
+/** The cut into the game: the dot screen is fitted and the wave set up, the bugs in their frame, then the cut. */
 async function drop(my: number): Promise<void> {
-  if (!canvas || !game || !wipe) return;
+  if (!canvas || !game || my !== run) return;
   beat('drop');
   dots = new Dots(canvas);
   dots.fit();
@@ -210,14 +265,10 @@ async function drop(my: number): Promise<void> {
   // For the tests, as the arm's ?rec: the wave, its screen and its input.
   if (new URLSearchParams(location.search).has('rec')) Object.assign(window, { __crash: { wave, dots, keys } });
   frame();
-  const H = root?.clientHeight ?? innerHeight;
-  const timing = { duration: time('--crash-drop'), easing: token('--ease-in-out'), fill: 'forwards' as const };
-  const a = game.animate({ clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'] }, timing);
-  wipe.animate({ transform: ['translateY(0)', `translateY(${H}px)`] }, timing);
-  await a.finished.catch(() => void 0);
+  const s = stage(my);
+  if (s) await cut.into(s);
   if (my !== run) return;
   beat('game');
-  for (const x of game.getAnimations()) x.cancel();
   canvas.focus({ preventScroll: true });
   if (say) say.textContent = `${wave.g.bugs.length} bugs loose. Move with the arrow keys or A and D, fire with Space.`;
 }
@@ -253,8 +304,8 @@ function play(my: number): Promise<{ fixed: number; of: number; end: End }> {
   });
 }
 
-/** The cut back to blue, and the terminal writes the repair over it. */
-async function repair(my: number, fixed: number, of: number): Promise<void> {
+/** The cut back to blue, and the terminal writes the repair over it; then the cut out, and what it hands on. */
+async function repair(my: number, fixed: number, of: number): Promise<Hand | void> {
   beat('repair');
   wave = null;
   if (pct) pct.textContent = '100';
@@ -283,14 +334,12 @@ async function repair(my: number, fixed: number, of: number): Promise<void> {
   if (my !== run) return;
   write(done, 'restarting ');
   if (say) say.textContent = 'Restarting.';
+  const s = stage(my);
+  if (s) cut.ready?.(s, 'out');
   await sleep(time('--crash-line') * 2);
-  if (my !== run || !termEdge || !term) return;
-  // The writing head runs to the foot, and the screen is the page's dark.
-  const t = `${time('--crash-run')}ms ${token('--ease-in-out')}`;
-  term.style.transition = `clip-path ${t}`;
-  termEdge.style.transition = `transform ${t}`;
-  edgeTo(root?.clientHeight ?? innerHeight);
-  await sleep(time('--crash-run'));
+  if (my !== run) return;
+  // The cut out: the screen is the page's dark, perhaps with something for the intro.
+  if (s) return cut.out(s);
 }
 
 export async function crash(o: Options): Promise<void> {
@@ -299,18 +348,40 @@ export async function crash(o: Options): Promise<void> {
   const my = ++run;
   if (pct) pct.textContent = o.still ? '100' : '0';
   if (o.still) return;
-  await dump(my);
-  await sleep(time('--crash-wait'));
+  await sleep(time('--crash-read'));
   if (my !== run) return;
+  await dump(my);
+  if (my !== run) return;
+  await hold(my);
   await drop(my);
   if (my !== run) return;
   const r = await play(my);
   if (my !== run) return;
-  await repair(my, r.fixed, r.of);
-  if (my === run) close();
+  const hand = await repair(my, r.fixed, r.of);
+  if (my === run) close(hand ?? undefined);
 }
 
-skip?.addEventListener('click', close);
+/** For /drafts/crash/: the crash from a cut on, to try the cuts without the read and the dump. into: the blue screen
+ *  at 100%, the cut into the game, the game, the repair and the cut out. out: the repair, as after a clean wave, and
+ *  the cut out. */
+export async function rehearse(part: 'into' | 'out', o: Options): Promise<void> {
+  if (!root || live() || o.still) return;
+  open(o);
+  const my = ++run;
+  if (pct) pct.textContent = '100';
+  let r = { fixed: PER * ROWS.length, of: PER * ROWS.length };
+  if (part === 'into') {
+    await hold(my);
+    await drop(my);
+    if (my !== run) return;
+    r = await play(my);
+    if (my !== run) return;
+  }
+  const hand = await repair(my, r.fixed, r.of);
+  if (my === run) close(hand ?? undefined);
+}
+
+skip?.addEventListener('click', () => close());
 
 /** One beat, as it looks mid-way, for the design stills. */
 export function stills(): void {

@@ -12,6 +12,12 @@ html {
   background: var(--c-ground);
   /* Section links land below the bar that follows the page. */
   scroll-padding-block-start: var(--bar-h);
+  /* No scrollbar (owner): it came and went with the crash and the intro, and moved the middle of the screen as it
+     did. The page still scrolls by wheel, touch, keys and the strip's links. */
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
 }
 
 body {

@@ -8,8 +8,10 @@
 // click on the open plate has the rod knock it off its detent, and it swings back down. The keyboard always goes at
 // once, and so does still mode, without the arm. No switch ever moves without the arm, but for the guard swinging
 // shut once let go, and shut again when the site restarts. The restart asks for the logo intro with an
-// 'intro-replay' event (components/Intro.astro; the draft's own intro on the draft page).
+// 'intro-replay' event (components/Intro.astro; the draft's own intro on the draft page), handing it what the crash
+// screen's last cut left for it (the CRT's dot, which the intro's pen takes).
 import { easing, time } from '../tokens';
+import type { Hand } from '../crash/cut';
 import type { CanRequest, PressRequest, PrimeRequest, RodRequest } from '../arm/index';
 import type { Keepout, Vec } from '../arm/rig';
 import { BUTTON, BUTTON_CONE, GUARD, KILL_CONE, PLATE_DEPTH, plateOutline, plateTransforms, swung } from './ink-svg';
@@ -659,7 +661,7 @@ if (guardSvg && plateG && depthG && killBarrel) {
   });
 
   /** The site back: at its top, the switch shut and safe, the intro playing over it, focus back on the switch. */
-  const restart = (): void => {
+  const restart = (hand?: Hand): void => {
     stop();
     hold = 0;
     closing = false;
@@ -670,7 +672,7 @@ if (guardSvg && plateG && depthG && killBarrel) {
     state('safe');
     busy = false;
     scrollTo({ top: 0, behavior: 'instant' });
-    document.dispatchEvent(new CustomEvent('intro-replay'));
+    document.dispatchEvent(new CustomEvent('intro-replay', { detail: hand ?? null }));
     killBtn?.focus({ preventScroll: true });
     warm([nudgeRod]);
   };

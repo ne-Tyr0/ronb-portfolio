@@ -5,6 +5,36 @@
 import { ADVANCE, FONT, type Bitmap } from './bitmaps';
 import { token } from '../tokens';
 
+export interface Grid {
+  /** The pitch, CSS px; the columns and rows; where the grid starts, CSS px (it is centred, so the leftover is even on
+   *  both sides); a dot's side, CSS px (the pitch less the gap). */
+  pitch: number;
+  cols: number;
+  rows: number;
+  ox: number;
+  oy: number;
+  dot: number;
+}
+
+/** The grid for a screen of w by h CSS px: the pitch from the shorter side, so a ship is as big on a phone held either
+ *  way, within the pitch tokens. */
+export function grid(w: number, h: number): Grid {
+  const min = parseFloat(token('--dot-pitch-min')) || 4;
+  const max = parseFloat(token('--dot-pitch-max')) || 9;
+  const across = parseFloat(token('--dot-across')) || 170;
+  const pitch = Math.max(min, Math.min(max, Math.round(Math.min(w, h * 1.4) / across)));
+  const cols = Math.floor(w / pitch);
+  const rows = Math.floor(h / pitch);
+  return {
+    pitch,
+    cols,
+    rows,
+    ox: Math.floor((w - cols * pitch) / 2),
+    oy: Math.floor((h - rows * pitch) / 2),
+    dot: Math.max(1, pitch - Math.max(1, Math.round(pitch * 0.2))),
+  };
+}
+
 export class Dots {
   cols = 0;
   rows = 0;
@@ -26,20 +56,12 @@ export class Dots {
     this.ctx = ctx;
   }
 
-  /** Size the grid to the canvas's box: the pitch from the shorter side, so a ship is as big on a phone held either
-   *  way, within the pitch tokens. */
+  /** Size the grid to the canvas's box (grid()). */
   fit(): void {
     const r = this.canvas.getBoundingClientRect();
     const w = Math.max(1, r.width);
     const h = Math.max(1, r.height);
-    const min = parseFloat(token('--dot-pitch-min')) || 4;
-    const max = parseFloat(token('--dot-pitch-max')) || 9;
-    const across = parseFloat(token('--dot-across')) || 170;
-    this.pitch = Math.max(min, Math.min(max, Math.round(Math.min(w, h * 1.4) / across)));
-    this.cols = Math.floor(w / this.pitch);
-    this.rows = Math.floor(h / this.pitch);
-    this.ox = Math.floor((w - this.cols * this.pitch) / 2);
-    this.oy = Math.floor((h - this.rows * this.pitch) / 2);
+    ({ pitch: this.pitch, cols: this.cols, rows: this.rows, ox: this.ox, oy: this.oy } = grid(w, h));
     this.buf = new Uint8Array(this.cols * this.rows);
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = Math.round(w * this.dpr);

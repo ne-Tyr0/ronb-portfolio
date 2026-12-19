@@ -986,6 +986,90 @@ Owner, asked whether the 404 page and the specimen should get a header in the st
   - Kill lands on the home page, the intro plays and the arm pushes the guard aside, about 5 s after the click.
 - The home page's tests pass as before at 1440, 1024 and 390 and in still mode: all six pushes, the prompt, the crash and the restart. It still matches the draft.
 
+## Crash cuts (2026-12-19)
+
+Owner's notes: "the blue screen feels too short, add a few more seconds before dumping, then make 3 drafts for a better transition animation (not the animated logo refresh). the slide animation feels too static and basic and it doesn't seem to fit the vibe." Answers:
+- Hold at 0% first.
+- Both slides: the blue screen to the game, and the end of the repair to the logo intro.
+- All four directions: CRT power cycle, the screen turns to dots, bugs eat through, signal tear. So there are four drafts, not three.
+- 2 to 3 s each.
+
+**The hold (home page and drafts).** The blue screen now holds still at 0% for 2.5 s (`--crash-read`) so its words can be read. Then the dump counts as before. Nothing else in the home page's crash changes: it keeps the slide until the owner picks a cut.
+
+**The drafts** (/drafts/crash/). This is the home page with a "Crash cuts" panel.
+- Pick A to D, or the slide for comparison. "Play into the game" or "Play the end" plays just that part. Kill plays the whole crash with the picked cut. The address keeps the pick (?cut=crt, matrix, bugs, tear or slide).
+- Each cut runs 2.4 s into the game (`--crash-cut`) and 2.2 s at the end (`--crash-cut-out`). The end leaves the page's dark, where the logo intro starts.
+
+The four cuts:
+- **A, CRT power cycle.**
+  - Into: the blue screen flares, collapses to a bright line, then the line to a dot. The dot's afterglow drops fast, then dies slowly on the dark. Then a speck of light, a line, and the dot screen opens out of it, bright at first and dim for a moment as it warms.
+  - End: the repair's screen switches off the same way.
+  - Only transforms and opacity move. The light is a pane of the text colour over the screen: a brightness filter built a layer mid-cut and dropped frames.
+- **B, the screen turns to dots.**
+  - Into: the blue screen drops its resolution in steps until each block is one cell of the game's own dot grid. A refresh bar runs down it, and behind the bar the words are dots on the dark. Then a wave of light spreads from the bug's frame across the whole grid, the words going out behind it. What is left is the game's first frame, dot for dot.
+  - End: the same, with the wave starting from the cursor. Then a last bar switches the grid off.
+- **C, bugs eat through.**
+  - Into: the bugs pour out of the culprit's frame in a curve, biting the blue screen as they go. The holes spread until the sheet is gone, while the game's own entry plays underneath.
+  - End: the bugs run a lap round the screen (along the foot, up, along the top, back down) and eat the repair away.
+- **D, signal tear.**
+  - Into: the frozen screen loses its signal, a field at a time (`--crash-field`, 15 a second). Bands slip sideways, rows stall and repeat, the picture rolls, hairlines flash, worse and worse. Then it drops out band by band from the foot up, each band sagging a row and then falling under its own weight.
+  - Rows move in steps of the dot grid, so the tear lines up with the dots.
+
+**How.**
+- The crash's two cuts can now be swapped (src/scripts/crash/cut.ts). The sequence calls the cut's `into` and `out`, and a `ready` hook while the screen before holds still.
+- The blue screen and its parts sit in a tube (`.tube`) over the page's dark. A canvas (`.fx`) over them holds the cuts that paint.
+- B, C and D paint a picture of the crash screen, drawn into a canvas from the page itself: each character where the page set it, in its own font, and the drawings from their own shapes. The picture is taken while the screen holds still, because it costs about 40 ms and would otherwise hitch the first frame.
+- Each frame paints only what changed.
+- The game shares its dot grid's layout (`grid()` in dots.ts), so B and D land on its dots.
+
+**Checked.**
+- Check, build, contrast, audit and perf pass. JS is 28.6 KB, layout shift 0, and the home page's budgets are as before.
+- Filmed at 1440 by 900 and 390 by 844, with no errors.
+  - After each cut the game has focus and nothing is left over: no styles, lights or layers.
+  - After each end the crash is hidden, nothing is inert, and the page is at its top.
+- Frame rate in a windowed browser at 1440: all four run at about 60 fps. A single 33 to 50 ms frame shows now and then, about as often as with the slide on this machine.
+- The real Kill flow (the arm, the prompt, Yes) was run with each cut at 1440, and with C and the slide at 390.
+  - The count starts at about 2.6 s, then the cut, the game, Skip, and the restart with the intro.
+  - Still mode shows 100% at once with Restart, and nothing moves.
+
+**Open, for the owner.** Pick one cut, or keep the slide. The pick then replaces the slide on the home page and the others go. Answered below, in "Crash cuts picked".
+
+## Crash cuts picked (2026-12-19)
+
+Owner's notes: "Bugs eat through for playing into the game, then CRT power cycle for playing out. Then try to smoothen the transition from CRT power cycle to the logo animation because It feels inconsistent, or maybe just because there's a visible scroll wheel. If ever can we find a way to delete that scroll wheel."
+
+**The pick, on the home page.**
+- Into the game: C, the bugs eat through (2.4 s, `--crash-cut`).
+- Out of the repair: A, the CRT power cycle, now 1.5 s (`--crash-cut-out`).
+- The slide and its wipe are gone, with `--crash-drop` and `--crash-run`. The two cuts live in src/scripts/crash/cuts/ (bugs.ts, crt.ts and the shared kit.ts); B and D stay drafts in src/scripts/drafts/cuts/.
+
+**What was wrong with the hand-off.** Filmed in a windowed browser with Windows' classic scrollbars:
+- The CRT's dot died about 1.8 s after "Restarting.", then the screen sat plain black for about 0.9 s.
+- As the crash screen closed, the page's scrollbar came back on the right. The middle of the screen moved 7.5 px with it, so the logo did not draw where the dot had been.
+- Then the pen started, somewhere else.
+
+**The fix: the CRT's dot becomes the pen.**
+- Out of the repair, the screen now collapses toward the point where the logo's pen starts, not the middle of the screen. The point is read from the mark's drawing, so it holds at every size.
+- The out lights are grey, not blue, since they come off the dark repair.
+- The dot's afterglow drops fast, then dims slowly, and it never goes out: the screen is never plain black.
+- As the site restarts, the crash screen hands the dot to the logo intro (a `Hand`, through the strip's `intro-replay` event). The intro takes it on the same frame, in the same place and just as bright. It lights up as the pen sets off, rides the tip of the mark's first line round its loop, and goes out as the loop closes.
+- The tip is found from the stroke's dash as it draws. The mark's stroke does not scale, so its dash runs in screen pixels; the dot follows the ink exactly at 100% and 125% screen scaling.
+- Skip, Esc or a click during the intro drops the dot, and the intro runs as before. The first load's intro is unchanged.
+
+**No scrollbar.** The page no longer shows a scrollbar anywhere (`scrollbar-width: none` and its WebKit twin on the root). It still scrolls by wheel, touch, keys and the strip's links. Nothing on the page jumps sideways any more when the crash or the intro opens and closes.
+
+**The drafts page** (/drafts/crash/) now opens on "Site: C in, A out", and still has A to D on their own.
+
+**Checked.**
+- `tsc`, check, build, contrast, audit and perf all pass. JS is 29.2 KB. The phone's largest paint swings 1.5 to 2.5 s from run to run on this machine, within budget.
+- The whole crash from Kill on the home page, untouched until the formation lands, at 1440 and 390:
+  - the intro takes the dot, and there is no scrollbar at any point;
+  - afterwards the crash is hidden, no lights or layers are left, Kill is safe, nothing is inert, and the page is at its top;
+  - no errors.
+- Skip and Esc during the cut out, Skip during the dot, and a click while the dot rides the pen all leave nothing behind.
+- The Kill flow with every draft, and still mode, pass as before.
+- Filmed at 1440 and 390: "Restarting." to the switched-off dot to the pen with no gap and no jump.
+
 ## Rejected
 | What | Why |
 | --- | --- |

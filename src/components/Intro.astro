@@ -17,23 +17,99 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
 </div>
 
 <script>
-  import { time } from '../scripts/tokens';
+  import { time, token } from '../scripts/tokens';
 
   const root = document.documentElement;
   const el = document.querySelector<HTMLElement>('[data-intro-root]');
+  /** The crash screen's dot of light, when the site restarts from it (see pen()). */
+  let spark: HTMLElement | null = null;
   if (el && root.dataset.intro === 'play') run(el);
   // Again when the site restarts after the kill switch's crash (src/scripts/strip), in full motion only: from the
-  // start, on a frame of its own, so the animations begin again.
-  document.addEventListener('intro-replay', () => {
+  // start, on a frame of its own, so the animations begin again. The crash screen may hand over the dot its last cut
+  // left where the pen starts (scripts/crash/cuts/crt.ts); the pen takes it.
+  document.addEventListener('intro-replay', (e) => {
     if (!el || root.dataset.motion === 'still') return;
+    const hand = (e as CustomEvent<{ spark?: HTMLElement } | null>).detail;
     for (const a of el.getAnimations({ subtree: true })) a.cancel();
+    spark?.remove();
+    spark = null;
     root.dataset.intro = 'done';
     delete root.dataset.introSkip;
     requestAnimationFrame(() => {
       root.dataset.intro = 'play';
       run(el);
+      if (hand?.spark) pen(el, hand.spark);
     });
   });
+
+  /** The pen takes the crash screen's dot, on the frame the intro covers the crash screen, where the dot was and as
+   *  bright: it lights up as the pen sets off, rides the tip of the mark's first line round its loop, and goes out
+   *  as the loop closes. */
+  function pen(el: HTMLElement, dot: HTMLElement) {
+    const path = el.querySelector<SVGPathElement>('.top path');
+    const svg = path?.ownerSVGElement;
+    if (!path || !svg) return;
+    const cs = getComputedStyle(dot);
+    const light = parseFloat(cs.opacity) || 0;
+    const size = cs.transform === 'none' ? 1 : new DOMMatrixReadOnly(cs.transform).a;
+    for (const a of dot.getAnimations()) a.cancel();
+    spark = dot;
+    el.append(dot);
+    Object.assign(dot.style, { insetInlineStart: '0', insetBlockStart: '0' });
+    // The mark is two closed lines, drawn at once, each from its own start (the dash starts again on each); the dot
+    // rides the first, which is the path's first stretch.
+    const d = path.getAttribute('d') ?? '';
+    const next = d.slice(1).search(/[Mm]/);
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    probe.setAttribute('d', next < 0 ? d : d.slice(0, next + 1));
+    svg.append(probe);
+    const loop = probe.getTotalLength();
+    probe.remove();
+    const length = path.getTotalLength();
+    const draw = time('--intro-draw');
+    const ease = token('--ease-out');
+    const t0 = performance.now();
+    let closed = false;
+    /** Where the tip is now; false once the loop is closed. The dash's offset (pathLength 1) as the stylesheet has
+     *  it now, in the path's own units; the stroke does not scale (vector-effect), so its dash runs in CSS px. */
+    const at = (): boolean => {
+      const m = path.getScreenCTM();
+      if (!m?.a) return false;
+      const s = ((1 - (parseFloat(getComputedStyle(path).strokeDashoffset) || 0)) * length) / m.a;
+      const p = path.getPointAtLength(Math.max(0, Math.min(loop, s))).matrixTransform(m);
+      dot.style.translate = `calc(${p.x}px - 50%) calc(${p.y}px - 50%)`;
+      return s < loop && performance.now() - t0 < draw;
+    };
+    at();
+    dot.animate(
+      [
+        { opacity: light, transform: `scale(${size})`, easing: ease },
+        { opacity: 1, transform: 'scale(1)' },
+      ],
+      { duration: draw * 0.2, fill: 'forwards' },
+    );
+    const ride = (): void => {
+      if (spark !== dot || closed) return;
+      if (at()) return void requestAnimationFrame(ride);
+      closed = true;
+      const out = dot.animate(
+        [
+          { opacity: 1, transform: 'scale(1)', easing: ease },
+          { opacity: 0, transform: 'scale(0.4)' },
+        ],
+        { duration: time('--intro-in'), fill: 'forwards', composite: 'replace' },
+      );
+      out.finished.then(
+        () => {
+          if (spark !== dot) return;
+          dot.remove();
+          spark = null;
+        },
+        () => void 0,
+      );
+    };
+    requestAnimationFrame(ride);
+  }
 
   function run(el: HTMLElement) {
     let over = false;
@@ -42,6 +118,8 @@ const mark = raw.replace('<path ', '<path pathLength="1" ');
       if (over) return;
       over = true;
       kinds.forEach((k) => removeEventListener(k, skip, { capture: true }));
+      spark?.remove();
+      spark = null;
       root.dataset.intro = 'done';
       delete root.dataset.introSkip;
       document.dispatchEvent(new CustomEvent('intro-end'));

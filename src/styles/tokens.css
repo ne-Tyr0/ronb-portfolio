@@ -139,18 +139,20 @@
   --dot-across: 170;                  /* the dot-matrix screen is about this many dots across its shorter side */
   --dot-pitch-min: 4;                 /* a dot and its gap, px, at least and at most */
   --dot-pitch-max: 9;
-  --z-crash: 50;                      /* over everything, the intro included */
+  --z-crash: 50;                      /* over everything but the logo intro, which covers it as the site restarts */
   --crash-hold: 450ms;                /* the prompt answered and the lamp glowing, before the page cuts to blue */
+  --crash-read: 2500ms;               /* the blue screen holds at 0% while it is read, before the dump counts */
   --crash-dump: 2400ms;               /* the dump counts to 100% */
   --crash-wait: 700ms;                /* the dump done, before the dot screen comes down */
-  --crash-drop: 700ms;                /* the dot screen runs down over the blue */
+  --crash-cut: 2400ms;                /* the bugs eat through the blue screen to the game */
+  --crash-cut-out: 1500ms;            /* the repair switches off to a dot, which the logo intro's pen takes */
+  --crash-field: 66ms;                /* draft D (/drafts/crash/): a torn signal changes in steps, one a field */
   --crash-enter: 1000ms;              /* a bug flies from the frame to its place in the formation */
   --crash-stagger: 40ms;              /* and the next one leaves this much later */
   --crash-wave: 45000ms;              /* the formation lands this long into the wave, whatever is left of it */
   --crash-verdict: 1600ms;            /* the bubble's last words hold this long */
   --crash-key: 28ms;                  /* the repair types a character of its command */
   --crash-line: 180ms;                /* and prints a line of its log */
-  --crash-run: 600ms;                 /* at the end the writing head runs to the foot */
 
   /* Motion: mechanical, no bounce. */
   --dur-fast: 150ms;         /* hovers */
