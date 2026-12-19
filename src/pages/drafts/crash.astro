@@ -1,11 +1,12 @@
 ---
-// Crash cuts (DESIGN.md "Crash cuts", 2026-12-19). The owner: the blue screen was too short (it now holds at 0% while
-// it is read, before the dump counts), and the slide into the game and out of the repair "feels too static and basic
-// and it doesn't seem to fit the vibe". Four drafts for both cuts: A CRT power cycle, B the screen turns to dots, C
-// the bugs eat through, D signal tear. The owner picked C into the game and A out of the repair, which the site now
-// has ("Site"). This page is the home page with a picker: Kill plays the whole crash with the cut picked; the
-// picker's buttons play from the cut into the game, or the end of the repair alone. ?cut=site, crt, matrix, bugs or
-// tear.
+// Tear into the bugs (DESIGN.md "Tear into the bugs", 2026-12-19). The owner: the signal tear, but "instead of the
+// blue screen dropping it would then transition to the bugs eating through"; "two more different bugs eating through
+// animations that are improved tenfold" (they picked four directions, so there are four); and after the game a way
+// back to the blue screen, which then counts on to 100%. The crash on the site now hangs the count about half way,
+// tears, has C eat through, and patches the blue back after the game. This page is the home page with a picker for
+// the bugs: C as on the site, or the drafts E to H, which eat all of the blue screen, with no drop (DESIGN.md "The
+// whole screen eaten"). Kill plays the whole crash with the bugs picked; the buttons play
+// into the game, the way back, or the end of the repair. ?cut=site, words, multiply, termites or bites.
 import Base from '../../layouts/Base.astro';
 import StripBar from '../../components/StripBar.astro';
 import Strip from '../../components/Strip.astro';
@@ -19,15 +20,15 @@ import KillAsk from '../../components/KillAsk.astro';
 import Crash from '../../components/Crash.astro';
 
 const cuts = [
-  { id: 'site', key: 'Site', name: 'C in, A out' },
-  { id: 'crt', key: 'A', name: 'CRT power cycle' },
-  { id: 'matrix', key: 'B', name: 'Screen turns to dots' },
-  { id: 'bugs', key: 'C', name: 'Bugs eat through' },
-  { id: 'tear', key: 'D', name: 'Signal tear' },
+  { id: 'site', key: 'C', name: 'Bugs eat through (now)' },
+  { id: 'words', key: 'E', name: 'They chew the words' },
+  { id: 'multiply', key: 'F', name: 'They multiply' },
+  { id: 'termites', key: 'G', name: 'Termites in the tear' },
+  { id: 'bites', key: 'H', name: 'Big bites' },
 ];
 ---
 
-<Base title="Crash cuts" description="Drafts of the crash screen's cuts." noindex intro>
+<Base title="Tear into the bugs" description="Drafts of the bugs eating through the crash screen." noindex intro>
   <StripBar />
   <main id="main" tabindex="-1">
     <Hero>
@@ -43,14 +44,14 @@ const cuts = [
   <KillAsk />
   <Crash />
 
-  <aside class="picker" aria-label="Crash cuts" data-picker>
+  <aside class="picker" aria-label="Bugs eating through" data-picker>
     <div class="pk-head">
-      <p class="k">Crash cuts</p>
+      <p class="k">Tear into the bugs</p>
       <button type="button" class="pk-fold" data-fold aria-expanded="true" aria-controls="pk-body">Hide</button>
     </div>
     <div class="pk-body" id="pk-body">
       <fieldset>
-        <legend class="k">Cut</legend>
+        <legend class="k">Bugs</legend>
         {
           cuts.map((c) => (
             <label class="pk-row">
@@ -63,9 +64,10 @@ const cuts = [
       </fieldset>
       <div class="pk-play">
         <button type="button" class="pk-btn" data-play="into">Play into the game</button>
+        <button type="button" class="pk-btn" data-play="back">Play the way back</button>
         <button type="button" class="pk-btn" data-play="out">Play the end</button>
       </div>
-      <p class="pk-note">Kill plays the whole crash with this cut.</p>
+      <p class="pk-note">Kill plays the whole crash with these bugs.</p>
     </div>
   </aside>
 </Base>
@@ -76,10 +78,10 @@ const cuts = [
   import type { Cut } from '../../scripts/crash/cut';
 
   const CUTS: Record<string, () => Promise<{ cut: Cut }>> = {
-    crt: () => import('../../scripts/crash/cuts/crt'),
-    matrix: () => import('../../scripts/drafts/cuts/matrix'),
-    bugs: () => import('../../scripts/crash/cuts/bugs'),
-    tear: () => import('../../scripts/drafts/cuts/tear'),
+    words: () => import('../../scripts/drafts/cuts/words'),
+    multiply: () => import('../../scripts/drafts/cuts/multiply'),
+    termites: () => import('../../scripts/drafts/cuts/termites'),
+    bites: () => import('../../scripts/drafts/cuts/bites'),
   };
   const still = document.documentElement.dataset.motion === 'still';
   const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="cut"]')];
@@ -107,7 +109,7 @@ const cuts = [
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-play]')) {
     b.addEventListener('click', () => {
       void ready.then(() =>
-        rehearse(b.dataset.play === 'out' ? 'out' : 'into', {
+        rehearse(b.dataset.play === 'out' ? 'out' : b.dataset.play === 'back' ? 'back' : 'into', {
           still,
           restart(hand) {
             scrollTo({ top: 0, behavior: 'instant' });

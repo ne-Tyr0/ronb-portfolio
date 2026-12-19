@@ -79,10 +79,10 @@ export interface Layout {
 export function layout(d: Dots): Layout {
   const w = Math.min(d.cols - 4, Math.round(d.rows * 0.82));
   const sides = d.cols - w >= SIDE * 2;
-  // The page's own controls sit over the screen: the hint along the foot, and Skip at the top right, which a
-  // column as wide as the screen would run under, so there the bubble starts below it.
+  // The hint sits over the foot of the screen. Nothing sits over its top: with the readouts either side the bubble
+  // starts there; in a column as wide as the screen it starts where the blue screen's top line does.
   const hint = Math.ceil(px('--space-6') / d.pitch);
-  const say = sides ? 2 : Math.ceil((px('--touch') + px('--space-5')) / d.pitch);
+  const say = sides ? 2 : Math.ceil(px('--space-5') / d.pitch);
   const foot = d.rows - hint - CAP - 1;
   const shipY = (sides ? d.rows - hint - 2 : foot - 5) - SHIP.h - 2;
   return { x0: Math.round((d.cols - w) / 2), w, say, top: say + CAP + 12, shipY, foot, sides };

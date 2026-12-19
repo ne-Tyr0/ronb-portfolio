@@ -1,5 +1,6 @@
-// The crash game's rules (DESIGN.md "Crash screen"): one wave. The bugs break out of the frame the crash screen showed
-// them in and fly, one behind the other, to their places in the formation. Then the formation sways across the column
+// The crash game's rules (DESIGN.md "Crash screen", "C, smoother"): one wave. The bugs break out of the frame the crash
+// screen showed them in, one behind the other, each in its own direction, and curve up into their places in the
+// formation. Then the formation sways across the column
 // and steps down, so that whatever is left of it lands on the ship at the end of the wave (--crash-wave); fewer bugs
 // sway faster. The front bugs spit down at the ship. The ship moves along the foot and fires up, two shots at a time at
 // most; a spit that hits it takes a heart, and it blinks while its shield recovers. The wave ends when the bugs are
@@ -48,6 +49,9 @@ const RULE = {
 
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 
+/** How wide the bugs fan out of the frame, radians from the steepest to the flattest. */
+const FAN = 1.2;
+
 export class Wave {
   readonly g: Game;
   end: End | null = null;
@@ -92,6 +96,12 @@ export class Wave {
     this.g.shots = [];
     this.g.spits = [];
     this.from = { x: Math.round(this.origin.x * d.cols), y: Math.round(this.origin.y * d.rows) };
+    this.place();
+  }
+
+  /** The entry over at once: every bug in its place in the formation, at rest (a cut flew them there itself). */
+  arrive(): void {
+    this.wave = Math.max(0, this.wave);
     this.place();
   }
 
@@ -148,19 +158,24 @@ export class Wave {
       const to = slot(b, fx, fy);
       b.wait = false;
       if (this.wave >= 0) return void Object.assign(b, to);
-      // In flight: the back rows leave first, one behind the other, on one path: out of the frame, across the foot
-      // of the column, up its far side and over the top to the place. Only the next to leave shows in the frame.
+      // In flight: the back rows leave first, one behind the other, each in its own direction, a fan from steep (the
+      // left of the formation) to flat (its right), and curve up into their places from under them, so none crosses a
+      // row already in place. A bug leaves at its fastest and slows into its place; the way is short, so it moves a
+      // few dots a frame at most, never leaps. Only the next to leave shows in the frame.
       const t0 = this.wave + this.enter + this.stagger * (n - 1) - this.stagger * order;
       const p = Math.max(0, Math.min(1, t0 / this.enter));
       if (p === 0) {
         b.wait = !next;
         next = false;
       }
-      const e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
+      const e = Math.sin((Math.PI / 2) * p);
       const s = SPRITE[b.kind][0]!;
       const a = { x: this.from.x - (s.w >> 1), y: this.from.y - (s.h >> 1) };
-      const c1 = { x: L.x0 + L.w * 0.95, y: Math.min(a.y, L.shipY) };
-      const c2 = { x: L.x0 + L.w * 0.5, y: L.say };
+      const far = Math.hypot(to.x - a.x, to.y - a.y);
+      const aim = Math.atan2(a.y - to.y, to.x - a.x) + (0.5 - b.i / Math.max(1, PER - 1)) * FAN + (b.j - 1.5) * 0.08;
+      const turn = Math.max(0.05, Math.min(Math.PI / 2, aim));
+      const c1 = { x: a.x + Math.cos(turn) * far * 0.45, y: a.y - Math.sin(turn) * far * 0.45 };
+      const c2 = { x: to.x, y: to.y + Math.max(6, (a.y - to.y) * 0.35) };
       const m = 1 - e;
       b.x = Math.round(m ** 3 * a.x + 3 * m * m * e * c1.x + 3 * m * e * e * c2.x + e ** 3 * to.x);
       b.y = Math.round(m ** 3 * a.y + 3 * m * m * e * c1.y + 3 * m * e * e * c2.y + e ** 3 * to.y);

@@ -1,4 +1,4 @@
-// What the cuts share (DESIGN.md "Crash cuts"; the site's C, and the drafts on /drafts/crash/): a picture of a crash screen as it shows now,
+// What the cuts share (DESIGN.md "Crash cuts", "Tear into the bugs"): a picture of a crash screen as it shows now,
 // painted into a canvas (its grounds, its words in their own fonts, each character where the page set it, and its
 // drawings from their own shapes), so a cut can take the screen apart with no seam where the live screen gives way to
 // its picture; the cut's canvas; and a loop that runs a cut's frames for its length.
@@ -86,6 +86,15 @@ function drawings(g: CanvasRenderingContext2D, el: Element, o: DOMRect): void {
   }
 }
 
+/** A copy of a picture, to draw on. */
+export function copy(pic: Pic): Pic {
+  const c = document.createElement('canvas');
+  c.width = pic.c.width;
+  c.height = pic.c.height;
+  c.getContext('2d')?.drawImage(pic.c, 0, 0);
+  return { ...pic, c };
+}
+
 /** The blue screen as it shows now. */
 export function snapBsod(s: Stage): Pic {
   const { pic, g, o } = blank(s);
@@ -145,7 +154,7 @@ export function canvasOf(s: Stage): { g: CanvasRenderingContext2D; w: number; h:
   return { g, w: o.width, h: o.height, dpr };
 }
 
-/** A canvas of the cut's own over the screen, under Skip, sized like canvasOf's; gone with remove(). */
+/** A canvas of the cut's own over the screen, sized like canvasOf's; gone with remove(). */
 export function layer(s: Stage): { el: HTMLCanvasElement; g: CanvasRenderingContext2D; w: number; h: number; dpr: number } {
   const o = s.root.getBoundingClientRect();
   const dpr = dprNow();

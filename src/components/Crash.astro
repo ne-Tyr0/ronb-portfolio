@@ -1,12 +1,15 @@
 ---
 // The crash screen (DESIGN.md "Crash screen"): what the kill switch sets off. Three beats on one screen, over the whole
 // page: the site crashes to a blue screen (its own, in the page's type, with the bug that did it shown in dots where a
-// crash screen puts its code); the screen drops to a dot-matrix display in the page's greys where the bugs it let loose
-// are cleared with the ship; then the blue screen comes back and a terminal writes over it, top to bottom, repairing
-// the site, and the logo intro plays it back in. data-beat says which: crash, drop (the cut into the game), game or
-// repair. The screens sit in a tube, which a cut can move as one over the page's dark; a cut can also draw on the
-// canvas over it (data-fx; scripts/crash/cut.ts). Skip, or Esc, leaves. In still mode (data-still) there is no game:
-// Restart.
+// crash screen puts its code); its dump stops half way, the signal tears, and the bugs eat through it to a dot-matrix
+// display in the page's greys where they are cleared with the ship (DESIGN.md "Tear into the bugs"); then they patch
+// the blue screen back, its dump goes on to 100%, and a terminal writes over it, top to bottom, repairing the site,
+// and the logo intro plays it back in. data-beat says which: crash, drop (the tear and the cut into the game), game
+// or repair. The screens sit in a tube, which a cut can move as one over the page's dark; a cut can also draw on the
+// canvas over it (data-fx; scripts/crash/cut.ts). Esc leaves; there is no button to leave by (the owner: "remove the
+// skip/esc button"), so nothing sits over the screen. In still mode (data-still) there is no game, and the screen
+// stays until Esc or a reload: no Restart, no return by itself (the owner: "I want them to experience the consequence
+// of the kill switch").
 import Ron from './Ron.astro';
 import { BEETLE } from '../scripts/crash/bitmaps';
 
@@ -20,7 +23,17 @@ const ox = (side - bug.w) / 2;
 const oy = (side - bug.h) / 2;
 ---
 
-<div class="crash" data-crash data-beat="crash" role="dialog" aria-modal="true" aria-labelledby="crash-title" hidden>
+<div
+  class="crash"
+  data-crash
+  data-beat="crash"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="crash-title"
+  aria-describedby="crash-esc"
+  tabindex="-1"
+  hidden
+>
   <div class="tube" data-tube>
     <section class="bsod" data-bsod>
       <p class="top label"><Ron size="1.125rem" /><span>System halt</span></p>
@@ -28,9 +41,7 @@ const oy = (side - bug.h) / 2;
         <h2 id="crash-title" class="head">The site crashed.</h2>
         <p class="lede">
           You hit the kill switch and everything stopped. On the way down, bugs got loose in the memory.
-          <span class="play">&#32;Clear them and the site repairs itself.</span><span class="calm"
-            >&#32;Restart and the site repairs itself.</span
-          >
+          <span class="play">&#32;Clear them and the site repairs itself.</span>
         </p>
         <p class="pct"><span data-pct>0</span>% dumped</p>
       </div>
@@ -67,9 +78,7 @@ const oy = (side - bug.h) / 2;
   </div>
   <canvas class="fx" data-fx aria-hidden="true" hidden></canvas>
 
-  <button class="leave label" type="button" data-crash-skip>
-    <span class="play">Skip</span><span class="calm">Restart</span> <kbd>Esc</kbd>
-  </button>
+  <p class="sr-only" id="crash-esc">Esc restarts the site.</p>
   <p class="sr-only" aria-live="polite" data-crash-say></p>
 </div>
 
@@ -81,6 +90,10 @@ const oy = (side - bug.h) / 2;
     color: var(--c-text);
     background: var(--c-ground);
     overflow: hidden;
+  }
+  /* It takes focus while there is nothing in it to focus, with no ring round the whole screen. */
+  .crash:focus {
+    outline: none;
   }
   .tube,
   .fx {
@@ -302,9 +315,10 @@ const oy = (side - bug.h) / 2;
   :global(.crt-dim) {
     background: var(--c-ground);
   }
+  /* It starts where the blue screen's top line does. */
   pre {
     margin: 0;
-    padding: calc(var(--space-5) + var(--space-7)) var(--margin) var(--space-4);
+    padding: var(--space-5) var(--margin) var(--space-4);
     font-family: var(--font-mono);
     font-size: var(--crash-term);
     line-height: var(--lh-body);
@@ -314,29 +328,6 @@ const oy = (side - bug.h) / 2;
   pre :global(b) {
     font-weight: inherit;
     color: var(--c-text);
-  }
-
-  .leave {
-    position: absolute;
-    inset-block-start: var(--space-4);
-    inset-inline-end: var(--margin);
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--touch);
-    padding-inline: var(--space-4);
-    color: var(--c-text);
-    background: none;
-    border: var(--border-strong);
-    border-radius: var(--radius);
-    cursor: pointer;
-  }
-  kbd {
-    font: inherit;
-    color: var(--c-muted);
-  }
-  [data-beat='crash'] kbd {
-    color: var(--crash-soft);
   }
 
   /* Which beat shows. */
@@ -352,13 +343,9 @@ const oy = (side - bug.h) / 2;
     display: block;
   }
 
-  /* Still mode: no game, so the crash screen says Restart. */
-  .calm,
+  /* Still mode: no game, so the lede stops at the bugs. */
   [data-still] .play {
     display: none;
-  }
-  [data-still] .calm {
-    display: inline;
   }
 
   @media (width < 48rem) {

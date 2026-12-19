@@ -142,13 +142,17 @@
   --z-crash: 50;                      /* over everything but the logo intro, which covers it as the site restarts */
   --crash-hold: 450ms;                /* the prompt answered and the lamp glowing, before the page cuts to blue */
   --crash-read: 2500ms;               /* the blue screen holds at 0% while it is read, before the dump counts */
-  --crash-dump: 2400ms;               /* the dump counts to 100% */
-  --crash-wait: 700ms;                /* the dump done, before the dot screen comes down */
-  --crash-cut: 2400ms;                /* the bugs eat through the blue screen to the game */
+  --crash-dump: 2400ms;               /* the dump would count 0 to 100% in this long: it stops about half way, and finishes after the game */
+  --crash-stall: 600ms;               /* the count hangs where it stopped, before the signal tears */
+  --crash-tear: 1100ms;               /* the signal tears, worse and worse, and freezes */
+  --crash-field: 66ms;                /* a torn signal changes in steps, one a field */
+  --crash-cut: 2400ms;                /* the bugs eat through the torn screen to the game */
+  --crash-back: 2200ms;               /* after the game, the bugs patch the blue screen back */
+  --crash-patched: 500ms;             /* and the patched blue screen holds, before the count goes on */
+  --crash-wait: 700ms;                /* the dump done at 100%, before the repair writes */
   --crash-cut-out: 1500ms;            /* the repair switches off to a dot, which the logo intro's pen takes */
-  --crash-field: 66ms;                /* draft D (/drafts/crash/): a torn signal changes in steps, one a field */
-  --crash-enter: 1000ms;              /* a bug flies from the frame to its place in the formation */
-  --crash-stagger: 40ms;              /* and the next one leaves this much later */
+  --crash-enter: 1300ms;              /* a bug flies from the frame to its place in the formation */
+  --crash-stagger: 45ms;              /* and the next one leaves this much later */
   --crash-wave: 45000ms;              /* the formation lands this long into the wave, whatever is left of it */
   --crash-verdict: 1600ms;            /* the bubble's last words hold this long */
   --crash-key: 28ms;                  /* the repair types a character of its command */

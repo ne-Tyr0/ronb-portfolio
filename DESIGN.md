@@ -1070,6 +1070,102 @@ Owner's notes: "Bugs eat through for playing into the game, then CRT power cycle
 - The Kill flow with every draft, and still mode, pass as before.
 - Filmed at 1440 and 390: "Restarting." to the switched-off dot to the pen with no gap and no jump.
 
+## Tear into the bugs (2026-12-19)
+
+Owner's notes: "what if we do a signal tear animation but instead of the blue screen dropping it would then transition to the bugs eating through. Also can we draft two more different bugs eating through animations that are improved tenfold? The current one is nice but it feels off. Also after the game, I want a transition from the bug game back to blue screen since the immediate cut feels too sudden and not smooth, it will basically transition to the blue screen and reach 100%. The first blue screen won't reach 100% since the bugs tore through."
+
+Answers: the count stops "about halfway"; what is off with C is "random speckle" (the blue breaks into noise everywhere, not where the bugs eat) and "bugs read as one trail" (one dense snake, not single bugs); all four new directions; the way back is "the way in, reversed".
+
+**The crash now, on the home page.**
+- The blue screen holds at 0% while it is read (2.5 s), then the dump counts and hangs at a random 44 to 58% ("The dump stopped.", 0.6 s, `--crash-stall`).
+- The signal tears, worse and worse, and freezes torn (1.1 s, `--crash-tear`, a field every `--crash-field`). The game is set up under it.
+- The bugs eat through the frozen, torn picture into the game (C for now, 2.4 s).
+- After the game, the patch (2.2 s, `--crash-back`): the bugs the player fixed come back (each burst runs backwards into its bug), and with the ones still loose they take a lane each across the top and come down it, laying the torn blue screen back behind them, each lane in its own time, so every strip has its own bug at its foot. Then they run along the foot back into the culprit's frame, one behind the other.
+- The torn picture steadies into a clean signal (0.7 s, `--crash-steady`), and the count goes on from where it stopped, on the same curve, to 100%. Then the repair, as before.
+- The tear lives in src/scripts/crash/cuts/tear.ts (it was draft D), the patch in cuts/back.ts.
+
+**Four drafts of the bugs** (src/scripts/drafts/cuts/), all on one engine, cuts/chew.ts. In it a cell of the screen goes only where a bug eats it (no speckle anywhere else), every bug is drawn on its own, and what is cut off falls under its own weight.
+- E, they chew the words: the bugs fly to the words in reading order and eat them, the headline a letter at a time with a chomp and crumbs, the small type a word at a time, until the words are holes in their own shapes. Then each chews out the blue round its last letter, and the sheet comes apart along its holes and falls.
+- F, they multiply: one bug breaks out of the frame and eats; every few beats each shudders and splits, until there are 24. Each eats a hole round itself with a ragged rim, like a bite out of paper, and scraps cut off between the holes fall. Then what is left lets go.
+- G, termites in the tear: the bugs crawl in from the edges along the lines the tear broke the screen on, and tunnel along them and from one to the next, a gallery as tall as a bug behind each. The lattice left between the galleries caves in, the foot first.
+- H, big bites: the bugs come out one after another, and each takes one big round bite with tooth marks out of the edge of what is left, like a cookie, throwing crumbs that fall; then it flies to its place, so the formation fills as the screen goes.
+- Draft B (the screen turns to dots) is deleted: the drafts replace it. D became the site's tear.
+
+**The drafts page** (/drafts/crash/) picks the bugs: C as on the site, or E to H. Kill plays the whole crash with the bugs picked; "Play into the game", "Play the way back" and "Play the end" play each part.
+
+**Made lighter.** A falling piece used to be cut out with a rectangle for every cell, and a cave-in cuts thousands at once (frames of 60 to 200 ms). The cells are now cut a row's run at a time: a cave-in costs one skipped frame at most. Finding the words reads the picture a pixel a word: the frame before E's bugs set off went from 111 ms to under 50.
+
+**Checked.**
+- `tsc`, check (0 errors), build, contrast, audit (no problems) and perf (all budgets met, JS 29.2 KB). All files LF.
+- Filmed into the game and the way back with each draft, at 1440 and 390: nothing left behind, no errors.
+- The whole crash through the real Kill, at 1440 and 390, on the site and on two drafts, the game played for real (won, and lost with every bug loose): the count hangs at 44 to 58%, the tear, the bugs, the game, the patch, the count to 100%, the repair and the intro. Afterwards nothing is left, Kill is safe, nothing is inert, and the page is at its top.
+- Skip and Esc in every phase (the stall, the tear, the cut, the game, the verdict, the patch, the steadying, the count, the repair) at 1440 and 390, and Esc in the tear from the real Kill: nothing left behind. A crash started right after a skip mid-tear runs clean to the game.
+- Still mode is unchanged: the crash screen at 100% with Restart, nothing moves.
+
+## The whole screen eaten (2026-12-19)
+
+Owner's notes: "try to remake the transitions again but make it affect the entire blue screen instead of consuming only a part then making it do a drop animation"
+
+So in all four drafts the bugs eat every cell of the blue screen themselves, and nothing is left to come apart and fall. C on the site stays as it is until the owner picks; the patch already covers the whole screen.
+
+**How every cell gets eaten** (cuts/chew.ts).
+- Before the first frame the screen is cut into 24 parts, one for each bug. Each part goes to the bug that can get to it and clear it in the time it has (the best match of all 24 at once, on travel time plus eating time), so no bug gets a far part with no time to eat it.
+- A bug eats its part in a hole round itself, always heading for the nearest whole cell ahead of it, at the speed that finishes the part on time. It goes faster on its way to cells far off, and takes the last 60 cells of its part with a wider bite.
+- A bug done early helps: it takes the half nearer it of what is left of the part with most left that it can reach in time. With this the screen is gone at 85 to 90% of the cut. Whatever is still there at 88% (a few cells, if any) goes at once.
+- Each bug flies up into its place as soon as it is done, so the formation fills as the screen goes.
+
+**The four drafts, remade.**
+- E, they chew the words: the words first, as before, the headline a letter at a time. Then each bug eats its part of the blue from where its words end.
+- F, they multiply: one bug, and the whole screen its to eat. At each split, what a bug has left splits with it along its longer side: it keeps the half it is in, and the new bug takes the other. Five splits make 24 (at the last, only the eight with most left split). The hole round each grows as it goes, its rim ragged.
+- G, termites in the tear: the galleries along the tear's lines, as before, now done by 36% of the cut. Then what the galleries leave is cut into 24 parts of the same size, wider than tall, and each termite eats its part a row at a time, along the grain.
+- H, big bites: every bite is planned before the first. Each is the bite at the edge of what is left that takes most of it; once the big bites would only take slivers, smaller bites take those. About 145 bites, spread over the cut, each to the bug that can be there soonest.
+
+**Measured** (the blue left on screen, frame by frame, filmed at 1440 and 390). The last blue goes 1.7 to 2.2 s into the 2.4 s cut, and the bugs are in formation when the game starts. No frame loses more than 4% of the screen, except in H, where several big bites can land at once (up to 7%). Nothing pops.
+
+**Made lighter.** H's plan keeps the edge of what is left as it goes, instead of looking over the whole screen for every bite: 7 to 12 ms. H no longer reads the picture's pixels (40 ms), since its crumbs are all blue. E still reads them to find its letters: its first frame is 50 to 65 ms.
+
+**Checked.**
+- `tsc`, check (0 errors), build, contrast, audit (no problems) and perf (all budgets met). All files LF.
+- Filmed into the game and the way back with C and each draft, at 1440 and 390: no errors, nothing left behind.
+- Esc at four moments in each draft's way in, at 1440 and 390: the crash screen closes and nothing is left. Skip and Esc in every phase of the site's crash at 1440: clean.
+
+## C, smoother (2026-12-19)
+
+Owner's notes: "Keep C, make their entrance smoother and when playing the way back make it generate a non-glitchy blue-screen instead of the glitchy one"
+
+So C stays the cut into the game (the drafts E to H are not picked), the bugs' way in is made smooth, and the way back lays down a clean blue screen.
+
+**What was rough about C's way in** (filmed frame by frame):
+- All 24 bugs flew one long path (out of the frame, along the foot, up the far side, over the top) in a second each. At full speed a bug jumped about 8 dots (60 px at 1440) a frame.
+- Every cell a bug bit flashed white for three frames. The bugs are drawn under the blue screen, so the flash lay over each bug's own head: each head read as a noisy white blob.
+- The tunnels were dotted (only part of the box round a bug went each frame), and the rest of the blue went on a clock, a fifth of it anywhere, so holes speckled all over the screen.
+
+**C now.**
+- Each bug leaves the frame in its own direction, a fan from steep (the formation's left) to flat (its right), and curves up into its place from under it, so none crosses a row already in place. It leaves at its fastest and slows into its place. The way is short, so a bug moves 2 to 3 dots a frame at most (`--crash-enter` 1.3 s, `--crash-stagger` 45 ms; all 24 are in place by the end of the cut).
+- Each bug eats a clean tunnel along all of its way, as wide as itself. Only the tunnel's wall, beside and behind the bug, flashes, white for one frame then the blue screen's soft colour; nothing lies on the bug.
+- The rest of the blue burns back from the holes, a ragged front that is slow at first (8 cells a second, so the tunnels show) and quicker as the cut goes on (80). No cell goes on its own in the middle of the blue. The culprit's frame opens from its middle.
+- Measured, the blue left frame by frame: it goes evenly, no frame losing more than 1.6% of the screen, and it is gone at 70 to 80% of the cut. Then the last bugs settle into the formation. 60 fps at 1440 and 390 (worst frame 18 ms).
+
+**The way back.** The bugs pull down the blue screen as it was before it tore (the clean picture the tear started from), not the torn one, so there is no glitch on the way back and the steadying step is gone. The patched screen holds half a second (`--crash-patched`, was `--crash-steady`), then hands over to the blue screen itself, the same picture (only the culprit's little bug picks up its wiggle again), and the count goes on to 100%.
+
+**Checked.**
+- `tsc`, check (0 errors), build, contrast, audit (no problems) and perf (all budgets met, JS 29.2 KB). All files LF.
+- Filmed into the game and the way back with C and each draft, at 1440 and 390: no errors, nothing left behind.
+- The whole crash through the real Kill, played for real, on the home page at 1440 and 390, on two drafts, and lost with every bug loose: the count hangs, the tear, C, the game, the clean patch, the count to 100%, the repair and the intro. Afterwards nothing is left, Kill is safe, nothing is inert, and the page is at its top.
+- Skip and Esc in every phase at 1440 and 390: nothing left behind.
+
+## No Skip button (2026-12-19)
+
+Owner: "also remove the skip/esc button"
+
+The Skip button (top right of the crash screen, with its Esc key) is gone, so nothing sits over the blue screen, the cuts or the game.
+- **Esc still leaves**, in every phase, as a quiet way out for the keyboard: it is no longer shown, but the crash screen takes focus when it opens and its description (for screen readers) says Esc restarts the site. In the game the game's canvas has focus, as before. Closing puts focus back on Kill. So the screen is never a trap for the keyboard.
+- **Touch has no way out mid-crash now, by design:** the game always ends by itself. Clear the bugs, lose the shield, or, if nobody plays, the formation lands at 45 s (`--crash-wave`); the repair follows each.
+- **Still mode has no Restart either, and no return by itself.** First Restart was kept there, since the still screen never ends by itself and a phone would be stuck on it. The owner, told so: "still remove, don't auto-return, I want them to experience the consequence of the kill switch". So in still mode (reduced motion, Save-Data) the crash screen stays at 100% until Esc or a reload; nothing on it can be tapped, and a reload brings the site back (nothing of the crash is kept). The lede's still-mode sentence, "Restart and the site repairs itself.", went with the button: it now stops at the bugs getting loose.
+- **The room the button took goes back:** in a column as wide as the screen (phones) the game's bubble started below the button; now it starts where the blue screen's top line does (24 px), and the formation with it. The repair's terminal started below the button too (72 px); now it also starts at 24 px. On wide screens the game is unchanged.
+
+**Checked.** `tsc`, check (0 errors), build, contrast (0 FAIL), audit (no problems) and perf (all budgets met). The real Kill at 1440 and 390: no button on screen, focus on the crash screen then the game, Esc leaves clean with focus on Kill. Esc in all nine phases (the stall, the tear, the cut, the game, the verdict, the patch, the hold, the count, the repair) at both sizes: clean. Still mode at both sizes: no button, focus on the crash screen, still up at 100% after 13 s and taps all over it; Esc, or a reload, brings the site back clean with Kill safe. The whole crash played through the real Kill at 1440 and 390, and on two drafts: clean. C's way in filmed at 390 with the higher formation: no errors.
+
 ## Rejected
 | What | Why |
 | --- | --- |
