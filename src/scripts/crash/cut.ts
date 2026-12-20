@@ -1,6 +1,6 @@
 // How the crash screen goes from one screen to the next (DESIGN.md "Crash screen", "Crash cuts", "Tear into the bugs"):
 // a cut. Into the game, the blue screen's signal tears (cuts/tear.ts) and the bugs eat through what it left (the site:
-// cuts/bugs.ts; drafts of other ways on /drafts/crash/, scripts/drafts/cuts); after the game they patch the blue
+// cuts/bugs.ts); after the game they patch the blue
 // screen back (cuts/back.ts). Out, the repair's screen switches off like a CRT (cuts/crt.ts), to the page's dark,
 // where the logo intro starts.
 import type { Dots } from './dots';

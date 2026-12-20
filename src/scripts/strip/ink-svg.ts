@@ -40,7 +40,7 @@ export const GUARD = {
 
 const f = (n: number): string => n.toFixed(2);
 
-type Pt = [number, number];
+export type Pt = [number, number];
 
 /** The guard plate's outline, about its pin: over the small round, down its right side, round the disc's foot, and
  *  up its left side (the two rounds' outer tangents). */
@@ -71,7 +71,7 @@ export function plateBox(a: number): { x0: number; y0: number; x1: number; y1: n
 }
 
 /** A small, fixed random source: the same wobble on every build. */
-function rng(seed: number): (a: number) => number {
+export function rng(seed: number): (a: number) => number {
   let s = seed % 2147483647 || 1;
   return (a: number) => {
     s = (s * 16807) % 2147483647;
@@ -80,7 +80,7 @@ function rng(seed: number): (a: number) => number {
 }
 
 /** A line through points, inked twice, each pass a little off the true line and overshooting its ends. */
-function rough(j: (a: number) => number, pts: Pt[], { closed = false, jit = 0.4, over = 1.1 } = {}): string {
+export function rough(j: (a: number) => number, pts: Pt[], { closed = false, jit = 0.4, over = 1.1 } = {}): string {
   const P = closed ? [...pts, pts[0] as Pt] : pts;
   let d = '';
   for (let pass = 0; pass < 2; pass++) {
@@ -104,7 +104,7 @@ function rough(j: (a: number) => number, pts: Pt[], { closed = false, jit = 0.4,
 }
 
 /** A loop round (cx, cy), a little more than once round, as a pen draws a circle. */
-function ring(j: (a: number) => number, cx: number, cy: number, r: number, n = 18): string {
+export function ring(j: (a: number) => number, cx: number, cy: number, r: number, n = 18): string {
   const s = j(3) + 3;
   let d = '';
   for (let i = 0; i <= n; i++) {
@@ -115,13 +115,13 @@ function ring(j: (a: number) => number, cx: number, cy: number, r: number, n = 1
 }
 
 /** Hatching across a box, slanted, clipped to it (the clip's id must be unique on the page). */
-function hatch(j: (a: number) => number, id: string, x: number, y: number, w: number, h: number, gap: number): string {
+export function hatch(j: (a: number) => number, id: string, x: number, y: number, w: number, h: number, gap: number): string {
   let d = '';
   for (let t = -h; t < w + h; t += gap) d += `M${f(x + t + j(0.3))} ${f(y + h)}L${f(x + t + h + j(0.3))} ${f(y)}`;
   return `<clipPath id="${id}"><rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"/></clipPath><path class="hatch" clip-path="url(#${id})" d="${d}"/>`;
 }
 
-const ink = (d: string, cls = 'line'): string => `<path class="${cls}" d="${d}"/>`;
+export const ink = (d: string, cls = 'line'): string => `<path class="${cls}" d="${d}"/>`;
 
 /** A section's push button. id makes its clip paths unique; seed its wobble. The barrel is [data-barrel]. */
 export function button(id: string, seed: number): string {

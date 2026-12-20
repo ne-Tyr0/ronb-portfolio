@@ -1,12 +1,7 @@
 ---
-// Tear into the bugs (DESIGN.md "Tear into the bugs", 2026-12-19). The owner: the signal tear, but "instead of the
-// blue screen dropping it would then transition to the bugs eating through"; "two more different bugs eating through
-// animations that are improved tenfold" (they picked four directions, so there are four); and after the game a way
-// back to the blue screen, which then counts on to 100%. The crash on the site now hangs the count about half way,
-// tears, has C eat through, and patches the blue back after the game. This page is the home page with a picker for
-// the bugs: C as on the site, or the drafts E to H, which eat all of the blue screen, with no drop (DESIGN.md "The
-// whole screen eaten"). Kill plays the whole crash with the bugs picked; the buttons play
-// into the game, the way back, or the end of the repair. ?cut=site, words, multiply, termites or bites.
+// Tear into the bugs (DESIGN.md "Tear into the bugs", 2026-12-19): the home page with buttons that play the crash's
+// parts on their own (into the game, the way back, the end of the repair). Kill plays the whole crash. The other bug
+// drafts, E to H, are gone (DESIGN.md "Drafts E to H removed").
 import Base from '../../layouts/Base.astro';
 import StripBar from '../../components/StripBar.astro';
 import Strip from '../../components/Strip.astro';
@@ -18,17 +13,9 @@ import Mark from '../../components/Mark.astro';
 import Intro from '../../components/Intro.astro';
 import KillAsk from '../../components/KillAsk.astro';
 import Crash from '../../components/Crash.astro';
-
-const cuts = [
-  { id: 'site', key: 'C', name: 'Bugs eat through (now)' },
-  { id: 'words', key: 'E', name: 'They chew the words' },
-  { id: 'multiply', key: 'F', name: 'They multiply' },
-  { id: 'termites', key: 'G', name: 'Termites in the tear' },
-  { id: 'bites', key: 'H', name: 'Big bites' },
-];
 ---
 
-<Base title="Tear into the bugs" description="Drafts of the bugs eating through the crash screen." noindex intro>
+<Base title="Tear into the bugs" description="The crash, a part at a time." noindex intro>
   <StripBar />
   <main id="main" tabindex="-1">
     <Hero>
@@ -44,80 +31,38 @@ const cuts = [
   <KillAsk />
   <Crash />
 
-  <aside class="picker" aria-label="Bugs eating through" data-picker>
+  <aside class="picker" aria-label="Crash rehearsal" data-picker>
     <div class="pk-head">
       <p class="k">Tear into the bugs</p>
       <button type="button" class="pk-fold" data-fold aria-expanded="true" aria-controls="pk-body">Hide</button>
     </div>
     <div class="pk-body" id="pk-body">
-      <fieldset>
-        <legend class="k">Bugs</legend>
-        {
-          cuts.map((c) => (
-            <label class="pk-row">
-              <input type="radio" name="cut" value={c.id} />
-              <span class="pk-key">{c.key}</span>
-              <span>{c.name}</span>
-            </label>
-          ))
-        }
-      </fieldset>
       <div class="pk-play">
         <button type="button" class="pk-btn" data-play="into">Play into the game</button>
         <button type="button" class="pk-btn" data-play="back">Play the way back</button>
         <button type="button" class="pk-btn" data-play="out">Play the end</button>
       </div>
-      <p class="pk-note">Kill plays the whole crash with these bugs.</p>
+      <p class="pk-note">Kill plays the whole crash.</p>
     </div>
   </aside>
 </Base>
 
 <script>
   import '../../scripts/strip/index';
-  import { rehearse, useCut } from '../../scripts/crash';
-  import type { Cut } from '../../scripts/crash/cut';
+  import { rehearse } from '../../scripts/crash';
 
-  const CUTS: Record<string, () => Promise<{ cut: Cut }>> = {
-    words: () => import('../../scripts/drafts/cuts/words'),
-    multiply: () => import('../../scripts/drafts/cuts/multiply'),
-    termites: () => import('../../scripts/drafts/cuts/termites'),
-    bites: () => import('../../scripts/drafts/cuts/bites'),
-  };
   const still = document.documentElement.dataset.motion === 'still';
-  const radios = [...document.querySelectorAll<HTMLInputElement>('input[name="cut"]')];
-  let name = '';
-  let ready: Promise<unknown> = Promise.resolve();
-
-  /** Pick a cut: it loads, the crash plays it, and the address keeps it. */
-  function pick(n: string): void {
-    name = n in CUTS ? n : 'site';
-    const u = new URL(location.href);
-    u.searchParams.set('cut', name);
-    history.replaceState(history.state, '', u);
-    for (const r of radios) r.checked = r.value === name;
-    const load = CUTS[name];
-    const mine = name;
-    ready = load
-      ? load().then((m) => {
-          if (name === mine) useCut(m.cut);
-        })
-      : Promise.resolve(useCut(null));
-  }
-  pick(new URLSearchParams(location.search).get('cut') ?? 'site');
-  for (const r of radios) r.addEventListener('change', () => r.checked && pick(r.value));
 
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-play]')) {
     b.addEventListener('click', () => {
-      void ready.then(() =>
-        rehearse(b.dataset.play === 'out' ? 'out' : b.dataset.play === 'back' ? 'back' : 'into', {
-          still,
-          restart(hand) {
-            scrollTo({ top: 0, behavior: 'instant' });
-            document.dispatchEvent(new CustomEvent('intro-replay', { detail: hand ?? null }));
-            b.focus({ preventScroll: true });
-          },
-        }),
-      );
+      void rehearse(b.dataset.play === 'out' ? 'out' : b.dataset.play === 'back' ? 'back' : 'into', {
+        still,
+        restart(hand) {
+          scrollTo({ top: 0, behavior: 'instant' });
+          document.dispatchEvent(new CustomEvent('intro-replay', { detail: hand ?? null }));
+          b.focus({ preventScroll: true });
+        },
+      });
     });
   }
 
@@ -177,36 +122,6 @@ const cuts = [
   }
   .picker[data-folded] .pk-body {
     display: none;
-  }
-  fieldset {
-    display: grid;
-    gap: var(--space-1);
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  legend {
-    margin-block-end: var(--space-1);
-    padding: 0;
-  }
-  .pk-row {
-    display: grid;
-    grid-template-columns: auto var(--space-6) 1fr;
-    align-items: center;
-    gap: var(--space-2);
-    min-block-size: var(--space-6);
-    cursor: pointer;
-  }
-  .pk-row input {
-    inline-size: var(--space-4);
-    block-size: var(--space-4);
-    margin: 0;
-    accent-color: var(--c-text);
-  }
-  .pk-key {
-    font-family: var(--font-mono);
-    font-size: var(--label-size);
-    color: var(--c-muted);
   }
   .pk-play {
     display: flex;

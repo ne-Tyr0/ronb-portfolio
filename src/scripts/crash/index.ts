@@ -6,7 +6,7 @@
 // each line; the cut out (cuts/crt.ts: the screen switches off to a dot) and the page restarts with the logo intro,
 // whose pen takes the dot. Esc goes straight there (there is no button to leave by). In still mode the crash screen
 // shows at 100% and nothing moves; it stays until Esc or a reload. stills() shows one beat as it looks mid-way (?crash=crash, game or repair), for the
-// design stills. /drafts/crash/ swaps the cut into the game (useCut) and plays the parts on their own (rehearse).
+// design stills. /drafts/crash/ plays the parts on their own (rehearse).
 import { time } from '../tokens';
 import type { Cut, Hand, Stage } from './cut';
 import { lift, patch } from './cuts/back';
@@ -231,11 +231,7 @@ const site: Cut = {
   into: (s, from) => bugs.into(s, from),
   out: (s) => crt.out(s),
 };
-let cut: Cut = site;
-/** For /drafts/crash/: the cuts to play, or the site's again. */
-export const useCut = (c: Cut | null): void => {
-  cut = c ?? site;
-};
+const cut: Cut = site;
 
 /** What a cut works with, for this run. */
 function stage(my: number): Stage | null {

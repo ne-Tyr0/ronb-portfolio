@@ -1166,6 +1166,64 @@ The Skip button (top right of the crash screen, with its Esc key) is gone, so no
 
 **Checked.** `tsc`, check (0 errors), build, contrast (0 FAIL), audit (no problems) and perf (all budgets met). The real Kill at 1440 and 390: no button on screen, focus on the crash screen then the game, Esc leaves clean with focus on Kill. Esc in all nine phases (the stall, the tear, the cut, the game, the verdict, the patch, the hold, the count, the repair) at both sizes: clean. Still mode at both sizes: no button, focus on the crash screen, still up at 100% after 13 s and taps all over it; Esc, or a reload, brings the site back clean with Kill safe. The whole crash played through the real Kill at 1440 and 390, and on two drafts: clean. C's way in filmed at 390 with the higher formation: no errors.
 
+## Drafts E to H removed (2026-12-20)
+
+Owner: "The drafts from E to H can go."
+
+The four bug drafts (words, multiply, termites, big bites) and their picker are deleted, with the helpers only they used in cuts/chew.ts and the hook the page used to swap cuts. C stays the site's cut. /drafts/crash/ is now the home page with the three buttons that play a part of the crash on its own.
+
+## Blast door stills (2026-12-20)
+
+Owner: "I want to make the 4 buttons, the hero/home button (the current one), and the other three, to have their own section of the website, transitioning to them would be like closing a mechanical blast door then opening to a new section", and later: "we see the hero/home first, and when we click a section it transitions as if its closing a blast door, then it opens again showing the new section". Visitors are anyone, from creatives to recruiters. Each section will get its own robotic or mechanical arm (the owner's plan); Kill stays everywhere.
+
+Stills first, as with the nav strip: three doors on /drafts/door/ (src/scripts/drafts/door.ts), drawn in the arm's own hand with the strip's pen (every line twice, a little off true, hatching on the side away from the light, the page's raised grey for the steel), over the whole screen. When sealed, the section's number and name show on an inked plate.
+- **A Jaws:** two leaves from the top and the foot meet on interlocking teeth, between fixed bolted side rails; a band of warning stripes along each set of teeth; ribs across each leaf.
+- **B Iris:** eight blades turn in to the middle as a camera's iris shuts; each blade shaded along its edge and riveted; a hub where they meet, the name under it.
+- **C Vault:** two leaves slide in from the sides and meet on a stepped seam, warning stripes along it; a locking wheel on the seam turns as they seal, and bolts shoot across.
+
+Stills of each, half shut and sealed, at 1440 and 390, in design/shots/door-stills/. Owner: "can I see mock animations". Play is a mock of the motion: the door shuts over where you are (650 ms, gathering speed), jolts as it seals (140 ms), the page goes to the section behind it (360 ms held), and it opens there (620 ms, fast off the seal). Play all three runs A to Work, B to About, C to Contact. Rough timings, to judge the doors by; the motion is finished after the pick. Each door redraws every frame at 60 fps at 1440 and 390, no errors.
+
+## Blast doors, second pass (2026-12-20)
+
+Owner: "improve their animation and design tenfold, don't make things appear out of nowhere, also make a draft where the signs (contact, etc.) are visible and invisible".
+
+- **Nothing appears.** Each door is built once as rigid parts, drawn where they rest when sealed. The motion only moves them: every part comes in from beyond the screen's edge, or turns on its own pivot, and leaves the same way. The first pass faded the label in and popped the iris hub and the vault's bolts in at the end; all of that is gone.
+- **Weight.** Leaves accelerate in (ease-in, heavy), hit, rebound a few px and settle; the whole door shakes on the hit. Opening is staged: the Jaws crack apart and hang before pulling away, the Iris blades twitch first, the Vault's wheel spins back and unthrows its latches before the leaves part. Side rails and tracks slide in first and out last.
+- **Drawing.** Light from the top left, as on the arm: each moving part casts a hatched shadow down and right and shows its thickness there. Leaves are braced bays (corner braces, a bolted gusset, shaded inside edges) with bolted beams between them, warning bands at the seam, a bolted sign plate.
+  - A Jaws: rails slide in, two braced leaves meet on interlocking teeth.
+  - B Iris: nine curved blades, each swinging on its own pin beyond the screen's edge, meet in the middle.
+  - C Vault: tracks slide in, two leaves meet on a stepped seam with heavy stiles; a wheel on the right leaf rolls as it travels, then spins a third of a turn and turns two latches from the left leaf across the seam into keepers.
+- **Signs on or off.** On: Jaws carries a bolted plate on its top leaf; Iris and Vault have the section painted large across their leaves, so its pieces travel with the parts and come together as the door seals. Off: the same doors with no sign. A picker option and `?sign=1|0`.
+- **Cost.** Each moving part is its own `<svg>` layer, moved by CSS transform, so the browser draws it once and then only moves it. Drawn as one SVG repainted every frame, the doors ran at a p95 of 34 to 83 ms with a 750 ms stall; as layers, every door holds a p95 of 17 to 19 ms at 1440 and 390 (headless, software rendering).
+- The page: a Time slider scrubs a run; Play runs one door, which shuts, seals, the page goes to the section behind it, and opens there.
+
+## Vault, modern (2026-12-20)
+
+The owner picked C Vault: "improve tenfold, smoothen the design, make it modern". Jaws and Iris are gone from the page and the code (their stills stay in design/shots/door-stills/).
+
+- **Smooth.** Precise geometry in place of the pen's doubled, wobbling line. Soft gradient shadows in place of hatching. The palette is the page's six greys and nothing else; light from the top left, as on the arm.
+- **Modern.** Each leaf: a sheen across its face; two recessed panels with chamfered corners, bevelled (shade along the top and left inside edges, a lit edge along the bottom and right), an inner line, the inner corner taken round the lock; a raised stile along the stepped seam with a hazard channel and hex screws; a vent grille, a screwed service plate and arrows showing which way it closes. A header and a sill with a guide groove.
+- **The lock.** The ship's wheel became a collar on the right leaf, over the seam: a housing with screws and two marks (open, locked), and a ring with slots and a hub that turns an eighth of a turn from open to locked. As it turns it runs three bolts out from under the housing into keeper slots on the left leaf, round which the left leaf's panels give way to a seat ring.
+- **Motion.** The header and sill slide in; the leaves close on the page's own --ease-in-out (a long, cushioned curve, no slam, no shake); the ring turns and the bolts run out; the door settles with one small, slow sway as the leaves meet and again as the bolts land. The page changes behind it once it is locked (1280 ms). Opening runs it backwards; 2560 ms in all. Nothing appears: every part is on the door from the start, the bolts included (under the housing).
+- **Sign.** On: the section's number and name painted across both leaves, on layers of their own above the leaves (so the left leaf's shadow does not dim the right half), each moving with its leaf. Off: no sign.
+- **Cost.** Seven layers (nine with the sign), each drawn once and then only moved. Shadows are gradients, not blur filters. Every run holds 17 ms frames at 1440 and 390, worst frame 17 ms; the one slower frame measured is the first run in a freshly started browser, whatever the page, not the door.
+- The page: Play, Play the tour (Work, About, Contact, Home), Sign on or off, To, and a Time slider that scrubs a run.
+
+## Vault, four looks (2026-12-20)
+
+The owner, on the modern Vault: "I'm not fond of the circle with three claws. Can we just have it as two lines that connect with a slanted line", no sign, and other versions of the door, "a sketch version similar to the robot arm, etc." Asked, they chose a short, steep slant at mid-height, the slant itself as the lock, and four looks; the site's one style is to be picked after seeing them.
+
+- **The door.** Two leaves whose seam is a vertical line at the top and one at the bottom, joined by a short, steep slant at mid-height. No collar, ring, bolts, keeper slots or sign. The slant comes back in the design: each top panel's inner corner is cut parallel to it.
+- **The lock is the slant.** The leaves close on --ease-in-out (680 ms) and stop a hair apart (6 to 16 px); then they wedge home along the slant (110 ms, accelerating) and the door settles with one small sway. The page changes behind it once sealed (1150 ms). Opening: they unseat, part, and the header and sill go. 2340 ms in all.
+- **One door, four drawings** (same parts, same motion):
+  - Sketch: the arm's ink hand. Every line twice, a little off true; hatching inside each recess and down the side away from the light; striped hazard channel; slotted bolts.
+  - Modern: the previous pass without the lock. Bevelled chamfered panels, a sheen, gradient shadows, hex screws.
+  - Blueprint: hairlines on the ground over a 5:1 grid, dashed insets, centre lines, dimensions (a panel's width and height, the slant's angle and step), a ruler along the header and sill.
+  - Dot-matrix: the door as the dot screen, in its pitch and four greys, painted once on canvases; it moves a dot at a time and has no sway.
+- **Cost.** Four layers each. 17 ms frames at 1440 and 390 in every look; the one slower frame is the first in a freshly loaded page.
+- The page: Look (A to D), Play, Play each look (Sketch to Work, Modern to About, Blueprint to Contact, Dot-matrix to Home), To, Time. ?look= picks one.
+- **Picked: Sketch** (2026-12-20). The owner chose it for the door, and with it the site's one style: the arm's ink hand. Modern, Blueprint and Dot-matrix left the code; their stills are in design/shots/door-looks/.
+
 ## Rejected
 | What | Why |
 | --- | --- |

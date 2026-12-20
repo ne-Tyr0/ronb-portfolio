@@ -1,0 +1,295 @@
+---
+// The blast door (DESIGN.md "Blast door stills", "Blast doors, second pass", "Vault, modern", "Vault, four looks").
+// The owner: "we see the hero/home first, and when we click a section it transitions as if its closing a blast door,
+// then it opens again showing the new section"; then the Vault, its circle lock replaced by "two lines that connect
+// with a slanted line", no sign, in the arm's ink hand (src/scripts/drafts/door.ts). Play runs it: it shuts
+// over where you are, wedges home, the page goes to the section behind it, and it opens there.
+// ?t=<ms>&to=work|about|contact|home&ui=0 (no picker), for the stills.
+import Base from '../../layouts/Base.astro';
+import StripBar from '../../components/StripBar.astro';
+import Strip from '../../components/Strip.astro';
+import Hero from '../../components/Hero.astro';
+import Work from '../../components/Work.astro';
+import About from '../../components/About.astro';
+import Footer from '../../components/Footer.astro';
+import Mark from '../../components/Mark.astro';
+
+---
+
+<Base title="Blast door" description="Drafts of the blast door between sections." noindex>
+  <StripBar />
+  <main id="main" tabindex="-1">
+    <Hero>
+      <Strip slot="top" />
+    </Hero>
+    <Work />
+    <About />
+  </main>
+  <Footer home>
+    <Fragment slot="ident"><Mark /><span class="sr-only">Ron Araneta</span></Fragment>
+  </Footer>
+
+  <div class="door ink" data-door aria-hidden="true"></div>
+
+  <aside class="picker" aria-label="Blast door drafts" data-picker>
+    <div class="pk-head">
+      <p class="k">Blast door</p>
+      <button type="button" class="pk-fold" data-fold aria-expanded="true" aria-controls="pk-body">Hide</button>
+    </div>
+    <div class="pk-body" id="pk-body">
+      <label class="pk-field">
+        <span class="k">Time</span>
+        <input type="range" min="0" max="1" step="0.002" value="0.4" data-time />
+      </label>
+      <label class="pk-field">
+        <span class="k">To</span>
+        <select data-to>
+          <option value="work">Work</option>
+          <option value="about">About</option>
+          <option value="contact">Contact</option>
+          <option value="home">Home</option>
+        </select>
+      </label>
+      <div class="pk-play">
+        <button type="button" class="pk-btn" data-play>Play</button>
+        <button type="button" class="pk-btn" data-play-all>Play the tour</button>
+      </div>
+      <p class="pk-note">Play: the door shuts over where you are, wedges home, the page goes to the section behind it, and it opens there. The tour goes Work, About, Contact, Home. Time scrubs a run.</p>
+    </div>
+  </aside>
+</Base>
+
+<script>
+  import '../../scripts/strip/index';
+  import { build, type Built } from '../../scripts/drafts/door';
+
+  const SECTIONS = ['work', 'about', 'contact', 'home'];
+  const q = new URLSearchParams(location.search);
+  const door = document.querySelector<HTMLElement>('[data-door]');
+  const time = document.querySelector<HTMLInputElement>('[data-time]');
+  const to = document.querySelector<HTMLSelectElement>('[data-to]');
+  let where = SECTIONS.includes(q.get('to') ?? '') ? (q.get('to') as string) : 'work';
+  let built: Built | null = null;
+  let t = 0;
+  if (q.get('ui') === '0') document.querySelector('[data-picker]')?.remove();
+
+  /** Build the door for this screen, and pose it at t. */
+  function make(): void {
+    if (!door) return;
+    built = build(innerWidth, innerHeight);
+    door.innerHTML = built.html;
+    built.apply(door, t);
+  }
+  function pose(next: number): void {
+    t = next;
+    if (door && built) built.apply(door, t);
+    if (time && built) time.value = String(t / built.T);
+  }
+  function sync(): void {
+    if (to) to.value = where;
+    const u = new URL(location.href);
+    u.searchParams.delete('d');
+    u.searchParams.delete('sign');
+    u.searchParams.delete('look');
+    u.searchParams.set('to', where);
+    u.searchParams.delete('t');
+    history.replaceState(history.state, '', u);
+    make();
+  }
+  to?.addEventListener('change', () => ((where = to.value), sync()));
+  time?.addEventListener('input', () => built && pose(Number(time.value) * built.T));
+  addEventListener('resize', make);
+
+  const goTo = (id: string): void => {
+    if (id === 'home') scrollTo({ top: 0, behavior: 'instant' });
+    else document.getElementById(id)?.scrollIntoView({ behavior: 'instant', block: 'start' });
+  };
+  const frame = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
+  let busy = false;
+  /** One run: the door shuts, the page goes to the section behind it once it is sealed, the door opens. */
+  async function play(): Promise<void> {
+    if (!built) return;
+    const run = built;
+    const t0 = performance.now();
+    let swapped = false;
+    for (let now = t0; now - t0 < run.T; now = await frame()) {
+      pose(now - t0);
+      if (!swapped && now - t0 >= run.swap) {
+        swapped = true;
+        goTo(where);
+      }
+    }
+    pose(run.T);
+  }
+  document.querySelector('[data-play]')?.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    await play();
+    busy = false;
+  });
+  document.querySelector('[data-play-all]')?.addEventListener('click', async () => {
+    if (busy) return;
+    busy = true;
+    goTo('home');
+    for (const next of SECTIONS) {
+      where = next;
+      sync();
+      await new Promise((r) => setTimeout(r, 700));
+      await play();
+    }
+    busy = false;
+  });
+  const fold = document.querySelector<HTMLButtonElement>('[data-fold]');
+  fold?.addEventListener('click', () => {
+    const picker = document.querySelector<HTMLElement>('[data-picker]');
+    const folded = !picker?.hasAttribute('data-folded');
+    picker?.toggleAttribute('data-folded', folded);
+    fold.setAttribute('aria-expanded', String(!folded));
+    fold.textContent = folded ? 'Show' : 'Hide';
+  });
+  sync();
+  if (built) pose(q.has('t') ? Number(q.get('t')) : 0);
+</script>
+
+<style>
+  /* The door: over everything but the picker, drawn in the arm's ink. */
+  .door {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    will-change: transform;
+  }
+  /* Each moving part is its own layer: drawn once, then only moved. */
+  .door :global(svg) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .ink {
+    fill: none;
+    stroke: none;
+  }
+  /* The arm's ink. */
+  .ink :global(.line),
+  .ink :global(.fine),
+  .ink :global(.hatch),
+  .ink :global(.shade),
+  .ink :global(.stripe) {
+    stroke: var(--c-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink :global(.line) {
+    stroke-width: var(--arm-ink-w);
+  }
+  .ink :global(.fine) {
+    stroke-width: var(--arm-ink-echo);
+  }
+  .ink :global(.hatch),
+  .ink :global(.stripe) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: var(--arm-hatch-o);
+  }
+  .ink :global(.shade) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: calc(var(--arm-hatch-o) * 0.8);
+  }
+  .ink :global(.fill) {
+    fill: var(--c-ground);
+  }
+  .ink :global(.plate) {
+    fill: var(--c-raised);
+  }
+
+  /* The picker: not part of the design. */
+  .picker {
+    position: fixed;
+    inset: auto var(--space-3) var(--space-3) auto;
+    z-index: 7;
+    inline-size: min(17rem, calc(100vw - var(--space-3) * 2)); /* the picker's own size: not part of the design */
+    padding: var(--space-3) var(--space-4);
+    border: var(--border-strong);
+    background: var(--c-ground);
+    font-size: var(--step--1);
+    line-height: var(--lh-snug);
+  }
+  .k {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+    color: var(--c-muted);
+  }
+  .pk-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pk-fold,
+  .pk-btn,
+  select {
+    min-block-size: var(--space-6);
+    padding-inline: var(--space-3);
+    border: var(--border);
+    border-radius: var(--radius);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .pk-body {
+    display: grid;
+    gap: var(--space-3);
+    margin-block-start: var(--space-2);
+  }
+  .picker[data-folded] .pk-body {
+    display: none;
+  }
+  fieldset {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    margin-block-end: var(--space-1);
+    padding: 0;
+  }
+  .pk-row {
+    display: grid;
+    grid-template-columns: auto var(--space-6) 1fr;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--space-6);
+    cursor: pointer;
+  }
+  .pk-row input {
+    margin: 0;
+    accent-color: var(--c-text);
+  }
+  .pk-key {
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    color: var(--c-muted);
+  }
+  .pk-field {
+    display: grid;
+    grid-template-columns: var(--space-9) 1fr;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .pk-note {
+    margin: 0;
+    color: var(--c-muted);
+  }
+  .pk-field input {
+    accent-color: var(--c-text);
+  }
+</style>
