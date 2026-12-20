@@ -10,6 +10,9 @@
 // shut once let go, and shut again when the site restarts. The restart asks for the logo intro with an
 // 'intro-replay' event (components/Intro.astro; the draft's own intro on the draft page), handing it what the crash
 // screen's last cut left for it (the CRT's dot, which the intro's pen takes).
+// Where each section is a view of its own behind the blast door (src/scripts/views.ts, html[data-view]), the strip
+// hands every trip to the door ('strip:follow'), and away from the home view the bar's switches go at once: the arm
+// is on the home view.
 import { easing, time } from '../tokens';
 import type { Hand } from '../crash/cut';
 import type { CanRequest, PressRequest, PrimeRequest, RodRequest } from '../arm/index';
@@ -198,9 +201,19 @@ for (const id of new Set(links.map((a) => a.dataset.sec))) {
   if (el) io.observe(el);
 }
 new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-travel'] });
+// Back on the home view no section is in view, whatever the arm is doing: the lamp of the one left goes out.
+new MutationObserver(() => {
+  if (root.dataset.view !== 'top') return;
+  inView.clear();
+  show(null);
+}).observe(root, { attributes: true, attributeFilter: ['data-view'] });
 
-/** Follow a link as the page would (fast travel picks it up), without the strip's own handling. */
+/** Away from the home view, where the sections are views behind the door. */
+const away = (): boolean => !!root.dataset.view && root.dataset.view !== 'top';
+/** Follow a link as the page would (fast travel picks it up), without the strip's own handling. The blast door
+ *  takes the trip instead when it cancels 'strip:follow'. */
 const follow = (a: HTMLAnchorElement): void => {
+  if (!document.dispatchEvent(new CustomEvent('strip:follow', { detail: a, cancelable: true }))) return;
   bypass = true;
   a.click();
   bypass = false;
@@ -296,11 +309,11 @@ const go = (b: Button, arm: boolean): void => {
 /** From the bar: back up to the arm, then the arm works the switch. */
 const toArm = (then: () => void): void => {
   const top = document.querySelector<HTMLAnchorElement>('[data-strip="bar"] [data-strip-top]');
-  if (!top || scrollY < 2) return then();
+  if (!top || (scrollY < 2 && !away())) return then();
   follow(top);
   const t0 = performance.now();
   const wait = (): void => {
-    const there = scrollY < 2 && !('travel' in root.dataset);
+    const there = scrollY < 2 && !('travel' in root.dataset) && !('door' in root.dataset) && !away();
     if (!there && performance.now() - t0 < time('--kill-wait')) return void requestAnimationFrame(wait);
     setTimeout(then, time('--dur-base'));
   };
@@ -346,7 +359,7 @@ for (const a of links) {
     if (!b) return follow(a);
     // The keyboard goes at once, and so does still mode.
     const arm = e.detail !== 0 && !still;
-    if (a.closest('[data-strip="bar"]') && arm) {
+    if (a.closest('[data-strip="bar"]') && arm && !away()) {
       busy = true;
       toArm(() => go(b, true));
       return;
@@ -777,7 +790,13 @@ if (bar && hero) {
   new MutationObserver(unit).observe(hero, { attributes: true, attributeFilter: ['style'] });
 }
 if (bar && heroTop) {
-  new IntersectionObserver(([e]) => bar.toggleAttribute('data-away', !!e?.isIntersecting)).observe(heroTop);
+  let heroIn = true;
+  const place = (): void => void bar.toggleAttribute('data-away', heroIn && !away());
+  new IntersectionObserver(([e]) => {
+    heroIn = !!e?.isIntersecting;
+    place();
+  }).observe(heroTop);
+  new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['data-view'] });
   const phone = matchMedia('(width < 48rem)');
   let last = scrollY;
   addEventListener(

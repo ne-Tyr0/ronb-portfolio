@@ -1,0 +1,238 @@
+---
+// About, in the sections draft (DESIGN.md "Sections behind the door"): who builds this and the facts, then the
+// message form. Contact is no longer a section of its own (the owner: "a footer is essentially a wrap-up"): it ends
+// About, where a visitor has just read who they would be writing to, and #contact opens on it from anywhere (the hero's
+// stamp, a link in a CV). The experiments and the logbook moved to Lab. Owner-supplied
+// facts only; the rest stays [PLACEHOLDER]. Privacy: no school name, no location, no formal name, no raw email: the
+// form forwards messages, and while forwarding is on hold (src/data/transmit.ts) it is shown disabled, the notice
+// before it.
+import Ending from './Ending.astro';
+import { sheet } from '../../data/profile';
+import { endpoint, channels } from '../../data/transmit';
+
+const live = Boolean(endpoint);
+---
+
+<section class="about" id="about" aria-labelledby="about-title">
+  <div class="grid body">
+    <header class="head">
+      <h2 id="about-title">About</h2>
+    </header>
+    <p class="intro">
+      I’m a high-school student who builds software on the side: web games, creative experiments, and soon
+      open-source Claude skills. The long mission is research software for space science.
+    </p>
+    <dl class="facts">
+      {
+        sheet.map((s) => (
+          <div>
+            <dt class="label">{s.label}</dt>
+            <dd>{s.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <section class="hello" id="contact" aria-labelledby="contact-title">
+      <div class="grid top">
+        <div class="intro-c">
+          <h3 id="contact-title">Say hello</h3>
+          {
+            live ? (
+              <p class="note">The form forwards your message, so no address is shown here.</p>
+            ) : (
+              <p class="note" id="contact-status">
+                <span class="label off">
+                  <span class="dot" aria-hidden="true" />
+                  Offline
+                </span>
+                Message forwarding isn’t set up yet, so this form can’t send.
+              </p>
+            )
+          }
+          <div class="elsewhere">
+            <h4 class="label">Elsewhere</h4>
+            <ul>
+              {
+                channels.map((c) => (
+                  <li>
+                    <span class="label">{c.name}</span>
+                    {c.href ? <a href={c.href}>{c.href.replace(/^https?:\/\//, '')}</a> : <span>[PLACEHOLDER] Link</span>}
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </div>
+        <form class="form" method="post" action={endpoint} aria-describedby={live ? undefined : 'contact-status'}>
+          <fieldset disabled={!live}>
+            <legend class="sr-only">Message</legend>
+            <label class="label" for="f-name">Name</label>
+            <input id="f-name" name="name" autocomplete="name" required />
+            <label class="label" for="f-email">Email, for the reply</label>
+            <input id="f-email" name="email" type="email" autocomplete="email" required />
+            <label class="label" for="f-message">Message</label>
+            <textarea id="f-message" name="message" rows="5" required></textarea>
+            <button type="submit">Send message</button>
+          </fieldset>
+        </form>
+      </div>
+    </section>
+  </div>
+  <Ending of="About" />
+</section>
+
+<style>
+  .about {
+    padding-block-start: var(--space-9);
+    border-block-start: var(--border);
+  }
+  .body {
+    row-gap: var(--space-7);
+  }
+  .head,
+  .intro,
+  .facts {
+    grid-column: 1 / -1;
+  }
+  h2 {
+    font-size: var(--head-size);
+    font-weight: var(--weight-display);
+  }
+  .intro {
+    max-inline-size: 34ch;
+    font-size: var(--step-2);
+    line-height: var(--lh-head);
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  .facts div {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border);
+  }
+  @media (min-width: 48rem) {
+    .intro {
+      grid-column: 1 / span 7;
+    }
+    .facts {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .hello {
+    grid-column: 1 / -1;
+    margin-block-start: var(--space-8);
+    padding-block-start: var(--space-8);
+    border-block-start: var(--border);
+    scroll-margin-block-start: var(--space-4);
+  }
+  .top {
+    row-gap: var(--space-8);
+    padding-inline: 0;
+  }
+  .intro-c,
+  .form {
+    grid-column: 1 / -1;
+  }
+  .intro-c {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+  }
+  h3 {
+    font-size: var(--step-4);
+    font-weight: var(--weight-display);
+  }
+  .note {
+    max-inline-size: 40ch;
+    color: var(--c-muted);
+    line-height: var(--lh-snug);
+  }
+  .off {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-block-end: var(--space-1);
+  }
+  .elsewhere {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .elsewhere ul {
+    padding: 0;
+    list-style: none;
+    border-block-start: var(--border);
+  }
+  .elsewhere li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block-end: var(--border);
+  }
+  fieldset {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  input,
+  textarea {
+    margin-block-end: var(--space-4);
+    padding: var(--space-3) 0;
+    border: 0;
+    border-block-end: var(--hair) solid var(--c-strong);
+    border-radius: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    resize: vertical;
+  }
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 0;
+    border-block-end-color: var(--c-text);
+    box-shadow: 0 var(--hair) 0 var(--c-text);
+  }
+  button {
+    justify-self: start;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-6);
+    border: var(--hair) solid var(--c-text);
+    border-radius: var(--radius);
+    background: var(--c-text);
+    color: var(--c-ground);
+    font: inherit;
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+    transition: scale var(--dur-fast) var(--ease-out);
+  }
+  button:active {
+    scale: 0.97;
+  }
+  fieldset:disabled button {
+    border-color: var(--c-strong);
+    background: transparent;
+    color: var(--c-muted);
+    cursor: not-allowed;
+  }
+  fieldset:disabled :is(input, textarea) {
+    cursor: not-allowed;
+  }
+  @media (min-width: 48rem) {
+    .intro-c {
+      grid-column: 1 / span 5;
+    }
+    .form {
+      grid-column: 7 / -1;
+    }
+  }
+</style>

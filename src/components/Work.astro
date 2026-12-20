@@ -1,7 +1,9 @@
 ---
 // Work: the projects (src/data/missions.ts). A plain version on the current content; the owner designs this
-// section (DESIGN.md "Monochrome"). Owner-supplied facts only; the rest stays [PLACEHOLDER].
+// section (DESIGN.md "Monochrome"). Owner-supplied facts only; the rest stays [PLACEHOLDER]. Anything passed in goes
+// at its end, full width (the sections draft's ending).
 import { missions } from '../data/missions';
+const more = Astro.slots.has('default');
 ---
 
 <section class="grid work" id="work" aria-labelledby="work-title">
@@ -46,6 +48,13 @@ import { missions } from '../data/missions';
       ))
     }
   </ol>
+  {
+    more && (
+      <div class="more">
+        <slot />
+      </div>
+    )
+  }
 </section>
 
 <style>
@@ -57,6 +66,12 @@ import { missions } from '../data/missions';
   .head,
   .list {
     grid-column: 1 / -1;
+  }
+  /* Full width, out of the grid's margins, and the section's own end padding given back to it. */
+  .more {
+    grid-column: 1 / -1;
+    margin-inline: calc(var(--margin) * -1);
+    margin-block-end: calc(var(--space-9) * -1);
   }
   .head {
     display: flex;

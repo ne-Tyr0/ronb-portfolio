@@ -1,0 +1,63 @@
+---
+// The blast door (DESIGN.md "Vault, four looks", "Sections behind the door"): an empty layer over the whole screen,
+// filled and moved by src/scripts/drafts/door.ts when a page closes it. Drawn in the arm's ink.
+---
+
+<div class="door ink" data-door aria-hidden="true"></div>
+
+<style>
+  /* Over the page and its bar. */
+  .door {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-door);
+    pointer-events: none;
+    will-change: transform;
+  }
+  /* Each moving part is its own layer: drawn once, then only moved. */
+  .door :global(svg) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .ink {
+    fill: none;
+    stroke: none;
+  }
+  /* The arm's ink. */
+  .ink :global(.line),
+  .ink :global(.fine),
+  .ink :global(.hatch),
+  .ink :global(.shade),
+  .ink :global(.stripe) {
+    stroke: var(--c-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink :global(.line) {
+    stroke-width: var(--arm-ink-w);
+  }
+  .ink :global(.fine) {
+    stroke-width: var(--arm-ink-echo);
+  }
+  .ink :global(.hatch),
+  .ink :global(.stripe) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: var(--arm-hatch-o);
+  }
+  .ink :global(.shade) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: calc(var(--arm-hatch-o) * 0.8);
+  }
+  .ink :global(.fill) {
+    fill: var(--c-ground);
+  }
+  .ink :global(.plate) {
+    fill: var(--c-raised);
+  }
+
+</style>

@@ -1,0 +1,91 @@
+---
+// The hero's way to the message form (DESIGN.md "Sections behind the door"): a rubber stamp, inked in the arm's hand,
+// under the one-liner, so a recruiter sees how to get in touch on the first screen without leaving the hero for the
+// strip. It sits a little off true, over its own ink shadow; the pointer lifts it, a press stamps it down onto the
+// shadow, and the door takes the page to the form (#contact, in About).
+import { hatch, ink, rng, rough } from '../../scripts/strip/ink-svg';
+
+const W = 168;
+const H = 44;
+const j = rng(5021);
+const frame =
+  ink(rough(j, [[3, 3], [W - 3, 3], [W - 3, H - 3], [3, H - 3]], { closed: true, jit: 0.6, over: 1.6 })) +
+  ink(rough(j, [[7, 7], [W - 7, 7], [W - 7, H - 7], [7, H - 7]], { closed: true, jit: 0.4, over: 0.6 }), 'fine');
+const shadow = hatch(j, 'stamp-h', 0, 0, W, H, 3.2);
+---
+
+<a class="stamp" href="#contact">
+  <svg class="ink shadow" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false" set:html={shadow} />
+  <span class="face">
+    <svg class="ink" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false" set:html={frame} />
+    <span class="words">Say hello</span>
+  </span>
+</a>
+
+<style>
+  .stamp {
+    position: relative;
+    display: inline-grid;
+    margin-block-start: var(--space-4);
+    inline-size: calc(var(--touch) * 3.8);
+    block-size: var(--touch);
+    color: var(--c-text);
+    text-decoration: none;
+    rotate: -2deg;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stamp > * {
+    grid-area: 1 / 1;
+  }
+  .ink {
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--c-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink :global(.line) {
+    stroke-width: 1.4;
+  }
+  .ink :global(.fine) {
+    stroke-width: 0.8;
+  }
+  .ink :global(.hatch) {
+    stroke-width: 0.55;
+    opacity: var(--arm-hatch-o);
+  }
+  /* The ink shadow: where the stamp comes down. */
+  .shadow {
+    translate: var(--space-1) var(--space-1);
+  }
+  .face {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: var(--c-ground);
+    transition: translate var(--dur-snap) var(--ease-out);
+  }
+  .face > * {
+    grid-area: 1 / 1;
+  }
+  .words {
+    font-family: var(--font-mono);
+    font-size: var(--step--1);
+    letter-spacing: var(--track-label);
+    text-transform: uppercase;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .stamp:hover .face {
+      translate: calc(var(--hair) * -1) calc(var(--hair) * -1);
+    }
+  }
+  .stamp:active .face {
+    translate: var(--space-1) var(--space-1);
+  }
+  .stamp:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: var(--space-1);
+  }
+</style>

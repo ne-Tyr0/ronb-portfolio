@@ -1,0 +1,127 @@
+---
+// Lab (DESIGN.md "Sections behind the door"): the owner's experiments, out of About into a section of their own (the
+// owner picked it): the three trays they named and the logbook. A plain version on the current content, as Work and
+// About are; the owner designs it. Owner-supplied facts only; the rest stays [PLACEHOLDER].
+import Ending from './Ending.astro';
+import { entries } from '../../data/logbook';
+
+// The three trays the owner named. No pieces supplied yet (src/data/experiments.ts), so no counts.
+const trays = [
+  { name: 'Creative posts', note: 'On Instagram', count: '[PLACEHOLDER] posts' },
+  { name: 'Web games', note: 'Games that run in the browser', count: '[PLACEHOLDER] games' },
+  { name: 'Claude skills', note: 'Planned, open source', count: '[PLACEHOLDER] skills' },
+];
+---
+
+<section class="lab" id="lab" aria-labelledby="lab-title">
+  <div class="grid body">
+    <header class="head">
+      <h2 id="lab-title">Lab</h2>
+      <p class="label">{trays.length} trays</p>
+    </header>
+    <p class="intro">Web games, creative experiments, and soon open-source Claude skills.</p>
+
+    <div class="part">
+      <h3 class="label">Experiments</h3>
+      <ul class="rows">
+        {
+          trays.map((t) => (
+            <li>
+              <span class="row-name">{t.name}</span>
+              <span class="row-note">{t.note}</span>
+              <span class="label">{t.count}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="part">
+      <h3 class="label">Logbook</h3>
+      <ol class="rows">
+        {
+          entries.map((e) => (
+            <li>
+              <span class="label">{e.date}</span>
+              <span class="row-name">{e.title}</span>
+              <span class="row-note">{e.summary}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+  <Ending of="Lab" />
+</section>
+
+<style>
+  .lab {
+    padding-block-start: var(--space-9);
+    border-block-start: var(--border);
+  }
+  .body {
+    row-gap: var(--space-7);
+  }
+  .head,
+  .intro,
+  .part {
+    grid-column: 1 / -1;
+  }
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+  }
+  h2 {
+    font-size: var(--head-size);
+    font-weight: var(--weight-display);
+  }
+  .intro {
+    max-inline-size: 34ch;
+    font-size: var(--step-2);
+    line-height: var(--lh-head);
+  }
+  .part {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+  }
+  .rows {
+    padding: 0;
+    list-style: none;
+    border-block-start: var(--border);
+  }
+  .rows li {
+    display: grid;
+    gap: var(--space-1);
+    padding-block: var(--space-4);
+    border-block-end: var(--border);
+  }
+  .row-name {
+    font-weight: var(--weight-display);
+  }
+  .row-note {
+    color: var(--c-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .intro {
+      grid-column: 1 / span 7;
+    }
+    .part {
+      grid-column: span 6;
+    }
+    .rows li {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+      align-items: baseline;
+      gap: var(--space-4);
+    }
+    ol.rows li {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    ol.rows .row-note {
+      grid-column: 2;
+    }
+  }
+</style>

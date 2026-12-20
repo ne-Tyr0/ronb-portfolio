@@ -1,0 +1,48 @@
+---
+// How a section ends (DESIGN.md "Sections behind the door"). The owner: "a footer is essentially a wrap-up", then,
+// after switches for where next and Say hello at every ending, "something more simpler", and "even barer". So a
+// section ends on one quiet line: the name (home, through the door) and the build date. Contact is the hero's stamp.
+import Mark from '../Mark.astro';
+
+interface Props {
+  /** The section it ends, for its label. */
+  of: string;
+}
+const { of } = Astro.props;
+const built = new Date().toISOString().slice(0, 10);
+---
+
+<footer class="grid end label" aria-label={`End of ${of}`}>
+  <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
+  <span class="built">Built {built}</span>
+</footer>
+
+<style>
+  .end {
+    align-items: center;
+    row-gap: var(--space-3);
+    margin-block-start: var(--space-8);
+    padding-block: var(--space-4) var(--space-6);
+    border-block-start: var(--border);
+  }
+  .end > * {
+    grid-column: span 2;
+  }
+  .ident {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .built {
+    justify-self: end;
+  }
+
+  @media (min-width: 48rem) {
+    .end > * {
+      grid-column: span 6;
+    }
+  }
+</style>

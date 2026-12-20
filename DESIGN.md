@@ -1224,6 +1224,28 @@ The owner, on the modern Vault: "I'm not fond of the circle with three claws. Ca
 - The page: Look (A to D), Play, Play each look (Sketch to Work, Modern to About, Blueprint to Contact, Dot-matrix to Home), To, Time. ?look= picks one.
 - **Picked: Sketch** (2026-12-20). The owner chose it for the door, and with it the site's one style: the arm's ink hand. Modern, Blueprint and Dot-matrix left the code; their stills are in design/shots/door-looks/.
 
+## Sections behind the door (2026-12-20)
+
+Owner: "push to main, then start the sections". A draft on /drafts/sections/; the live home page is unchanged until the owner approves it.
+
+- **Four views, one at a time.** Home is the hero and the arm. Work, About and Contact are each a view of their own: the same components as today's home page (plain stand-ins until the owner designs them), each at least a screen tall. Contact is today's footer: the message form, the channels and the closing line.
+- **A trip.** From home, a click on a switch is still an order: the arm presses it and its lamp lights; then the door shuts over the hero, the view behind it changes while it is sealed (the page back at its top), and it opens on the section. Away from home the bar that follows the page is the nav (the arm is on the home view): its switches go straight to the door. RON, the footer's link and the hero's links go through the door too. Kill from the bar goes home through the door, then the arm swings the guard aside, as before.
+- **The address follows the view** (#work, #about, #contact, none for home), so Back and Forward go through the door and a link to a section opens on it. The tab's title names the section. When the door opens, focus moves to the view's heading.
+- **Still mode and reduced motion** change the view at once, without the door.
+- **How.** src/scripts/views.ts runs the views and the door (components/Door.astro, src/scripts/drafts/door.ts). The nav strip hands its trips over with a cancellable 'strip:follow' event and, away from home, presses no switch with the arm. The hidden home view keeps its size out of sight, so the arm keeps its measure. html[data-view] names the view shown; html[data-door] marks a run. The door sits over the page and its bar (--z-door), under the kill prompt and the crash.
+- Checked at 1440 and 390: the door runs over the page and the bar, the view changes behind it, Back returns through it, keyboard Enter and the footer's link work, still mode swaps at once; no errors.
+
+### Lab, and Contact without a section (2026-12-20)
+
+Owner, on the first draft: Contact "just shows the footer and I would prefer a different approach because a footer is essentially a wrap-up". Asked, they added a Lab, wanted "the footer depends on the section", and agreed to three switches (Work, Lab, About) with the message form ending About; then: make contact easy for recruiters to find, "the most creative and optimized way, but don't include it in the navbar strip".
+
+- **Lab** (components/drafts/Lab.astro): the experiments' three trays and the logbook, out of About.
+- **About** (components/drafts/About.astro): who, the facts, then Say hello: the message form (disabled while forwarding is on hold) and the other channels. It has the id contact, so #contact opens on it from anywhere.
+- **A stamp on the first screen** (components/drafts/Stamp.astro): "Say hello" as a rubber stamp in the arm's ink, a little off true, over its own hatched ink shadow, under the one-liner. The pointer lifts it; a press stamps it down onto the shadow and the door takes the page to the form. A recruiter meets it before clicking anything.
+- **Each section ends bare** (components/drafts/Ending.astro), no shared footer. A first pass ended each one on its own channel (Work: GitHub, Lab: Instagram) and two of the strip's push buttons, Next and Say hello; the owner: "I don't like the next and say hello, I want something more simpler, maybe just at hero", then "even barer". Now a section ends on one quiet line: the name (home, through the door) and the build date. Contact is the hero's stamp; the channels are listed beside the form in About.
+- **A link to give out:** the site's address with #contact opens on the form, for a CV, emails and profiles.
+- The strip and the bar take the draft's list (data/sections.ts draftSections); Work takes its ending in a slot; the hero takes the stamp in a slot. The live home page is unchanged. Away from home, a hidden h1 names the page for screen readers (the hero's is out of reach). axe is clean on every view at 1440 and 390.
+
 ## Rejected
 | What | Why |
 | --- | --- |

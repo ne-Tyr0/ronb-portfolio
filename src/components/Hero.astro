@@ -43,6 +43,7 @@ import { UNIT } from '../scripts/arm/unit';
     <div class="title">
       <h1 id="hero-name"><slot name="name">Ron Araneta</slot></h1>
       <p class="lede">A high-school builder making software for space science.</p>
+      <slot name="call" />
     </div>
     <div class="readout label" aria-hidden="true">
       <p class="status"><span class="dot" data-arm-light data-state="off"></span><span data-arm-status>Parked</span></p>

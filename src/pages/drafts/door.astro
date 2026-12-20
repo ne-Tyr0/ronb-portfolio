@@ -13,6 +13,7 @@ import Work from '../../components/Work.astro';
 import About from '../../components/About.astro';
 import Footer from '../../components/Footer.astro';
 import Mark from '../../components/Mark.astro';
+import Door from '../../components/Door.astro';
 
 ---
 
@@ -29,7 +30,7 @@ import Mark from '../../components/Mark.astro';
     <Fragment slot="ident"><Mark /><span class="sr-only">Ron Araneta</span></Fragment>
   </Footer>
 
-  <div class="door ink" data-door aria-hidden="true"></div>
+  <Door />
 
   <aside class="picker" aria-label="Blast door drafts" data-picker>
     <div class="pk-head">
@@ -152,65 +153,11 @@ import Mark from '../../components/Mark.astro';
 </script>
 
 <style>
-  /* The door: over everything but the picker, drawn in the arm's ink. */
-  .door {
-    position: fixed;
-    inset: 0;
-    z-index: 6;
-    pointer-events: none;
-    will-change: transform;
-  }
-  /* Each moving part is its own layer: drawn once, then only moved. */
-  .door :global(svg) {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
-    transform-origin: 0 0;
-    will-change: transform;
-  }
-  .ink {
-    fill: none;
-    stroke: none;
-  }
-  /* The arm's ink. */
-  .ink :global(.line),
-  .ink :global(.fine),
-  .ink :global(.hatch),
-  .ink :global(.shade),
-  .ink :global(.stripe) {
-    stroke: var(--c-text);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .ink :global(.line) {
-    stroke-width: var(--arm-ink-w);
-  }
-  .ink :global(.fine) {
-    stroke-width: var(--arm-ink-echo);
-  }
-  .ink :global(.hatch),
-  .ink :global(.stripe) {
-    stroke-width: var(--arm-ink-hatch);
-    opacity: var(--arm-hatch-o);
-  }
-  .ink :global(.shade) {
-    stroke-width: var(--arm-ink-hatch);
-    opacity: calc(var(--arm-hatch-o) * 0.8);
-  }
-  .ink :global(.fill) {
-    fill: var(--c-ground);
-  }
-  .ink :global(.plate) {
-    fill: var(--c-raised);
-  }
-
   /* The picker: not part of the design. */
   .picker {
     position: fixed;
     inset: auto var(--space-3) var(--space-3) auto;
-    z-index: 7;
+    z-index: calc(var(--z-door) + 1);
     inline-size: min(17rem, calc(100vw - var(--space-3) * 2)); /* the picker's own size: not part of the design */
     padding: var(--space-3) var(--space-4);
     border: var(--border-strong);

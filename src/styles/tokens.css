@@ -139,6 +139,7 @@
   --dot-across: 170;                  /* the dot-matrix screen is about this many dots across its shorter side */
   --dot-pitch-min: 4;                 /* a dot and its gap, px, at least and at most */
   --dot-pitch-max: 9;
+  --z-door: 8;                        /* the blast door: over the page and its bar, under the kill prompt and the crash */
   --z-crash: 50;                      /* over everything but the logo intro, which covers it as the site restarts */
   --crash-hold: 450ms;                /* the prompt answered and the lamp glowing, before the page cuts to blue */
   --crash-read: 2500ms;               /* the blue screen holds at 0% while it is read, before the dump counts */
