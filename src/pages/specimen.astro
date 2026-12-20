@@ -3,7 +3,7 @@
 // tokens.css, so it cannot drift from what ships. Not linked from the site.
 import Base from '../layouts/Base.astro';
 import StripBar from '../components/StripBar.astro';
-import Footer from '../components/Footer.astro';
+import Ending from '../components/Ending.astro';
 import Mark from '../components/Mark.astro';
 import tokensCss from '../styles/tokens.css?raw';
 import { parsePrimitives, parseRoles, hex, contrast } from '../lib/oklch.mjs';
@@ -90,7 +90,7 @@ const steps = [
       </div>
     </section>
   </main>
-  <Footer />
+  <Ending of="the page" away />
 </Base>
 
 <style>

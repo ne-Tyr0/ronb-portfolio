@@ -1244,7 +1244,11 @@ Owner, on the first draft: Contact "just shows the footer and I would prefer a d
 - **A stamp on the first screen** (components/drafts/Stamp.astro): "Say hello" as a rubber stamp in the arm's ink, a little off true, over its own hatched ink shadow, under the one-liner. The pointer lifts it; a press stamps it down onto the shadow and the door takes the page to the form. A recruiter meets it before clicking anything.
 - **Each section ends bare** (components/drafts/Ending.astro), no shared footer. A first pass ended each one on its own channel (Work: GitHub, Lab: Instagram) and two of the strip's push buttons, Next and Say hello; the owner: "I don't like the next and say hello, I want something more simpler, maybe just at hero", then "even barer". Now a section ends on one quiet line: the name (home, through the door) and the build date. Contact is the hero's stamp; the channels are listed beside the form in About.
 - **A link to give out:** the site's address with #contact opens on the form, for a CV, emails and profiles.
-- The strip and the bar take the draft's list (data/sections.ts draftSections); Work takes its ending in a slot; the hero takes the stamp in a slot. The live home page is unchanged. Away from home, a hidden h1 names the page for screen readers (the hero's is out of reach). axe is clean on every view at 1440 and 390.
+- Work takes its ending in a slot; the hero takes the stamp in a slot. Away from home, a hidden h1 names the page for screen readers (the hero's is out of reach). axe is clean on every view at 1440 and 390.
+
+### On the home page (2026-12-20)
+
+Owner: "push to replace". The draft is the home page (src/pages/index.astro); /drafts/sections/ is gone. data/sections.ts is Work, Lab, About. The 404 and the specimen end on the same bare line as the sections, their name going to the home page; the old About and footer stay only for the earlier drafts (components/drafts/AboutOld.astro, Footer.astro). The door's code is src/scripts/door.ts.
 
 ## Rejected
 | What | Why |

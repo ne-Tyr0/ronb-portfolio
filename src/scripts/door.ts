@@ -11,7 +11,7 @@
 //   one style). Every line twice, a little off true; hatching on the side away from the light.
 // Each moving part is its own layer (an <svg>): drawn once, then only moved.
 // Light from the top left, as on the arm. Times are in ms from the start of a run.
-import { ink, ring, rng, rough, type Pt } from '../strip/ink-svg';
+import { ink, ring, rng, rough, type Pt } from './strip/ink-svg';
 
 export interface Built {
   /** One layer per moving part. */

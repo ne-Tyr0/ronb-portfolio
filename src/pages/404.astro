@@ -3,7 +3,7 @@
 // base), so it renders the same at any depth.
 import Base from '../layouts/Base.astro';
 import StripBar from '../components/StripBar.astro';
-import Footer from '../components/Footer.astro';
+import Ending from '../components/Ending.astro';
 import { url } from '../lib/url';
 ---
 
@@ -17,7 +17,7 @@ import { url } from '../lib/url';
       <a class="go" href={url()}>Back to the home page</a>
     </div>
   </main>
-  <Footer />
+  <Ending of="the page" away />
 </Base>
 
 <style>

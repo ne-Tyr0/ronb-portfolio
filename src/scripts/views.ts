@@ -10,7 +10,7 @@
 //   sight, inert), so the arm keeps its measure; the others leave the page.
 // - Still mode and reduced motion change the view at once. Keyboard trips go through the door like any other: it
 //   is the page changing, not a button's feedback.
-import { build, type Built } from './drafts/door';
+import { build, type Built } from './door';
 
 const root = document.documentElement;
 const still = root.dataset.motion === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;

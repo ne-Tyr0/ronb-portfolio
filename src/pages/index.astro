@@ -1,15 +1,22 @@
 ---
-// The home page. Its header is the nav strip (DESIGN.md "Nav strip"): the arm presses every switch, and Kill, behind
-// its guard, asks first (KillAsk) and then crashes the site (Crash). The marks are the draft switchboard's defaults:
-// the RON wordmark in the header, the name in type in the hero, the TA mark in the footer, the intro and the tab.
+// The home page (DESIGN.md "Sections behind the door"): four views behind the blast door. Home is the hero and the
+// arm; Work, Lab and About are each a view of their own. Its header is the nav strip (DESIGN.md "Nav strip"): the arm
+// presses a switch, the door shuts over the view you are in, and it opens on the section (src/scripts/views.ts). Away
+// from home the bar that follows the page is the nav, and its switches go straight to the door. Kill, behind its
+// guard, asks first (KillAsk) and then crashes the site (Crash). No footer: each section ends on one quiet line
+// (Ending). The message form ends About; the hero's Say hello stamp, and #contact in a CV, open on it. The marks are
+// the draft switchboard's defaults: the RON wordmark in the header, the name in type in the hero, the TA mark at each
+// section's end, the intro and the tab.
 import Base from '../layouts/Base.astro';
 import StripBar from '../components/StripBar.astro';
 import Strip from '../components/Strip.astro';
 import Hero from '../components/Hero.astro';
 import Work from '../components/Work.astro';
+import Lab from '../components/Lab.astro';
 import About from '../components/About.astro';
-import Footer from '../components/Footer.astro';
-import Mark from '../components/Mark.astro';
+import Ending from '../components/Ending.astro';
+import Stamp from '../components/Stamp.astro';
+import Door from '../components/Door.astro';
 import Intro from '../components/Intro.astro';
 import KillAsk from '../components/KillAsk.astro';
 import Crash from '../components/Crash.astro';
@@ -22,20 +29,44 @@ import Crash from '../components/Crash.astro';
 >
   <StripBar />
   <main id="main" tabindex="-1">
+    <!-- Away from home the hero, and its h1, is out of reach: the page's name for screen readers there. -->
+    <h1 class="sr-only" data-page-name hidden>Ron Araneta</h1>
     <Hero>
       <Strip slot="top" />
+      <Stamp slot="call" />
     </Hero>
-    <Work />
+    <Work>
+      <Ending of="Work" />
+    </Work>
+    <Lab />
     <About />
   </main>
-  <Footer home>
-    <Fragment slot="ident"><Mark /><span class="sr-only">Ron Araneta</span></Fragment>
-  </Footer>
+  <Door />
   <Intro />
   <KillAsk />
   <Crash />
 </Base>
 
 <script>
+  import { startViews } from '../scripts/views';
+  import { sections } from '../data/sections';
+  startViews(sections);
   import '../scripts/strip/index';
 </script>
+
+<style>
+  /* One view at a time. The home view, hidden, keeps its size out of sight (the arm keeps its measure); the
+     sections leave the page. Each section fills at least the screen the door opens on. */
+  :global(html[data-view] [data-off]) {
+    display: none;
+  }
+  :global(html[data-view] .hero[data-arm][data-off]) {
+    display: grid;
+    position: absolute;
+    inset: 0 0 auto;
+    visibility: hidden;
+  }
+  :global(html[data-view] :is(#work, #lab, #about)) {
+    min-block-size: 100svh;
+  }
+</style>

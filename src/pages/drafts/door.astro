@@ -2,7 +2,7 @@
 // The blast door (DESIGN.md "Blast door stills", "Blast doors, second pass", "Vault, modern", "Vault, four looks").
 // The owner: "we see the hero/home first, and when we click a section it transitions as if its closing a blast door,
 // then it opens again showing the new section"; then the Vault, its circle lock replaced by "two lines that connect
-// with a slanted line", no sign, in the arm's ink hand (src/scripts/drafts/door.ts). Play runs it: it shuts
+// with a slanted line", no sign, in the arm's ink hand (src/scripts/door.ts). Play runs it: it shuts
 // over where you are, wedges home, the page goes to the section behind it, and it opens there.
 // ?t=<ms>&to=work|about|contact|home&ui=0 (no picker), for the stills.
 import Base from '../../layouts/Base.astro';
@@ -10,7 +10,7 @@ import StripBar from '../../components/StripBar.astro';
 import Strip from '../../components/Strip.astro';
 import Hero from '../../components/Hero.astro';
 import Work from '../../components/Work.astro';
-import About from '../../components/About.astro';
+import About from '../../components/drafts/AboutOld.astro';
 import Footer from '../../components/Footer.astro';
 import Mark from '../../components/Mark.astro';
 import Door from '../../components/Door.astro';
@@ -62,7 +62,7 @@ import Door from '../../components/Door.astro';
 
 <script>
   import '../../scripts/strip/index';
-  import { build, type Built } from '../../scripts/drafts/door';
+  import { build, type Built } from '../../scripts/door';
 
   const SECTIONS = ['work', 'about', 'contact', 'home'];
   const q = new URLSearchParams(location.search);

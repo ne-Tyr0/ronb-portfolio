@@ -8,13 +8,12 @@ import Strip from './Strip.astro';
 
 interface Props {
   away?: boolean;
-  list?: readonly { title: string; id: string }[];
 }
-const { away = false, list } = Astro.props;
+const { away = false } = Astro.props;
 ---
 
 <header class="dbar" data-dbar data-away={away ? undefined : ''} data-dbar-away={away ? '' : undefined}>
-  <Strip bar away={away} list={list} />
+  <Strip bar away={away} />
 </header>
 
 <script>
