@@ -6,7 +6,8 @@
 // guard, asks first (KillAsk) and then crashes the site (Crash). No footer: each section ends on one quiet line
 // (Ending). The message form ends About; the hero's Say hello stamp, and #contact in a CV, open on it. The marks are
 // the draft switchboard's defaults: the RON wordmark in the header, the name in type in the hero, the TA mark at each
-// section's end, the intro and the tab.
+// section's end, the intro and the tab. Work and the Lab each have an arm of their own, out of view, that comes out to
+// press the bar's switches there (src/scripts/reach); the Lab is a bench you move about (src/scripts/bench).
 import Base from '../layouts/Base.astro';
 import StripBar from '../components/StripBar.astro';
 import Strip from '../components/Strip.astro';
@@ -27,7 +28,7 @@ import Crash from '../components/Crash.astro';
   description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools."
   intro
 >
-  <StripBar />
+  <StripBar hw />
   <main id="main" tabindex="-1">
     <!-- Away from home the hero, and its h1, is out of reach: the page's name for screen readers there. -->
     <h1 class="sr-only" data-page-name hidden>Ron Araneta</h1>
@@ -41,6 +42,7 @@ import Crash from '../components/Crash.astro';
     <Lab />
     <About />
   </main>
+  <svg class="reach" data-reach aria-hidden="true" focusable="false"></svg>
   <Door />
   <Intro />
   <KillAsk />
@@ -52,6 +54,29 @@ import Crash from '../components/Crash.astro';
   import { sections } from '../data/sections';
   startViews(sections);
   import '../scripts/strip/index';
+
+  // Work's and the Lab's arms, and the Lab's bench: loaded while the page is idle, or at once on the way to either.
+  const root = document.documentElement;
+  const layer = document.querySelector<SVGSVGElement>('[data-reach]');
+  const bench = document.querySelector<HTMLElement>('[data-bench]');
+  let loading: Promise<void> | null = null;
+  const load = (): Promise<void> =>
+    (loading ??= Promise.all([import('../scripts/reach/index'), import('../scripts/bench/index')]).then(([reach, b]) => {
+      if (layer) reach.startReach(layer);
+      if (bench) b.startBench(bench);
+    }));
+  const wanted = (): boolean => root.dataset.view === 'work' || root.dataset.view === 'lab';
+  if (wanted()) void load();
+  else {
+    new MutationObserver((_, o) => {
+      if (!wanted()) return;
+      o.disconnect();
+      void load();
+    }).observe(root, { attributes: true, attributeFilter: ['data-view'] });
+    const idle = (): void => void load();
+    if ('requestIdleCallback' in window) requestIdleCallback(idle, { timeout: 4000 });
+    else setTimeout(idle, 2000);
+  }
 </script>
 
 <style>
@@ -68,5 +93,48 @@ import Crash from '../components/Crash.astro';
   }
   :global(html[data-view] :is(#work, #lab, #about)) {
     min-block-size: 100svh;
+  }
+  /* Work and the Lab: the bar stays put, and its hardware hangs from it for the view's own arm, which works over the
+     page and under the bar. Elsewhere neither shows. */
+  :global(html:not([data-view='work'], [data-view='lab']) :is([data-strip='bar'] .ink, .reach)) {
+    display: none;
+  }
+  :global(html:is([data-view='work'], [data-view='lab']) .dbar[data-hidden]) {
+    translate: none;
+    visibility: visible;
+  }
+  /* The Lab is the screen under the bar: the page itself never scrolls there. */
+  :global(html[data-view='lab']) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .reach {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-reach);
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke: none;
+  }
+  .reach :global(:is(.line, .fine, .hatch)) {
+    stroke: var(--c-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .reach :global(.line) {
+    stroke-width: var(--arm-ink-w);
+  }
+  .reach :global(.fine) {
+    stroke-width: var(--arm-ink-echo);
+  }
+  .reach :global(.hatch) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: var(--arm-hatch-o);
+  }
+  .reach :global(.fill) {
+    fill: var(--c-ground);
   }
 </style>

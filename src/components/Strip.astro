@@ -10,7 +10,8 @@
 // without the arm (the 404, the specimen): its links go to the home page, Kill takes you to the arm there (?kill, and
 // the arm swings the guard aside), and with no arm to reach up to them the sections sit a little right of the middle
 // at every width. The name is the RON wordmark (data-show: l the TA mark, w the wordmark; the draft page's switchboard
-// changes it).
+// changes it). With `hw`, the home page's bar hangs the hardware too, shown only on the views that have an arm of their
+// own to press it, out of view until a switch is clicked (Work's and the Lab's, src/scripts/reach).
 import Mark from './Mark.astro';
 import Ron from './Ron.astro';
 import { sections } from '../data/sections';
@@ -20,8 +21,9 @@ import { url } from '../lib/url';
 interface Props {
   bar?: boolean;
   away?: boolean;
+  hw?: boolean;
 }
-const { away = false } = Astro.props;
+const { away = false, hw = false } = Astro.props;
 const bar = Astro.props.bar || away;
 // On the home page a bare hash keeps the trip inside the page.
 const href = (hash: string) => (away ? url(hash) : hash);
@@ -46,14 +48,14 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
             <a class="sw" href={href(`#${s.id}`)} data-sec={s.id}>
               <span class="lamp" aria-hidden="true" />
               <span class="name">{s.title}</span>
-              {!bar && (
+              {(!bar || hw) && (
                 <svg
                   class="ink button"
                   viewBox={`${-BUTTON.half} 0 ${BUTTON.half * 2} ${BUTTON.height}`}
                   aria-hidden="true"
                   focusable="false"
                   data-button
-                  data-arm-hang
+                  data-arm-hang={bar ? undefined : ''}
                   set:html={button(`${id}-b${i}`, i + 1)}
                 />
               )}
@@ -83,14 +85,14 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
           <span class="klamp" aria-hidden="true"></span>
           <span class="name" aria-hidden="true">Kill</span>
           {
-            !bar && (
+            (!bar || hw) && (
               <svg
                 class="ink button"
                 viewBox={`${-BUTTON.half} 0 ${BUTTON.half * 2} ${BUTTON.height}`}
                 aria-hidden="true"
                 focusable="false"
                 data-guard
-                data-arm-hang
+                data-arm-hang={bar ? undefined : ''}
                 set:html={killSwitch(`${id}-k`, 9)}
               />
             )

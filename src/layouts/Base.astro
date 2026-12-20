@@ -1,10 +1,11 @@
 ---
-import '@fontsource-variable/archivo/wght.css';
-import '@fontsource/fragment-mono/400.css';
+import '@fontsource-variable/space-grotesk/wght.css';
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
 import '../styles/tokens.css';
 import '../styles/base.css';
-// Weight axis only: the site sets no width, and this file is 35 KB against the width file's 90 KB.
-import archivoLatin from '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url';
+// The text face, Latin, preloaded: the first screen's name is set in it.
+import groteskLatin from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
 import { url } from '../lib/url';
 
 interface Props {
@@ -48,7 +49,7 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
       )
     }
     <meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />
-    <link rel="preload" href={archivoLatin} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={groteskLatin} as="font" type="font/woff2" crossorigin />
     <!--
       Before first paint: the motion level. Save-Data, a 2G connection or reduced motion give data-motion="still":
       the arm drawn on demand only, nothing breathing.

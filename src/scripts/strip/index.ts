@@ -12,7 +12,8 @@
 // screen's last cut left for it (the CRT's dot, which the intro's pen takes).
 // Where each section is a view of its own behind the blast door (src/scripts/views.ts, html[data-view]), the strip
 // hands every trip to the door ('strip:follow'), and away from the home view the bar's switches go at once: the arm
-// is on the home view.
+// is on the home view. On Work and the Lab, each view's own arm works the bar's switches instead (src/scripts/reach):
+// it hands Kill back here ('kill:reach') once it has swung the guard aside or pressed the armed button.
 import { easing, time } from '../tokens';
 import type { Hand } from '../crash/cut';
 import type { CanRequest, PressRequest, PrimeRequest, RodRequest } from '../arm/index';
@@ -716,6 +717,22 @@ if (guardSvg && plateG && depthG && killBarrel) {
   };
   killBtn?.addEventListener('click', (e) => onKill(e.detail !== 0 && !still, false));
   killBar?.addEventListener('click', (e) => onKill(e.detail !== 0 && !still, true));
+  // The arm of the view you are in has worked the bar's own guard: swung it aside ('open'), or pressed the armed button
+  // ('press'). The hero's guard, out of sight, is set to match; the prompt and the crash go on from here.
+  document.addEventListener('kill:reach', (e) => {
+    const what = (e as CustomEvent<'open' | 'press'>).detail;
+    if (busy) return;
+    if (what === 'open' && ks === 'safe') {
+      stop();
+      setPlate(OPEN);
+      void loadCrash().catch(() => void 0);
+      armed();
+    } else if (what === 'press' && ks === 'open') {
+      busy = true;
+      void loadCrash().catch(() => void 0);
+      setTimeout(ask, time('--dur-snap') * 2);
+    }
+  });
   // Kill on a page without the arm comes here (?kill): once the intro is over and the arm is ready, the arm swings
   // the guard aside, as a click on Kill here would have it. Still mode opens it at once. The address drops ?kill.
   if (query.has('kill')) {

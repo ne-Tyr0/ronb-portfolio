@@ -14,10 +14,15 @@
   --mono-strong: oklch(0.52 0 0);     /* #696969: field borders and unlit dots, 3:1 on the ground */
   --mono-muted: oklch(0.72 0 0);      /* #a4a4a4: secondary text, 7:1 */
   --mono-text: oklch(0.935 0 0);      /* #e9e9e9: light, not white; 15:1 */
+  /* The Lab's mat, a blueprint (the owner kept it blue): the old Day print's blue, its lines and words in the print's paper. */
+  --print-ground: oklch(0.323 0.087 257);
+  --print-raised: oklch(0.365 0.09 257);
+  --print-paper: oklch(0.951 0.011 95);
+  --print-muted: oklch(0.81 0.036 259);
 
-  /* Type. Archivo for everything you read, Fragment Mono for labels and numbers. */
-  --font-sans: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: 'Fragment Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Type. Space Grotesk for everything you read, Space Mono for labels and numbers. */
+  --font-sans: 'Space Grotesk Variable', 'Helvetica Neue', Arial, sans-serif;   /* the owner's pick, 2026-12-20 */
+  --font-mono: 'Space Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Modular scale, ratio 1.25, base 17px. Large steps are fluid. */
   --step--1: 0.8125rem;                                     /* 13px labels */
@@ -66,6 +71,7 @@
   --radius: 2px;
   --hair: 1px;
   --border: var(--hair) solid var(--c-rule);
+  --col-read: 42rem;                  /* Work's column: about a page of a book wide */
   --border-strong: var(--hair) solid var(--c-text);
   --touch: 2.75rem;    /* 44px minimum target */
   --bar-h: 3.5rem;     /* the header: the hero's top strip and the bar that follows the page */
@@ -139,6 +145,8 @@
   --dot-across: 170;                  /* the dot-matrix screen is about this many dots across its shorter side */
   --dot-pitch-min: 4;                 /* a dot and its gap, px, at least and at most */
   --dot-pitch-max: 9;
+  --z-reach: 5;                       /* the arm out of view on Work and Lab: over the page, under the bar it hides behind */
+  --z-bar: 6;                         /* the bar that follows the page */
   --z-door: 8;                        /* the blast door: over the page and its bar, under the kill prompt and the crash */
   --z-crash: 50;                      /* over everything but the logo intro, which covers it as the site restarts */
   --crash-hold: 450ms;                /* the prompt answered and the lamp glowing, before the page cuts to blue */

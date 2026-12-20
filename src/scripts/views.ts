@@ -151,6 +151,12 @@ export function startViews(list: readonly { id: string; title: string }[]): void
     },
     { capture: true },
   );
+  // The site restarting after the crash (the strip's 'intro-replay', under the intro) starts again on the home view.
+  document.addEventListener('intro-replay', () => {
+    if (current === 'top') return;
+    history.replaceState(null, '', address('top', ''));
+    show('top');
+  });
   addEventListener('popstate', () => {
     const t = fromHash();
     if (t.view !== current) void go(t.view, t.at, false);

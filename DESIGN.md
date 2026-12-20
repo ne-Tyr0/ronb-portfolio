@@ -1826,3 +1826,105 @@ Checks: `npm run check` (0 errors), `build`, `contrast` (24 pass), `audit` (no p
 | Footer round 3: D (the lit grid with the restated line and one big button) and E (the rolling dial on the page ground) | Owner picked F, which has both. |
 | The dial lighting a track along the floor as it rolls (footer F) | Owner: remove it. |
 | Night seams A Dusk (still blends) and C One ground (graphite everywhere, the night pooled round the hole) | Owner picked B, Handover. A lifted the hero's lower third at rest; C gave up the hero's deep night. |
+
+## Lab bench mockups (2026-12-20)
+
+Owner: "first let's differentiate what goes in work and lab", with a reference they like (a canvas of personal pieces you drag about to find), "I would like to try this in my own style and creative portrayal", and, on the arm's role, "I want to see all three concepts as a mockup design, or what would you recommend?". Content: "Design with placeholders". References: "We'll discover our own".
+
+- **Work and Lab.** Work holds the serious projects (Thwip, Abante Minds, ORBIT) for people judging what the owner can do: scanned in seconds, every fact on the page. Lab holds the play (web games, creative posts, Claude skills, the logbook) for anyone curious: wandered and found. The drag-about canvas fits Lab, not Work.
+- **Lab as a bench** (/drafts/lab/, components/drafts/Bench.astro, scripts/drafts/bench.ts, bench-ink.ts). A workbench seen from above, a cutting mat bigger than the window, dragged about with a glide when let go. The pieces lie on it as things, in the arm's ink: a game a cartridge, a post a print taped down, a skill a tag on a string, the logbook a clipped stack of notes. A plate at the middle says what to do. Lab's own arm is an overhead gantry: rails down the sides, a bridge across, a carriage along it, a head on a short arm with two jaws.
+- **Two roles to pick from** (the third, "decide per section", is these two again): A, it fetches: pick a piece and the gantry runs over it, lowers, grips it by its top edge, lifts it and carries it to the reading place, where the reader slides out from under it; Put it back, Esc or a click on the bench and it carries it home. B, it follows: the head trails the pointer (or the piece tabbed to) with a lamp on the mat, and a piece picked rises and slides to the reading place on its own. My pick: A for Lab, where the arm is the fun.
+- **Work as a list with a helper** (/drafts/work/, components/drafts/WorkRail.astro). Every project's facts in plain rows; a carriage on a rail down the list's left edge runs to the row pointed at or tabbed to and taps its number with its rod. Take it away and the list loses nothing.
+- Every piece is a button in reading order, so the keyboard (Tab brings each into view; the arrows pan the bench) and screen readers get the list without dragging. axe clean on both, both roles, reading and not, at 1440 and 390. Still mode and reduced motion: everything goes where it is going at once.
+- Open: on a phone the bench takes touch for dragging, so the page scrolls by the parts above and below it.
+
+## Lab bench, full screen (2026-12-20)
+
+Owner, after the gantry mockups: "let's focus on the lab for now, let's make the entire page be scrollable except the navbar just like carolyn lee's, I also don't want the arm to be all over the place. create three different arm designs that aren't the same concept." Answers: moving "Drag and wheel", the arm "One spot on screen", concepts "Pick-and-place arm, Scissor arm from the bar, Magnifier arm", the title "On the bench".
+
+- **The bench is the screen** (/drafts/lab/). Under the bar, Lab is a cutting mat bigger than the screen; drag it (with a glide), or the wheel and the trackpad move it every way; the arrow keys too, and Tab brings each piece into view. The page itself never scrolls. "Lab", the intro and the how-to line are set large in the middle of the mat, where you start; the name and the build date are stamped in its far corner. The gantry is gone.
+- **The arm stays put.** Each is mounted at one spot on the screen and reaches only its own length; the bench slides under it to bring a piece in reach. Switched by the draft bar (src/scripts/drafts/arms.ts):
+  1. **Pick-and-place**: a flat two-joint arm on a turntable at the screen's foot, folded low along it at rest. It swings out, takes the piece on a suction cup, and a reading tray slides in from the side; it sets the piece on the tray, beside its words, and folds away. Put back, and it lifts it off, the tray slides away, and it lays the piece back where it was.
+  2. **Scissor arm**: hung from a bracket under the bar. It swings on its pivot and stretches down to the piece, pinches its top edge, and pulls it up toward you, the piece growing as it comes; the words open beside it.
+  3. **Magnifier**: a jointed arm from the screen's right edge holding a lens. Take hold of its rim to move it about; what is under the glass shows larger (a second copy of the bench, scaled, seen through a round hole). Pick a piece and the lens goes to it and focuses; you read it through the glass where it lies, the words on the other side.
+- Checked headless at 1440 and 390, each arm: axe clean resting and reading; pick, read and Esc back, focus to the heading and back to the piece; the wheel moves the mat and never the page.
+
+## Out-of-view arm drafts, and a blue bench (2026-12-20)
+
+Owner, after the three bench arms: "I don't like the arm designs, I think it would be much preferable if I just navigated myself. Keep the push buttons for Work, Lab, About, and kill switch, and let's have an out-of-view robot arm be the one to click it, where it only comes out when we click the button." Also: "I also wonder if we can have the blue print be actually blue, similar to the shade of the old day hero, make it a toggle so I can judge the difference." Answers: three drafts "Up from below, In from the side, Folded in the bar"; it works "Away from home" (on home the hero's arm keeps pressing the switches); a click on a piece: "decide later. let's make it like carolyn lee's for now where nothing happens"; blue: "The Lab bench only".
+
+- **The bench has no arm** (/drafts/lab/). You move about it yourself; the pieces only lie there. The pick-and-place, scissor and magnifier arms are gone, with the reader.
+- **The bar keeps its switches** away from home: the same push buttons hang under it as under the hero's header, Kill behind its guard (Strip.astro's `hw`, used only by the draft for now).
+- **An arm out of view presses them** (src/scripts/drafts/reach.ts). A twin of the hero's arm, drawn by the hero's own ink, with its hoses. It waits out of sight and comes out only on a click: it lines its claw up under the switch, pointing up, the rod slides out and pushes the button in, and it goes back. Kill takes three visits, as on the hero: nudge the guard aside, press the button, knock the guard back down. The keyboard and still mode work the switches at once, with no arm. Three mounts, switched by the draft bar:
+  1. **From below**: under the screen's foot; it reaches all the way up with a long rod and drops back.
+  2. **From the side**: off the right edge, not the left as first described: from the left it could not reach Kill on a wide screen. It swings in under the bar and back out.
+  3. **In the bar**: a small arm folded flat behind the bar; out of sight it slides along to the switch, unfolds down past the bar's edge, curls up under the button, pushes it and folds back in.
+- **Blue** (draft bar: Bench, Black or Blue): only the bench turns blue, the old Day print's blue (oklch 0.323 0.087 257) with its paper white for lines and words; the bar stays black. On blue the arm's body covers in the blue, as the hero's covers in black.
+- On this draft page the buttons do not leave the page: a section's lamp lights where it would go, and Lab's comes back on.
+- Checked headless at 1440 and 390, each arm, black and blue: Work pressed, Kill's guard opened; axe clean; no errors; the page never scrolls.
+
+### Side arm designs (2026-12-20)
+
+Owner: "from the side, but it feels too fast. make it feel realistic, a robot arm can't move that fast. Also for the blue mat, keep the blue inside the grid box, everything outside should be black/dark. I also want a different design for the arm, that's what I meant, make 3 to choose from." Answers: designs "Industrial six-axis, Hydraulic boom, Slim cable-driven"; "Side arm only" (the hero's arm stays as it is); "Real servo pace".
+
+- **From the side only**: the below and in-the-bar mounts are dropped. The shoulder waits just past the right edge.
+- **Real servo pace**: about 1.8 s coming out and 1.5 s going back. Each joint eases out of rest and into its stop, and the joints move one after another: shoulder, elbow, then wrist coming out; wrist first going back. On arriving it settles with a small shake that dies away. Then the rod slides out over about half a second, holds, and slides back.
+- **Three machines** (src/scripts/drafts/arm-designs.ts), drawn in the site's pen hand, each part drawn once and moved, so the lines hold still:
+  1. **Industrial**: a factory six-axis robot: round cast housings with bolt rings, a tapered upper arm with its motor pod, a motor can behind the elbow, a ribbed forearm, a wrist that rolls, a flange and a plunger.
+  2. **Hydraulic**: an excavator's bent boom and straight stick, each driven by a ram that lengthens and shortens as it moves, hoses along the boom, a small ram for the tool.
+  3. **Cable**: a light lab arm: thin tubes, a spoked pulley at each joint, and the cables running pulley to pulley.
+- **Blue only on the mat**: the blue fills the mat's own box; past its edge the bench stays dark.
+- Checked headless at 1440 and 390, each design: Work pressed, Kill's guard opened; axe clean; no errors; the page never scrolls.
+
+### Industrial and hydraulic mixed (2026-12-20)
+
+Owner: "keep blue, and a mix of industrial and hydralic, make 2 drafts of the arm thats a mix of both."
+
+- **Blue is the mat's ground** on the draft; the black and blue toggle is gone. The arm stays the site's dark, a machine over the blueprint.
+- **Two mixes** replace the three designs (src/scripts/drafts/arm-designs.ts), same side mount and servo pace:
+  1. **Cast, rams**: the industrial robot's body, a tapered casting and bolted housings, moved by hydraulic rams instead of motors: one lifts the upper arm from below the shoulder, one runs over it to a heel behind the elbow, with their lines clipped along the casting. The industrial wrist and plunger.
+  2. **Boom, servos**: the excavator's bent boom and straight stick, on the industrial robot's joints: a bolted servo housing and motor pod at the shoulder, a servo with its motor can at the elbow, a ribbed sleeve, the rolling wrist and plunger. One ram stays, lifting the boom.
+- Checked headless at 1440 and 390, each mix on blue: Work pressed, Kill's guard opened; axe clean; no errors.
+- **Picked: Cast, rams.** Owner: "Cast, rams but arm is still a bit visible". Folded, the lifting ram is at its longest and its barrel overshot its pin, about 40 px into the screen. Now the mount measures the folded arm and moves the shoulder out past the edge until nothing shows (checked at 390 to 1920 wide: every part at least 4 px past the edge).
+
+## Work drafts, and Work's arm (2026-12-20)
+
+Owner: "Start on Work". Answers: the layout "make it technical, like Andrej Karpathy's or other creative technical portfolios. The design isn't a priority, structure and organization matters."; the arm "I want another robotic arm for work, designed differently, coming from the nav bar. its not a mini arm, its the same size as the others."; ground "Dark"; drafts "2 for options". Then: the arm "Replaces the side arm on Work"; machines "Maybe something similar to the hero robot arm, but not a 1 on 1 copy" and "Telescoping column"; structures "Index + write-up".
+
+- **/drafts/work/**, on the site's dark, with a draft bar that switches the arm and the layout apart, so either arm can be judged with either layout. The rail and carriage draft (WorkRail) is gone.
+- **Index** (components/drafts/WorkIndex.astro): a listing, one line per project in columns (number, name, status, role, stack, year; on a phone number, name, status). A line opens in place (native disclosure) into its record: the one-liner, the outcome, a screenshot slot, the links; on a phone also the columns it had no room for.
+- **Write-up** (components/drafts/WorkPosts.astro): each project an entry, everything open: a screenshot slot beside a metadata line (number, year, status), the name, the one-liner, role, stack and outcome, and the links.
+- **The screenshot slot** (components/drafts/Shot.astro): a pen-drawn frame with a cross through it, the way a drawing marks a space for a picture, until the owner sends screenshots.
+- **Work's arm presses the bar's switches** on Work, in place of the side arm, at the same servo pace. Both hang folded up out of sight in the bar and come out of its foot:
+  1. **Jointed** (src/scripts/drafts/jointed.ts, the 'ink' design in arm-designs.ts): a cousin of the hero's arm: its round housings with face rings, bolts and hatched hubs, a tapered upper arm with a banded hose arched over it, a forearm with a neck, a labelled sleeve and a knurled cuff, and a plunger where the hero has its claw. Its shoulder is in the bar halfway along the switches; it swings down into the page and comes back up under the switch.
+  2. **Mast** (src/scripts/drafts/mast.ts): a trolley runs along a track hidden in the bar to stand beside the switch; five boxy stages slide out of each other one after another, a coiled cable stretching beside them; at the foot a wrist swings a link out level and curls the plunger up under the switch. Going back it folds and draws the stages back up, the innermost first.
+- **How**: the press logic (src/scripts/drafts/reach.ts) now drives any machine (src/scripts/drafts/motion.ts: out, rod, back). The Lab's side arm is the same jointed machine mounted at the side.
+- Checked headless at 1440 and 390, each arm with each layout: axe clean; About pressed and Kill's guard opened; Work's lamp back on; no errors; parked, nothing shows under the bar.
+
+### Work, centered; the jointed arm's one way out; fonts to try (2026-12-20)
+
+Owner: "make the jointed consistently come out of the same place, find a workaround in reaching the buttons. for the layout, reference Andrej Karpathy's layout, his feels more centered and direct, no design. I want a similar feel with minimal design. Can we also look at possible fonts to use because the default font we are using is not my vibe". Fonts to try: "Space Grotesk + Space Mono", "All monospace (JetBrains Mono)"; packages: "Yes, add them".
+
+- **One way out.** Up in the bar the jointed arm hangs folded on a post over one spot, halfway along the switches. A press: the post lowers it straight down out of the bar's foot (0.76 s), always there; only then does it unfold and reach the switch (1.25 s), settle and push. Going back it folds (1 s) and the post draws it back up (0.68 s). Its size is set so it reaches every switch from that spot.
+- **Work, centered** (components/drafts/WorkDirect.astro), in place of the index and the write-up: the reference's structure in the site's own words: one narrow column in the middle (42rem), the heading, a count, a rule; each project a few plain lines: the year and its state in mono, the name (a link once there is a repository), a picture slot half as tall as it is wide, what it is, role, stack and outcome as sentences, then its links inline, lowercase, separated by a dot. No boxes, no columns, nothing to open.
+- **Fonts to try**, switched on the draft bar, the whole page with the bar: the site's (Archivo, Fragment Mono), Space (Space Grotesk, Space Mono), Mono (JetBrains Mono for everything). Added as pinned, self-hosted packages (@fontsource-variable/space-grotesk, @fontsource/space-mono, @fontsource-variable/jetbrains-mono 5.3.1, OFL-1.1), loaded on this draft only; the ones not picked are removed.
+- Checked headless at 1440 and 390, each arm with each font: axe clean, About pressed, Kill's guard opened, no errors, nothing shows parked. The Lab's side arm, on the same code, still passes.
+
+### Picked: the jointed arm, and Space for the whole site (2026-12-20)
+
+Owner: "Jointed, Space".
+
+- **Work** (/drafts/work/) is settled: the centered column, its switches pressed by the jointed arm let down out of the bar at one spot. The draft bar and the mast (src/scripts/drafts/mast.ts) are gone.
+- **The site's type is Space Grotesk** for everything you read **and Space Mono** for labels and numbers, on every page (tokens.css --font-sans and --font-mono; layouts/Base.astro loads them and preloads Space Grotesk's Latin file). Archivo, Fragment Mono and the trial JetBrains Mono are uninstalled. The weights stay as they were (500 display, 600 strong), inside Space Grotesk's 300 to 700.
+- Checked: check, build, audit, perf and contrast pass; home, Work, Lab, the 404 and the specimen at 1440 and 390 load only the two Space faces, none scrolls sideways, no errors; the Work and Lab arms still press and open Kill.
+
+### Work and the Lab, live (2026-12-20)
+
+Owner: "push both lab and work to main", replacing the live Work and Lab views behind the blast door.
+
+- **Work** (components/Work.astro) is the centered column; **the Lab** (components/Lab.astro, src/scripts/bench) is the full-screen blue bench, the mat's blue in tokens.css (--print-*). Both are views of the home page as before; the Lab view never scrolls the page.
+- **The bar hangs its hardware on those two views only** (StripBar `hw`): the section buttons and Kill's guarded button. Each view has its own arm out of view (src/scripts/reach): Work's the jointed ink arm let down out of the bar, the Lab's the cast arm on rams from off the right edge. A click has the arm press the switch; the lamp lights at the bottom of the stroke, and as the rod comes back the door shuts over the arm going back. On those views the bar no longer steps aside on a phone, so the hardware and the parked arm never show.
+- **Kill** from either view: the arm nudges the bar's guard aside, then presses the armed button; it hands each step to the strip ('kill:reach'), which keeps the state, asks, and crashes. The bar's guard follows the state, whoever moved it. The restart comes back on the home view.
+- The keyboard, still mode and reduced motion work the switches at once, as everywhere. The arms and the bench load while the page is idle, or at once on the way to either view (41 KB of JS at landing, gzipped).
+- The draft pages (/drafts/work/, /drafts/lab/), the mast and the Lab's second arm (boom) are gone.
+

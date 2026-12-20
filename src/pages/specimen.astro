@@ -25,8 +25,8 @@ const colours = rows.map(([role, use, against]) => {
   return { role, use, hex: t ? hex(t) : '?', ratio: t && b ? contrast(t, b).toFixed(1) : null };
 });
 const steps = [
-  { cls: 's-name', label: 'Name · Archivo 500, 52 to 152px', text: 'Ron Araneta' },
-  { cls: 's-head', label: 'Section title · Archivo 500, 33 to 56px', text: 'Work' },
+  { cls: 's-name', label: 'Name · Space Grotesk 500, 52 to 152px', text: 'Ron Araneta' },
+  { cls: 's-head', label: 'Section title · Space Grotesk 500, 33 to 56px', text: 'Work' },
   { cls: 's-3', label: 'Project name · step 3, 27 to 33px', text: 'Abante Minds' },
   { cls: 's-lede', label: 'Lede · 17 to 22px', text: 'A high-school builder making software for space science.' },
   { cls: 's-0', label: 'Body · step 0, 17px', text: 'The long mission is research software for space science.' },
@@ -73,7 +73,7 @@ const steps = [
           ))
         }
         <li>
-          <span class="label">Label · Fragment Mono 11px, uppercase</span>
+          <span class="label">Label · Space Mono 11px, uppercase</span>
           <span class="label">01 · In development</span>
         </li>
       </ul>

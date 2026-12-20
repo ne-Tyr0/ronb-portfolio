@@ -1,127 +1,289 @@
 ---
-// Lab (DESIGN.md "Sections behind the door"): the owner's experiments, out of About into a section of their own (the
-// owner picked it): the three trays they named and the logbook. A plain version on the current content, as Work and
-// About are; the owner designs it. Owner-supplied facts only; the rest stays [PLACEHOLDER].
-import Ending from './Ending.astro';
+// Lab as a bench (DESIGN.md "Lab bench, full screen"). The owner liked a canvas you move about to find things, and wanted
+// it in their own style; then "the entire page be scrollable except the navbar". So Lab is the whole screen under the
+// bar: a workbench seen from above, a cutting mat bigger than the screen, moved by dragging, the wheel or the trackpad.
+// The pieces lie on it as things (a game a cartridge, a post a taped print, a skill a tag, the logbook a stack of notes),
+// the title in the middle, where you start, and the name and date in a corner. No arm on the bench: the owner would
+// rather move about themselves, and for now a click on a piece does nothing ("decide later"). The bar's switches here
+// are pressed by the Lab's own arm, from off the right edge (src/scripts/reach). The pieces are a list, in reading
+// order, so screen readers get them without the moving. The mat is a blueprint, in the old Day print's blue and paper
+// (the owner kept it blue); past its edge the bench stays the site's dark. Owner-supplied facts only; the rest stays
+// [PLACEHOLDER].
+import Mark from './Mark.astro';
+import { piece, mat, SIZE, type Kind } from '../scripts/bench/ink';
+import { games, skills } from '../data/experiments';
 import { entries } from '../data/logbook';
 
-// The three trays the owner named. No pieces supplied yet (src/data/experiments.ts), so no counts.
-const trays = [
-  { name: 'Creative posts', note: 'On Instagram', count: '[PLACEHOLDER] posts' },
-  { name: 'Web games', note: 'Games that run in the browser', count: '[PLACEHOLDER] games' },
-  { name: 'Claude skills', note: 'Planned, open source', count: '[PLACEHOLDER] skills' },
+const WORLD = { w: 2600, h: 1700 };
+const TITLE = { w: 760, h: 300 };
+
+interface Piece {
+  id: string;
+  kind: Kind;
+  x: number;
+  y: number;
+  r: number;
+  type: string;
+  title: string;
+  meta: string;
+}
+const pieces: Piece[] = [
+  { id: 'post-1', kind: 'print', x: 790, y: 600, r: -4, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
+  { id: 'game-1', kind: 'cartridge', x: 1300, y: 545, r: 3, type: 'Web game', title: games[0]?.title ?? '[PLACEHOLDER]', meta: '[YEAR]' },
+  { id: 'post-2', kind: 'print', x: 1810, y: 600, r: 2, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
+  { id: 'skill-1', kind: 'tag', x: 2260, y: 840, r: -5, type: 'Claude skill', title: `${skills[0]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
+  { id: 'log', kind: 'notes', x: 1300, y: 1165, r: 2, type: 'Logbook', title: 'Logbook', meta: `${entries.length} entries` },
+  { id: 'game-2', kind: 'cartridge', x: 1880, y: 1090, r: -2, type: 'Web game', title: games[1]?.title ?? '[PLACEHOLDER]', meta: '[YEAR]' },
+  { id: 'skill-2', kind: 'tag', x: 700, y: 1060, r: 6, type: 'Claude skill', title: `${skills[1]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
+  { id: 'post-3', kind: 'print', x: 340, y: 820, r: -3, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
 ];
+const drawn = pieces.map((p, i) => ({ ...p, ...SIZE[p.kind], ink: piece(p.kind, 7100 + i * 37, `bp-${p.id}`) }));
+const ticks = [...Array(Math.floor(WORLD.w / 250)).keys()].map((i) => (i + 1) * 250).filter((n) => n < WORLD.w);
+const built = new Date().toISOString().slice(0, 10);
 ---
 
-<section class="lab" id="lab" aria-labelledby="lab-title">
-  <div class="grid body">
-    <header class="head">
+<section
+  class="bench"
+  id="lab"
+  data-bench
+  tabindex="0"
+  aria-labelledby="lab-title"
+  aria-describedby="lab-how"
+  style={`--world-w: ${WORLD.w}px; --world-h: ${WORLD.h}px;`}
+  data-world-w={WORLD.w}
+  data-world-h={WORLD.h}
+>
+  <div class="world" data-world>
+    <svg class="ink mat" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true" set:html={mat(WORLD.w, WORLD.h, 6901)} />
+    {ticks.map((n) => <span class="tick label" style={`left: ${n}px;`} aria-hidden="true">{n}</span>)}
+
+    <div class="title" style={`left: ${(WORLD.w - TITLE.w) / 2}px; top: ${(WORLD.h - TITLE.h) / 2}px; width: ${TITLE.w}px; height: ${TITLE.h}px;`}>
       <h2 id="lab-title">Lab</h2>
-      <p class="label">{trays.length} trays</p>
-    </header>
-    <p class="intro">Web games, creative experiments, and soon open-source Claude skills.</p>
-
-    <div class="part">
-      <h3 class="label">Experiments</h3>
-      <ul class="rows">
-        {
-          trays.map((t) => (
-            <li>
-              <span class="row-name">{t.name}</span>
-              <span class="row-note">{t.note}</span>
-              <span class="label">{t.count}</span>
-            </li>
-          ))
-        }
-      </ul>
+      <p class="intro">Web games, creative experiments, and soon open-source Claude skills.</p>
+      <p class="label how" id="lab-how">Drag or scroll to look around.</p>
     </div>
 
-    <div class="part">
-      <h3 class="label">Logbook</h3>
-      <ol class="rows">
-        {
-          entries.map((e) => (
-            <li>
-              <span class="label">{e.date}</span>
-              <span class="row-name">{e.title}</span>
-              <span class="row-note">{e.summary}</span>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
+    <ul class="pieces" aria-label="On the bench">
+      {
+        drawn.map((p) => (
+          <li
+            class:list={['piece', p.kind]}
+            style={`left: ${p.x - p.w / 2}px; top: ${p.y - p.h / 2}px; width: ${p.w}px; height: ${p.h}px; --rot: ${p.r}deg;`}
+          >
+            <svg class="ink shadow" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" set:html={p.ink.shadow} />
+            <svg class="ink body" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" set:html={p.ink.body} />
+            <span class="txt">
+              <span class="label">{p.type}</span>
+              <span class="title-s">{p.title}</span>
+              <span class="label meta">{p.meta}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+
+    <footer class="end label" aria-label="End of Lab">
+      <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
+      <span>Built {built}</span>
+    </footer>
   </div>
-  <Ending of="Lab" />
+
 </section>
 
 <style>
-  .lab {
-    padding-block-start: var(--space-9);
-    border-block-start: var(--border);
+  /* The bench: the whole screen under the bar. The mat moves inside it; the page itself never scrolls. */
+  .bench {
+    position: fixed;
+    inset: var(--bar-h) 0 0 0;
+    overflow: hidden;
+    background: var(--c-ground);
+    cursor: grab;
+    touch-action: none;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .body {
-    row-gap: var(--space-7);
+  .bench[data-drag] {
+    cursor: grabbing;
   }
-  .head,
-  .intro,
-  .part {
-    grid-column: 1 / -1;
+  /* The mat as a blueprint, its lines and words in the print's paper. Only the mat itself: past its edge the bench stays
+     the site's dark, and so does the bar. */
+  .world {
+    --c-ground: var(--print-ground);
+    --c-raised: var(--print-raised);
+    --c-text: var(--print-paper);
+    --c-muted: var(--print-muted);
+    --c-strong: color-mix(in oklch, var(--print-paper) 50%, transparent);
+    --c-rule: color-mix(in oklch, var(--print-paper) 22%, transparent);
+    background-color: var(--c-ground);
   }
-  .head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+  .bench:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: calc(var(--focus-width) * -1);
+  }
+  .world {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: var(--world-w);
+    block-size: var(--world-h);
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  /* A cutting mat: a fine rule every 50, a firmer one every 250. */
+  .world {
+    background-image:
+      repeating-linear-gradient(90deg, var(--c-rule) 0 var(--hair), transparent var(--hair) 250px),
+      repeating-linear-gradient(0deg, var(--c-rule) 0 var(--hair), transparent var(--hair) 250px),
+      repeating-linear-gradient(90deg, color-mix(in oklch, var(--c-rule) 45%, transparent) 0 var(--hair), transparent var(--hair) 50px),
+      repeating-linear-gradient(0deg, color-mix(in oklch, var(--c-rule) 45%, transparent) 0 var(--hair), transparent var(--hair) 50px);
+  }
+  .mat {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .tick {
+    position: absolute;
+    top: var(--space-5);
+    translate: -50% 0;
+    color: var(--c-strong);
+  }
+
+  /* The title, in the middle of the mat, where you start. */
+  .title {
+    position: absolute;
+    display: grid;
+    align-content: center;
+    justify-items: center;
     gap: var(--space-4);
+    text-align: center;
   }
   h2 {
-    font-size: var(--head-size);
+    font-size: var(--name-size);
     font-weight: var(--weight-display);
+    line-height: var(--lh-display);
+    letter-spacing: var(--track-display);
   }
   .intro {
-    max-inline-size: 34ch;
+    max-inline-size: 26ch;
     font-size: var(--step-2);
     line-height: var(--lh-head);
   }
-  .part {
-    display: grid;
-    align-content: start;
-    gap: var(--space-4);
-  }
-  .rows {
-    padding: 0;
-    list-style: none;
-    border-block-start: var(--border);
-  }
-  .rows li {
-    display: grid;
-    gap: var(--space-1);
-    padding-block: var(--space-4);
-    border-block-end: var(--border);
-  }
-  .row-name {
-    font-weight: var(--weight-display);
-  }
-  .row-note {
+  .how {
     color: var(--c-muted);
   }
 
-  @media (min-width: 48rem) {
-    .intro {
-      grid-column: 1 / span 7;
-    }
-    .part {
-      grid-column: span 6;
-    }
-    .rows li {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
-      align-items: baseline;
-      gap: var(--space-4);
-    }
-    ol.rows li {
-      grid-template-columns: auto minmax(0, 1fr);
-    }
-    ol.rows .row-note {
-      grid-column: 2;
-    }
+  /* The name and the date, stamped in the mat's far corner. */
+  .end {
+    position: absolute;
+    inset: auto var(--space-7) var(--space-7) auto;
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    color: var(--c-muted);
+  }
+  .ident {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: var(--touch);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .ident:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: var(--focus-offset);
+  }
+  /* The pieces, lying on the mat. */
+  .pieces {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .piece {
+    position: absolute;
+    color: var(--c-text);
+    transform: rotate(var(--rot));
+  }
+  .piece svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .piece .shadow {
+    transform: translate(2.8px, 4px);
+  }
+  .txt {
+    position: absolute;
+    display: grid;
+    gap: var(--space-1);
+  }
+  .txt .label {
+    color: var(--c-muted);
+  }
+  .title-s {
+    font-size: var(--step--1);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-snug);
+  }
+  .print .txt {
+    inset: auto 14px 12px;
+  }
+  .print .txt > .label:first-child {
+    display: none;
+  }
+  .cartridge .txt {
+    inset: 60px 28px auto;
+  }
+  .tag .txt {
+    inset: 16px 14px auto 60px;
+  }
+  .notes .txt {
+    inset: 26px 26px auto 50px;
+  }
+  .notes .title-s {
+    font-size: var(--step-1);
+    font-weight: var(--weight-display);
+  }
+
+  /* The pieces' ink. */
+  .ink {
+    fill: none;
+    stroke: none;
+  }
+  .ink :global(.line),
+  .ink :global(.fine),
+  .ink :global(.hatch) {
+    stroke: var(--c-text);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .ink :global(.line) {
+    stroke-width: var(--arm-ink-w);
+  }
+  .ink :global(.fine) {
+    stroke-width: var(--arm-ink-echo);
+  }
+  .ink :global(.hatch) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: var(--arm-hatch-o);
+  }
+  .shadow :global(.hatch),
+  .shadow :global(.fine) {
+    opacity: 0.55;
+  }
+  .ink :global(.fill) {
+    fill: var(--c-ground);
+  }
+  .ink :global(.plate) {
+    fill: var(--c-raised);
+  }
+  .mat :global(.line),
+  .mat :global(.fine) {
+    stroke: var(--c-strong);
   }
 </style>

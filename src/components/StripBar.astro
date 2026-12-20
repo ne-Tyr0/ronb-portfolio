@@ -8,12 +8,14 @@ import Strip from './Strip.astro';
 
 interface Props {
   away?: boolean;
+  /** The hardware hangs from the bar too, for the arm of the view you are in to press (the home page's Work and Lab). */
+  hw?: boolean;
 }
-const { away = false } = Astro.props;
+const { away = false, hw = false } = Astro.props;
 ---
 
 <header class="dbar" data-dbar data-away={away ? undefined : ''} data-dbar-away={away ? '' : undefined}>
-  <Strip bar away={away} />
+  <Strip bar away={away} hw={hw} />
 </header>
 
 <script>
@@ -41,7 +43,7 @@ const { away = false } = Astro.props;
   .dbar {
     position: fixed;
     inset: 0 0 auto;
-    z-index: 6;
+    z-index: var(--z-bar);
     display: flex;
     align-items: center;
     min-block-size: var(--bar-h);

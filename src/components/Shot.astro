@@ -1,0 +1,55 @@
+---
+// A screenshot's slot until the owner sends one (DESIGN.md "Work drafts"): a frame in the site's pen hand with a
+// cross through it, the way a drawing marks a space for a picture, and the placeholder's name.
+import { rng, rough } from '../scripts/strip/ink-svg';
+
+interface Props {
+  seed: number;
+}
+const j = rng(Astro.props.seed * 97 + 5);
+const frame = rough(j, [[2, 2], [158, 2], [158, 98], [2, 98]], { closed: true, jit: 0.6 });
+const cross = rough(j, [[2, 2], [158, 98]], { jit: 0.5 }) + rough(j, [[158, 2], [2, 98]], { jit: 0.5 });
+---
+
+<div class="shot">
+  <svg viewBox="0 0 160 100" preserveAspectRatio="none" aria-hidden="true">
+    <path class="cross" d={cross} />
+    <path class="frame" d={frame} />
+  </svg>
+  <p class="label">[SCREENSHOT]</p>
+</div>
+
+<style>
+  .shot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    background: var(--c-raised);
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  path {
+    vector-effect: non-scaling-stroke;
+  }
+  .frame {
+    stroke: var(--c-text);
+    stroke-width: var(--arm-ink-w);
+  }
+  .cross {
+    stroke: var(--c-rule);
+    stroke-width: var(--arm-ink-echo);
+  }
+  .label {
+    position: relative;
+    padding: var(--space-1) var(--space-2);
+    background: var(--c-raised);
+  }
+</style>

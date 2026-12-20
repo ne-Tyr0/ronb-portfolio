@@ -1,141 +1,123 @@
 ---
-// Work: the projects (src/data/missions.ts). A plain version on the current content; the owner designs this
-// section (DESIGN.md "Monochrome"). Owner-supplied facts only; the rest stays [PLACEHOLDER]. Anything passed in goes
-// at its end, full width (the sections draft's ending).
+// Work (DESIGN.md "Work, centered"): the projects (src/data/missions.ts). The owner, after an index and a write-up:
+// "reference Andrej Karpathy's layout, his feels more centered and direct, no design. I want a similar feel with
+// minimal design." So: one narrow column in the middle, read top to bottom like a page of notes. Each project is a few
+// plain lines: when and its state, its name (a link once there is somewhere to go), a picture, what it is, the facts as
+// sentences, and its links inline. No boxes, no columns, nothing to open. The bar's switches here are pressed by Work's
+// own arm, let down out of the bar (src/scripts/reach). Anything passed in goes at its end, full width (the section's
+// ending). Owner-supplied facts only; the rest stays [PLACEHOLDER].
 import { missions } from '../data/missions';
-const more = Astro.slots.has('default');
+import Shot from './Shot.astro';
 ---
 
-<section class="grid work" id="work" aria-labelledby="work-title">
-  <header class="head">
+<section class="work" id="work" aria-labelledby="work-title">
+  <div class="col">
     <h2 id="work-title">Work</h2>
-    <p class="label">{missions.length} projects</p>
-  </header>
-  <ol class="list">
-    {
-      missions.map((m) => (
-        <li id={`m-${m.id}`}>
-          <article class="item" aria-labelledby={`m-${m.id}-name`}>
-            <h3 id={`m-${m.id}-name`} class="name">
-              {m.name}
-            </h3>
-            <div class="body">
-              <p class="line">{m.line}</p>
-              <dl class="facts">
-                <div>
-                  <dt class="label">Status</dt>
-                  <dd class="status">
-                    <span class:list={['dot', { live: m.live }]} aria-hidden="true" />
-                    {m.status}
-                  </dd>
-                </div>
-                <div>
-                  <dt class="label">Role</dt>
-                  <dd>{m.role}</dd>
-                </div>
-                <div>
-                  <dt class="label">Stack</dt>
-                  <dd>{m.stack}</dd>
-                </div>
-                <div>
-                  <dt class="label">Repository</dt>
-                  <dd>{m.repo ? <a href={m.repo}>{m.alias ?? m.name}</a> : (m.alias ?? '[PLACEHOLDER] Link')}</dd>
-                </div>
-              </dl>
-            </div>
-          </article>
-        </li>
-      ))
-    }
-  </ol>
-  {
-    more && (
-      <div class="more">
-        <slot />
-      </div>
-    )
-  }
+    <p class="intro">{missions.length} projects.</p>
+    <ol class="entries">
+      {
+        missions.map((m, i) => (
+          <li id={`m-${m.id}`}>
+            <article aria-labelledby={`w-${m.id}`}>
+              <p class="when">
+                <span>[YEAR]</span>
+                <span class="state">
+                  <span class:list={['dot', { live: m.live }]} aria-hidden="true" />
+                  {m.status}
+                </span>
+              </p>
+              <h3 id={`w-${m.id}`}>{m.repo ? <a href={m.repo}>{m.name}</a> : m.name}</h3>
+              <Shot seed={i + 51} />
+              <p>{m.line}</p>
+              <p class="facts">
+                <span>Role: {m.role}.</span> <span>Stack: {m.stack}.</span> <span>Outcome: {m.outcome}.</span>
+              </p>
+              <p class="links">
+                {m.repo ? <a href={m.repo}>repository</a> : <span class="todo">[PLACEHOLDER] repository{m.alias ? ` (${m.alias})` : ''}</span>}
+                <span aria-hidden="true"> · </span>
+                <span class="todo">[PLACEHOLDER] demo</span>
+              </p>
+            </article>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+  <slot />
 </section>
 
 <style>
+  /* Under the bar. The column: about a page of a book wide, in the middle, its own margins on a phone. */
   .work {
-    row-gap: var(--space-7);
-    padding-block: var(--space-9);
-    border-block-start: var(--border);
+    padding-block-start: calc(var(--bar-h) + var(--space-8));
   }
-  .head,
-  .list {
-    grid-column: 1 / -1;
-  }
-  /* Full width, out of the grid's margins, and the section's own end padding given back to it. */
-  .more {
-    grid-column: 1 / -1;
-    margin-inline: calc(var(--margin) * -1);
-    margin-block-end: calc(var(--space-9) * -1);
-  }
-  .head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-4);
+  .col {
+    inline-size: min(100% - 2 * var(--margin), var(--col-read));
+    margin-inline: auto;
+    line-height: var(--lh-body);
   }
   h2 {
-    font-size: var(--head-size);
+    font-size: var(--step-4);
     font-weight: var(--weight-display);
+    line-height: var(--lh-head);
+    letter-spacing: var(--track-head);
   }
-  .list {
+  .intro {
+    margin-block: var(--space-2) var(--space-6);
+    color: var(--c-muted);
+  }
+  .entries {
     padding: 0;
     list-style: none;
     border-block-start: var(--border);
   }
-  .item {
+  article {
     display: grid;
-    gap: var(--space-4);
-    padding-block: var(--space-6);
-    border-block-end: var(--border);
+    gap: var(--space-3);
+    padding-block: var(--space-7);
   }
-  .name {
-    font-size: var(--step-3);
-    font-weight: var(--weight-display);
+  .entries > li + li {
+    border-block-start: var(--border);
   }
-  .body {
-    display: grid;
-    gap: var(--space-5);
-  }
-  .line {
-    max-inline-size: var(--measure);
-    color: var(--c-muted);
-    line-height: var(--lh-snug);
-  }
-  .facts {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) var(--space-5);
-  }
-  .facts div {
-    display: grid;
-    gap: var(--space-1);
-    align-content: start;
-  }
-  .status {
+  .when {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-4);
+    font-family: var(--font-mono);
+    font-size: var(--label-size);
+    color: var(--c-muted);
+  }
+  .state {
+    display: inline-flex;
     align-items: center;
     gap: var(--space-2);
   }
-
-  @media (min-width: 48rem) {
-    .item {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: var(--gutter);
-    }
-    .name {
-      grid-column: 1 / span 4;
-    }
-    .body {
-      grid-column: 5 / -1;
-    }
-    .facts {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+  h3 {
+    font-size: var(--step-2);
+    font-weight: var(--weight-strong);
+    line-height: var(--lh-head);
+  }
+  .facts {
+    color: var(--c-muted);
+  }
+  /* The picture as wide as the text and half as tall: a look at the thing, not a poster. */
+  article :global(.shot) {
+    aspect-ratio: 2 / 1;
+  }
+  a,
+  .todo {
+    color: var(--c-text);
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset);
+  }
+  .links a,
+  .links .todo {
+    display: inline-block;
+    padding-block: var(--space-2);
+  }
+  a:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: var(--focus-offset);
   }
 </style>
