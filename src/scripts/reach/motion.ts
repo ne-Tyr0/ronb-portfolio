@@ -27,9 +27,9 @@ export const servo = (t: number): number => 0.5 - 0.5 * Math.cos(Math.PI * clamp
 export const SPAN = 0.7;
 export const STAGGER = 0.15;
 export const staged = (t: number, k: number): number => servo((t - k * STAGGER) / SPAN);
-/** The pace, ms: coming out, going back, the rod out and back, and the settle; and for an arm let down out of the bar,
- *  the drop, the reach from there, the fold and the lift. */
-export const PACE = { out: 1800, back: 1500, rodOut: 520, hold: 150, rodBack: 440, settle: 380, drop: 760, reach: 1250, fold: 1000, lift: 680 } as const;
+/** The pace, ms: the folded arm brought out (down out of the bar, or in along the rail), the reach from there, the rod
+ *  out, held and back, the settle, the fold, and the folded arm taken back out of sight. */
+export const PACE = { drop: 760, reach: 1250, rodOut: 520, hold: 150, rodBack: 440, settle: 380, fold: 1000, lift: 680 } as const;
 /** The settle's shake at s seconds after stopping, from 1 down to nothing. */
 export const shake = (s: number): number => Math.exp(-s / 0.1) * Math.sin(2 * Math.PI * 6 * s);
 
@@ -47,13 +47,15 @@ export const extent = (layer: SVGSVGElement): { left: number; bottom: number } =
   return { left, bottom };
 };
 
-/** What a machine is told about the screen: its size, the points it will press, and the bar's foot, under which
- *  nothing of a parked machine may show. */
+/** What a machine is told about the screen: its size, the points it will press, the bar's foot, under which nothing
+ *  of a parked machine may show, and the spot along the bar where a machine let down out of it comes out (between
+ *  the last section and Kill). */
 export interface Ctx {
   W: number;
   H: number;
   targets: Vec[];
   bar: number;
+  spot: number;
 }
 /** A machine out of view: it builds itself into g, parked out of sight; comes out to put its rod's tip just under a
  *  point, pointing up (and says how far the rod must go to touch it); slides the rod; and goes back. */

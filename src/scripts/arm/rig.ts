@@ -33,20 +33,22 @@ const LIMITS: readonly (readonly [number, number])[] = [
 /** The park pose, from the owner's sketch: base link up, upper arm up and out, forearm and claw hanging down. */
 const PARK = [0, Math.PI / 2 - 0.5, 1.7, 0.3];
 // Servos, base to wrist: top speed (rad/s) and acceleration (rad/s²), so every move is a trapezoid, as a real
-// controller makes it. Each joint also rides on a stiff spring (the arm's give), kicked by acceleration.
-const VMAX = [2.4, 3.2, 4.2, 7];
-const AMAX = [14, 20, 28, 45];
+// controller makes it. Each joint also rides on a stiff spring (the arm's give), kicked by acceleration. The pace
+// and the give match the arms out of view on Work and the Lab (src/scripts/reach, 2026-12-20, owner: "give the hero
+// arm the same feel"): a heavier, slower servo that eases in, and stops with a small shake that dies away.
+const VMAX = [1.8, 2.4, 3.15, 5.25];
+const AMAX = [8, 11, 15, 25];
 const FLEX = [1.0, 0.9, 0.7, 0.4];
 const OMEGA = 2 * Math.PI * 6;
-const ZETA = 0.5;
+const ZETA = 0.32;
 // The fastest the claw itself moves, u/s: catching up after a lag, every joint slows in proportion so the claw keeps
 // to this instead of whipping.
-const CLAW_MAX = 6;
+const CLAW_MAX = 5;
 const PARK_PACE = 0.55;
 const GAIN = 36; // 1/s: how hard a servo closes the last of its gap
 // The claw's straight-line glide: top speed u/s and acceleration u/s².
-const VLIN = 5.2;
-const ALIN = 24;
+const VLIN = 4.2;
+const ALIN = 14;
 const GRIP_RATE = 5; // open to shut, per second
 // Tapping a link: the pointing claw opens this far and shuts again, after holding open this long (s).
 const TAP_GRIP = 0.55;

@@ -70,7 +70,10 @@ export function startReach(layer: SVGSVGElement): void {
     layer.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
     layer.append(g);
-    machine.setUp(g, layer, { W: innerWidth, H: innerHeight, targets, bar: px('--bar-h') });
+    // Work's arm comes down between the last section and Kill, clear of both.
+    const n = targets.length;
+    const spot = n > 1 ? (targets[n - 2]!.x + targets[n - 1]!.x) / 2 : targets[0]!.x;
+    machine.setUp(g, layer, { W: innerWidth, H: innerHeight, targets, bar: px('--bar-h'), spot });
     built = key;
   }
   /** On a new view, its own machine (or none). */

@@ -1928,3 +1928,12 @@ Owner: "push both lab and work to main", replacing the live Work and Lab views b
 - The keyboard, still mode and reduced motion work the switches at once, as everywhere. The arms and the bench load while the page is idle, or at once on the way to either view (41 KB of JS at landing, gzipped).
 - The draft pages (/drafts/work/, /drafts/lab/), the mast and the Lab's second arm (boom) are gone.
 
+### The arms, one feel (2026-12-20)
+
+Owner: "give the hero arm the same feel as the lab and work arms, optimize their movements, I also found an error in lab's arm where it doesn't actually press work. The arm from work also comes down too near the about button, can we have it come down in the middle between kill and about. I also want the lab arm to come out folded before unfolding, like the work arm."
+
+- **The hero arm is a heavier, slower servo** (src/scripts/arm/rig.ts): joint speeds down a quarter (1.8, 2.4, 3.15, 5.25 rad/s, base to wrist), accelerations down by almost half (8, 11, 15, 25), the claw at 5 u/s at most, its straight glide at 4.2 u/s. Its give is damped less (0.32, was 0.5), so it stops with a small shake that dies away, like the other two. Work's lamp lights 1.5 s after a click on a desktop, 2.3 s on a phone.
+- **The Lab's arm comes out folded.** It slides in from the right edge on a rail (0.76 s), stops just inside, then unfolds and reaches (1.25 s). Going back it folds first (1 s) and the rail draws it out (0.68 s). Work's arm keeps its post; both now run the same steps.
+- **The Lab's arm presses Work.** Its size had a cap, so from outside the edge it stopped short of the leftmost switch. It now unfolds from inside the edge and is sized by its reach from there.
+- **Work's arm comes down halfway between About and Kill**, measured from the two switches at every width.
+- Checked headless at 1440, 1024, 768 and 390: every switch pressed to the bottom of its stroke from Work and the Lab; Kill nudged open, asked and refused from the Lab; the hero's Work and Kill at 1440, 1024 and 390; reduced motion; no errors.
