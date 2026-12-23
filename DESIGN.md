@@ -1989,7 +1989,7 @@ The first version moved: jumping grain, a band and a colour split at every thud,
 
 ### Blue blocks
 
-The footer (and the hauled panel, when it is in) is in the crash screen's blue, by moving the semantic colours inside `.block` (base.css). `?colour=blue` or `?colour=mono`, and a small switch on the local preview only (Compare.astro). Once the owner picks, Compare.astro and the switch in Base.astro go.
+The footer (and the hauled panel, when it is in) is in the crash screen's blue, by moving the semantic colours inside `.block` (base.css). Blue was picked on 2026-12-23; the black version and its preview switch are gone.
 
 ### Finale
 
@@ -2132,7 +2132,7 @@ there and in varied ways, "to make the scramble more visible"; RON "a physical s
 - **RON is solid**: a step in the arm's floor (Geometry.block): what is over it and past its side is open, the rest is not. The
   reach map, routes, guards, brakes and the rod's plans all know it. One exception: on a screen so low that the arm's own mount
   is behind RON (a phone on its side), the shoulder and upper arm may dip behind it, or Kill could not be pressed.
-- **ARANETA is a screen**: the name lies over the arm, and what shows of the arm between its letters is broken up, a letter's
+- **ARANETA is a screen** (replaced the same day by "Whole parts, four ways to press"): the name lies over the arm, and what shows of the arm between its letters is broken up, a letter's
   cell at a time (arm/glitch.ts): torn, in squares, colours apart, held, or rolled. It changes only while the arm moves or a
   letter runs through its shapes, about 7 times a second. Outside the letters' box the arm is whole.
 - **About's light** (reach/light.ts): the panel comes down under the pressed name, three mirror arms unfold from left, right
@@ -2143,3 +2143,64 @@ there and in varied ways, "to make the scramble more visible"; RON "a physical s
 - **A wait gone**: pressing Work from the hero, the arm stood under the button until a 4 s limit let it go on (on the live site
   too): turning to aim, its claw leaves the glide on purpose, and the glide took that for joints left behind. 4.9 s to 3.2 s
   on the arm's own clock, the same as Lab and About.
+
+## Whole parts, four ways to press (2026-12-23; the owner picked Signal, see "Signal, from a dish")
+
+The owner's notes, after "Light, glass and a solid": the solar panel "doesn't always hit", so other ways for About to press a
+switch, as variations; the arm in parts, "if a part touches araneta its entire part would be affected", because the old cut
+along the letters "feels weird"; no blue in Thwip's buildings; icons that play only while pointed at and need not finish; and
+the blue preview, picked. Answers: Telescope extends, Grappling line and Signal dish; the solar panel fixed and kept to compare;
+each part its own glitch; only what is in the notes.
+
+- **The arm's glitch** (arm/glitch.ts): six parts, base, axis 1, axis 2, axis 3, claw connector, claw. One that reaches into
+  ARANETA's box is drawn on a sheet of its own and put back broken up, all of it, what stands out past the letters too: torn,
+  in squares, colours apart, held or combed, never two parts the same way at once. It comes on with how deep the part is, so
+  nothing pops, and turns another way when a letter over it runs through its shapes. About 1 ms a frame.
+- **Icons**: they play while pointed at or focused. Let go, each move runs to its nearer end at 3.2 times the pace, home in
+  about a quarter of a second. Thwip's buildings and its game's windows have no blue.
+- **Why the light missed**: scrolled at all, the page is already on its way out of the screen and the telescope with it. Now
+  the page always goes back up to the telescope first, and holds still until the press is done. All four ways do this.
+- **Telescope** (reach/extend.ts, recommended, and what the build has): the bar's own buttons come down, the telescope turns and
+  its tube slides out in stages until the pad on its end pushes the button in, against its spring, as Work's and Lab's arms do.
+  Kill as there: the first click moves its guard, the second presses.
+- **Grapple** (reach/hook.ts): a pull ring comes down; a hook on a line flies through it, its prongs open, the line snaps
+  straight, and a winch on the tripod hauls the ring down until it gives. It knocks Kill's guard aside on the way through.
+- **Signal** (reach/dish.ts): a dial with a small dish on its foot; five waves from the telescope, each driving the needle up a
+  step to its stop. The first blows Kill's guard aside.
+- **Solar** (reach/light.ts): as before, now on the board the others hang from too (reach/hang.ts).
+- All four: the door starts about 3.4 s after the click and is open at about 6.2 s. Keyboard and still mode go at once.
+- To compare: a switch on the local preview only (Ways.astro), or `?about=extend`, `hook`, `dish`, `solar`. Once the owner
+  picks, the other ways, Ways.astro, the lines in Base.astro and html[data-way] go.
+
+## Signal, from a dish (2026-12-23)
+
+The owner, on the four ways: "let's do signal, and replace telescope with a satellite dish". The other three ways, the preview
+switch and html[data-way] are gone.
+
+- **The dish** (world/antenna.ts, drawn in About.astro): a steel column on a slab, a turning head with the arm's own bolted
+  housing, a panelled bowl three quarters on, a counterweight, and a feed horn on struts. It turns after the pointer, slower and
+  heavier than the telescope did, always over the top. Alone it looks up. A click opens ORBIT, which is about satellites.
+- **The signal** (reach/signal.ts): the dial and its small dish come down under the pressed name, both dishes turn to each other,
+  the horn punches in, and five waves leave as wide as the big bowl and close in on the small one. Each drives the needle up a
+  step; at the stop the switch is pressed. Kill's guard is blown aside by the first, and the usual prompt asks: one click.
+- **The pen** has two new strokes, `oval` and `bent`: a curve inked in one go. As a polygon, a side at a time, a rim looked like
+  rope.
+
+Then: "make the satellite dish more minimalist and bigger". The dish is now a bowl with one patch of shade, a horn on two struts,
+a joint, a plain column and a line for the ground; panels, bolts, counterweight, turning head and slab are gone, on the dial's
+small dish too. The bowl is about two thirds bigger at 1440 by 900 and takes the room there is under the facts window. It looks
+no lower than 14 degrees over level, so the column could be short.
+
+### The dish in the round
+
+"I don't feel the depth in the satellite, make it bigger and more identifiable as a satellite." The line-drawn dish was flat: it
+only spun like a clock hand. It is now a real shape (`src/scripts/world/dish.ts`): a paraboloid of 16 panels turned in three
+dimensions, each panel as light as the light on it, with a dark horn over it on three white legs, its back and hub showing from
+the side. It turns to face the pointer, always a little up, never quite side on. The small dish on the dial is the same shape,
+and the signal's rings leave the bowl in the same perspective. It stands under the facts window at the page's right margin, as
+big as the room there allows.
+
+Tried and dropped: bright rings round the inside of the bowl. On a pedestal they read as a desk fan.
+
+Fixed on the way: a project window that a smaller screen had pushed in stayed there when the screen grew again. It now goes back
+to where it was (`home` in `src/scripts/world/windows.ts`).

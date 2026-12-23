@@ -5,17 +5,18 @@
 // the button in, against its spring (src/scripts/weight.ts), at a real servo's pace, on every trip. A section's lamp
 // lights as it goes home, and a moment later the page sets off through the blast door (src/scripts/views.ts),
 // which shuts over the arm going back; the section you are in has its button down. Kill: the rod nudges its guard aside, or presses the armed button; a click while
-// the arm goes back waits until it is home. On About light does it, by way of mirrors, to a solar panel
-// (src/scripts/reach/light.ts). The switch's state, the prompt and the crash stay the strip's
+// the arm goes back waits until it is home. On About a satellite dish does it, by a signal to a
+// dial let down out of the bar (src/scripts/reach/signal.ts); the page goes back up to it first, and stands still until it
+// is done. The switch's state, the prompt and the crash stay the strip's
 // (src/scripts/strip, 'kill:reach'), and the bar's guard follows its state, whoever moved it. The keyboard, still mode
 // and reduced motion are left to the strip, which works the switches at once.
 import type { Vec } from '../arm/math';
 import { BUTTON, GUARD, PLATE_DEPTH, discAngle, discY, plateTransforms } from '../strip/hardware';
 import { easing, px, time } from '../tokens';
 import { PUSH, cap, load, resist, thud } from '../weight';
-import { telescope } from '../world/scope';
+import { antenna } from '../world/antenna';
 import { jointed } from './jointed';
-import { shine } from './light';
+import { signal } from './signal';
 import { clamp, tween, servo, wait, PACE, type Machine } from './motion';
 
 /** A thing the rod pushes, on screen: where the rod meets it, how much further it goes, and what to do as it goes. */
@@ -52,6 +53,8 @@ export function startReach(layer: SVGSVGElement): void {
   let next: (() => void) | null = null;
   /** The visit under way: a new view ends it, and the old arm's last moves go on unseen. */
   let visit = 0;
+  /** The dish's trip under way: only the last one lets the page go again. */
+  let trip = 0;
   /** Where the switches were when the machine was built. */
   let built = '';
 
@@ -98,10 +101,12 @@ export function startReach(layer: SVGSVGElement): void {
     if (v === view) return;
     view = v;
     visit++;
+    trip++;
     busy = false;
     next = null;
+    delete root.dataset.pressing;
     machine = MACHINES[v]?.() ?? null;
-    telescope?.free();
+    antenna?.free();
     build();
   };
 
@@ -235,7 +240,7 @@ export function startReach(layer: SVGSVGElement): void {
   bar.addEventListener(
     'click',
     (e) => {
-      if ((!machine && !lit()) || e.detail === 0 || still() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if ((!machine && !sends()) || e.detail === 0 || still() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const t = e.target instanceof Element ? e.target : null;
       const a = t?.closest<HTMLAnchorElement>('a[data-sec]');
       const k = t?.closest('[data-kill-bar]');
@@ -252,24 +257,32 @@ export function startReach(layer: SVGSVGElement): void {
     },
     { capture: true },
   );
-  /** On About the telescope is there to shine. */
-  const lit = (): boolean => view === 'about' && !!telescope;
-  /** Light presses a section's switch, or (none) Kill's: its guard first, then the button, in one go. */
-  async function lightUp(a: HTMLAnchorElement | null): Promise<void> {
+  /** On About the dish is there to do it. */
+  const sends = (): boolean => view === 'about' && !!antenna;
+  /** The page back up to the dish: scrolled at all, it is on its way out of the screen, and it would be somewhere
+   *  else by the time it is done. */
+  async function up(): Promise<void> {
+    const there = (): boolean => scrollY < 1 && !('out' in root.dataset);
+    if (there()) return;
+    scrollTo({ top: 0, behavior: 'smooth' });
+    for (let i = 0; i < 50 && !there(); i++) await wait(30);
+    if (scrollY >= 1) scrollTo({ top: 0, behavior: 'instant' });
+    await wait(60);
+  }
+  /** The dish presses a section's switch, or (none) Kill's. */
+  async function send(a: HTMLAnchorElement | null): Promise<void> {
     const name = (a ?? killBtn)?.querySelector('.name');
     const state = kill?.dataset.state;
-    if (!name || !telescope || (!a && state !== 'safe' && state !== 'open')) return;
-    const my = ++visit;
-    const on = (): boolean => my === visit;
+    if (!name || !antenna || (!a && state !== 'safe' && state !== 'open')) return;
+    const my = ++trip;
+    const on = (): boolean => my === trip;
     busy = true;
-    // Backed out of the screen, the page comes back up to it first: the telescope is on the page.
-    if ('out' in root.dataset || scrollY > innerHeight) {
-      scrollTo({ top: 0, behavior: 'smooth' });
-      for (let i = 0; i < 40 && 'out' in root.dataset; i++) await wait(50);
-      if (!on()) return;
-    }
+    root.dataset.pressing = '';
+    await up();
+    if (!on()) return;
     const r = name.getBoundingClientRect();
-    await shine(layer, telescope, bar!.offsetHeight, {
+    // Kill's guard first, then its button, in one go.
+    await signal(layer, antenna, bar!.offsetHeight, {
       x: r.left + r.width / 2,
       kill: a ? undefined : state,
       on,
@@ -282,30 +295,32 @@ export function startReach(layer: SVGSVGElement): void {
       },
     });
     if (!on()) return;
+    delete root.dataset.pressing;
     busy = false;
     const queued = next;
     next = null;
     queued?.();
   }
+  /** A section's button, pushed home: its lamp. */
+  const press = (a: HTMLAnchorElement): Push | null => {
+    const svg = a.querySelector<SVGSVGElement>('[data-button]');
+    return svg && pushButton(svg, BUTTON.latch, () => light(a.dataset.sec ?? ''));
+  };
   /** Press a section's switch, or (none) Kill's. */
   function work(a: HTMLAnchorElement | null | undefined): void {
-    if (lit()) {
+    if (sends()) {
       if (a?.dataset.sec === view) return void scrollTo({ top: 0, behavior: 'smooth' });
-      return void lightUp(a ?? null);
+      return void send(a ?? null);
     }
     // The switches may have moved since the machine was built (a font arriving, the hero's arm setting its unit).
     if (where().key !== built) build();
     if (!built) return;
     if (a) {
-      const svg = a.querySelector<SVGSVGElement>('[data-button]');
       const id = a.dataset.sec ?? '';
-      if (!svg) return;
       // The section you are in: its button is down already, and the page only goes back to its top.
       if (id === view) return void scrollTo({ top: 0, behavior: 'smooth' });
-      void reach(
-        pushButton(svg, BUTTON.latch, () => light(id)),
-        () => travel(a),
-      );
+      const p = press(a);
+      if (p) void reach(p, () => travel(a));
       return;
     }
     const s = kill?.dataset.state;

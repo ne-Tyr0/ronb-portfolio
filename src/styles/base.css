@@ -138,6 +138,17 @@ svg {
   fill: var(--c-text);
   opacity: var(--arm-echo);
 }
+.p-metal {
+  fill: color-mix(in oklab, var(--c-text) var(--tone), var(--c-ground));
+  stroke: color-mix(in oklab, var(--c-text) var(--tone), var(--c-ground));
+  stroke-width: 0.5px;
+}
+.p-cut {
+  fill: none;
+  stroke: var(--c-ground);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
 .p-band {
   fill: var(--c-text);
   opacity: var(--arm-hatch-o);
@@ -217,12 +228,8 @@ svg {
   stroke-width: var(--arm-ink-w);
 }
 
-/* A big flat block of the site's blue (the panel the arm hauls up), or a step up from the ground
-   (html[data-colour='mono']). */
+/* A big flat block of the site's blue (the panel the arm hauls up). */
 .block {
-  --c-ground: var(--c-raised);
-}
-:root[data-colour='blue'] .block {
   --c-ground: var(--crash-blue);
   --c-raised: var(--crash-blue);
   --c-muted: var(--crash-soft);

@@ -24,6 +24,8 @@ interface Win {
   gone: boolean;
   tx: number;
   ty: number;
+  /** Where it was before a smaller screen pushed it in: it goes back there as the room does. */
+  home: { x: number; y: number } | null;
   toy: Toy | null;
   from: HTMLElement | null;
 }
@@ -157,6 +159,7 @@ export function openWindow(id: string, from: HTMLElement | null, { focus = true,
     w.x = clamp((left + x1) / 2 + side * (x1 - x0) + n * 34, Math.min(x0, x1), Math.max(8, x1));
     w.y = clamp((icons && !beside ? y0 : (y0 + y1) / 2) + n * 30, y0, Math.max(y0, y1));
     w.vx = w.vy = w.tilt = 0;
+    w.home = null;
   }
   lamp(w);
   front(w);
@@ -200,6 +203,7 @@ function grip(w: Win): void {
     w.tx = w.x;
     w.ty = w.y;
     w.held = true;
+    w.home = null;
     wake();
   });
   g.addEventListener('pointermove', (e) => {
@@ -226,7 +230,7 @@ export function startWindows(): void {
   for (const el of document.querySelectorAll<HTMLElement>('[data-win]')) {
     const inline = 'inline' in el.dataset;
     const c = el.querySelector<HTMLCanvasElement>('canvas');
-    const w: Win = { el, id: el.dataset.win!, inline, x: 0, y: 0, vx: 0, vy: 0, w: 0, h: 0, tilt: 0, open: inline, held: false, gone: false, tx: 0, ty: 0, toy: c && toy(c, wake), from: null };
+    const w: Win = { el, id: el.dataset.win!, inline, x: 0, y: 0, vx: 0, vy: 0, w: 0, h: 0, tilt: 0, open: inline, held: false, gone: false, tx: 0, ty: 0, home: null, toy: c && toy(c, wake), from: null };
     wins.set(w.id, w);
     el.addEventListener('pointerdown', () => front(w), true);
     el.querySelector('[data-close]')?.addEventListener('click', () => close(w));
@@ -244,6 +248,7 @@ export function startWindows(): void {
       w.w = w.el.offsetWidth;
       w.h = w.el.offsetHeight;
       if (w.inline) w.x = w.y = 0;
+      else if (!w.held && !w.gone) ({ x: w.x, y: w.y } = w.home ??= { x: w.x, y: w.y });
       if (w.toy) fit(w.toy);
     }
     wake();

@@ -139,7 +139,7 @@ const swing: Make = (t, wake) => {
     for (let i = Math.floor(cx / 18) - 1; i < (cx + vis) / 18 + 1; i++) {
       const r = roof(i);
       g.fillStyle = GROUND; g.fillRect(i * 18, r, 18, 60); g.strokeRect(i * 18, r, 18, 60);
-      if (noise(i + 3) > 0.45) { g.fillStyle = noise(i + 5) > 0.7 ? BLUE : INK; g.fillRect(i * 18 + 4, r + 6, 3, 4); g.fillRect(i * 18 + 11, r + 6, 3, 4); }
+      if (noise(i + 3) > 0.45) { g.fillStyle = INK; g.fillRect(i * 18 + 4, r + 6, 3, 4); g.fillRect(i * 18 + 11, r + 6, 3, 4); }
     }
     g.fillStyle = GROUND;
     for (let i = Math.floor(cx / 46) - 1; i < (cx + vis) / 46 + 1; i++) {

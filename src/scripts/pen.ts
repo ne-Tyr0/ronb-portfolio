@@ -25,7 +25,7 @@ const hashWhole = (i: number): number => {
   hashed[k] = v;
   return v;
 };
-const noise = (x: number): number => {
+export const noise = (x: number): number => {
   const i = Math.floor(x);
   const f = x - i;
   const t = f * f * (3 - 2 * f);

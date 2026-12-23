@@ -60,12 +60,12 @@ import Crash from '../components/Crash.astro';
   import { startWindows } from '../scripts/world/windows';
   import { startWork } from '../scripts/world/work';
   import { startBits } from '../scripts/world/bits';
-  import { startScope } from '../scripts/world/scope';
+  import { startAntenna } from '../scripts/world/antenna';
   startWindows();
   startWork(document.querySelector<HTMLElement>('[data-work]')!);
   const about = document.querySelector<HTMLElement>('[data-about]')!;
   startBits(about);
-  startScope(about);
+  startAntenna(about);
   startDesk(document.querySelector<HTMLElement>('[data-desk]')!);
 
   // Work's and the Lab's arms, and the Lab's bench: loaded while the page is idle, or at once on the way to either.
@@ -113,7 +113,11 @@ import Crash from '../components/Crash.astro';
     min-block-size: 100svh;
   }
   /* Work and the Lab: the bar stays put, and its hardware hangs from it for the view's own arm, which works over the
-     page and under the bar. On About nothing hangs from it until a switch is pressed: light does that. */
+     page and under the bar. On About nothing hangs from it until a switch is pressed, by the dish; the page stands
+     still while it does. */
+  :global(html[data-pressing]) {
+    overflow: hidden;
+  }
   :global(html:not([data-view='work'], [data-view='lab']) [data-strip='bar'] .ink),
   :global(html[data-view='top'] .reach) {
     display: none;
@@ -136,30 +140,11 @@ import Crash from '../components/Crash.astro';
     overflow: visible;
     pointer-events: none;
   }
-  /* About's light: a wide faint shaft, a narrower one in it, its core; and the panel's cells, full in the site's blue. */
-  .reach :global(polyline) {
-    fill: none;
-    stroke: var(--c-text);
-    stroke-linejoin: bevel;
-  }
-  .reach :global(.wide) {
-    opacity: var(--beam-wide);
-  }
-  .reach :global(.shaft) {
-    opacity: var(--beam-shaft);
-  }
-  .reach :global(.core) {
-    stroke-width: var(--beam-core);
-  }
-  .reach :global(.light path) {
-    fill: var(--c-text);
-  }
-  .reach :global(.cell) {
-    fill: var(--c-raised);
-    stroke: var(--c-text);
-    stroke-width: var(--arm-ink-hatch);
-  }
-  .reach :global(.cell[data-full]) {
+  /* About's signal: the dial's reading, and the waves. */
+  .reach :global(.full) {
     fill: var(--crash-blue);
+  }
+  .reach :global(.ring) {
+    fill: var(--c-text);
   }
 </style>

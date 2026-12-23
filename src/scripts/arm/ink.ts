@@ -10,7 +10,7 @@ import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
 import { LIGHT, ellipse, hash, looped, nib, resample, shade, wob } from '../pen';
 import { rgba, token } from '../color';
 import { easing, px, time } from '../tokens';
-import { Glitch, type Cell } from './glitch';
+import { Glitch, PARTS, type Cell } from './glitch';
 
 export interface Ink {
   size(g: Geometry): void;
@@ -46,7 +46,9 @@ export function createInk(layer: HTMLElement): Ink {
   const canvas = document.createElement('canvas');
   canvas.className = 'arm-ink';
   layer.append(canvas);
-  const ctx = canvas.getContext('2d');
+  const page = canvas.getContext('2d');
+  /** Where the pen draws: the page, or the sheet of a part that is broken up (glitch.ts). */
+  let ctx = page;
   const INK = rgba('--c-text', 1);
   const GROUND = token('--c-ground');
   const HATCH_A = Number.parseFloat(token('--arm-hatch-o')) || 0.85;
@@ -69,6 +71,15 @@ export function createInk(layer: HTMLElement): Ink {
   let hw = 1;
   let gap = 3;
   let amp = 1;
+
+  /** On to the next part of the arm (0 the base to 5 the claw; 6: none): the last one, if it had a sheet, goes back on the
+   *  page broken up. */
+  let now = PARTS;
+  const part = (n: number): void => {
+    if (page && ctx !== page) glitch.end(now, page);
+    now = n;
+    ctx = (n < PARTS && glitch.begin(n)) || page;
+  };
 
   /** A pen stroke through pts: width w px (src/scripts/pen.ts). */
   const put = (x: number, y: number, first: boolean): void => (first ? path.moveTo(x, y) : path.lineTo(x, y));
@@ -253,6 +264,8 @@ export function createInk(layer: HTMLElement): Ink {
       path = new Path2D();
       const [j0, j1, j2, j3] = f.j;
       const [a0, a1, a2, a3] = f.a;
+      glitch.look(f, dpr);
+      part(0);
 
       // The base block: three plates stepping out from the screen's edge, hatched (the wall plate twice), with fins and the
       // bracket's notches.
@@ -297,6 +310,7 @@ export function createInk(layer: HTMLElement): Ink {
         path = new Path2D();
       }
 
+      part(1);
       // The base link: a waisted body from J0 up to J1, under the two housings.
       const b0 = basis(j0, a0, u);
       {
@@ -335,6 +349,7 @@ export function createInk(layer: HTMLElement): Ink {
       }
       housing(j0, HOUSING[0], a0, 100);
 
+      part(2);
       // The hose over the upper arm, its ends under the housings.
       const hose = f.hoses[1];
       if (hose.length > 1) tube(hose, Math.max(2.5, 0.045 * u), 300);
@@ -374,6 +389,7 @@ export function createInk(layer: HTMLElement): Ink {
       }
       housing(j1, HOUSING[1], a1, 500);
 
+      part(3);
       // The forearm: a neck, a sleeve with its label, a knurled cuff.
       const b2 = basis(j2, a2, u);
       {
@@ -408,6 +424,7 @@ export function createInk(layer: HTMLElement): Ink {
       }
       housing(j2, HOUSING[2], a2, 700);
 
+      part(4);
       // The claw: the mount cylinder with its label and flange, the knurled collar, the yoke with its rivets,
       // then the two talons.
       const b3 = basis(j3, a3, u);
@@ -459,6 +476,7 @@ export function createInk(layer: HTMLElement): Ink {
           }
         }
         ink();
+        part(5);
         // The rod: a telescoping rod out of the yoke between the talons, in tubes (more the further out it is), each
         // thinner than the last, a collar where each comes out of the one before, and a pad on its tip. It reaches the
         // switches along the top.
@@ -518,7 +536,7 @@ export function createInk(layer: HTMLElement): Ink {
         ink();
       }
 
-      glitch.over(ctx, dpr, f.t, Math.max(j2.y, j3.y, f.tcp.y) + 0.6 * u);
+      part(PARTS);
 
       // The pointer: a pen cross, and a ring where a grip is headed.
       if (f.aim) {

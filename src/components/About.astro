@@ -7,7 +7,9 @@
 import { sheet } from '../data/profile';
 import Window from './Window.astro';
 import { ink, ring, rng, rough } from '../scripts/rough';
-import { cut, Pen, rect, type Pt } from '../scripts/pen';
+import { Pen, type Pt } from '../scripts/pen';
+import { dish, markup } from '../scripts/world/dish';
+import { RESTING } from '../scripts/world/looks';
 
 /** The drawings, on a 100 square. */
 const solid = (pts: Pt[]): string => ink(`M${pts.map((p) => p.join(' ')).join('L')}Z`, 'fill') + ink(rough(rng(pts.length * 41 + 7), pts, { closed: true, jit: 1, over: 2 }));
@@ -52,17 +54,10 @@ const parts = said.map((s) => {
   return { ...(typeof s === 'string' ? {} : s), words: text.split(' ').map((w) => ({ w, i: n++ })) };
 });
 
-// The long mission, on the floor: a telescope that turns to look where you point (src/scripts/world/scope.ts). Its mount's
-// middle is 0, 0; the feet stand at 190.
-const legs = new Pen(431, 'legs', { w: 2 });
-const stand =
-  legs.part([[-7, 8], [7, 8], [-74, 190], [-90, 190]], 1.1) + legs.part([[-7, 8], [7, 8], [90, 190], [74, 190]], 1.1) + legs.part(rect(-7, 10, 7, 186), 1.1) +
-  legs.line([[-46, 116], [46, 116]], 1) + legs.part(cut(-20, -4, 20, 26, 5), 1.1);
-const tube = new Pen(433, 'tube', { w: 2 });
-const barrel =
-  tube.part(rect(-150, -14, -112, 14), 1) + tube.part(rect(-168, -9, -150, 9), 1) + tube.part(cut(-114, -26, 112, 26, 4), 1.2) + tube.hatch(rect(-110, 6, 108, 24), 0, 5) +
-  tube.part(cut(108, -34, 158, 34, 5), 1.2) + tube.hatch(rect(134, -30, 154, 30), -0.8, 6) + tube.line([[-70, -26], [-70, 26]], 0.9) + tube.line([[60, -26], [60, 26]], 0.9) +
-  tube.part(rect(-64, -46, 10, -34), 0.9) + tube.line([[-50, -34], [-50, -26]], 1) + tube.line([[-6, -34], [-6, -26]], 1) + tube.disc(0, 0, 13, 1) + tube.disc(0, 0, 4, 0.8, 0);
+// The long mission, on the floor: a satellite dish that turns to look where you point (src/scripts/world/antenna.ts, its
+// shape src/scripts/world/dish.ts). Its pivot's middle is 0, 0; it stands at 72.
+const mast = new Pen(431, 'mast', { w: 1.05, amp: 0.7, step: 4 });
+const stand = mast.part([[-15, 0], [15, 0], [25, 70], [-25, 70]], 1.4) + mast.hatch([[3, 2], [14, 2], [23, 69], [7, 69]], 0.12, 3.2) + mast.line([[-52, 71], [52, 71]], 2, 0.3);
 ---
 
 <section class="about" id="about" data-about aria-labelledby="about-title">
@@ -102,10 +97,10 @@ const barrel =
       </dl>
     </Window>
   </div>
-  <button type="button" class="scope" data-scope aria-label="A telescope. Open ORBIT">
-    <svg viewBox="-175 -175 350 370" aria-hidden="true" focusable="false">
+  <button type="button" class="antenna" data-antenna aria-label="A satellite dish. Open ORBIT">
+    <svg viewBox="-112 -119 224 192" aria-hidden="true" focusable="false">
       <g set:html={stand} />
-      <g data-tube set:html={barrel} />
+      <g data-dish set:html={markup(dish(RESTING))} />
     </svg>
   </button>
   {
@@ -220,22 +215,22 @@ const barrel =
     }
   }
 
-  .scope {
+  .antenna {
     position: absolute;
-    inset: auto calc(var(--margin) + 4vw) 0 auto;
-    inline-size: var(--scope-w);
+    inset: auto var(--margin) 0 auto;
+    inline-size: var(--antenna-w);
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     cursor: pointer;
   }
-  .scope svg {
+  .antenna svg {
     display: block;
     inline-size: 100%;
     overflow: visible;
   }
-  .scope:focus-visible {
+  .antenna:focus-visible {
     outline: var(--focus-width) solid var(--c-text);
     outline-offset: var(--focus-offset);
   }
@@ -269,7 +264,7 @@ const barrel =
   @media (width < 64rem) {
     .about {
       grid-template-columns: minmax(0, 1fr);
-      padding-block-end: var(--scope-w);
+      padding-block-end: var(--antenna-w);
     }
     .sheet {
       grid-area: auto;

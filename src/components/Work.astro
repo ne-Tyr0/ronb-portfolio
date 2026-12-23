@@ -15,10 +15,10 @@ const logo = [
   ['foot', 'M395.15 441.92L196.67 441.92C189.13 441.92 185.43 432.72 190.89 427.51C223.5 396.32 299.66 323.5 324.73 299.53C328.79 295.64 335.45 296.79 337.99 301.8C351.46 328.49 388.03 400.89 402.62 429.78C405.43 435.35 401.38 441.92 395.15 441.92Z'],
 ] as const;
 
-// Each in a 48 square, one weight of line. .f is a body: ground, or blue under the pointer; .s is solid.
+// Each in a 48 square, one weight of line. .f is a body: ground, or blue under the pointer; .b a building, ground always; .s is solid.
 const icons: Record<string, string> = {
   thwip:
-    '<path class="f" d="M3 44V30h11v14M34 44V27h11v17"/><path d="M1 44h46"/><g class="swing"><path d="M24 8.4V21"/><circle class="s" cx="24" cy="24" r="3.4"/></g><circle class="f" cx="24" cy="6" r="2.4"/>',
+    '<path class="b" d="M3 44V30h11v14M34 44V27h11v17"/><path d="M1 44h46"/><g class="swing"><path d="M24 8.4V21"/><circle class="s" cx="24" cy="24" r="3.4"/></g><circle class="f" cx="24" cy="6" r="2.4"/>',
   // The owner's logo, solid version, its six shapes apart: the arrow, under the brain and the A inside it.
   'abante-minds': `<clipPath id="am-in"><path d="M256 146L104 444H480L530 303L326 84Z"/></clipPath><g class="logo" transform="translate(-1.6 -1.6) scale(.1)">${logo.map(([k, d]) => (k === 'arrow' ? `<g clip-path="url(#am-in)"><path class="s arrow" d="${d}"/></g>` : `<path class="f ${k}" d="${d}"/>`)).join('')}</g>`,
   orbit:
@@ -91,6 +91,9 @@ const icons: Record<string, string> = {
     fill: var(--c-ground);
     transition: fill var(--dur-fast) var(--ease-out);
   }
+  .icon :global(.b) {
+    fill: var(--c-ground);
+  }
   .icon :global(.s) {
     fill: currentColor;
   }
@@ -128,13 +131,13 @@ const icons: Record<string, string> = {
     }
   }
   /* Abante Minds' own colours, as the owner's original has them: solid, no line round them. */
-  .icon:is(:hover, :focus-visible, [data-play]) :global(.logo path) {
+  .icon:is(:hover, :focus-visible) :global(.logo path) {
     stroke: transparent;
   }
-  .icon:is(:hover, :focus-visible, [data-play]) :global(.logo .f) {
+  .icon:is(:hover, :focus-visible) :global(.logo .f) {
     fill: var(--am-blue);
   }
-  .icon:is(:hover, :focus-visible, [data-play]) :global(.logo .arrow) {
+  .icon:is(:hover, :focus-visible) :global(.logo .arrow) {
     fill: var(--am-orange);
   }
   .icon :global(.logo path) {
@@ -143,7 +146,8 @@ const icons: Record<string, string> = {
       stroke var(--dur-fast) var(--ease-out);
   }
 
-  /* What each one does, once, when the pointer comes to it (work.ts marks it while it plays), and back to rest. */
+  /* What each one does for as long as the pointer is on it (work.ts marks it while it plays); left, it hurries back to
+     rest the shorter way round. */
   .icon :global(.swing) {
     transform: rotate(30deg);
     transform-origin: 24px 6px;
@@ -159,7 +163,7 @@ const icons: Record<string, string> = {
     opacity: 0;
   }
   .icon[data-play] :global(:is(.swing, .arrow, .left, .crown, .right, .ox, .oy)) {
-    animation: var(--icon-play) both;
+    animation: var(--icon-play) infinite both;
   }
   .icon[data-play] :global(.swing) {
     animation-name: swing;

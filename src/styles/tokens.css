@@ -182,7 +182,7 @@
   /* About: its statement's size, the line under its links, its words coming up one after another as the door opens. */
   --said-size: clamp(1.6rem, min(3.5vw, 6.1svh), 4.2rem);
   --about-gap: clamp(0.75rem, 2.8svh, 2rem); /* from the big word to the statement */
-  --scope-w: min(23vw, 36svh);
+  --antenna-w: min(36vw, max(12.5rem, 116.7svh - 35rem)); /* as big as fits under the facts */
   --said-line: 0.05em;
   --said-pen: clamp(1.5px, 0.17vw, 3px);
   --dur-word: 900ms;
@@ -190,9 +190,6 @@
   --said-next: 22ms;
 
   /* About's light: how bright its shafts are, and its core's width. */
-  --beam-wide: 0.08;
-  --beam-shaft: 0.2;
-  --beam-core: 2px;
 
   --dur-roll: 480ms;         /* an arrow runs through, a line is drawn */
 
@@ -296,7 +293,7 @@
     --hello-field: 1.75rem;
     --hello-label: 1.15rem;
     --hello-line: 2px;
-    --scope-w: 9rem;
+    --antenna-w: 15rem;
     --big-size: min(12.5vw, 4.4rem);
     --said-size: 1.55rem;
     --win-rest: 20rem;
@@ -308,10 +305,10 @@
   }
 }
 
-/* Narrower than two columns: About's telescope stands under the facts. */
+/* Narrower than two columns: About's satellite dish stands under the facts. */
 @media (48rem <= width < 64rem) {
   :root {
-    --scope-w: min(23vw, 20svh);
+    --antenna-w: min(40vw, 30svh);
   }
 }
 
