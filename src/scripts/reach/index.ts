@@ -5,14 +5,17 @@
 // the button in, against its spring (src/scripts/weight.ts), at a real servo's pace, on every trip. A section's lamp
 // lights as it goes home, and a moment later the page sets off through the blast door (src/scripts/views.ts),
 // which shuts over the arm going back; the section you are in has its button down. Kill: the rod nudges its guard aside, or presses the armed button; a click while
-// the arm goes back waits until it is home. The switch's state, the prompt and the crash stay the strip's
+// the arm goes back waits until it is home. On About light does it, by way of mirrors, to a solar panel
+// (src/scripts/reach/light.ts). The switch's state, the prompt and the crash stay the strip's
 // (src/scripts/strip, 'kill:reach'), and the bar's guard follows its state, whoever moved it. The keyboard, still mode
 // and reduced motion are left to the strip, which works the switches at once.
 import type { Vec } from '../arm/math';
 import { BUTTON, GUARD, PLATE_DEPTH, discAngle, discY, plateTransforms } from '../strip/hardware';
 import { easing, px, time } from '../tokens';
 import { PUSH, cap, load, resist, thud } from '../weight';
+import { telescope } from '../world/scope';
 import { jointed } from './jointed';
+import { shine } from './light';
 import { clamp, tween, servo, wait, PACE, type Machine } from './motion';
 
 /** A thing the rod pushes, on screen: where the rod meets it, how much further it goes, and what to do as it goes. */
@@ -98,6 +101,7 @@ export function startReach(layer: SVGSVGElement): void {
     busy = false;
     next = null;
     machine = MACHINES[v]?.() ?? null;
+    telescope?.free();
     build();
   };
 
@@ -231,7 +235,7 @@ export function startReach(layer: SVGSVGElement): void {
   bar.addEventListener(
     'click',
     (e) => {
-      if (!machine || e.detail === 0 || still() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if ((!machine && !lit()) || e.detail === 0 || still() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const t = e.target instanceof Element ? e.target : null;
       const a = t?.closest<HTMLAnchorElement>('a[data-sec]');
       const k = t?.closest('[data-kill-bar]');
@@ -248,8 +252,47 @@ export function startReach(layer: SVGSVGElement): void {
     },
     { capture: true },
   );
+  /** On About the telescope is there to shine. */
+  const lit = (): boolean => view === 'about' && !!telescope;
+  /** Light presses a section's switch, or (none) Kill's: its guard first, then the button, in one go. */
+  async function lightUp(a: HTMLAnchorElement | null): Promise<void> {
+    const name = (a ?? killBtn)?.querySelector('.name');
+    const state = kill?.dataset.state;
+    if (!name || !telescope || (!a && state !== 'safe' && state !== 'open')) return;
+    const my = ++visit;
+    const on = (): boolean => my === visit;
+    busy = true;
+    // Backed out of the screen, the page comes back up to it first: the telescope is on the page.
+    if ('out' in root.dataset || scrollY > innerHeight) {
+      scrollTo({ top: 0, behavior: 'smooth' });
+      for (let i = 0; i < 40 && 'out' in root.dataset; i++) await wait(50);
+      if (!on()) return;
+    }
+    const r = name.getBoundingClientRect();
+    await shine(layer, telescope, bar!.offsetHeight, {
+      x: r.left + r.width / 2,
+      kill: a ? undefined : state,
+      on,
+      opened: () => void document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'open' })),
+      full: () => {
+        thud();
+        if (!a) return void document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'press' }));
+        light(a.dataset.sec ?? '');
+        setTimeout(() => on() && travel(a), time('--thud-hold'));
+      },
+    });
+    if (!on()) return;
+    busy = false;
+    const queued = next;
+    next = null;
+    queued?.();
+  }
   /** Press a section's switch, or (none) Kill's. */
   function work(a: HTMLAnchorElement | null | undefined): void {
+    if (lit()) {
+      if (a?.dataset.sec === view) return void scrollTo({ top: 0, behavior: 'smooth' });
+      return void lightUp(a ?? null);
+    }
     // The switches may have moved since the machine was built (a font arriving, the hero's arm setting its unit).
     if (where().key !== built) build();
     if (!built) return;

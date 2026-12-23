@@ -1,7 +1,8 @@
 ---
 // The hero (DESIGN.md "Heavy"): the whole first screen is the stage of a robot arm bolted to the middle of the left edge,
 // drawn live in the owner's ink style. It follows the pointer, shuts its claw on a click, and
-// pushes the header's buttons up with its rod. The name stands behind it. The header (the nav strip) and the call are
+// pushes the header's buttons up with its rod. RON is a solid block on its floor: it goes over it and round it. ARANETA is
+// a screen it goes behind: what shows of it between the letters is broken up, each letter's own way (arm/ink.ts). The header (the nav strip) and the call are
 // slots. So is a panel the arm can haul up on scroll (Haul.astro), which the owner took out for now (2026-12-23).
 // The name is the owner's RON wordmark and ARANETA cut to stand beside it (Letters.astro), across the whole floor. Each
 // letter of ARANETA answers the pointer (src/scripts/scramble.ts). Nothing else is on the stage: the arm and the name.
@@ -26,8 +27,8 @@ import { UNIT } from '../scripts/arm/unit';
 
     <h1 class="title" id="hero-name">
       <span class="sr-only">Ron Araneta</span>
-      <Letters word="RON" />
-      <Letters word="ARANETA" live />
+      <span class="solid" data-arm-solid><Letters word="RON" /></span>
+      <span class="glass" data-arm-glass><Letters word="ARANETA" live /></span>
     </h1>
     <div class="pitch">
       <p class="lede">A high-school builder making software for space science.</p>
@@ -117,8 +118,9 @@ import { UNIT } from '../scripts/arm/unit';
   .pitch :global(a) {
     pointer-events: auto;
   }
-  /* The name across the whole floor, the arm in front of it, clear of the floor. */
+  /* The name across the whole floor, over the arm: it goes behind ARANETA, and nowhere near RON, which is solid. */
   .title {
+    z-index: 5;
     --lh: var(--name-h);
     inset: auto var(--margin) calc(var(--arm-u) * 0.56px);
     display: flex;
@@ -128,6 +130,11 @@ import { UNIT } from '../scripts/arm/unit';
   }
   .title :global(svg[data-letter]) {
     pointer-events: auto;
+  }
+  .solid,
+  .glass {
+    display: block;
+    inline-size: fit-content;
   }
   .lede {
     color: var(--c-muted);
@@ -223,7 +230,7 @@ import { UNIT } from '../scripts/arm/unit';
       display: grid;
       gap: calc(var(--name-h) * 0.12);
     }
-    .title > :global(.letters:first-of-type) {
+    .solid {
       --lh: calc(var(--name-h) * 1.5);
     }
     .lede {

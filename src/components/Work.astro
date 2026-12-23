@@ -2,7 +2,7 @@
 // Work (DESIGN.md "The screen, simpler"): the owner's projects as three icons on the machine's screen, each one line drawing
 // that acts out what its project does when you point at it: the swinger swings, the arrow in Abante Minds' own logo climbs,
 // the satellite goes round. A click opens the project's window; the first is open already, so nobody meets an empty screen
-// (src/scripts/world/work.ts, windows.ts). The Work view's own arm works over it, out of the bar (src/scripts/reach).
+// (src/scripts/world/work.ts, windows.ts). Pointed at, Abante Minds' logo is in its own two colours. The Work view's own arm works over it, out of the bar (src/scripts/reach).
 import { missions } from '../data/missions';
 
 // Abante Minds' logo (abante-minds-logo-mono-solid, 512 square), supplied by the owner.
@@ -52,10 +52,7 @@ const icons: Record<string, string> = {
   }
   .big {
     position: absolute;
-    inset: auto auto 0 var(--margin);
-    margin-block-end: var(--big-foot);
-    color: var(--c-strong);
-    pointer-events: none;
+    inset: var(--big-top) auto auto var(--margin);
   }
   .icons {
     position: absolute;
@@ -129,6 +126,21 @@ const icons: Record<string, string> = {
     .icon:hover :global(.f) {
       fill: var(--crash-blue);
     }
+  }
+  /* Abante Minds' own colours, as the owner's original has them: solid, no line round them. */
+  .icon:is(:hover, :focus-visible, [data-play]) :global(.logo path) {
+    stroke: transparent;
+  }
+  .icon:is(:hover, :focus-visible, [data-play]) :global(.logo .f) {
+    fill: var(--am-blue);
+  }
+  .icon:is(:hover, :focus-visible, [data-play]) :global(.logo .arrow) {
+    fill: var(--am-orange);
+  }
+  .icon :global(.logo path) {
+    transition:
+      fill var(--dur-fast) var(--ease-out),
+      stroke var(--dur-fast) var(--ease-out);
   }
 
   /* What each one does, once, when the pointer comes to it (work.ts marks it while it plays), and back to rest. */
@@ -264,9 +276,6 @@ const icons: Record<string, string> = {
   @media (width >= 48rem) and (height < 32rem) {
     .icons {
       grid-template-columns: repeat(3, auto);
-    }
-    .big {
-      display: none;
     }
   }
   @media (scripting: none) {

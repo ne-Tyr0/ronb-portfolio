@@ -7,7 +7,7 @@
 // or About and you back out of it, to the machine it is on, as its pixels turn to the message to write there (Desk); the
 // hero's Say hello stamp, and #contact in a CV, go straight to it. Projects and pieces open as windows (Windows). The marks: the TA logo in the header, the intro and the tab; the RON wordmark starts the name in the hero.
 // Work and the Lab each have an arm of their own, out of view, that comes out to
-// press the bar's switches there (src/scripts/reach); the Lab is a bench you move about (src/scripts/bench).
+// press the bar's switches there (src/scripts/reach); on About light does, by way of mirrors. The Lab is a bench you move about (src/scripts/bench).
 import Base from '../layouts/Base.astro';
 import StripBar from '../components/StripBar.astro';
 import Strip from '../components/Strip.astro';
@@ -78,7 +78,7 @@ import Crash from '../components/Crash.astro';
       if (layer) reach.startReach(layer);
       if (bench) b.startBench(bench);
     }));
-  const wanted = (): boolean => root.dataset.view === 'work' || root.dataset.view === 'lab';
+  const wanted = (): boolean => !!root.dataset.view && root.dataset.view !== 'top';
   if (wanted()) void load();
   else {
     new MutationObserver((_, o) => {
@@ -113,8 +113,9 @@ import Crash from '../components/Crash.astro';
     min-block-size: 100svh;
   }
   /* Work and the Lab: the bar stays put, and its hardware hangs from it for the view's own arm, which works over the
-     page and under the bar. Elsewhere neither shows. */
-  :global(html:not([data-view='work'], [data-view='lab']) :is([data-strip='bar'] .ink, .reach)) {
+     page and under the bar. On About nothing hangs from it until a switch is pressed: light does that. */
+  :global(html:not([data-view='work'], [data-view='lab']) [data-strip='bar'] .ink),
+  :global(html[data-view='top'] .reach) {
     display: none;
   }
   :global(html:is([data-view='work'], [data-view='lab']) .dbar[data-hidden]) {
@@ -134,5 +135,31 @@ import Crash from '../components/Crash.astro';
     block-size: 100%;
     overflow: visible;
     pointer-events: none;
+  }
+  /* About's light: a wide faint shaft, a narrower one in it, its core; and the panel's cells, full in the site's blue. */
+  .reach :global(polyline) {
+    fill: none;
+    stroke: var(--c-text);
+    stroke-linejoin: bevel;
+  }
+  .reach :global(.wide) {
+    opacity: var(--beam-wide);
+  }
+  .reach :global(.shaft) {
+    opacity: var(--beam-shaft);
+  }
+  .reach :global(.core) {
+    stroke-width: var(--beam-core);
+  }
+  .reach :global(.light path) {
+    fill: var(--c-text);
+  }
+  .reach :global(.cell) {
+    fill: var(--c-raised);
+    stroke: var(--c-text);
+    stroke-width: var(--arm-ink-hatch);
+  }
+  .reach :global(.cell[data-full]) {
+    fill: var(--crash-blue);
   }
 </style>

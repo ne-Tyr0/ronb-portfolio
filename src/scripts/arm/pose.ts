@@ -1,8 +1,8 @@
 // The robot arm's posture: its size on the page, its joints' ranges and servos, where every part is at given joint
 // angles, what the parts keep clear of, and the inverse kinematics that put the claw somewhere. No state: the arm that
 // moves is rig.ts. Lengths are in u, a size in px that the stage sets. Angles are radians in screen space (y down).
-import { CLAW, CLAW_EDGE, FORE, HOUSING, L, clawEdge, type Edge } from './parts';
-import { UP, along, basis, clamp, gap, place, smooth, wrap, type Vec } from './math';
+import { CLAW, CLAW_EDGE, FORE, HOUSING, L, LINK, clawEdge, type Edge } from './parts';
+import { UP, along, basis, clamp, gap, place, smooth, wrap, type Basis, type Vec } from './math';
 import { armUnit } from './unit';
 
 /** Joint ranges: the base swings from a little into the wall to well out; the elbow only bends one way, so the arm
@@ -57,19 +57,34 @@ export interface Geometry {
   ceil: number;
   /** Where that hardware begins, px from the left: short of it the page is open up to its top edge. */
   hang: number;
+  /** RON, a solid block on the floor: its top, and its right side. The arm goes over it and round it, never into it; what
+   *  is under it is out of reach. Null where there is none. */
+  block: Vec | null;
 }
 /** How high a part of radius m (u) may go at x, px: under the hardware, its underside; short of it, up to the page's top
  *  edge, by a slope RAMP u long, so a part coming out from under it rises instead of popping up. */
 const RAMP = 0.9;
+/** The solid's edges are met by a part of radius m (u) at P: how far it is clear of the nearer one, px (less than 0:
+ *  in it), and the way out. */
+function offBlock(c: Vec, P: Vec, r: number): { d: number; n: Vec } {
+  const dx = P.x - c.x;
+  const dy = c.y - P.y;
+  // Off its corner; else over its top or past its side, whichever is nearer out.
+  if (dx > 0 && dy > 0) {
+    const l = Math.hypot(dx, dy) || 1;
+    return { d: l - r, n: { x: dx / l, y: -dy / l } };
+  }
+  return dx > dy ? { d: dx - r, n: { x: 1, y: 0 } } : { d: dy - r, n: { x: 0, y: -1 } };
+}
 const roof = (g: Geometry, x: number, m: number): number => {
   const open = Math.min(g.ceil, g.top);
   return open + (g.ceil - open) * clamp((x + m * g.u - g.hang) / (RAMP * g.u) + 1, 0, 1);
 };
 /** How far down the stage the arm is mounted. */
 const MOUNT = 0.49;
-export function geometry(w: number, h: number, top: number, bench: number, ceil = 0, hang = 0): Geometry {
+export function geometry(w: number, h: number, top: number, bench: number, ceil = 0, hang = 0, block: Vec | null = null): Geometry {
   const u = armUnit(w, Math.max(1, bench - top));
-  return { w, h, u, top, bench, wall: 0, j0: { x: 0.95 * u, y: top + (bench - top) * MOUNT }, ceil, hang };
+  return { w, h, u, top, bench, wall: 0, j0: { x: 0.95 * u, y: top + (bench - top) * MOUNT }, ceil, hang, block };
 }
 /** The way the claw should point at t, with the shoulder at j1: straight down near the bench; out at
  *  far or high targets, so the arm reaches with it. Blended as directions, never as raw angles, so it never swings the long way
@@ -106,7 +121,7 @@ export function fkq(g: Geometry, q: readonly number[]): Pose {
  *  bench, and the claw still points the same way. */
 export function parkPose(g: Geometry): number[] {
   const park = g.w < g.h ? PARK_TALL : g.w < 1.45 * g.h ? PARK_MID : PARK;
-  if (!g.ceil || clearOf(g, fkq(g, park), -0.02)) return [...park];
+  if (clearOf(g, fkq(g, park), -0.02)) return [...park];
   let best: number[] | null = null;
   let least = Infinity;
   for (let k1 = 0.02; k1 <= 0.8; k1 += 0.02) {
@@ -134,6 +149,8 @@ interface Keep {
   right: boolean;
   /** The arm's own base: the housing at J0. */
   base: boolean;
+  /** The solid block (Geometry.block). */
+  solid: boolean;
 }
 /** How far the arm keeps from the middle of its own base, u: the base housing and a little room. */
 const BASE_R = HOUSING[0].r + 0.04;
@@ -179,6 +196,39 @@ function farthest(edge: readonly Edge[], a: number, dx: number, dy: number): Edg
   const turn = a / (2 * Math.PI);
   return edge[t[Math.floor((turn - Math.floor(turn)) * BINS) % BINS]];
 }
+/** What else keeps clear of the block: the limbs where its corner comes nearest along them, and each of the claw's
+ *  jaws where it is deepest in it, or nearest: both, as one may be over it with the other past its side. */
+function solids(g: Geometry, p: Pose, b3: Basis, edges: Edges, out: Keep[]): void {
+  const { u } = g;
+  const c = g.block!;
+  const add = (P: Vec, k: number, m: number): void => void out.push({ P, k, m, floor: false, top: false, wall: false, right: false, base: false, solid: true });
+  // Where the screen is so low (a phone on its side) that the arm's own mount stands behind it, the shoulder and the
+  // upper arm may dip there too: there is no other way to press Kill. The elbow, the forearm and the claw may not.
+  const low = g.j0.y + HOUSING[0].r * u > c.y;
+  if (!low) add(p.j[1]!, 0, HOUSING[1].r);
+  for (const [k, a, b, m] of [[1, p.j[1]!, p.j[2]!, LINK.upper2], [2, p.j[2]!, p.j[3]!, FORE.cuffW], [3, p.j[3]!, p.tcp, CLAW.mountW]] as const) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = ((c.x - a.x) * dx + (c.y - a.y) * dy) / (dx * dx + dy * dy || 1);
+    if (low && k === 1) continue;
+    const s = clamp(t, 0, 1);
+    add({ x: a.x + dx * s, y: a.y + dy * s }, k, m);
+  }
+  if (gap(p.j[3]!, c) > (CLAW_SPAN + 1) * u && offBlock(c, p.j[3]!, 0).d > (CLAW_SPAN + 1) * u) return;
+  for (const jaw of [-1, 1]) {
+    let near: Edge | null = null;
+    let least = Infinity;
+    for (const e of edges.low) {
+      if (e.y * jaw < 0) continue;
+      const { d } = offBlock(c, place(b3, e.x, e.y), e.r * u);
+      if (d < least) {
+        least = d;
+        near = e;
+      }
+    }
+    if (near) add(place(b3, near.x, near.y), 3, near.r);
+  }
+}
 /** The points that keep clear of the bench, the wall, the page's top and right edges and the arm's own base: the
  *  elbow's housing, the forearm's cuff, the wrist and the claw's hold point, of all five; the claw's edge that sticks
  *  out farthest down, left, right and up, each of the one thing it faces; and, near the base, the claw's edge nearest
@@ -187,7 +237,7 @@ const keepOuts = (g: Geometry, p: Pose, edges: Edges): Keep[] => {
   const { u, j0 } = g;
   const a = p.a[3];
   const b3 = basis(p.j[3], a, u);
-  const all = { floor: true, top: true, wall: true, right: true, base: true };
+  const all = { floor: true, top: true, wall: true, right: true, base: true, solid: true };
   const at = (e: Edge, floor: boolean, top: boolean, wall: boolean, right: boolean, base = false): Keep => ({
     P: place(b3, e.x, e.y),
     k: 3,
@@ -197,8 +247,9 @@ const keepOuts = (g: Geometry, p: Pose, edges: Edges): Keep[] => {
     wall,
     right,
     base,
+    solid: false,
   });
-  const out = [
+  const out: Keep[] = [
     { P: p.j[2], k: 1, m: HOUSING[2].r, ...all },
     { P: along(p.j[2], (FORE.sleeve1 + FORE.cuff1) * 0.5 * u, p.a[2]), k: 2, m: FORE.cuffW, ...all },
     { P: p.j[3], k: 2, m: 0.32, ...all },
@@ -221,6 +272,7 @@ const keepOuts = (g: Geometry, p: Pose, edges: Edges): Keep[] => {
     }
     out.push(at(near, false, false, false, false, true));
   }
+  if (g.block) solids(g, p, b3, edges, out);
   return out;
 };
 /** How far P (radius m, u) is into the arm's base, px, and the row that moves it straight out; null when it is clear. */
@@ -234,6 +286,13 @@ function baseRow(g: Geometry, p: Pose, P: Vec, k: number, m: number): { J: numbe
   const jx = jacobian(p, P, k, 'x', u);
   const jy = jacobian(p, P, k, 'y', u);
   return { J: jx.map((v, i) => (dx * v + dy * jy[i]) / d), e: (need - d) / u };
+}
+/** How far P (radius m, u) is off the block, u, and the row that moves it straight away from it. */
+function blockRow(g: Geometry, p: Pose, P: Vec, k: number, m: number): { J: number[]; d: number } | null {
+  if (!g.block) return null;
+  const { d, n } = offBlock(g.block, P, (m + EDGE) * g.u);
+  const jy = jacobian(p, P, k, 'y', g.u);
+  return { J: jacobian(p, P, k, 'x', g.u).map((v, i) => v * n.x + jy[i]! * n.y), d: d / g.u };
 }
 /** The claw's edge points at a grip, to the nearest hundredth: each worked out once, with its lookup tables, since the
  *  arm asks for them every step. */
@@ -263,14 +322,15 @@ export const EDGE = 0.06;
 /** Whether every part keeps clear of the bench, the wall and the top of the page, within tol u,
  *  with head u of room to spare under the top. */
 export function clearOf(g: Geometry, p: Pose, tol: number, head = 0): boolean {
-  const { u, bench, wall, j0, w } = g;
-  for (const { P, m, floor, top, wall: side, right, base } of keepOuts(g, p, FIELD_EDGES)) {
+  const { u, bench, wall, j0, w, block } = g;
+  for (const { P, m, floor, top, wall: side, right, base, solid } of keepOuts(g, p, FIELD_EDGES)) {
     if (
       (floor && P.y > bench - (m - tol) * u) ||
       (side && P.x < wall + (m + 0.1 - tol) * u) ||
       (right && P.x > w - (m + EDGE - tol) * u) ||
       (top && P.y < roof(g, P.x, m) + (m + CEILING + head - tol) * u) ||
-      (base && gap(P, j0) < (BASE_R + m - tol) * u)
+      (base && gap(P, j0) < (BASE_R + m - tol) * u) ||
+      (solid && block && offBlock(block, P, (m + EDGE - tol) * u).d < 0)
     ) {
       return false;
     }
@@ -298,7 +358,7 @@ export function guard(g: Geometry, q: number[], edges: Edges, off?: readonly num
         for (let k = 0; k < 4; k++) A[i * 4 + k] += J[i] * J[k];
       }
     };
-    for (const { P, k, m, floor, top, wall: side, right, base } of keepOuts(g, p, edges)) {
+    for (const { P, k, m, floor, top, wall: side, right, base, solid } of keepOuts(g, p, edges)) {
       const fy = bench - m * u;
       if (floor && P.y > fy) row(jacobian(p, P, k, 'y', u), (fy - P.y) / u);
       const ty = roof(g, P.x, m) + (m + CEILING) * u;
@@ -309,6 +369,8 @@ export function guard(g: Geometry, q: number[], edges: Edges, off?: readonly num
       if (right && P.x > rx) row(jacobian(p, P, k, 'x', u), (rx - P.x) / u);
       const r = base ? baseRow(g, p, P, k, m) : null;
       if (r) row(r.J, r.e);
+      const s = solid ? blockRow(g, p, P, k, m) : null;
+      if (s && s.d < 0) row(s.J, -s.d);
     }
     if (!inside) return;
     for (let i = 0; i < 4; i++) A[i * 4 + i] += 1e-3 * EFFORT[i];
@@ -329,7 +391,9 @@ export function brake(g: Geometry, q: readonly number[], v: number[], edges: Edg
   const row = (J: number[], room: number): void => {
     if (room < 1) near.push({ J, most: BRAKE * Math.max(0, room) });
   };
-  for (const { P, k, m, floor, top, wall: side, right, base } of keepOuts(g, p, edges)) {
+  for (const { P, k, m, floor, top, wall: side, right, base, solid } of keepOuts(g, p, edges)) {
+    const s = solid ? blockRow(g, p, P, k, m) : null;
+    if (s) row(s.J, s.d);
     if (floor) row(jacobian(p, P, k, 'y', u).map((x) => -x), (bench - m * u - P.y) / u);
     if (top) row(jacobian(p, P, k, 'y', u), (P.y - roof(g, P.x, m) - (m + CEILING) * u) / u);
     if (side) row(jacobian(p, P, k, 'x', u), (P.x - wall - (m + 0.1) * u) / u);
@@ -383,7 +447,7 @@ export function ikStep(
   row(jac(p.tcp, 3, 'x'), (t.x - p.tcp.x) / u, 1);
   row(jac(p.tcp, 3, 'y'), (t.y - p.tcp.y) / u, 1);
   row([1, 1, 1, 1], wrap(phi - p.a[3]), wAngle);
-  for (const { P, k, m, floor, top, wall: side, right, base } of keepOuts(g, p, edges)) {
+  for (const { P, k, m, floor, top, wall: side, right, base, solid } of keepOuts(g, p, edges)) {
     const fy = bench - m * u;
     if (floor && P.y > fy) row(jac(P, k, 'y'), (fy - P.y) / u, W_KEEP);
     const sx = wall + (m + 0.1) * u;
@@ -394,6 +458,8 @@ export function ikStep(
     if (top && P.y < ty) row(jac(P, k, 'y'), (ty - P.y) / u, W_KEEP);
     const r = base ? baseRow(g, p, P, k, m) : null;
     if (r) row(r.J, r.e, W_KEEP);
+    const s = solid ? blockRow(g, p, P, k, m) : null;
+    if (s && s.d < 0) row(s.J, -s.d, W_KEEP);
   }
   for (let i = 0; i < 4; i++) {
     A[i * 4 + i] += LAMBDA * LAMBDA * EFFORT[i] + mu * mu;

@@ -582,9 +582,11 @@ export class Arm {
         const ahead = { x: this.c.x + ux * 0.4 * u, y: this.c.y + uy * 0.4 * u };
         top = Math.min(top, lift ? this.liftSpeed() : Math.min(field.speedAt(this.c, ux, uy), field.speedAt(ahead, ux, uy)));
       }
-      // The joints behind, the glide slows down for them.
+      // The joints behind, the glide slows down for them. (Turning into the rod's posture the claw leaves the glide on
+      // purpose: behind is then behind where the joints are sent, or the glide would wait for ever.)
       const reach = (0.5 + 0.7 * this.lag) * u;
-      top *= 1 - smooth(0.4 * reach, 1.3 * reach, gap(this.c, this.fk(this.q).tcp));
+      const sent = this.aimK > 0 ? this.fk(this.qT).tcp : this.c;
+      top *= 1 - smooth(0.4 * reach, 1.3 * reach, gap(sent, this.fk(this.q).tcp));
       this.glide(way.at, way.left, dt, top);
       this.follow(field, dt);
       // Out of reach, or the joints behind, the glide waits just ahead of the claw instead of running off.

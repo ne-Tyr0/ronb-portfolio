@@ -1,7 +1,7 @@
 // Backing out of the screen (src/components/Desk.astro). The camera stands at the glass at the top of the page and at the
 // bench at its end; it follows the scroll with some weight, zooming evenly (each step back is the same share). On the way
-// the page's pixels turn into the message (pixels.ts). The monitor is wider than the page: its glass goes on past the
-// page's sides, which shows only once you are back from it. In still mode there is no way between: the page, then the bench.
+// the page's pixels turn into the message (pixels.ts). The monitor is the shape of the window it is seen in, square for a
+// square one, and follows it as it changes. In still mode there is no way between: the page, then the bench.
 import { cut, Pen, rect } from '../pen';
 import { nums, World, isStill, type Body } from './bodies';
 import { Pixels } from './pixels';
@@ -49,7 +49,6 @@ export function startDesk(desk: HTMLElement): void {
     H = innerHeight;
     if (!W) return;
     const slim = W < 768;
-    const wide = !slim && W > H;
     // Clear of what hangs from the bar on Work, for the arm there.
     // Measured from the bar itself, which may still be on its way in.
     const strip = document.querySelector<HTMLElement>('[data-strip="bar"]');
@@ -59,14 +58,13 @@ export function startDesk(desk: HTMLElement): void {
     const drop = slim ? 26 : 40; // the monitor's chin
     const side = Math.max(...signs.map((b) => (b.el.firstElementChild as HTMLElement).offsetWidth));
     const e = slim ? 13 : 26; // and its rim
-    // As big as leaves the keys their room, and as wide as leaves the signs theirs.
-    const under = wide || slim ? 0 : H * 0.16; // an upright screen's signs, over the keys
-    S = slim ? 0.64 : Math.max(0.4, Math.min(wide ? 0.6 : 0.5, (H - Y - drop - 66 - under - 3 * (H < 800 ? 50 : 62)) / H));
-    const w = slim ? W * S : wide ? Math.max(W * S, Math.min(W - 2 * (side + e + 40), H * S * 2.15)) : Math.max(W * S, W - 2 * (e + 28));
-    const past = (w / S - W) / 2; // how far the glass goes on past the page, either side
-    desk.style.setProperty('--wide', `${past.toFixed(1)}px`);
+    // As big as leaves the keys their room under it and the signs theirs beside it; the window's own shape.
+    const typed = kb.offsetParent !== null;
+    const under = typed ? 66 + 3 * (H < 800 ? 50 : 62) : 46;
+    S = slim ? 0.64 : Math.max(0.34, Math.min(0.66, (H - Y - drop - under) / H, (W - 2 * (side + e + 28)) / W));
+    const w = W * S;
     pixels.stale();
-    const foot = Y + S * H + drop + 22 + under;
+    const foot = Y + S * H + drop + 22;
     const kw = Math.min(66, (W - 80) / 11.4);
     const kg = 8;
     const kh = Math.max(40, Math.min(58, (H - 26 - foot - 18) / 3 - kg));
@@ -83,8 +81,8 @@ export function startDesk(desk: HTMLElement): void {
     s += p.disc(w - 14, h + drop / 2 + 3, 5, 0.8, 0) + p.line([[6, h + drop / 2 + 3], [w * 0.18, h + drop / 2 + 3]], 0.9);
     const q = new Pen(313, 'ben', { w: 2 });
     const line = (y: number): string => q.line([[-fx, y], [-fx + W * 0.5, y], [-fx + W, y]], 1.1);
-    const box = (html: string, x = 0): string => `<svg width="${w}" height="${h}" style="left:${-x}px;transform:scale(${1 / S});transform-origin:0 0" focusable="false">${html}</svg>`;
-    monitor.innerHTML = box(s, past);
+    const box = (html: string): string => `<svg width="${w}" height="${h}" style="transform:scale(${1 / S});transform-origin:0 0" focusable="false">${html}</svg>`;
+    monitor.innerHTML = box(s);
     back.innerHTML = box(line(foot - Y));
 
     // The signs.
@@ -96,12 +94,12 @@ export function startDesk(desk: HTMLElement): void {
       const ph = a.offsetHeight;
       const n = Math.max(1, Math.round(pw / ph));
       world.size(b, Array.from({ length: n }, (_, i) => [((i + 0.5) / n - 0.5) * pw, 0, ph / 2] as [number, number, number]), [pw, ph], 1);
-      const [at, len] = nums(wide ? b.el.dataset.at : b.el.dataset.atSmall) as [number, number];
+      const [at, len] = nums(!slim ? b.el.dataset.at : b.el.dataset.atSmall) as [number, number];
       // Down the middle of the room beside the screen, the lower one's string behind the upper; or from its chin.
       const gap = ((W - w) / 2 - e) / 2;
-      const x = wide ? (at < 0 ? gap : W - gap) : at * W;
-      const low = wide ? Math.max(0, hung + 14 - bar() - 0.1 * H) : 0; // all of them clear of the bar's hardware
-      b.ropes = [{ nx: x, ny: wide ? bar() : Y + h + drop, hx: 0, hy: -ph / 2, len: Math.max(8, len * H + low), p: 0 }];
+      const x = slim ? at * W : at < 0 ? gap : W - gap;
+      const low = !slim ? Math.max(0, hung + 14 - bar() - 0.1 * H) : 0; // all of them clear of the bar's hardware
+      b.ropes = [{ nx: x, ny: !slim ? bar() : Y + h + drop, hx: 0, hy: -ph / 2, len: Math.max(8, len * H + low), p: 0 }];
       b.x = x;
       b.y = b.ropes[0]!.ny + b.ropes[0]!.len + ph / 2;
       b.a = b.vx = b.vy = b.w = 0;

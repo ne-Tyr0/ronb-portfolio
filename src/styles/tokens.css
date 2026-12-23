@@ -145,10 +145,10 @@
   --fringe-warm: oklch(0.66 0.24 27 / 0.62);
   --fringe-cold: oklch(0.56 0.24 264 / 0.8);
 
-  /* The machine on the bench (DESIGN.md). The sections' big words, 120% (the owner's pick), and how far their foot sits
-     below the screen's; the scroll it takes to back out of the screen. */
+  /* The machine on the bench (DESIGN.md). The sections' big words, 120% (the owner's pick), and where they start, under
+     the bar; the scroll it takes to back out of the screen. */
   --big-size: calc(clamp(3.4rem, min(12.5vw, 21svh), 13rem) * 1.2);
-  --big-foot: -0.04em;
+  --big-top: calc(var(--bar-h) + clamp(0.75rem, 2.4svh, 1.75rem));
   --back-run: 135svh;
   /* The message on the screen, sized to be read once the screen stands on the bench at about half its size. */
   --hello-pad: clamp(1.5rem, 4.4vw, 5rem);
@@ -158,14 +158,16 @@
   --hello-label: clamp(1.1rem, 1.75vw, 1.7rem);
   --hello-line: 3px;
   --key-deep: 7px;
-  /* Work's icons: where they start under the bar and its hardware, the room of each and its picture, their one weight of
+  /* Work's icons: where they start under the page's big word, the room of each and its picture, their one weight of
      line (in the picture's own 48), and the time one takes to act out what it does. */
-  --icons-top: calc(var(--bar-h) + clamp(6rem, 14svh, 9.5rem));
+  --icons-top: calc(var(--big-top) + var(--big-size) * var(--lh-display) + clamp(0.75rem, 3svh, 2rem));
   --icons-gap: clamp(0.75rem, 3svh, 2rem);
   --icon-cell: 7.5rem;
   --icon-size: clamp(3.5rem, 9.5svh, 6.5rem);
   --icon-line: 1.35;
   --icon-play: 1500ms;
+  --am-blue: oklch(0.496 0.185 263);    /* Abante Minds' own two, out of the owner's logo: only on it, pointed at */
+  --am-orange: oklch(0.749 0.178 57);
   /* A window: its line, its hard shadow, its sizes; what is under a wide one's picture; out of its thing and back in. */
   --win-line: 1.5px;
   --win-cast: 0.6rem;
@@ -179,13 +181,18 @@
 
   /* About: its statement's size, the line under its links, its words coming up one after another as the door opens. */
   --said-size: clamp(1.6rem, min(3.5vw, 6.1svh), 4.2rem);
-  --about-top: clamp(6.6rem, 14svh, 9rem);
+  --about-gap: clamp(0.75rem, 2.8svh, 2rem); /* from the big word to the statement */
   --scope-w: min(23vw, 36svh);
   --said-line: 0.05em;
   --said-pen: clamp(1.5px, 0.17vw, 3px);
   --dur-word: 900ms;
   --said-wait: 700ms;
   --said-next: 22ms;
+
+  /* About's light: how bright its shafts are, and its core's width. */
+  --beam-wide: 0.08;
+  --beam-shaft: 0.2;
+  --beam-core: 2px;
 
   --dur-roll: 480ms;         /* an arrow runs through, a line is drawn */
 
@@ -289,8 +296,8 @@
     --hello-field: 1.75rem;
     --hello-label: 1.15rem;
     --hello-line: 2px;
-    --about-top: 7.2rem;
     --scope-w: 9rem;
+    --big-size: min(12.5vw, 4.4rem);
     --said-size: 1.55rem;
     --win-rest: 20rem;
     --win-top: 12rem;
@@ -301,6 +308,13 @@
   }
 }
 
+/* Narrower than two columns: About's telescope stands under the facts. */
+@media (48rem <= width < 64rem) {
+  :root {
+    --scope-w: min(23vw, 20svh);
+  }
+}
+
 /* A tablet upright. */
 @media (48rem <= width < 64rem) and (orientation: portrait) {
   :root {
@@ -308,10 +322,17 @@
   }
 }
 
+/* The window stands beside Work's big word, not on it. */
+@media (64rem <= width < 80rem) {
+  :root {
+    --win-wide: 35rem;
+  }
+}
+
 /* A phone on its side. */
 @media (width >= 48rem) and (height < 32rem) {
   :root {
-    --icons-top: calc(var(--bar-h) + 4.5rem);
+    --big-size: 4rem;
     --win-top: 3.5rem;
   }
 }

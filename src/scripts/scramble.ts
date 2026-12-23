@@ -1,6 +1,6 @@
 // The letters answer the pointer (DESIGN.md "Old screen"): the one it touches drops its shape, runs through others cut the
 // same way, slower and slower, as a worn display hunts for its character, and lands back on its own. Each letter on its
-// own, so a sweep across the name leaves a wave behind it. A tap does the same.
+// own, so a sweep across the name leaves a wave behind it. A tap does the same. Each step tells the page ('letter').
 import { GLYPHS, NOISE } from '../lib/glyphs';
 
 /** How many shapes a letter runs through, and how long the first and the last one stay, ms. */
@@ -18,6 +18,7 @@ export function scramble(svg: SVGSVGElement, steps = STEPS): void {
   let i = 0;
   let was = -1;
   const next = (): void => {
+    svg.dispatchEvent(new CustomEvent('letter', { bubbles: true }));
     if (i === steps) {
       svg.setAttribute('viewBox', `0 0 ${GLYPHS[own][0]} 100`);
       path.setAttribute('d', GLYPHS[own][1]);

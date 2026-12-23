@@ -10,10 +10,14 @@ import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
 import { LIGHT, ellipse, hash, looped, nib, resample, shade, wob } from '../pen';
 import { rgba, token } from '../color';
 import { easing, px, time } from '../tokens';
+import { Glitch, type Cell } from './glitch';
 
 export interface Ink {
   size(g: Geometry): void;
   draw(f: Frame): void;
+  /** The letters the arm goes behind; one of them changing. */
+  behind(letters: readonly Cell[]): void;
+  stir(i: number): void;
 }
 
 function shape(pts: readonly Vec[]): Path2D {
@@ -57,6 +61,7 @@ export function createInk(layer: HTMLElement): Ink {
   const WOBBLE = px('--arm-wobble');
   let dpr = 1;
   const seed = 412;
+  const glitch = new Glitch();
   // The strokes waiting to be inked, and the drawing's scale: the unit, the line width, hatching, the pen's stray.
   let path = new Path2D();
   let u = 1;
@@ -223,6 +228,9 @@ export function createInk(layer: HTMLElement): Ink {
   };
 
   return {
+    behind: (letters) => glitch.set(letters),
+    stir: (i) => glitch.stir(i),
+
     size(g: Geometry): void {
       dpr = Math.min(2, devicePixelRatio || 1);
       canvas.width = Math.max(1, Math.round(g.w * dpr));
@@ -509,6 +517,8 @@ export function createInk(layer: HTMLElement): Ink {
         }
         ink();
       }
+
+      glitch.over(ctx, dpr, f.t, Math.max(j2.y, j3.y, f.tcp.y) + 0.6 * u);
 
       // The pointer: a pen cross, and a ring where a grip is headed.
       if (f.aim) {

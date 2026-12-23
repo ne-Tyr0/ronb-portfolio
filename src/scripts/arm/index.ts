@@ -4,7 +4,8 @@
 // data-arm-top (the header: the arm hangs below it), data-arm-bench (the floor: its top edge),
 // data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
 // readout, and data-arm-hang on hardware hanging from the header (the nav strip's switches: no part of the arm goes
-// above their underside). ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame
+// above their underside), data-arm-solid on a block on the floor the arm cannot go into (RON), and data-arm-glass on what
+// the arm goes behind, glitching where it shows there (ARANETA: ink.ts). ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame
 // for stills.
 import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Vec } from './rig';
 import { createInk } from './ink';
@@ -60,6 +61,8 @@ function mount(root: HTMLElement): void {
   const light = root.querySelector<HTMLElement>('[data-arm-light]');
   const word = root.querySelector<HTMLElement>('[data-arm-status]');
   const aimOut = root.querySelector<HTMLElement>('[data-aim]');
+  const solid = root.querySelector<HTMLElement>('[data-arm-solid]');
+  const glass = root.querySelector<HTMLElement>('[data-arm-glass]');
   const hangs = [...root.querySelectorAll<Element>('[data-arm-hang]')];
   const rec = new URLSearchParams(location.search).has('rec');
   const still = document.documentElement.dataset.motion === 'still';
@@ -191,9 +194,11 @@ function mount(root: HTMLElement): void {
         if (b.width) hang = Math.min(hang, b.left - r.left);
       }
     }
-    const next = geometry(r.width, r.height, top, bench, ceil, hang);
+    const s = solid?.getBoundingClientRect();
+    const next = geometry(r.width, r.height, top, bench, ceil, hang, s?.width ? { x: Math.round(s.right - r.left), y: Math.round(s.top - r.top) } : null);
+    ink.behind(glass ? [...glass.querySelectorAll('svg')].map((e) => e.getBoundingClientRect()).map((b) => ({ x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height })) : []);
     // The observer also fires for changes that move nothing the arm stands on; only a real change resets it.
-    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.ceil === g.ceil && next.hang === g.hang) {
+    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.ceil === g.ceil && next.hang === g.hang && next.block?.x === g.block?.x && next.block?.y === g.block?.y) {
       draw();
       return;
     }
@@ -207,7 +212,12 @@ function mount(root: HTMLElement): void {
     wake();
   };
   const ro = new ResizeObserver(measure);
-  for (const e of [root, bar, block]) ro.observe(e);
+  for (const e of [root, bar, block, solid]) if (e) ro.observe(e);
+  // A letter runs through its shapes (src/scripts/scramble.ts), and what shows of the arm behind it with it.
+  glass?.addEventListener('letter', (e) => {
+    ink.stir([...glass.querySelectorAll('svg')].indexOf(e.target as SVGSVGElement));
+    if (!raf) draw();
+  });
 
   const local = (x: number, y: number): Vec => {
     const r = root.getBoundingClientRect();

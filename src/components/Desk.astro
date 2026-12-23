@@ -1,6 +1,6 @@
 ---
 // The machine on the bench (DESIGN.md "The machine on the bench"): the site is what is on a screen. The views are inside
-// its glass. Scroll, and you back out of it: the page shrinks into a wide monitor, and as it goes its pixels grow, turn
+// its glass. Scroll, and you back out of it: the page shrinks into a monitor of the window's own shape, and as it goes its pixels grow, turn
 // over from the bottom up and come back as one thing, a message to the owner (src/scripts/world/pixels.ts), typed on the
 // bench's own keyboard or yours. That is every page's ending; the Lab, one full mat, has none. src/scripts/world/desk.ts.
 // On a phone there is no keyboard to draw: the phone has its own. While forwarding is on hold (src/data/transmit.ts) the
@@ -11,7 +11,7 @@ import { channels, endpoint } from '../data/transmit';
 const live = Boolean(endpoint);
 const rows = [[...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM']];
 // The signs, in the room either side of the screen: which side, and their string's length, a share of the room. On an
-// upright screen they hang under it: how far across, and how long.
+// phone they hang under it: how far across, and how long.
 const hang: [string, string][] = [
   ['-1 0.1', '0.135 0.012'],
   ['-1 0.36', '0.38 0.075'],
@@ -118,13 +118,9 @@ const hang: [string, string][] = [
     max-inline-size: none;
     overflow: visible;
   }
-  /* Wider than the page, which is in the middle of it: that shows only from the bench. Moved over, not placed: widened as
-     the page loads, it is no shift of the layout. */
   .glass {
     position: absolute;
-    inset: 0 auto 0 0;
-    inline-size: calc(100% + 2 * var(--wide, 0px));
-    transform: translateX(calc(-1 * var(--wide, 0px)));
+    inset: 0;
     z-index: 1;
     overflow: clip;
     background: var(--c-ground);
@@ -132,9 +128,7 @@ const hang: [string, string][] = [
   .pane {
     position: absolute;
     isolation: isolate;
-    inset: 0 auto auto 0;
-    inline-size: calc(100% - 2 * var(--wide, 0px));
-    transform: translateX(var(--wide, 0px));
+    inset: 0 0 auto;
   }
   /* All of the room but the screen is out of the picture until you back out: nothing to paint. */
   .cam:not([data-on]) :is(.bench, .monitor, .front) {
@@ -143,7 +137,6 @@ const hang: [string, string][] = [
 
   /* The message, over the page on the same glass. */
   .hello {
-    --glass-w: calc(100vw + 2 * var(--wide, 0px));
     position: absolute;
     inset: 0;
     display: grid;
@@ -163,7 +156,7 @@ const hang: [string, string][] = [
     max-inline-size: none;
   }
   .say {
-    --lh: calc((var(--glass-w) - 2 * var(--hello-pad)) / 6.22);
+    --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
     display: flex;
     flex-wrap: wrap;
     gap: calc(var(--lh) * 0.12) calc(var(--lh) * 0.34);
@@ -350,12 +343,21 @@ const hang: [string, string][] = [
     flex: 1.6;
   }
 
+  /* A window near square, or upright: the title in two lines. */
+  @media (width >= 48rem) and (aspect-ratio < 6/5) {
+    .say {
+      --lh: min((100vw - 2 * var(--hello-pad)) / 3.65, 19svh);
+    }
+    .say > :global(:first-child) {
+      flex-basis: 100%;
+    }
+  }
   @media (width < 48rem) {
     .kb {
       display: none;
     }
     .say {
-      --lh: calc((var(--glass-w) - 2 * var(--hello-pad)) / 3.65);
+      --lh: calc((100vw - 2 * var(--hello-pad)) / 3.65);
     }
     .form {
       grid-template-columns: minmax(0, 1fr);
@@ -368,7 +370,7 @@ const hang: [string, string][] = [
   /* Short screens: the title gives its room to the message. */
   @media (width < 48rem) and (height < 48rem) {
     .say {
-      --lh: calc((var(--glass-w) - 2 * var(--hello-pad)) / 6.22);
+      --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
     }
   }
   @media (width >= 48rem) and (height < 30rem) {

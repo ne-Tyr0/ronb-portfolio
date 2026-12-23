@@ -2114,3 +2114,32 @@ nothing to do with the work.
   telescope at the first resize or drag, on the live site too.
 
 Code: work.ts, picture.ts, pixels.ts, desk.ts; things, mount, wall, shelf and Thing.astro are deleted.
+
+## Light, glass and a solid (2026-12-23, pushed)
+
+The owner's notes, after "The screen, simpler": the original Abante Minds colours on hover; a footer monitor that "depends on
+the size of the screen and it adapts to it, example, if the tab is in a size of a square the monitor will be a square"; a
+better place for Work and About (answer: only the giant words); About's switches pressed by light: "angled mirrors come out
+from the side mechanically like the robot arms then they use the light from the telescope to shine and reflect the light onto
+the section that we pressed, the section part will drop down a solar panel where once the light hits, it transitions into the
+blast door" (answers: three or more mirrors; Kill by light too, on its own panel); the arm behind ARANETA, glitching only
+there and in varied ways, "to make the scramble more visible"; RON "a physical solid where it can't go behind or over".
+
+- **Logo**: on hover, focus and play the mark turns its own blue and orange (--am-blue, --am-orange, sampled from the owner's
+  picture), solid, with no line round it. The other two icons keep the site's blue.
+- **Titles**: Work and About stand top left under the bar, in the text colour, at every size (a phone on its side had none).
+- **Monitor**: always the window's own shape, only smaller. Below 6 to 5, SAY and HELLO take a line each.
+- **RON is solid**: a step in the arm's floor (Geometry.block): what is over it and past its side is open, the rest is not. The
+  reach map, routes, guards, brakes and the rod's plans all know it. One exception: on a screen so low that the arm's own mount
+  is behind RON (a phone on its side), the shoulder and upper arm may dip behind it, or Kill could not be pressed.
+- **ARANETA is a screen**: the name lies over the arm, and what shows of the arm between its letters is broken up, a letter's
+  cell at a time (arm/glitch.ts): torn, in squares, colours apart, held, or rolled. It changes only while the arm moves or a
+  letter runs through its shapes, about 7 times a second. Outside the letters' box the arm is whole.
+- **About's light** (reach/light.ts): the panel comes down under the pressed name, three mirror arms unfold from left, right
+  and left, the telescope turns and shines, the beam goes mirror to mirror, the cells fill in blue, and the door shuts. The
+  mirrors stand at the true angle between the light's way in and out. One clock: the door starts 3.3 s after the click and is
+  open at 6.2 s, at every size. Kill's guard hangs over its panel: the light swings it aside, then charges it, and the usual
+  prompt asks. Backed out at the bench, the page comes back up first. Keyboard and still mode go at once, as before.
+- **A wait gone**: pressing Work from the hero, the arm stood under the button until a 4 s limit let it go on (on the live site
+  too): turning to aim, its claw leaves the glide on purpose, and the glide took that for joints left behind. 4.9 s to 3.2 s
+  on the arm's own clock, the same as Lab and About.

@@ -125,18 +125,12 @@ const barrel =
     display: grid;
     grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
     column-gap: var(--space-9);
+    row-gap: var(--about-gap);
     align-items: start;
     align-content: start;
     min-block-size: 100svh;
-    padding: var(--about-top) var(--margin) var(--space-6);
+    padding: var(--big-top) var(--margin) var(--space-6);
     overflow: clip;
-  }
-  .big {
-    position: absolute;
-    inset: auto auto 0 var(--margin);
-    margin-block-end: var(--big-foot);
-    color: var(--c-strong);
-    pointer-events: none;
   }
   .said {
     position: relative;
@@ -145,8 +139,11 @@ const barrel =
     line-height: 1.2;
     letter-spacing: var(--track-head);
   }
+  /* The facts, beside the title and the statement both. */
   .sheet {
     position: relative;
+    grid-area: 1 / 2 / span 2;
+    margin-block-start: var(--about-gap);
   }
   /* A word comes up out of its line: the line's own box hides it until then. */
   .mask {
@@ -272,14 +269,13 @@ const barrel =
   @media (width < 64rem) {
     .about {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: var(--space-7);
-      padding-block-end: calc(var(--big-size) * 0.95);
+      padding-block-end: var(--scope-w);
+    }
+    .sheet {
+      grid-area: auto;
     }
   }
   @media (width < 48rem) {
-    .about {
-      row-gap: var(--space-6);
-    }
     .facts div {
       padding-block: var(--space-2);
     }
