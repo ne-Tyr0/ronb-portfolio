@@ -1,4 +1,4 @@
-// The nav strip (DESIGN.md "Nav strip"), on the home page and src/pages/drafts/nav.astro. The robot arm does every
+// The nav strip (DESIGN.md "Nav strip"), on the home page. The robot arm does every
 // click: a visitor's click on a switch is only the order. The claw goes under the switch, aims, and a rod slides out of
 // its centre and pushes the button in; the button follows the rod in and springs back out with it, and the page
 // travels. The lamps show the section you are in. From the bar that follows the page, the page first goes back up to
@@ -8,17 +8,18 @@
 // click on the open plate has the rod knock it off its detent, and it swings back down. The keyboard always goes at
 // once, and so does still mode, without the arm. No switch ever moves without the arm, but for the guard swinging
 // shut once let go, and shut again when the site restarts. The restart asks for the logo intro with an
-// 'intro-replay' event (components/Intro.astro; the draft's own intro on the draft page), handing it what the crash
+// 'intro-replay' event (components/Intro.astro), handing it what the crash
 // screen's last cut left for it (the CRT's dot, which the intro's pen takes).
 // Where each section is a view of its own behind the blast door (src/scripts/views.ts, html[data-view]), the strip
 // hands every trip to the door ('strip:follow'), and away from the home view the bar's switches go at once: the arm
 // is on the home view. On Work and the Lab, each view's own arm works the bar's switches instead (src/scripts/reach):
 // it hands Kill back here ('kill:reach') once it has swung the guard aside or pressed the armed button.
 import { easing, time } from '../tokens';
+import { cap, thud, type Cap } from '../weight';
 import type { Hand } from '../crash/cut';
-import type { CanRequest, PressRequest, PrimeRequest, RodRequest } from '../arm/index';
-import type { Keepout, Vec } from '../arm/rig';
-import { BUTTON, BUTTON_CONE, GUARD, KILL_CONE, PLATE_DEPTH, plateOutline, plateTransforms, swung } from './ink-svg';
+import type { CanRequest, PressRequest, PrimeRequest } from '../arm/index';
+import type { Keepout, RodAsk, Vec } from '../arm/rig';
+import { BUTTON, BUTTON_CONE, GUARD, KILL_CONE, PLATE_DEPTH, discAngle, discY, plateOutline, plateTransforms, swung, underDisc } from './hardware';
 
 const root = document.documentElement;
 const still = root.dataset.motion === 'still';
@@ -35,10 +36,6 @@ const out = (svg: SVGSVGElement, x: number, y: number): Vec => {
   const { r, k, vb } = box(svg);
   return { x: r.left + (x - vb.x) * k, y: r.top + (y - vb.y) * k };
 };
-const into = (svg: SVGSVGElement, p: Vec): Vec => {
-  const { r, k, vb } = box(svg);
-  return { x: vb.x + (p.x - r.left) / k, y: vb.y + (p.y - r.top) / k };
-};
 // While the rod pushes a part, its tip comes in every frame, just after the page's own animations (a button springing
 // back, the guard swinging) have written: reading the part's box then would lay the page out again each frame. So
 // the boxes are kept between frames; a scroll, a resize, a font arriving, the hero changing size, or the arm setting
@@ -52,8 +49,8 @@ if (hero) {
   new MutationObserver(unkeep).observe(hero, { attributes: true, attributeFilter: ['style'] });
   new ResizeObserver(unkeep).observe(hero);
 }
-/** As into, from the kept box: for the rod's tip, every frame. */
-const intoKept = (svg: SVGSVGElement, p: Vec): Vec => {
+/** A viewport point in a drawing's own units, from the kept box: for the rod's tip, every frame. */
+const into = (svg: SVGSVGElement, p: Vec): Vec => {
   let b = kept.get(svg);
   if (!b) kept.set(svg, (b = box(svg)));
   return { x: b.vb.x + (p.x - b.r.left) / b.k, y: b.vb.y + (p.y - b.r.top) / b.k };
@@ -133,18 +130,18 @@ const keepouts = (own: SVGSVGElement, at: Vec): Keepout[] => {
 };
 /** A push up at (x, y) in a drawing, by travel; the rod may slant up to cone (rad) and meet the face up to span either
  *  side of the middle (both in the drawing's units). */
-const rodAt = (svg: SVGSVGElement, x: number, y: number, travel: number, span: number, cone?: number): RodRequest => {
+const rodAt = (svg: SVGSVGElement, x: number, y: number, travel: number, span: number, cone?: number): RodAsk => {
   const at = out(svg, x, y);
   const { k } = box(svg);
   return { at, travel: travel * k, avoid: keepouts(svg, at), span: span * k, cone };
 };
 
-// ---- The push buttons, the sections' and Kill's: momentary, spring loaded. Each follows the rod in, and back out.
+// ---- The push buttons, the sections' and Kill's: each cap follows the rod in, against its spring (src/scripts/weight.ts).
 interface Barrel {
   svg: SVGSVGElement;
-  barrel: SVGGElement;
-  depth: number;
-  run: Tween | null;
+  cap: Cap;
+  /** How far in it rests once pressed: a section's latches, Kill's comes back out. */
+  rest: number;
   /** The most the rod may slant to push it (rad), if not BUTTON_CONE. */
   cone?: number;
 }
@@ -154,19 +151,8 @@ interface Button extends Barrel {
 }
 const buttons: Button[] = [...document.querySelectorAll<HTMLAnchorElement>('[data-strip="hero"] a[data-sec]')].flatMap((link) => {
   const svg = link.querySelector<SVGSVGElement>('[data-button]');
-  const barrel = svg?.querySelector<SVGGElement>('[data-barrel]');
-  return svg && barrel ? [{ id: link.dataset.sec ?? '', link, svg, barrel, depth: 0, run: null }] : [];
+  return svg ? [{ id: link.dataset.sec ?? '', link, svg, cap: cap(svg), rest: BUTTON.latch }] : [];
 });
-const setDepth = (b: Barrel, d: number): void => {
-  b.depth = d;
-  b.barrel.setAttribute('transform', `translate(0 ${(-d).toFixed(2)})`);
-};
-/** The spring takes a button back out. */
-const release = (b: Barrel): void => {
-  b.run?.stop();
-  if (b.depth <= 0) return;
-  b.run = tween(b.depth, 0, time('--dur-snap'), easing('--ease-out'), (d) => setDepth(b, d), () => (b.run = null));
-};
 
 const links = [...document.querySelectorAll<HTMLAnchorElement>('a[data-sec]')];
 const inView = new Set<string>();
@@ -235,76 +221,73 @@ const order = (r: PressRequest, without: () => void): void => {
   };
   ask();
 };
-const prime = (rod: RodRequest | null): void => {
-  if (!hero || still) return;
-  const r: PrimeRequest = { rod, tool: 'rod' };
-  hero.dispatchEvent(new CustomEvent('arm:prime', { detail: r }));
+const prime = (rod: PrimeRequest): void => {
+  if (hero && !still) hero.dispatchEvent(new CustomEvent('arm:prime', { detail: rod }));
 };
 
 /** The push under a section button: the middle of its underside, in by its whole stroke and a little more, the rod
  *  near upright (a button pushed hard from the side would jam). */
-const buttonRod = (b: Barrel): RodRequest =>
-  rodAt(b.svg, 0, BUTTON.bottom - b.depth, BUTTON.travel - b.depth + 1.5, BUTTON.barrel - 3, b.cone ?? BUTTON_CONE);
+const buttonRod = (b: Barrel): RodAsk =>
+  rodAt(b.svg, 0, BUTTON.bottom - b.cap.depth, BUTTON.travel - b.cap.depth, BUTTON.push, b.cone ?? BUTTON_CONE);
 
-/** The arm presses a push button with the rod: the button follows the rod in, it acts at the bottom of the stroke
- *  (lit, once), and the button follows the rod back out. */
-const press = (b: Barrel, lit: () => void): void => {
-  b.run?.stop();
+/** The arm presses a push button with the rod: the cap follows the rod in; home, it acts (once), and the blow goes
+ *  through the page; then the spring has it, back out or onto its latch. */
+const press = (b: Barrel, home: () => void): void => {
   let acted = false;
-  const light = (): void => {
+  const act = (): void => {
     if (acted) return;
     acted = true;
-    lit();
-  };
-  const end = (): void => {
-    light();
-    release(b);
+    b.cap.hold(BUTTON.travel);
+    thud();
+    home();
   };
   let pressing = true;
   // When the press is over, the spring has the button; should it never end, it still goes.
   const over = (): void => {
     if (!pressing) return;
     pressing = false;
-    end();
+    act();
+    b.cap.free();
   };
   order(
     {
       rod: buttonRod(b),
-      tool: 'rod',
-      done: light,
+      done: act,
       end: over,
       track: (tip) => {
         if (!pressing) return;
-        const p = intoKept(b.svg, tip);
+        const p = into(b.svg, tip);
         if (Math.abs(p.x) > BUTTON.half) return;
         const d = clamp(BUTTON.bottom - p.y, 0, BUTTON.travel);
-        // In with the rod, and back out with it.
-        setDepth(b, d);
-        if (d >= BUTTON.travel - 0.5) light();
+        // In with the rod; home, back out with it as far as it rests.
+        if (!acted) b.cap.hold(d);
+        else if (d <= b.rest) b.cap.free();
+        else b.cap.hold(d);
+        if (!acted && d >= BUTTON.travel - 0.3) act();
       },
     },
     over,
   );
-  setTimeout(over, time('--kill-wait') + 2000);
+  setTimeout(over, time('--kill-wait') * 2);
 };
 
-/** A section: its lamp lit and the page on its way. From the strip with the arm; from the keyboard at once. */
+/** A section: the arm presses its switch, and once it is home its lamp lights and the page sets off. From the keyboard
+ *  at once. */
 const go = (b: Button, arm: boolean): void => {
   busy = true;
   const travel = (): void => {
     busy = false;
     follow(b.link);
   };
-  // The lamp lights at the bottom of the stroke; the page travels a moment later.
-  if (arm)
-    press(b, () => {
-      show(b.id);
-      setTimeout(travel, time('--dur-snap') * 2);
-    });
-  else {
+  if (!arm) {
     show(b.id);
     setTimeout(travel, time('--dur-snap'));
+    return;
   }
+  press(b, () => {
+    show(b.id);
+    setTimeout(travel, time('--thud-hold'));
+  });
 };
 
 /** From the bar: back up to the arm, then the arm works the switch. */
@@ -314,7 +297,7 @@ const toArm = (then: () => void): void => {
   follow(top);
   const t0 = performance.now();
   const wait = (): void => {
-    const there = scrollY < 2 && !('travel' in root.dataset) && !('door' in root.dataset) && !away();
+    const there = scrollY < 2 && !('travel' in root.dataset) && !('door' in root.dataset) && !('out' in root.dataset) && !away();
     if (!there && performance.now() - t0 < time('--kill-wait')) return void requestAnimationFrame(wait);
     setTimeout(then, time('--dur-base'));
   };
@@ -323,15 +306,15 @@ const toArm = (then: () => void): void => {
 
 // Work out how the arm presses each switch while the page is idle, once the arm is ready (and again after a resize),
 // so a hover or a click never waits on it; and Kill's next presses, each time its guard moves.
-const rods: (() => RodRequest)[] = buttons.map((b) => () => buttonRod(b));
+const rods: (() => RodAsk)[] = buttons.map((b) => () => buttonRod(b));
 const idle = (fn: () => void): void => void ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 50));
-const warm = (list: (() => RodRequest)[] = rods): void => {
+const warm = (list: (() => RodAsk)[] = rods): void => {
   if (!hero || still) return;
   const todo = [...list];
   const next = (): void => {
     const r = todo.shift();
     if (!r) return;
-    const d: CanRequest = { pts: [], tool: 'rod', rods: [r()] };
+    const d: CanRequest = { rods: [r()] };
     hero.dispatchEvent(new CustomEvent('arm:can', { detail: d }));
     idle(next);
   };
@@ -355,12 +338,12 @@ for (const a of links) {
   a.addEventListener('click', (e) => {
     if (bypass || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (busy) return;
     const b = buttons.find((x) => x.id === a.dataset.sec);
+    if (busy) return;
     if (!b) return follow(a);
     // The keyboard goes at once, and so does still mode.
     const arm = e.detail !== 0 && !still;
-    if (a.closest('[data-strip="bar"]') && arm && !away()) {
+    if (a.closest('[data-strip="bar"]') && arm && !away() && !('out' in root.dataset)) {
       busy = true;
       toArm(() => go(b, true));
       return;
@@ -382,12 +365,11 @@ const coverBtn = document.querySelector<HTMLButtonElement>('[data-kill-cover]');
 const askEl = document.querySelector<HTMLDialogElement>('[data-kill-ask]');
 const plateG = guardSvg?.querySelector<SVGGElement>('[data-plate]');
 const depthG = guardSvg?.querySelector<SVGGElement>('[data-plate-depth]');
-const killBarrel = guardSvg?.querySelector<SVGGElement>('[data-barrel]');
 let crashCode: Promise<typeof import('../crash')> | null = null;
 const loadCrash = (): Promise<typeof import('../crash')> => (crashCode ??= import('../crash'));
 
-if (guardSvg && plateG && depthG && killBarrel) {
-  const { pin, R, L, open: OPEN, detent: DETENT, nudge: NUDGE, lift: LIFT } = GUARD;
+if (guardSvg && plateG && depthG) {
+  const { R, L, open: OPEN, detent: DETENT, nudge: NUDGE, lift: LIFT } = GUARD;
   const [DX, DY] = PLATE_DEPTH;
   /** Flying up, the plate rides this far past its detent, then drops back into it (rad). */
   const CLICK = 0.035;
@@ -428,40 +410,23 @@ if (guardSvg && plateG && depthG && killBarrel) {
     plateG.setAttribute('transform', f);
   };
 
-  // Where the disc's underside is to a rod straight under it at x, the plate swung a aside (the drawing's units, for
-  // the face; its thickness shows DX, DY further on), and whether the rod is under the disc at all. Pushed up right of
-  // the disc's middle, it swings away to the left; the underside rises as it goes, so the rod can follow it.
-  const discY = (x: number, a: number): number => {
-    const dx = x + L * Math.sin(a);
-    return pin + L * Math.cos(a) + Math.sqrt(Math.max(0, R * R - dx * dx));
-  };
-  const under = (x: number, a: number): boolean => Math.abs(x + L * Math.sin(a)) <= R;
-  /** The angle between lo and hi at which f, falling as the angle grows, comes to y. */
-  const solve = (f: (a: number) => number, y: number, lo: number, hi: number): number => {
-    for (let i = 0; i < 24; i++) {
-      const m = (lo + hi) / 2;
-      if (f(m) > y) lo = m;
-      else hi = m;
-    }
-    return (lo + hi) / 2;
-  };
   /** The rod's tip, in the face's own units. */
   const tipAt = (tip: Vec): Vec => {
-    const p = intoKept(guardSvg, tip);
+    const p = into(guardSvg, tip);
     return { x: p.x - DX, y: p.y - DY };
   };
 
   /** The push under the shut disc, right of its middle, that swings it past its detent. */
-  const nudgeRod = (): RodRequest => {
+  const nudgeRod = (): RodAsk => {
     const y = discY(NUDGE, plate.a);
     return rodAt(guardSvg, NUDGE + DX, y + DY, y - discY(NUDGE, DETENT) + 1.5, 2);
   };
   /** The push under the open disc that knocks it off its detent. */
-  const liftRod = (): RodRequest => {
+  const liftRod = (): RodAsk => {
     const y = discY(LIFT, Math.max(plate.a, NEAR[0]));
     return rodAt(guardSvg, LIFT + DX, y + DY, y - discY(LIFT, OPEN + RAISE) + 1, 2);
   };
-  const killButton: Barrel = { svg: guardSvg, barrel: killBarrel, depth: 0, run: null, cone: KILL_CONE };
+  const killButton: Barrel = { svg: guardSvg, cap: cap(guardSvg), rest: 0, cone: KILL_CONE };
   rods.push(
     () => (ks === 'safe' ? nudgeRod() : liftRod()),
     () => buttonRod(killButton),
@@ -570,13 +535,12 @@ if (guardSvg && plateG && depthG && killBarrel) {
     order(
       {
         rod: nudgeRod(),
-        tool: 'rod',
         done: go,
         track: (tip) => {
           if (flown) return;
-          const { x, y } = tipAt(tip);
-          if (x < 0 || !under(x, 0) || y >= discY(x, 0)) return;
-          const a = solve((v) => discY(x, v), y, 0, Math.asin(Math.min(1, (R - x) / L)));
+          const p = tipAt(tip);
+          if (p.x < 0 || !underDisc(p.x, 0) || p.y >= discY(p.x, 0)) return;
+          const a = discAngle(p, 0, Math.asin(Math.min(1, (R - p.x) / L)));
           if (a > plate.a) setPlate(a);
           if (a >= DETENT) go();
         },
@@ -600,14 +564,13 @@ if (guardSvg && plateG && depthG && killBarrel) {
     order(
       {
         rod: liftRod(),
-        tool: 'rod',
         done: letGo,
         end: away,
         track: (tip) => {
-          const { x, y } = tipAt(tip);
+          const p = tipAt(tip);
           // Below where the disc could be, near open, the rod is no longer under it.
-          if (!under(x, NEAR[0]) || y > discY(x, NEAR[0])) return void (hold = 0);
-          const a = solve((v) => discY(x, v), y, NEAR[0], NEAR[1]);
+          if (!underDisc(p.x, NEAR[0]) || p.y > discY(p.x, NEAR[0])) return void (hold = 0);
+          const a = discAngle(p, NEAR[0], NEAR[1]);
           if (free) hold = a;
           else {
             if (a > plate.a) setPlate(a);
@@ -681,8 +644,7 @@ if (guardSvg && plateG && depthG && killBarrel) {
     closing = false;
     queued = null;
     setPlate(0);
-    killButton.run?.stop();
-    setDepth(killButton, 0);
+    killButton.cap.free();
     state('safe');
     busy = false;
     scrollTo({ top: 0, behavior: 'instant' });
@@ -708,7 +670,7 @@ if (guardSvg && plateG && depthG && killBarrel) {
     busy = true;
     void loadCrash().catch(() => void 0);
     const pressIt = (): void => {
-      if (arm) press(killButton, () => setTimeout(ask, time('--dur-snap') * 2));
+      if (arm) press(killButton, () => setTimeout(ask, time('--thud-hold') * 2));
       else ask();
     };
     const step = ks === 'open' ? pressIt : arm ? nudgeOpen : () => fly(armed);
@@ -730,7 +692,7 @@ if (guardSvg && plateG && depthG && killBarrel) {
     } else if (what === 'press' && ks === 'open') {
       busy = true;
       void loadCrash().catch(() => void 0);
-      setTimeout(ask, time('--dur-snap') * 2);
+      setTimeout(ask, time('--thud-hold') * 2);
     }
   });
   // Kill on a page without the arm comes here (?kill): once the intro is over and the arm is ready, the arm swings
@@ -783,11 +745,11 @@ if (guardSvg && plateG && depthG && killBarrel) {
     ask();
   }
   if (query.has('rec')) {
-    const can = (): { ok: boolean[] | undefined; rods: RodRequest[] } => {
+    const can = (): { ok: boolean[] | undefined; rods: RodAsk[] } => {
       const rs = [nudgeRod(), buttonRod(killButton), ...(plate.a > NEAR[0] ? [liftRod()] : [])];
-      const d: CanRequest = { pts: [], tool: 'rod', rods: rs };
+      const d: CanRequest = { rods: rs };
       hero?.dispatchEvent(new CustomEvent('arm:can', { detail: d }));
-      return { ok: d.rodOk, rods: rs };
+      return { ok: d.ok, rods: rs };
     };
     const arm = (): void => {
       setPlate(OPEN);
@@ -808,12 +770,13 @@ if (bar && hero) {
 }
 if (bar && heroTop) {
   let heroIn = true;
-  const place = (): void => void bar.toggleAttribute('data-away', heroIn && !away());
+  const place = (): void => void bar.toggleAttribute('data-away', heroIn && !away() && !('out' in root.dataset));
   new IntersectionObserver(([e]) => {
     heroIn = !!e?.isIntersecting;
     place();
   }).observe(heroTop);
-  new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['data-view'] });
+  // Backed out of the screen (src/scripts/world/desk.ts), the hero's own header is a picture on it.
+  new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['data-view', 'data-out'] });
   const phone = matchMedia('(width < 48rem)');
   let last = scrollY;
   addEventListener(

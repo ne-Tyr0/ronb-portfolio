@@ -1,7 +1,8 @@
-// The Lab bench's drawings (DESIGN.md "Lab bench mockups"), in the arm's ink hand (src/scripts/strip/ink-svg.ts):
+// The Lab bench's drawings (DESIGN.md "Lab bench mockups"), in the hand for paper (src/scripts/rough.ts):
 // every line twice, a little off the true line, hatching on the shaded side. The pieces and the mat are drawn at build
 // time (components/Lab.astro) from a fixed seed each. Units are CSS pixels at the bench's own scale.
-import { rng, rough, ring, hatch, type Pt } from '../strip/ink-svg';
+import type { Pt } from '../pen';
+import { rng, rough, ring, hatch } from '../rough';
 
 const f = (n: number): string => n.toFixed(1);
 const box = (x: number, y: number, w: number, h: number): Pt[] => [
@@ -91,7 +92,7 @@ export function piece(kind: Kind, seed: number, id: string): { body: string; sha
     s += hatch(j, `${id}-t`, 0, h - 10, w, 10, 4);
   } else {
     // A ruled top sheet with its margin, and a binder clip over the top.
-    for (let y = 70; y < h - 24; y += 18) s += path('fine', rough(j, [[12, y], [w - 22, y]], { jit: 0.25 }));
+    for (let y = 106; y < h - 24; y += 18) s += path('fine', rough(j, [[12, y], [w - 22, y]], { jit: 0.25 }));
     s += path('fine', rough(j, [[38, 12], [38, h - 18]], { jit: 0.3 }));
     const cx = (w - 10) / 2;
     const clip: Pt[] = [

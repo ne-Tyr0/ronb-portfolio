@@ -1,57 +1,60 @@
 ---
-// The hero (DESIGN.md "Monochrome"): a robot arm bolted to the left wall, drawn live in the owner's ink style, with
-// a SIM card on the bench it can pick up, carry and drop. It follows the pointer, grips on a click, and reaches for
-// the header's links. The name sits along the foot; its top edge is the bench. A small status in the corner says
-// what the arm is doing and where it aims. The header and the name are slots, with the live ones as their fallback, so
-// a draft page can put its own in.
-import Mark from './Mark.astro';
-import { sections } from '../data/sections';
+// The hero (DESIGN.md "Heavy"): the whole first screen is the stage of a robot arm bolted to the middle of the left edge,
+// drawn live in the owner's ink style. It follows the pointer, shuts its claw on a click, and
+// pushes the header's buttons up with its rod. The name stands behind it. The header (the nav strip) and the call are
+// slots. So is a panel the arm can haul up on scroll (Haul.astro), which the owner took out for now (2026-12-23).
+// The name is the owner's RON wordmark and ARANETA cut to stand beside it (Letters.astro), across the whole floor. Each
+// letter of ARANETA answers the pointer (src/scripts/scramble.ts). The three projects stand on the name, for the arm to
+// fetch and the hand to throw (src/scripts/world/shelf.ts): a visitor meets the work before scrolling anywhere.
+import Letters from './Letters.astro';
+import Thing from './Thing.astro';
+import { missions } from '../data/missions';
 import { UNIT } from '../scripts/arm/unit';
+
+// How big, and where along the name: wide, then on a phone.
+const stand: Record<string, { k: number; at: string; small: string }> = {
+  thwip: { k: 0.62, at: '0.495', small: '0.62' },
+  'abante-minds': { k: 0.64, at: '0.375', small: '0.87' },
+  orbit: { k: 0.54, at: '0.9', small: '0.2' },
+};
 ---
 
-<section class="hero" id="top" data-arm aria-labelledby="hero-name">
-  <header class="top" data-arm-top>
-    <slot name="top">
-      <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
-      <nav class="links" aria-label="Sections">
-        <ul>
-          {
-            sections.map((s) => (
-              <li>
-                <a href={`#${s.id}`} data-reach>
-                  {s.title}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
-    </slot>
-  </header>
+<section class="run" id="top" data-run aria-labelledby="hero-name">
+  <div class="hero" data-arm>
+    <header class="top" data-arm-top>
+      <slot name="top" />
+    </header>
 
-  <div
-    class="sheet"
-    role="application"
-    tabindex="0"
-    data-arm-sheet
-    aria-label="Robot arm with a claw. Arrow keys move it, Shift for bigger steps; Space or Enter closes the claw, picks up the SIM card from the bench and puts it down again."
-  >
-    <div class="wall"></div>
-  </div>
+    <div
+      class="sheet"
+      role="application"
+      tabindex="0"
+      data-arm-sheet
+      aria-label="Robot arm with a claw. Arrow keys move it, Shift for bigger steps; Space or Enter closes the claw."
+    >
+    </div>
 
-  <div class="foot" data-arm-bench>
-    <div class="title">
-      <h1 id="hero-name"><slot name="name">Ron Araneta</slot></h1>
+    <h1 class="title" id="hero-name">
+      <span class="sr-only">Ron Araneta</span>
+      <Letters word="RON" />
+      <Letters word="ARANETA" live />
+    </h1>
+    <div class="pitch">
       <p class="lede">A high-school builder making software for space science.</p>
       <slot name="call" />
     </div>
+    <ul class="things" role="list" aria-label="Projects">
+      {missions.map((m) => <li><Thing of="hero" loose id={m.id} thing={m.thing} k={stand[m.id]!.k} name={m.name} line={m.line} data-at={stand[m.id]!.at} data-at-small={stand[m.id]!.small} /></li>)}
+    </ul>
     <div class="readout label" aria-hidden="true">
       <p class="status"><span class="dot" data-arm-light data-state="off"></span><span data-arm-status>Parked</span></p>
       <p>Aim <span class="aim" data-aim>0000, 0000</span></p>
     </div>
-  </div>
 
-  <div class="layer" data-arm-layer aria-hidden="true"></div>
+    <slot name="haul" />
+    <div class="floor" data-arm-bench></div>
+    <div class="layer" data-arm-layer aria-hidden="true"></div>
+  </div>
 </section>
 
 <!--
@@ -65,25 +68,31 @@ import { UNIT } from '../scripts/arm/unit';
   if (hero && top && bench) {
     const w = hero.getBoundingClientRect().width;
     const drawH = Math.max(1, bench.getBoundingClientRect().top - top.getBoundingClientRect().bottom);
-    const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(w * (w < UNIT.narrow ? UNIT.slim : UNIT.wide), drawH / UNIT.tall)));
+    const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(w * (w < UNIT.narrow ? UNIT.slim : drawH > w ? UNIT.upright : UNIT.wide), drawH / UNIT.tall)));
     hero.style.setProperty('--arm-u', String(Math.round(u)));
   }
 </script>
 
 <script>
   import '../scripts/arm/index';
+  import { startLetters } from '../scripts/scramble';
+  startLetters();
 </script>
 
 <style>
+  .run {
+    block-size: 100svh;
+  }
+  .run[data-off] {
+    pointer-events: none;
+  }
   .hero {
-    position: relative;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    min-block-size: 100svh;
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100svh;
     overflow: hidden;
     isolation: isolate;
   }
-  /* The header: the name and the three links. The arm hangs below it and reaches up for the links. */
   .top {
     position: relative;
     z-index: 3;
@@ -94,38 +103,12 @@ import { UNIT } from '../scripts/arm/unit';
     min-block-size: var(--bar-h);
     padding-inline: var(--margin);
     border-block-end: var(--border);
+    background: var(--c-ground);
   }
-  .ident {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-block-size: var(--touch);
-    font-weight: var(--weight-strong);
-    text-decoration: none;
-  }
-  .links ul {
-    display: flex;
-    gap: var(--space-2);
-    padding: 0;
-    list-style: none;
-  }
-  .links a {
-    display: flex;
-    align-items: center;
-    min-block-size: var(--touch);
-    padding-inline: var(--space-3);
-    color: var(--c-muted);
-    text-decoration: none;
-    transition: color var(--dur-fast) var(--ease-out);
-  }
-  .links a:hover,
-  .links a:focus-visible {
-    color: var(--c-text);
-  }
-  /* Where the arm works. Its keyboard focus is a dashed frame, as a drawing program shows a selection. */
+  /* The arm's stage: all of it. Its keyboard focus is a dashed frame, as a drawing program shows a selection. */
   .sheet {
-    position: relative;
-    min-block-size: var(--arm-sheet-min);
+    position: absolute;
+    inset: 0;
     cursor: crosshair;
   }
   .sheet:focus-visible {
@@ -133,46 +116,57 @@ import { UNIT } from '../scripts/arm/unit';
     outline-color: var(--c-muted);
     outline-offset: calc(-1 * var(--space-2));
   }
-  /* The wall the arm is bolted to: a step up from the ground, as wide as the arm's base (set by the script). */
-  .wall {
+  /* In front of the name, behind the arm. */
+  .things {
     position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    z-index: 1;
-    inline-size: var(--arm-wall, 0);
-    background: var(--c-raised);
-    border-inline-end: var(--border);
+    inset: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
   }
-  /* The foot: the bench's edge, the name, the line, the readout. */
-  .foot {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: var(--space-5);
-    padding: var(--space-6) var(--margin) var(--space-7);
-    border-block-start: var(--border);
-    background: var(--c-ground);
+  .things :global(.thing) {
+    pointer-events: auto;
   }
+  .floor {
+    position: absolute;
+    inset: 100% 0 auto;
+  }
+  .title,
+  .pitch,
+  .readout {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .pitch :global(a) {
+    pointer-events: auto;
+  }
+  /* The name across the whole floor, the arm in front of it, clear of the floor. */
   .title {
-    display: grid;
-    gap: var(--space-4);
+    --lh: var(--name-h);
+    inset: auto var(--margin) calc(var(--arm-u) * 0.56px);
+    display: flex;
+    gap: calc(var(--lh) * 0.34);
+    line-height: 0;
+    filter: var(--light);
   }
-  h1 {
-    font-size: var(--name-size);
-    font-weight: var(--weight-display);
-    line-height: var(--lh-display);
-    letter-spacing: var(--track-display);
+  .title :global(svg[data-letter]) {
+    pointer-events: auto;
   }
   .lede {
-    max-inline-size: var(--measure);
     color: var(--c-muted);
     font-size: var(--lede-size);
     line-height: var(--lh-snug);
+    text-wrap: balance;
+  }
+  .pitch {
+    inset: max(24svh, var(--bar-h) + 4.5rem) var(--margin) auto auto;
+    inline-size: 19rem;
   }
   .readout {
+    inset: calc(var(--bar-h) + var(--space-6)) auto auto var(--margin);
     display: grid;
     gap: var(--space-2);
   }
@@ -205,21 +199,68 @@ import { UNIT } from '../scripts/arm/unit';
     display: block;
   }
 
-  @media (width < 48rem) {
-    /* The name stays for screen readers; on a phone only the mark shows. */
-    .ident span {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
+  @media (64rem <= width < 80rem), (48rem <= width < 80rem) and (orientation: landscape) and (height >= 32rem) {
+    .pitch {
+      inline-size: calc(var(--touch) * 3.8);
     }
-    .foot {
-      padding-block-end: var(--space-6);
+    .lede {
+      font-size: var(--step-0);
     }
+    .pitch :global(.stamp) {
+      inline-size: 100%;
+    }
+  }
+  /* On a tablet upright and a phone: the pitch in a row over the arm. */
+  @media (width < 64rem) and (orientation: portrait), (width < 48rem) {
+    .pitch {
+      inset: calc(var(--bar-h) + var(--space-8) + var(--space-2)) var(--margin) auto;
+      inline-size: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-4);
+    }
+    .pitch :global(.stamp) {
+      flex: none;
+      margin: 0;
+    }
+  }
+  @media (width < 64rem) and (orientation: portrait), (width < 48rem), (height < 32rem) {
     .readout {
       display: none;
+    }
+  }
+  /* A phone on its side. */
+  @media (height < 32rem) and (width >= 48rem) {
+    .pitch {
+      inline-size: 19rem;
+    }
+    .lede {
+      font-size: var(--step-0);
+    }
+    .pitch :global(.stamp) {
+      margin-block-start: var(--space-2);
+    }
+  }
+  /* The name in two lines, RON the larger, as wide as leaves the claw room. */
+  @media (width < 48rem) {
+    .title {
+      inset-block-end: calc(var(--arm-u) * 0.66px);
+      display: grid;
+      gap: calc(var(--name-h) * 0.12);
+    }
+    .title > :global(.letters:first-of-type) {
+      --lh: calc(var(--name-h) * 1.5);
+    }
+    .lede {
+      background: var(--c-ground);
+      font-size: var(--step-0);
+    }
+    .pitch {
+      inset-block-start: calc(var(--bar-h) + var(--space-8));
+    }
+    .pitch :global(.stamp) {
+      inline-size: calc(var(--touch) * 3.1);
     }
   }
 </style>

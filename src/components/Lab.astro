@@ -3,8 +3,9 @@
 // it in their own style; then "the entire page be scrollable except the navbar". So Lab is the whole screen under the
 // bar: a workbench seen from above, a cutting mat bigger than the screen, moved by dragging, the wheel or the trackpad.
 // The pieces lie on it as things (a game a cartridge, a post a taped print, a skill a tag, the logbook a stack of notes),
-// the title in the middle, where you start, and the name and date in a corner. No arm on the bench: the owner would
-// rather move about themselves, and for now a click on a piece does nothing ("decide later"). The bar's switches here
+// the title in the middle, where you start, and the name and date in a corner. The pieces have weight (DESIGN.md "The
+// machine on the bench"): pick one up, throw it across the mat, knock the others; a click opens its window, with
+// something in it to play. No arm on the bench: the owner would rather move about themselves. The bar's switches here
 // are pressed by the Lab's own arm, from off the right edge (src/scripts/reach). The pieces are a list, in reading
 // order, so screen readers get them without the moving. The mat is a blueprint, in the old Day print's blue and paper
 // (the owner kept it blue); past its edge the bench stays the site's dark. Owner-supplied facts only; the rest stays
@@ -34,7 +35,7 @@ const pieces: Piece[] = [
   { id: 'skill-1', kind: 'tag', x: 2260, y: 840, r: -5, type: 'Claude skill', title: `${skills[0]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
   { id: 'log', kind: 'notes', x: 1300, y: 1165, r: 2, type: 'Logbook', title: 'Logbook', meta: `${entries.length} entries` },
   { id: 'game-2', kind: 'cartridge', x: 1880, y: 1090, r: -2, type: 'Web game', title: games[1]?.title ?? '[PLACEHOLDER]', meta: '[YEAR]' },
-  { id: 'skill-2', kind: 'tag', x: 700, y: 1060, r: 6, type: 'Claude skill', title: `${skills[1]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
+  { id: 'skill-2', kind: 'tag', x: 700, y: 1060, r: 3, type: 'Claude skill', title: `${skills[1]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
   { id: 'post-3', kind: 'print', x: 340, y: 820, r: -3, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
 ];
 const drawn = pieces.map((p, i) => ({ ...p, ...SIZE[p.kind], ink: piece(p.kind, 7100 + i * 37, `bp-${p.id}`) }));
@@ -57,26 +58,34 @@ const built = new Date().toISOString().slice(0, 10);
     <svg class="ink mat" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true" set:html={mat(WORLD.w, WORLD.h, 6901)} />
     {ticks.map((n) => <span class="tick label" style={`left: ${n}px;`} aria-hidden="true">{n}</span>)}
 
-    <div class="title" style={`left: ${(WORLD.w - TITLE.w) / 2}px; top: ${(WORLD.h - TITLE.h) / 2}px; width: ${TITLE.w}px; height: ${TITLE.h}px;`}>
-      <h2 id="lab-title">Lab</h2>
+    <div class="title" data-keep style={`left: ${(WORLD.w - TITLE.w) / 2}px; top: ${(WORLD.h - TITLE.h) / 2}px; width: ${TITLE.w}px; height: ${TITLE.h}px;`}>
+      <h2 class="big" id="lab-title">Lab</h2>
       <p class="intro">Web games, creative experiments, and soon open-source Claude skills.</p>
-      <p class="label how" id="lab-how">Drag or scroll to look around.</p>
+      <p class="label how" id="lab-how">Drag the mat to look around. Throw the pieces, or click one to open it.</p>
     </div>
 
     <ul class="pieces" aria-label="On the bench">
       {
         drawn.map((p) => (
-          <li
-            class:list={['piece', p.kind]}
-            style={`left: ${p.x - p.w / 2}px; top: ${p.y - p.h / 2}px; width: ${p.w}px; height: ${p.h}px; --rot: ${p.r}deg;`}
-          >
-            <svg class="ink shadow" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" set:html={p.ink.shadow} />
-            <svg class="ink body" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" set:html={p.ink.body} />
-            <span class="txt">
-              <span class="label">{p.type}</span>
-              <span class="title-s">{p.title}</span>
-              <span class="label meta">{p.meta}</span>
-            </span>
+          <li>
+            <button
+              type="button"
+              class:list={['piece', p.kind]}
+              data-piece={p.id}
+              data-rest={`${p.x} ${p.y} ${p.r}`}
+              data-size={`${p.w} ${p.h}`}
+              style={`width: ${p.w}px; height: ${p.h}px; margin: ${-p.h / 2}px 0 0 ${-p.w / 2}px; transform: translate(${p.x}px, ${p.y}px) rotate(${p.r}deg);`}
+            >
+              <svg class="ink shadow" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" focusable="false" set:html={p.ink.shadow} />
+              <span class="lift">
+                <svg class="ink body" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" focusable="false" set:html={p.ink.body} />
+                <span class="txt">
+                  <span class="label">{p.type}</span>
+                  <span class="title-s">{p.title}</span>
+                  <span class="label meta">{p.meta}</span>
+                </span>
+              </span>
+            </button>
           </li>
         ))
       }
@@ -160,12 +169,6 @@ const built = new Date().toISOString().slice(0, 10);
     gap: var(--space-4);
     text-align: center;
   }
-  h2 {
-    font-size: var(--name-size);
-    font-weight: var(--weight-display);
-    line-height: var(--lh-display);
-    letter-spacing: var(--track-display);
-  }
   .intro {
     max-inline-size: 26ch;
     font-size: var(--step-2);
@@ -204,8 +207,44 @@ const built = new Date().toISOString().slice(0, 10);
   }
   .piece {
     position: absolute;
+    inset: 0 auto auto 0;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--c-text);
-    transform: rotate(var(--rot));
+    font: inherit;
+    text-align: start;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .piece[data-held] {
+    cursor: grabbing;
+  }
+  /* Picked up, it comes off the mat, away from its shadow. */
+  .lift {
+    position: absolute;
+    inset: 0;
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .piece .shadow {
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .piece[data-held] .lift {
+    translate: -7px -10px;
+  }
+  .piece[data-held] .shadow {
+    translate: 5px 7px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .piece:not([data-held]):hover .lift {
+      translate: -3px -4px;
+    }
+  }
+  .piece:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: var(--focus-offset);
   }
   .piece svg {
     position: absolute;

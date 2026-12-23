@@ -1,7 +1,38 @@
 // The Lab bench (components/Lab.astro): the whole screen under the bar, a mat you move about to look. Drag it
 // (it glides on a little when let go), or the wheel and the trackpad move it every way, or the arrow keys; a link on it
-// that takes focus is brought into view. The pieces only lie there for now: what a click on one does is for later. The
-// page itself never scrolls.
+// that takes focus is brought into view. The pieces are things on a table (src/scripts/world/bodies.ts): they slide, knock
+// each other and turn back until their words read; a click opens a piece's window. The page itself never scrolls.
+import { World } from '../world/bodies';
+import { nums } from '../world/mount';
+import { openWindow } from '../world/windows';
+
+/** Circles to fill a box with. */
+const fill = (w: number, h: number): [number, number, number][] => {
+  const r = Math.min(w, h) / 4;
+  const nx = Math.max(2, Math.round(w / (2 * r)));
+  const ny = Math.max(2, Math.round(h / (2 * r)));
+  return Array.from({ length: nx * ny }, (_, i) => [-w / 2 + r + ((i % nx) * (w - 2 * r)) / (nx - 1), -h / 2 + r + (Math.floor(i / nx) * (h - 2 * r)) / (ny - 1), r]);
+};
+function lay(mat: HTMLElement): void {
+  let front = 1;
+  const table = new World(mat, {
+    g: 0,
+    took: (b) => void (b.el.style.zIndex = String(++front)),
+    click: (b) => void openWindow(b.el.dataset.piece!, b.el),
+  });
+  table.w = mat.offsetWidth;
+  table.floor = mat.offsetHeight;
+  // Its title stays clear.
+  const t = mat.querySelector<HTMLElement>('[data-keep]')!;
+  table.solids = [{ x0: t.offsetLeft + 60, y0: t.offsetTop + 20, x1: t.offsetLeft + t.offsetWidth - 60, y1: t.offsetTop + t.offsetHeight - 10 }];
+  for (const el of mat.querySelectorAll<HTMLElement>('[data-piece]')) {
+    const [w, h] = nums(el.dataset.size) as [number, number];
+    const [x, y, deg] = nums(el.dataset.rest) as [number, number, number];
+    const a = (deg * Math.PI) / 180;
+    Object.assign(table.add(el, fill(w, h), [w, h]), { x, y, a, home: { x, y, a, k: 0, turn: 16 } });
+  }
+  table.draw();
+}
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const still = (): boolean => document.documentElement.dataset.motion === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -50,6 +81,7 @@ export function startBench(bench: HTMLElement): void {
   bench.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     stopGlide();
+    if ((e.target as Element).closest('[data-piece]')) return;
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: [tx, ty], moved: false, trail: [] };
   });
   bench.addEventListener('pointermove', (e) => {
@@ -146,4 +178,5 @@ export function startBench(bench: HTMLElement): void {
 
   new ResizeObserver(() => measure()).observe(bench);
   measure();
+  lay(world);
 }

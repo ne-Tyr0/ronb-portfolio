@@ -253,10 +253,9 @@ const oy = (side - bug.h) / 2;
     transition: transform var(--dur-fast) var(--ease-out);
   }
 
-  /* The CRT's lights (scripts/crash/cuts/crt.ts): the line and the dot a switched-off tube leaves, glowing; blue off
-     the blue screen, grey off the repair. Out of the repair they gather where the logo intro's pen starts (crt-pen,
-     with --pen-x and --pen-y set on each, in widths of the mark from the middle), and the intro takes the dot, so
-     these are global: they hold wherever it is. */
+  /* The CRT's lights (scripts/crash/cuts/crt.ts): the line and the dot a switched-off tube leaves, glowing.
+     They gather where the logo intro's pen starts (crt-pen, with --pen-x and --pen-y set on each, in widths of the mark
+     from the middle), and the intro takes the dot, so these are global: they hold wherever it is. */
   :global(.crt-beam),
   :global(.crt-spot) {
     position: absolute;
@@ -271,7 +270,7 @@ const oy = (side - bug.h) / 2;
     translate: 0 -50%;
     box-shadow:
       0 0 var(--space-2) var(--c-text),
-      0 0 var(--space-6) var(--crash-blue);
+      0 0 var(--space-6) var(--dot-mid);
   }
   :global(.crt-spot) {
     inset-inline-start: 50%;
@@ -280,16 +279,6 @@ const oy = (side - bug.h) / 2;
     block-size: var(--space-2);
     translate: -50% -50%;
     border-radius: 50%;
-    box-shadow:
-      0 0 var(--space-3) var(--space-1) var(--c-text),
-      0 0 var(--space-8) var(--space-4) var(--crash-blue);
-  }
-  :global(.crt-beam.crt-grey) {
-    box-shadow:
-      0 0 var(--space-2) var(--c-text),
-      0 0 var(--space-6) var(--dot-mid);
-  }
-  :global(.crt-spot.crt-grey) {
     box-shadow:
       0 0 var(--space-3) var(--space-1) var(--c-text),
       0 0 var(--space-8) var(--space-4) var(--dot-mid);
@@ -302,18 +291,13 @@ const oy = (side - bug.h) / 2;
     inset-inline-start: calc(50% + var(--pen-x) * var(--intro-mark));
     inset-block-start: calc(50% + var(--pen-y) * var(--intro-mark));
   }
-  /* Panes over a screen, moving with it: its light as it flares and gathers into the line, and its dimness as it
-     warms up. */
-  :global(.crt-glass),
-  :global(.crt-dim) {
+  /* A pane over the screen, moving with it: its light as it flares and gathers into the line. */
+  :global(.crt-glass) {
     position: absolute;
     inset: 0;
     opacity: 0;
     pointer-events: none;
     background: var(--c-text);
-  }
-  :global(.crt-dim) {
-    background: var(--c-ground);
   }
   /* It starts where the blue screen's top line does. */
   pre {

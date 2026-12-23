@@ -1,7 +1,7 @@
 // The arm's parts, measured off the owner's sketch (design/refs/2026-12-11/07-arm-sketch-owner.jpg) and stretched for
 // reach: a stepped base block on the wall, three round joint housings with hatched hubs, a tapered upper arm, a forearm
 // with a sleeve and a knurled cuff, and the claw. Sizes are in u, the arm's unit. The machine (rig.ts) collides with
-// these shapes and the drawing (ink.ts) draws them, so what you see is what the card bumps into.
+// these shapes and the drawing (ink.ts) draws them, so what you see is what it is measured by.
 import { place, type Basis, type Vec } from './math';
 
 /** Link lengths: the base link (J0 to J1), the upper arm (J1 to J2) and the forearm (J2 to the wrist, J3). */
@@ -9,42 +9,40 @@ export const L = { base: 1.0, upper: 2.6, fore: 1.7 } as const;
 
 /** The joint housings, J0 to J2: the outer loop, the face ring and the hatched hub. */
 export const HOUSING = [
-  { r: 0.46, face: 0.37, hub: 0.25 },
-  { r: 0.42, face: 0.34, hub: 0.23 },
-  { r: 0.5, face: 0.41, hub: 0.29 },
+  { r: 0.53, face: 0.43, hub: 0.29 },
+  { r: 0.47, face: 0.38, hub: 0.26 },
+  { r: 0.57, face: 0.47, hub: 0.33 },
 ] as const;
 
 /** Link half-widths: the base link at J0 and J1, the upper arm at J1 and J2. */
-export const LINK = { base0: 0.36, base1: 0.31, upper1: 0.19, upper2: 0.24 } as const;
+export const LINK = { base0: 0.44, base1: 0.38, upper1: 0.27, upper2: 0.33 } as const;
 
 /** The forearm, along from J2: a neck, a sleeve (a cylinder with a label), a knurled cuff, then the wrist. */
 export const FORE = {
   neck0: 0.3,
   neck1: 0.9,
-  neckW0: 0.19,
-  neckW1: 0.15,
+  neckW0: 0.26,
+  neckW1: 0.2,
   sleeve1: 1.42,
-  sleeveW: 0.28,
+  sleeveW: 0.35,
   cuff1: 1.57,
-  cuffW: 0.3,
+  cuffW: 0.375,
 } as const;
 
 /** The claw, along from the wrist, after the sketch: a mount cylinder with a label, a knurled collar, a yoke with
- *  rivets, and two curved talons on pivots. hold is where the card's centre sits; open and shut are talon angles. */
+ *  rivets, and two curved talons on pivots. hold is where a held thing's middle sits; open and shut are talon angles. */
 export const CLAW = {
   mount1: 0.3,
-  mountW: 0.2,
+  mountW: 0.25,
   collar1: 0.37,
-  collarW: 0.22,
+  collarW: 0.275,
   yoke1: 0.46,
-  yokeW: 0.34,
+  yokeW: 0.38,
   arm1: 0.58,
   armIn: 0.2,
   pivotX: 0.52,
   pivotY: 0.27,
   hold: 0.88,
-  /** The press pin: it slides out of the yoke, along the claw, this far past the hold point at full stroke. */
-  pin: 0.38,
   open: 0.75,
   shut: -0.04,
 } as const;
@@ -55,14 +53,17 @@ export const ROD_IN = -(CLAW.hold - CLAW.yoke1 - 0.04);
 /** The SIM card from the owner's mood board: width, height and the cut corner. */
 export const CARD = { w: 0.3, h: 0.5, cut: 0.07 } as const;
 
-/** How high J0 sits above the bench. */
-export const J0_HIGH = 0.6;
-/** The base block's plates, from the wall out, relative to J0: x0, x1, y0, and down to the bench. */
+/** The base block's plates, bolted to the screen's left edge, from it out, relative to J0: x0, x1, and how far each goes
+ *  above and below. */
 export const PLATES = [
-  { x0: -0.95, x1: -0.7, y0: -0.74 },
-  { x0: -0.7, x1: -0.43, y0: -0.62 },
-  { x0: -0.43, x1: -0.2, y0: -0.5 },
+  { x0: -0.95, x1: -0.7, h: 1.04 },
+  { x0: -0.7, x1: -0.43, h: 0.82 },
+  { x0: -0.43, x1: -0.2, h: 0.6 },
 ] as const;
+
+/** The lug on top of a load the arm hauls (the panel under the hero), relative to where the claw holds it: a neck and a
+ *  cap over it, down to the load's top edge. */
+export const LUG = { neck: 0.15, cap: 0.23, capY0: -0.22, capY1: -0.1, foot: 0.34 } as const;
 
 // The talon: a spine from its pivot that bulges out, then hooks in to the tip, and a width that tapers to a point.
 const SPINE: readonly Vec[] = [
@@ -79,7 +80,7 @@ const spine = (t: number): Vec => {
     y: a * SPINE[0].y + b * SPINE[1].y + c * SPINE[2].y + d * SPINE[3].y,
   };
 };
-export const talonHalf = (t: number): number => 0.075 * (1 - t) ** 0.8 + 0.008;
+export const talonHalf = (t: number): number => 0.1 * (1 - t) ** 0.8 + 0.01;
 const TALON_N = 16;
 
 /** One talon in the claw's frame (u): its outer and inner edges from pivot to tip. side 1 is the clockwise talon,
@@ -131,7 +132,7 @@ export function clawEdge(grip: number): Edge[] {
 /** The claw's outer points at every grip it takes (open, part shut and shut), for places it must be able to work. */
 export const CLAW_EDGE: readonly Edge[] = [0, 0.35, 0.7, 1].flatMap(clawEdge);
 
-/** How far the talons close on the card: the most they can shut without biting into it, held with its long side
+/** How far the talons close on a card (CARD): the most they can shut without biting into it, held with its long side
  *  along the claw (along) or across it. */
 function holdGrip(along: boolean): number {
   const hx = (along ? CARD.h : CARD.w) / 2;
@@ -147,19 +148,6 @@ function holdGrip(along: boolean): number {
 }
 export const HOLD = { along: holdGrip(true), across: holdGrip(false) } as const;
 
-/** The card's outline in its own frame (u): a rectangle, long side vertical at angle 0, top right corner cut. */
-export const cardOutline = (): Vec[] => {
-  const w = CARD.w / 2;
-  const h = CARD.h / 2;
-  return [
-    { x: -w, y: -h },
-    { x: w - CARD.cut, y: -h },
-    { x: w, y: -h + CARD.cut },
-    { x: w, y: h },
-    { x: -w, y: h },
-  ];
-};
-
 /** A collision circle on the sheet, px. */
 export interface Circle {
   x: number;
@@ -167,8 +155,7 @@ export interface Circle {
   r: number;
 }
 
-/** The arm as circles for the card to collide with: housings, links, the forearm and every part of the claw. Always
- *  the same count in the same order, so the machine can difference them into velocities. */
+/** The arm as circles, for what it must keep clear of: housings, links, the forearm and every part of the claw. */
 export function colliders(j: readonly Vec[], a: readonly number[], grip: number, u: number): Circle[] {
   const out: Circle[] = [];
   const add = (b: Basis, x: number, y: number, r: number): void => {

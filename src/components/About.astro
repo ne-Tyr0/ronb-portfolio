@@ -1,238 +1,288 @@
 ---
-// About, in the sections draft (DESIGN.md "Sections behind the door"): who builds this and the facts, then the
-// message form. Contact is no longer a section of its own (the owner: "a footer is essentially a wrap-up"): it ends
-// About, where a visitor has just read who they would be writing to, and #contact opens on it from anywhere (the hero's
-// stamp, a link in a CV). The experiments and the logbook moved to Lab. Owner-supplied
-// facts only; the rest stays [PLACEHOLDER]. Privacy: no school name, no location, no formal name, no raw email: the
-// form forwards messages, and while forwarding is on hold (src/data/transmit.ts) it is shown disabled, the notice
-// before it.
-import Ending from './Ending.astro';
+// About (DESIGN.md "The machine on the bench"): who builds this, in one statement; the things it names are drawn in the
+// line, and come out of it: brush them, pull one out and throw it, click it back (src/scripts/world/bits.ts). The facts
+// are a window you can move, open from the start, so a recruiter reads it all on one screen. The way to write is what
+// every page backs out to (Desk.astro). Owner-supplied facts only; the rest stays [PLACEHOLDER]. Privacy: no school name,
+// no location, no formal name, no raw email.
 import { sheet } from '../data/profile';
-import { endpoint, channels } from '../data/transmit';
+import Window from './Window.astro';
+import { ink, ring, rng, rough } from '../scripts/rough';
+import { Pen, rect, type Pt } from '../scripts/pen';
+import { cut } from '../scripts/world/things';
 
-const live = Boolean(endpoint);
+/** The drawings, on a 100 square. */
+const solid = (pts: Pt[]): string => ink(`M${pts.map((p) => p.join(' ')).join('L')}Z`, 'fill') + ink(rough(rng(pts.length * 41 + 7), pts, { closed: true, jit: 1, over: 2 }));
+const line = (seed: number, pts: Pt[], closed = false): string => ink(rough(rng(seed), pts, { closed, jit: 1, over: 2 }));
+const pics = {
+  // A gamepad.
+  game: {
+    move: solid([[8, 36], [22, 24], [78, 24], [92, 36], [97, 70], [84, 80], [68, 62], [32, 62], [16, 80], [3, 70]]) + line(3, [[29, 34], [29, 52]]) + line(5, [[20, 43], [38, 43]]) + ink(ring(rng(6), 66, 48, 4.4, 10)) + ink(ring(rng(8), 78, 38, 4.4, 10)),
+    stay: '',
+  },
+  // A flask with something in it.
+  test: {
+    move: solid([[40, 8], [60, 8], [60, 38], [88, 86], [82, 94], [18, 94], [12, 86], [40, 38]]) + line(12, [[34, 8], [66, 8]]) + line(13, [[25, 66], [75, 66]]) + ink(ring(rng(14), 44, 80, 5, 10)) + ink(ring(rng(15), 62, 76, 3.4, 9)),
+    stay: '',
+  },
+  // A tag on its string.
+  skill: {
+    move: solid([[8, 50], [30, 26], [92, 26], [92, 74], [30, 74]]) + ink(ring(rng(21), 30, 50, 6, 12)) + line(22, [[48, 42], [80, 42]]) + line(23, [[48, 57], [70, 57]]),
+    stay: '',
+  },
+  // A planet and its ring, a moon on the way round.
+  space: {
+    stay: ink('M24 50A26 26 0 1 0 76 50A26 26 0 1 0 24 50Z', 'fill') + ink(ring(rng(31), 50, 50, 26, 22)) + ink('M26 60C10 70 2 76 5 80C10 86 40 74 64 58C84 45 98 28 94 21C91 16 82 21 72 30') + line(34, [[36, 40], [46, 32]]) + line(35, [[37, 48], [50, 36]]),
+    move: ink('M84 74A6 6 0 1 0 96 74A6 6 0 1 0 84 74Z', 'dotted'),
+  },
+} as const;
+type Pic = keyof typeof pics;
+
+/** The statement: words, and the things with a drawing. */
+const said: (string | { pic: Pic; words: string; lab?: boolean })[] = [
+  'I’m a high-school student who builds software on the side:',
+  { pic: 'game', words: 'web games,', lab: true },
+  { pic: 'test', words: 'creative experiments,', lab: true },
+  'and soon open-source',
+  { pic: 'skill', words: 'Claude skills.', lab: true },
+  'The long mission is research software for',
+  { pic: 'space', words: 'space science.' },
+];
+let n = 0;
+const parts = said.map((s) => {
+  const text = typeof s === 'string' ? s : s.words;
+  return { ...(typeof s === 'string' ? {} : s), words: text.split(' ').map((w) => ({ w, i: n++ })) };
+});
+
+// The long mission, on the floor: a telescope that turns to look where you point (src/scripts/world/scope.ts). Its mount's
+// middle is 0, 0; the feet stand at 190.
+const legs = new Pen(431, 'legs', { w: 2 });
+const stand =
+  legs.part([[-7, 8], [7, 8], [-74, 190], [-90, 190]], 1.1) + legs.part([[-7, 8], [7, 8], [90, 190], [74, 190]], 1.1) + legs.part(rect(-7, 10, 7, 186), 1.1) +
+  legs.line([[-46, 116], [46, 116]], 1) + legs.part(cut(-20, -4, 20, 26, 5), 1.1);
+const tube = new Pen(433, 'tube', { w: 2 });
+const barrel =
+  tube.part(rect(-150, -14, -112, 14), 1) + tube.part(rect(-168, -9, -150, 9), 1) + tube.part(cut(-114, -26, 112, 26, 4), 1.2) + tube.hatch(rect(-110, 6, 108, 24), 0, 5) +
+  tube.part(cut(108, -34, 158, 34, 5), 1.2) + tube.hatch(rect(134, -30, 154, 30), -0.8, 6) + tube.line([[-70, -26], [-70, 26]], 0.9) + tube.line([[60, -26], [60, 26]], 0.9) +
+  tube.part(rect(-64, -46, 10, -34), 0.9) + tube.line([[-50, -34], [-50, -26]], 1) + tube.line([[-6, -34], [-6, -26]], 1) + tube.disc(0, 0, 13, 1) + tube.disc(0, 0, 4, 0.8, 0);
 ---
 
-<section class="about" id="about" aria-labelledby="about-title">
-  <div class="grid body">
-    <header class="head">
-      <h2 id="about-title">About</h2>
-    </header>
-    <p class="intro">
-      I’m a high-school student who builds software on the side: web games, creative experiments, and soon
-      open-source Claude skills. The long mission is research software for space science.
-    </p>
-    <dl class="facts">
-      {
-        sheet.map((s) => (
-          <div>
-            <dt class="label">{s.label}</dt>
-            <dd>{s.value}</dd>
-          </div>
-        ))
-      }
-    </dl>
-
-    <section class="hello" id="contact" aria-labelledby="contact-title">
-      <div class="grid top">
-        <div class="intro-c">
-          <h3 id="contact-title">Say hello</h3>
-          {
-            live ? (
-              <p class="note">The form forwards your message, so no address is shown here.</p>
-            ) : (
-              <p class="note" id="contact-status">
-                <span class="label off">
-                  <span class="dot" aria-hidden="true" />
-                  Offline
-                </span>
-                Message forwarding isn’t set up yet, so this form can’t send.
-              </p>
-            )
-          }
-          <div class="elsewhere">
-            <h4 class="label">Elsewhere</h4>
-            <ul>
-              {
-                channels.map((c) => (
-                  <li>
-                    <span class="label">{c.name}</span>
-                    {c.href ? <a href={c.href}>{c.href.replace(/^https?:\/\//, '')}</a> : <span>[PLACEHOLDER] Link</span>}
-                  </li>
-                ))
-              }
-            </ul>
-          </div>
-        </div>
-        <form class="form" method="post" action={endpoint} aria-describedby={live ? undefined : 'contact-status'}>
-          <fieldset disabled={!live}>
-            <legend class="sr-only">Message</legend>
-            <label class="label" for="f-name">Name</label>
-            <input id="f-name" name="name" autocomplete="name" required />
-            <label class="label" for="f-email">Email, for the reply</label>
-            <input id="f-email" name="email" type="email" autocomplete="email" required />
-            <label class="label" for="f-message">Message</label>
-            <textarea id="f-message" name="message" rows="5" required></textarea>
-            <button type="submit">Send message</button>
-          </fieldset>
-        </form>
-      </div>
-    </section>
+<section class="about" id="about" data-about aria-labelledby="about-title">
+  <h2 class="big" id="about-title">About</h2>
+  <p class="said">
+    {parts.map((p) => {
+      const Tag = 'lab' in p && p.lab ? 'a' : 'span';
+      return (
+        <Fragment>
+          <Tag class="part" href={Tag === 'a' ? '#lab' : undefined}>
+            {p.words.map(({ w, i }, k) => (
+              <Fragment>
+                <span class="mask">
+                  <span class="word" style={`--i:${i}`}>
+                    {'pic' in p && p.pic && k === 0 && <span class="slot" data-slot={p.pic} aria-hidden="true" />}
+                    <span class="w">{w}</span>
+                  </span>
+                </span>{' '}
+              </Fragment>
+            ))}
+          </Tag>
+        </Fragment>
+      );
+    })}
+  </p>
+  <div class="sheet">
+    <Window id="facts" title="facts.txt" inline>
+      <dl class="facts">
+        {
+          sheet.map((s) => (
+            <div>
+              <dt class="label">{s.label}</dt>
+              <dd class:list={{ none: s.value === '[PLACEHOLDER]' }}>{s.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </Window>
   </div>
-  <Ending of="About" />
+  <button type="button" class="scope" data-scope aria-label="A telescope. Open ORBIT">
+    <svg viewBox="-175 -175 350 370" aria-hidden="true" focusable="false">
+      <g set:html={stand} />
+      <g data-tube set:html={barrel} />
+    </svg>
+  </button>
+  {
+    (Object.keys(pics) as Pic[]).map((id) => (
+      <div class="thing bit" data-thing={id} aria-hidden="true">
+        <svg viewBox="-50 -50 100 100" width="100" height="100" focusable="false">
+          <g transform="translate(-50 -50)" set:html={pics[id].stay + pics[id].move} />
+        </svg>
+      </div>
+    ))
+  }
 </section>
 
 <style>
   .about {
-    padding-block-start: var(--space-9);
-    border-block-start: var(--border);
-  }
-  .body {
-    row-gap: var(--space-7);
-  }
-  .head,
-  .intro,
-  .facts {
-    grid-column: 1 / -1;
-  }
-  h2 {
-    font-size: var(--head-size);
-    font-weight: var(--weight-display);
-  }
-  .intro {
-    max-inline-size: 34ch;
-    font-size: var(--step-2);
-    line-height: var(--lh-head);
-  }
-  .facts {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr);
+    column-gap: var(--space-9);
+    align-items: start;
+    align-content: start;
+    min-block-size: 100svh;
+    padding: var(--about-top) var(--margin) var(--space-6);
+    overflow: clip;
+  }
+  .big {
+    position: absolute;
+    inset: auto auto 0 var(--margin);
+    margin-block-end: var(--big-foot);
+    color: var(--c-strong);
+    pointer-events: none;
+  }
+  .said {
+    position: relative;
+    font-size: var(--said-size);
+    font-weight: var(--weight-display);
+    line-height: 1.2;
+    letter-spacing: var(--track-head);
+  }
+  .sheet {
+    position: relative;
+  }
+  /* A word comes up out of its line: the line's own box hides it until then. */
+  .mask {
+    display: inline-block;
+    overflow: clip;
+    overflow-clip-margin: 0.04em;
+    padding-block: 0.06em 0.2em;
+    margin-block: -0.06em -0.2em;
+    vertical-align: bottom;
+  }
+  .word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  :global(html:not([data-motion='still'])) .word {
+    animation: up var(--dur-word) var(--ease-out) calc(var(--said-wait) + var(--i) * var(--said-next)) backwards;
+  }
+  @keyframes up {
+    from {
+      transform: translateY(125%);
+    }
+  }
+  .part {
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  /* A link's words are underlined with a line that is redrawn from the left. */
+  a.part .w {
+    background: linear-gradient(currentColor, currentColor) 0 96% / 100% var(--said-line) no-repeat;
+  }
+  /* Where a thing sits in the line: a dashed hole once it is out. */
+  .slot {
+    display: inline-block;
+    inline-size: 1.36em;
+    block-size: 0.9em;
+    margin-inline-end: 0.12em;
+    vertical-align: -0.12em;
+  }
+  .slot::before {
+    content: '';
+    display: block;
+    inline-size: 0.8em;
+    block-size: 0.8em;
+    margin: 0.05em auto;
+    border: var(--win-line) dashed var(--c-strong);
+    border-radius: 50%;
+  }
+  .bit {
+    cursor: grab;
+  }
+  .bit :global(path) {
+    fill: none;
+    stroke: var(--c-text);
+    stroke-width: var(--said-pen);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .bit :global(.fill) {
+    fill: var(--c-ground);
+    stroke: none;
+  }
+  .bit :global(.dotted) {
+    fill: var(--c-text);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a.part:hover .w {
+      animation: redraw var(--dur-roll) var(--ease-out);
+    }
+  }
+  @keyframes redraw {
+    from {
+      background-size: 0 var(--said-line);
+    }
+  }
+
+  .scope {
+    position: absolute;
+    inset: auto calc(var(--margin) + 4vw) 0 auto;
+    inline-size: var(--scope-w);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .scope svg {
+    display: block;
+    inline-size: 100%;
+    overflow: visible;
+  }
+  .scope:focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: var(--focus-offset);
+  }
+
+  .facts {
+    margin: calc(var(--space-2) * -1) 0;
   }
   .facts div {
     display: grid;
-    gap: var(--space-2);
-    align-content: start;
-    padding-block-start: var(--space-3);
-    border-block-start: var(--border);
-  }
-  @media (min-width: 48rem) {
-    .intro {
-      grid-column: 1 / span 7;
-    }
-    .facts {
-      grid-column: 1 / -1;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-  .hello {
-    grid-column: 1 / -1;
-    margin-block-start: var(--space-8);
-    padding-block-start: var(--space-8);
-    border-block-start: var(--border);
-    scroll-margin-block-start: var(--space-4);
-  }
-  .top {
-    row-gap: var(--space-8);
-    padding-inline: 0;
-  }
-  .intro-c,
-  .form {
-    grid-column: 1 / -1;
-  }
-  .intro-c {
-    display: grid;
-    align-content: start;
-    gap: var(--space-5);
-  }
-  h3 {
-    font-size: var(--step-4);
-    font-weight: var(--weight-display);
-  }
-  .note {
-    max-inline-size: 40ch;
-    color: var(--c-muted);
-    line-height: var(--lh-snug);
-  }
-  .off {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-block-end: var(--space-1);
-  }
-  .elsewhere {
-    display: grid;
-    gap: var(--space-3);
-  }
-  .elsewhere ul {
-    padding: 0;
-    list-style: none;
-    border-block-start: var(--border);
-  }
-  .elsewhere li {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-4);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    align-items: baseline;
+    column-gap: var(--space-4);
     padding-block: var(--space-3);
-    border-block-end: var(--border);
   }
-  fieldset {
-    display: grid;
-    gap: var(--space-2);
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
+  .facts div + div {
+    border-block-start: var(--border);
   }
-  input,
-  textarea {
-    margin-block-end: var(--space-4);
-    padding: var(--space-3) 0;
-    border: 0;
-    border-block-end: var(--hair) solid var(--c-strong);
-    border-radius: 0;
-    background: transparent;
-    color: var(--c-text);
-    font: inherit;
-    resize: vertical;
-  }
-  input:focus-visible,
-  textarea:focus-visible {
-    outline: 0;
-    border-block-end-color: var(--c-text);
-    box-shadow: 0 var(--hair) 0 var(--c-text);
-  }
-  button {
-    justify-self: start;
-    min-block-size: var(--touch);
-    padding-inline: var(--space-6);
-    border: var(--hair) solid var(--c-text);
-    border-radius: var(--radius);
-    background: var(--c-text);
-    color: var(--c-ground);
-    font: inherit;
-    font-weight: var(--weight-strong);
-    cursor: pointer;
-    transition: scale var(--dur-fast) var(--ease-out);
-  }
-  button:active {
-    scale: 0.97;
-  }
-  fieldset:disabled button {
-    border-color: var(--c-strong);
-    background: transparent;
+  dt {
     color: var(--c-muted);
-    cursor: not-allowed;
   }
-  fieldset:disabled :is(input, textarea) {
-    cursor: not-allowed;
+  dd {
+    margin: 0;
+    font-weight: var(--weight-display);
+    line-height: 1.3;
   }
-  @media (min-width: 48rem) {
-    .intro-c {
-      grid-column: 1 / span 5;
+  .none {
+    color: var(--c-muted);
+    font-weight: 400;
+  }
+
+  @media (width < 64rem) {
+    .about {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--space-7);
+      padding-block-end: calc(var(--big-size) * 0.95);
     }
-    .form {
-      grid-column: 7 / -1;
+  }
+  @media (width < 48rem) {
+    .about {
+      row-gap: var(--space-6);
+    }
+    .facts div {
+      padding-block: var(--space-2);
     }
   }
 </style>

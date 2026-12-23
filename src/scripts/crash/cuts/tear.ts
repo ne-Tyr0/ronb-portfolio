@@ -130,14 +130,6 @@ function inks(G: Grid): Ink {
   return { unit: G.pitch, oy: G.oy, ink: token('--c-text'), ground: token('--c-ground'), hair: px('--hair') };
 }
 
-/** The torn frame a tear of this blue screen would freeze on, made but not shown (for /drafts/crash/, to start from
- *  the end of a game). */
-export function frozen(s: Stage, base: Pic): Torn {
-  const G = gridOf(s);
-  const f = freeze(base, G, inks(G), Math.floor(Math.random() * 1000));
-  return { pic: f.pic, base, seams: f.seams, frame: culprit(s) };
-}
-
 /** The signal tears over T ms, worse and worse, and freezes; under() runs once its first field covers the screen.
  *  Null if the run was skipped. */
 export async function tear(s: Stage, base: Pic, T: number, under?: () => void): Promise<Torn | null> {

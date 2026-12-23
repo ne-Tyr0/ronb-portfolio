@@ -5,7 +5,6 @@
 // where the logo intro starts.
 import type { Dots } from './dots';
 import type { Game } from './scene';
-import type { Torn } from './cuts/tear';
 
 export interface Stage {
   /** The crash screen. Behind everything it is the page's dark. */
@@ -25,21 +24,10 @@ export interface Stage {
   state: Game | null;
   /** Run the game a step, with the player's input, and draw it (the bugs leave their frame). */
   step(dt: number): void;
-  /** The game drawn without its bugs (a cut flies them itself), or with the entry over and the bugs in their places
-   *  in the formation, where the cut's own left them. */
-  bugs(show: 'hidden' | 'home'): void;
+  /** The game drawn without its bugs (a cut flies them itself). */
+  hideBugs(): void;
   /** Still the same run? Skip ends it: a cut stops where it is, and the crash screen puts everything back. */
   live(): boolean;
-}
-
-export interface Cut {
-  /** Called while the screen before the cut holds still (the repair at "restarting"), so a cut can get ready without
-   *  holding up its first frame. */
-  ready?(s: Stage, part: 'into' | 'out'): void;
-  /** Into the game, from the torn blue screen the tear froze on (or the blue screen as it is). */
-  into(s: Stage, from?: Torn): Promise<void>;
-  /** May end on something for the logo intro to take on (a Hand). */
-  out(s: Stage): Promise<Hand | void>;
 }
 
 /** What the crash screen hands the logo intro as the site restarts: a dot of light where the intro's pen starts,

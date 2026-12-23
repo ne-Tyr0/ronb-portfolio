@@ -1,13 +1,15 @@
 // Sections behind the blast door (DESIGN.md "Sections behind the door"). The owner: "we see the hero/home first, and
 // when we click a section it transitions as if its closing a blast door, then it opens again showing the new
-// section." So the page is four views, one shown at a time: the home view (the hero, with the arm) and Work, About
-// and Contact. A trip to another view shuts the door over the one you are in; sealed, the view behind it changes and
+// section." So the page is four views, one shown at a time: the home view (the hero, with the arm), Work, the Lab
+// and About. A trip to another view shuts the door over the one you are in; sealed, the view behind it changes and
 // the page is back at its top; then the door opens on the new one. Within a view, links travel as before.
 // - The address follows the view (#work, #about, #contact; the home view has none), so Back and Forward work and a
 //   link to a section opens on it. The nav strip hands its trips here ('strip:follow') once the arm has pressed the
-//   switch; any other link to another view (the hero's, the footer's) comes here on its click.
+//   switch; any other link to another view (the hero's) comes here on its click.
 // - html[data-view] names the view shown; html[data-door] marks a run. The home view, hidden, keeps its size (out of
 //   sight, inert), so the arm keeps its measure; the others leave the page.
+// - The door always takes its whole time (DESIGN.md "Heavy"). A click on another view's link while it runs goes on there
+//   once it has opened.
 // - Still mode and reduced motion change the view at once. Keyboard trips go through the door like any other: it
 //   is the page changing, not a button's feedback.
 import { build, type Built } from './door';
@@ -28,8 +30,11 @@ const viewOf = (id: string): View | null => {
   for (const [v, box] of panes) if (box === el || box.contains(el)) return v;
   return null;
 };
+/** A place every view but the Lab ends on (the bench, #contact): in none of them. */
+const shared = (id: string): boolean => !!id && !!document.getElementById(id)?.hasAttribute('data-place');
 const fromHash = (): { view: View; at: string } => {
   const at = decodeURIComponent(location.hash.slice(1));
+  if (shared(at)) return { view: current === 'lab' ? 'top' : current, at };
   return { view: viewOf(at) ?? 'top', at };
 };
 
@@ -56,7 +61,8 @@ const land = (v: View, at: string): void => {
 };
 /** Focus where a screen reader should start: the heading of the place a link named, else the view's. */
 const focusIn = (v: View, at = ''): void => {
-  const place = at && at !== v ? document.getElementById(at) : null;
+  const el = at && at !== v ? document.getElementById(at) : null;
+  const place = el?.hasAttribute('data-place') ? (el.parentElement?.querySelector<HTMLElement>('[data-hello]') ?? null) : el;
   const h = place?.querySelector<HTMLElement>('h2, h3') ?? panes.get(v)?.querySelector<HTMLElement>(v === 'top' ? 'h1' : 'h2');
   if (!h) return;
   if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
@@ -70,6 +76,8 @@ const address = (v: View, at: string): string => {
 
 const frame = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
 let running = false;
+/** Where the run under way is going. */
+let bound: View = 'top';
 let queued: { v: View; at: string; push: boolean } | null = null;
 /** A trip to view v (at a place in it): through the door, or at once in still mode. */
 async function go(v: View, at: string, push: boolean): Promise<void> {
@@ -85,18 +93,23 @@ async function go(v: View, at: string, push: boolean): Promise<void> {
     return;
   }
   running = true;
+  bound = v;
   root.dataset.door = '';
   const run: Built = build(innerWidth, innerHeight);
   door.innerHTML = run.html;
-  const t0 = performance.now();
+  let last = performance.now();
   let swapped = false;
-  for (let now = t0; now - t0 < run.T; now = await frame()) {
-    run.apply(door, now - t0);
-    if (!swapped && now - t0 >= run.swap) {
+  for (let t = 0; t < run.T || !swapped; ) {
+    run.apply(door, Math.min(t, run.T - 1));
+    if (!swapped && t >= run.swap) {
       swapped = true;
       show(v);
       land(v, at);
     }
+    const now = await frame();
+    // However slow a frame, the door is seen shut before the view changes behind it.
+    t = Math.min(t + (now - last), swapped ? Infinity : Math.max(t, run.swap));
+    last = now;
   }
   run.apply(door, run.T);
   door.innerHTML = '';
@@ -108,13 +121,13 @@ async function go(v: View, at: string, push: boolean): Promise<void> {
   if (next && next.v !== current) void go(next.v, next.at, next.push);
 }
 
-/** Where a link goes, if it is to another view of this page. */
-const target = (a: HTMLAnchorElement): { view: View; at: string } | null => {
+/** Where a link goes, if it is to a view of this page other than from. */
+const target = (a: HTMLAnchorElement, from = current): { view: View; at: string } | null => {
   const u = new URL(a.href);
   if (u.origin + u.pathname + u.search !== location.origin + location.pathname + location.search || !u.hash) return null;
   const at = decodeURIComponent(u.hash.slice(1));
-  const view = viewOf(at);
-  return view && view !== current ? { view, at } : null;
+  const view = shared(at) ? (from === 'lab' ? 'top' : null) : viewOf(at);
+  return view && view !== from ? { view, at } : null;
 };
 
 /** The page's views: the home view and these sections, each the element with its id. */
@@ -127,7 +140,7 @@ export function startViews(list: readonly { id: string; title: string }[]): void
   if (!panes.size) return;
   const first = fromHash();
   show(first.view);
-  if (first.view !== 'top') land(first.view, first.at);
+  if (first.view !== 'top' || shared(first.at)) land(first.view, first.at);
 
   // The strip's switches: the arm has pressed one, and the page would go.
   document.addEventListener('strip:follow', (e) => {
@@ -143,6 +156,15 @@ export function startViews(list: readonly { id: string; title: string }[]): void
     (e) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target instanceof Element ? e.target.closest('a') : null;
+      if (running) {
+        const t = a && target(a, bound);
+        if (t) queued = { v: t.view, at: t.at, push: true };
+        if (a && (t || target(a, ''))) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        return;
+      }
       if (!a || a.hasAttribute('data-sec')) return;
       const t = target(a);
       if (!t) return;

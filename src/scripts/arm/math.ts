@@ -1,10 +1,8 @@
 // Small 2D helpers shared by the arm's machine, its physics and its drawing. Screen space: y points down, so a
 // positive angle turns clockwise.
 
-export interface Vec {
-  x: number;
-  y: number;
-}
+import type { Vec } from '../pen';
+export type { Vec } from '../pen';
 
 export const TAU = Math.PI * 2;
 export const UP = -Math.PI / 2;

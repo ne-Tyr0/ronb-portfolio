@@ -2,7 +2,7 @@
 // painted into a canvas (its grounds, its words in their own fonts, each character where the page set it, and its
 // drawings from their own shapes), so a cut can take the screen apart with no seam where the live screen gives way to
 // its picture; the cut's canvas; and a loop that runs a cut's frames for its length.
-import { px, token } from '../../tokens';
+import { token } from '../../tokens';
 import { grid, type Grid } from '../dots';
 import type { Stage } from '../cut';
 
@@ -105,42 +105,6 @@ export function snapBsod(s: Stage): Pic {
   return pic;
 }
 
-/** The repair's screen as it shows now: the terminal's dark down to its writing head, the blue screen under it. */
-export function snapRepair(s: Stage): Pic {
-  const { pic, g, o } = blank(s);
-  g.fillStyle = token('--crash-blue');
-  g.fillRect(0, 0, pic.w, pic.h);
-  words(g, s.bsod, o);
-  drawings(g, s.bsod, o);
-  const e = Math.min(pic.h, s.edge.getBoundingClientRect().top - o.top);
-  g.fillStyle = token('--c-ground');
-  g.fillRect(0, 0, pic.w, e);
-  if (e < pic.h) {
-    g.fillStyle = token('--c-text');
-    g.fillRect(0, e, pic.w, px('--hair'));
-  }
-  words(g, s.text, o);
-  return pic;
-}
-
-/** A picture of the screen before a cut, taken while it holds still (Cut.ready) and used once by the cut that follows;
- *  else taken when the cut starts. */
-export function pictures(): { ready(s: Stage, part: 'into' | 'out'): void; take(s: Stage, part: 'into' | 'out'): Pic } {
-  let ahead: { part: 'into' | 'out'; pic: Pic } | null = null;
-  const snap = (s: Stage, part: 'into' | 'out'): Pic => (part === 'into' ? snapBsod(s) : snapRepair(s));
-  return {
-    ready(s, part) {
-      ahead = { part, pic: snap(s, part) };
-    },
-    take(s, part) {
-      const a = ahead;
-      ahead = null;
-      const o = s.root.getBoundingClientRect();
-      return a && a.part === part && Math.abs(a.pic.w - o.width) < 1 && Math.abs(a.pic.h - o.height) < 1 ? a.pic : snap(s, part);
-    },
-  };
-}
-
 /** The cut's canvas, sized to the screen in device pixels and shown; its context draws in CSS px. */
 export function canvasOf(s: Stage): { g: CanvasRenderingContext2D; w: number; h: number; dpr: number } {
   const o = s.root.getBoundingClientRect();
@@ -171,10 +135,26 @@ export function layer(s: Stage): { el: HTMLCanvasElement; g: CanvasRenderingCont
   return { el, g, w: o.width, h: o.height, dpr };
 }
 
-/** The dot grid for the screen, as the game lays it out. */
+/** The dot grid for the screen, as the game lays it out: its own, once there is one. */
 export function gridOf(s: Stage): Grid {
   const o = s.root.getBoundingClientRect();
   return grid(o.width, o.height);
+}
+export function gridFor(s: Stage): Grid {
+  const G = gridOf(s);
+  const d = s.dots;
+  return d ? { ...G, pitch: d.pitch, cols: d.cols, rows: d.rows, ox: d.ox, oy: d.oy } : G;
+}
+
+/** A cell's square on a picture of the screen, out to the screen's edge where it is an edge cell. */
+export function cellRect(G: Grid, pic: Pic, i: number): [number, number, number, number] {
+  const c = i % G.cols;
+  const r = Math.floor(i / G.cols);
+  const x0 = c === 0 ? 0 : G.ox + c * G.pitch;
+  const y0 = r === 0 ? 0 : G.oy + r * G.pitch;
+  const x1 = c === G.cols - 1 ? pic.w : G.ox + (c + 1) * G.pitch;
+  const y1 = r === G.rows - 1 ? pic.h : G.oy + (r + 1) * G.pitch;
+  return [x0, y0, x1 - x0, y1 - y0];
 }
 
 /** A cut's frames: tick(t, dt) with t running from 0 to 1 over ms, and dt the seconds since the last frame. Stops,
@@ -196,36 +176,8 @@ export function frames(ms: number, s: Stage, tick: (t: number, dt: number) => vo
   });
 }
 
-const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-/** A CSS colour as r, g and b, 0 to 255. */
-export function rgb(css: string): [number, number, number] {
-  if (!probe) return [0, 0, 0];
-  probe.clearRect(0, 0, 1, 1);
-  probe.fillStyle = '#000';
-  probe.fillStyle = css;
-  probe.fillRect(0, 0, 1, 1);
-  const d = probe.getImageData(0, 0, 1, 1).data;
-  return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
-}
-
 /** A small repeatable random, so a cut's noise is the same from frame to frame where it should be. */
 export const hash = (n: number): number => {
   const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return v - Math.floor(v);
 };
-
-/** The unlit dot grid as a fill: the page's dark with a --dot-off square in each cell, lined up with the game's. */
-export function unlit(g: CanvasRenderingContext2D, G: Grid, dpr: number, ground = token('--c-ground'), dot = token('--dot-off')): CanvasPattern | null {
-  const tile = document.createElement('canvas');
-  const p = Math.round(G.pitch * dpr);
-  tile.width = tile.height = p;
-  const t = tile.getContext('2d');
-  if (!t) return null;
-  t.fillStyle = ground;
-  t.fillRect(0, 0, p, p);
-  t.fillStyle = dot;
-  t.fillRect(0, 0, Math.round(G.dot * dpr), Math.round(G.dot * dpr));
-  const pat = g.createPattern(tile, 'repeat');
-  pat?.setTransform(new DOMMatrix([1 / dpr, 0, 0, 1 / dpr, G.ox, G.oy]));
-  return pat;
-}

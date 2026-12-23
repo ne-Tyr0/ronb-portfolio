@@ -13,9 +13,15 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 const SETTLE_MS = 2600; // the logo intro plays on a first visit; audit the page it leaves behind
 const pages = [
   { name: 'home', path: '' },
+  { name: 'work', path: '#work' },
+  { name: 'lab', path: '#lab' },
+  { name: 'about', path: '#about' },
   { name: 'specimen', path: 'specimen/' },
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
-].filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)));
+]
+  .filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)))
+  // AUDIT_ONLY=work,about: these pages only.
+  .filter((p) => !process.env.AUDIT_ONLY || process.env.AUDIT_ONLY.split(',').includes(p.name));
 
 const site = await serve({ base: process.env.BASE ?? '/' });
 const browser = await chromium.launch({ channel });
@@ -39,6 +45,12 @@ const open = async (path, width) => {
 async function measureContrast(page, selectors) {
   const out = [];
   for (const sel of selectors) {
+    // The bench and its form are out of sight until the page is scrolled out of its screen: measured there, as they are read.
+    const under = await page.evaluate((sel) => !!document.querySelector(sel)?.closest('[data-desk] :is([data-hello], [data-room])'), sel);
+    if (under) {
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+      await page.waitForTimeout(SETTLE_MS);
+    }
     const info = await page.evaluate((sel) => {
       const el = document.querySelector(sel);
       if (!el) return null;
@@ -60,12 +72,12 @@ async function measureContrast(page, selectors) {
         const fs = getComputedStyle(f);
         if (fs.position === 'fixed' && !f.contains(el) && !(parseInt(fs.zIndex) < 0)) f.dataset.auditFixed = '';
       }
-      return { rgb: rgba.slice(0, 3), min: large ? 3 : 4.5, clip: { x: r.x, y: r.y + scrollY, width: r.width, height: r.height } };
+      return { rgb: rgba.slice(0, 3), min: large ? 3 : 4.5, clip: { x: r.x, y: r.y + (el.closest('[data-desk] :is([data-hello], [data-room])') ? 0 : scrollY), width: r.width, height: r.height } };
     }, sel);
     if (!info) continue;
     await page.addStyleTag({ content: '[data-audit-hide],[data-audit-hide] *{color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important;transition:none!important}[data-audit-fixed]{visibility:hidden!important}' });
     await page.waitForTimeout(50);
-    const png = (await page.screenshot({ clip: info.clip, fullPage: true })).toString('base64');
+    const png = (await page.screenshot({ clip: info.clip, fullPage: !under })).toString('base64');
     const ratio = await page.evaluate(
       async ({ png, rgb, sel }) => {
         document.querySelector(sel)?.removeAttribute('data-audit-hide');
@@ -102,6 +114,16 @@ try {
         const page = await open(p.path, width);
         await page.addScriptTag({ content: axeSource });
         const result = await page.evaluate((values) => window.axe.run(document, { runOnly: { type: 'tag', values } }), tags);
+        // The bench is not painted until the page is scrolled out of its screen: read again there.
+        if (await page.$('[data-desk] :is([data-hello], [data-room])')) {
+          await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+          await page.waitForTimeout(SETTLE_MS);
+          const end = await page.evaluate((values) => window.axe.run('[data-desk] :is([data-hello], [data-room])', { runOnly: { type: 'tag', values } }), tags);
+          result.violations.push(...end.violations);
+          result.incomplete.push(...end.incomplete);
+          await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+          await page.waitForTimeout(SETTLE_MS / 2);
+        }
         const label = `${p.name} ${width}`;
         // Text under the arm's drawing layer, over an image or a gradient: axe cannot see that background, so
         // measure it by pixels.

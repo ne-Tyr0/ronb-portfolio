@@ -1937,3 +1937,154 @@ Owner: "give the hero arm the same feel as the lab and work arms, optimize their
 - **The Lab's arm presses Work.** Its size had a cap, so from outside the edge it stopped short of the leftmost switch. It now unfolds from inside the edge and is sized by its reach from there.
 - **Work's arm comes down halfway between About and Kill**, measured from the two switches at every width.
 - Checked headless at 1440, 1024, 768 and 390: every switch pressed to the bottom of its stroke from Work and the Lab; Kill nudged open, asked and refused from the Lab; the hero's Work and Kill at 1440, 1024 and 390; reduced motion; no errors.
+
+### The arms, on the page and joint by joint (2026-12-22, not pushed)
+
+Owner: "let's ensure the arm stays within the bounds of the page. not being cut, let's also add the mechanical/feeling rework to the hero arm"; for the hero, picked "Joint by joint" (same drawing).
+
+- **What was cut.** The Lab's arm hung 90 px past the foot of a 1440x900 window (it had grown to reach Work); pressing Kill from the Lab bent its elbow off the right edge; the hero's claw ran 23 px past a phone's right edge.
+- **The side arms** (reach/jointed.ts): never bigger than the window lets them hang (150 px a unit at most); an arm kept small runs further in along its rail instead. For each switch it weighs how far the rod slides against where the elbow goes: the whole elbow on the page and under the switches first, then the rod about 0.7u out, then the lower elbow.
+- **The hero arm keeps off the page's right edge** as it does off the wall, the bench and the hardware (rig.ts EDGE).
+- **Joint by joint** (rig.ts LAG): on a long move each joint follows its target a little behind the one before it (0, 0.09, 0.2, 0.3 s, base to wrist), so the base sets off first and the wrist last; the lag runs out as the claw comes in, so it still lands exactly. The joints give a little more when they stop.
+- **A fault found on the way.** At 1440x900 the map of where the claw can go was split by a wide gap, though the arm can reach there: the solver got stuck with the elbow up against the hanging switches. Crossing it, the arm went right round underneath. Where the solver sticks, the posture is now worked out directly, and a few passes even out the seams. Off a straight line, on average: 0.28u before, 0.12u now; the worst 1.20u, now 0.39u.
+- Checked headless at 1440x900, 1366x650, 1024x768, 768x1024, 390x844 and 2560x1200: every press from Work and the Lab at full depth with every part on the page; the hero's Work and Kill; check, audit, contrast and perf pass; no errors.
+
+### One pen, short trips, a calmer door (2026-12-22, not pushed)
+
+After a council of five AI reviewers (stills only; averages: creative 8.8, technical 8.2, consistent 6.4, detail 6.2, navigation 5.2), the owner said "Do all six". About is untouched.
+
+- **One pen** (src/scripts/pen.ts). The hero arm's stroke (pressure, taper, a slight wobble, heavier away from a light at the top left) now draws the hanging buttons, Kill's guard, both side arms and the door. The older hand that draws every line twice (rough.ts) stays only for things on paper: the Lab's pieces, the Say hello stamp, a missing screenshot.
+- **Buttons**: a collar, a stem with three ribs and a broad flat cap, so they read as something to push.
+- **Short trips** (src/scripts/trips.ts). In a visit, each arm plays in full the first time it presses, and the door plays in full once. After that a trip takes about 1.1 s (the new view shows at 0.6 s): on Work and the Lab the button goes in under the click with the arm out of sight; on Home the arm still presses while the door shuts (1.3 s). A second click hurries whatever is playing; a click on another section changes the destination. Kill always plays every step.
+- **The door**: the slanted seam, one hazard stripe a side, panel outlines, four bolts a leaf. Vents, plates, arrows and inner hatching are gone. The drawing is 45 KB at 1440 (was 191) and 34 KB at 390 (was 120). It ran at 60 fps before and after, so the gain is calm and weight, not frame rate.
+- **The Lab's arm keeps off the title**: it weighs its limbs, tool, rod and rail against each line of the title, picks which joint sets off first and which way the elbow opens, and moves its carriage along the rail. At the press nothing covers the words at eight sizes (one sample point brushed at 2560x1080); on the way it brushes a few letters for some frames at some sizes.
+- **Kill** keeps every part, in the secondary grey until pointed at, focused or armed.
+- **A click while a side arm goes back** waits until it is home, then is done. Before, a quick second click on Kill was dropped.
+- **Code**: the drafts pages, the old footer, unused arm tools, unused tokens and the unused Instrument Serif package are gone. rig.ts is split by job: pose.ts (joints, clearances, inverse kinematics), field.ts (the reach map), rod.ts (the way to a switch) and rig.ts (the machine); the simulator gives the same numbers before and after. src and scripts went from 14,240 to 12,086 non-blank lines (15% less). Half is not possible with every feature kept.
+- Checked headless: check, build, contrast, audit, perf (LCP 956 ms on a slowed phone, CLS 0, 39.7 KB of script gzipped, 60 fps); every side-arm press at eight sizes; the hero's presses at 1440 and 390; trips by mouse, touch and keyboard, Back, hurrying and changing destination; the crash won, lost, left by Esc in the tear, the game and the repair, and in still mode. No errors.
+
+## Heavy (2026-12-23, not pushed)
+
+The owner, on the short trips: "it feels too fast, extremely fast. It doesn't feel like how I expect it to realistically feel. I also want a rework on the buttons and bring back the arms. The hero arm also feels too crammed in its space." Their answers: heavy machinery; about 6 seconds a trip, every trip; the arms shown every time; heavy push buttons, "for the entire site I want the visitors to feel the weight as the rod pushed the buttons"; the hero the whole screen's stage, the arm attached at the centre left, creative placement of the name (the giant name behind the arm among the tries); on scroll, the arm pulls the next part in.
+
+- **Pace.** The short trips of 2026-12-22 are gone (trips.ts, `--trip-*`, the short door, the skip). From the click to the door open: 6.0 to 6.8 s, measured on every trip at 1440 and 390 and on three trips each at 1366 and 1920. The arm runs on frames, so a busy computer makes it slower (7.8 s was the worst, with four test pages at once). The logo's way home has no button and no arm: the door only, 2.8 s. The door rolls evenly, seats and shakes once.
+- **Weight** (src/scripts/weight.ts), one for every arm and button: the rod meets the cap, the load comes on before anything moves, it goes in slowly, gives way near the end and drops home. The arm sags under the load (hero: its springs; Work and the Lab: GIVE in jointed.ts). Home, a thud goes through the bar and the view, and a phone that can, vibrates. The section you are in keeps its button down (BUTTON.latch).
+- **Buttons.** A bolted housing, a thick spring that squeezes, a broad cap; nearly twice as wide as before. Kill's guard grew with it.
+- **The hero.** No foot, no wall line: the arm is bolted to the screen's left edge, 49% down, the screen its stage and its floor. The unit is 0.104 of the width (0.135 upright, 0.19 on phones) or 1/5.2 of the height.
+- **Layouts** (`?hero=`): `giant` (default), the name across the floor behind the arm; `stack`, two lines at the right; `sign`, a steel plate on two chains that swings when the claw, a click or a thud moves it. On a phone, giant and stack are the same. One goes in, the others are deleted, once the owner picks.
+- **The haul** (Haul.astro, arm/haul.ts, Hoist in rig.ts). The hero is sticky for 130svh. A lug pokes out of the floor. On scroll the claw takes it and lifts a steel panel with the project that leads Work, at its own pace however fast the scroll, sagging under it; it locks at the top with a thud and the arm keeps hold. Scrolled back, it is let down. The whole lift is planned ahead (`lift` in pose.ts: the smoothest run of postures with the claw straight down) and the lug hangs where that run gets highest. The card rides up on the panel's edge. Reduced motion: the panel follows the scroll, no arm.
+- **Checked.** Check, contrast, audit (0 problems), perf (LCP 1.5 s on a slow phone, 0.2 s desktop, CLS 0, 43.7 KB of script), nine sizes, Kill, the crash's seven ways through, the card, the keyboard, reduced motion. Known: at 844x390 the Lab's arm crosses part of the title while it presses Work.
+
+## Texture, name, footer (2026-12-23, not pushed)
+
+The owner: "make the arm bigger. replace the RON wordmark with the logo and use Ron wordmark for Ron in Ron Araneta ... my site feels too plain, give it texture, I also like their footer [thedesignsociety.fr] ... Araneta when hovered per letter it does the typing/glitch/multiple characters animation ... Improve 100x". Their answers: the letters drawn to match RON; "I like the old screen, but improve tenfold on it"; "my blue in big blocks but I want it as a toggle to compare"; the arm dominates the screen; heavy metal plates; suggested links and placeholders.
+
+- **Layout picked.** They asked for changes to the giant name behind the arm, so it stays; stack and sign, and `?hero=`, are deleted.
+- **The arm** (arm/unit.ts, parts.ts). A unit is 0.142 of the width (0.17 upright, 0.21 on phones) or 1/4.15 of the height: 203 px at 1440x900, was 150. Every part is thicker too. It rests with its claw off to the right, over the end of the name. On phones 0.21 is the most that still reaches Kill at 360, 375, 390 and 430. The claw goes at 3.7 u/s, so the bigger arm looks no faster.
+- **The name** (lib/glyphs.ts, Letters.astro, scramble.ts). A, E and T are drawn in the wordmark's cut corners, so RON ARANETA is one lettering. Under the pointer or a finger, a letter of ARANETA runs through nine other cut shapes, slower each time, and settles; the word does it once after the intro. The header has the TA mark.
+
+### Old screen
+
+The first version moved: jumping grain, a band and a colour split at every thud, a dip in the light under load, a poor signal at Kill. The owner: "the texture is too jittery and glitchy. I prefer how the reference website did it." So now it is a still picture on the reference's own measures (Screen.astro, over the whole site): scan lines 1 px in 3 at 0.18, on whole device pixels; grain at 0.035; a glare at the top left; a soft dark rim. The colour fringe stays on the name alone, and never changes. One difference: the reference's grain shifts ten times a second, which shows as flicker on a ground this dark, so here it holds still.
+
+### Blue blocks
+
+The footer (and the hauled panel, when it is in) is in the crash screen's blue, by moving the semantic colours inside `.block` (base.css). `?colour=blue` or `?colour=mono`, and a small switch on the local preview only (Compare.astro). Once the owner picks, Compare.astro and the switch in Base.astro go.
+
+### Finale
+
+The first footer, steel plates to throw on a rail over the name in stripes, is gone (see "Finale: the name lifts the page").
+
+- **Checked, before the two changes above.** Check, contrast, audit (0 problems), perf (LCP 1.6 s on a slow phone, CLS 0, 48.5 KB of script, 47 to 58 fps with the arm following the pointer). Trips 5.2 to 6.5 s. All three buttons and Kill have a way to be pressed at 18 sizes, and are really pressed at up to seven. The crash's ways through; the haul; plates thrown and clicked at 1440 and 390; reduced motion. Known: at 844x390 only the bottom row of plates fits under the bar.
+
+## Finale: the name lifts the page (2026-12-23, not pushed)
+
+The owner, on the plates: "I also don't like the footer mainly because of the way it is designed, and that it feels static, basic, and when transitioning it doesn't feel smooth like premium 100k usd websites".
+
+- **The idea.** The footer lies under the page and the page is a slab that rises off it. What lifts it is the name: ten letters as pistons, tops against the slab's edge, until they are out as far as they go; then the slab goes on without them and they sink to rest from left to right, in a valley open under the links. On Home they stand exactly under the hero's own letters.
+- **The letters** (lib/pistons.ts). The wordmark's cut capitals at any height: only the uprights grow, at chosen cuts, so corners, bars and strokes keep their size.
+- **To play with** (scripts/finale.ts). The letters by the pointer come up, or down, to meet it; a press drives one into the floor and it climbs back. Each is a mass on a spring (1.35 swings a second, 0.62 damped), tied to its neighbours. A finger works too. Nothing runs at rest.
+- **The words** (Finale.astro). Say hello, large, with an arrow in the letters' cut that runs through on hover; Sections and Elsewhere as plain lists; the build date. They come down into place as the slab goes up.
+- **Smooth** (scripts/glide.ts). A mouse wheel moves a page in steps, so each notch is taken up and spent over about a third of a second, on every page. Trackpads, fingers and keys stay the browser's; so do the Lab and boxes that scroll themselves.
+- **Limits.** The Lab has no footer. Under 32rem of height (a phone on its side) the footer follows the page instead of lying under it. Reduced motion: no smoothing, no springs; the letters stand at rest.
+- **Checked.** 60 fps through the lift and no gap between letters and slab at 1440 and 390, wheeled both ways; eight sizes; keyboard, taps, links through the door, Kill, a won crash; audit 0 problems (scripts/audit.mjs now reads the footer uncovered); LCP 1.2 s on a slow phone, CLS 0.
+
+## One voice on every page (2026-12-23, not pushed)
+
+The owner: "use footer.design and awwwards websites for reference in improving the site 1000x", then "not the sites itself but use their library of sites as reference".
+
+- **Studied.** From Awwwards' portfolio winners: wodniack.dev, art-yakushev.com, elliott.mangham.dev, phantom.land, madebynull.com. From footer.design: hushamsam.com, contentarchitecture.dev, Lantern, aperios-design.co.uk. bleibtgleich.com is listed, but its domain now holds an unrelated blog.
+- **What they do that this site did not.** They keep one loud voice on every page, let type be the picture, and set the statement as large as the screen. Here the hero and the footer had that; Work and About fell back to small text and empty boxes.
+
+### Work: names in the floor
+
+Replaces the narrow Karpathy-like column (the owner's pick of 2026-12-20), in line with the brief above.
+
+- Each project (components/Work.astro, scripts/work.ts) is a slab across the page with its name in it, as wide as the page, on the footer's pistons. One stands at full height on the blue, its facts over it; the others are sunk, their tops showing.
+- The pointer, a tap or Enter on another raises it from the letter nearest the pointer outwards (0.95 swings a second, 0.86 damped, 35 ms a letter); the first goes down as it does. The letters of the one that is up follow the pointer, and a press drives one in. The stage keeps its height, so nothing below moves.
+- As the door opens the three stand level, then the first rises. A link to #m-<id> opens on that project.
+- The empty screenshot frames are gone (Shot.astro stays for the unmounted Haul). The type is the picture; when there are screenshots they need a place in the open slab.
+
+### The cut alphabet
+
+lib/glyphs.ts now holds A to Z in the wordmark's cut, and lib/pistons.ts says where each letter grows, so any project name can be set. A name with anything but letters and spaces stops the build with a clear message.
+
+### About, at full size
+
+The statement fills the first screen, its words coming up out of their lines as the door opens. Each thing made has a small drawing (gamepad, flask, tag, planet) that moves under the pointer; the three in the Lab link to it. Then the facts, a line each, and SAY HELLO across the page over the form. Its list of other channels went: the footer right under it has them. There the footer says See the work instead of Say hello.
+
+### Checked
+
+60 fps (95th percentile 16.9 ms) as names rise and in the footer's lift; no gap between slabs; six sizes for Work, seven for About; keyboard, touch, reduced motion; every arm trip at 1440 and 390; Kill; a full crash game; audit 0 problems, now on Work, Lab and About too (scripts/audit.mjs, AUDIT_ONLY); LCP 1.4 s on a slow phone, CLS 0, JS 49 KB.
+
+## Smooth but mechanical, and the vibe test (2026-12-23, not pushed)
+
+Owner: "the work is inconsistent, not creative ... half-baked. lettering sometimes looks too big ... I also want an interactive, creatively transitioned footer, not a basic slide up ... My name also repeats in hero ... and in footer ... optimize the arm to not be jittery, make it be smooth while still having that mechanical feel ... do a really effective visual test to find the vibe I'm looking for." So "One voice on every page" and "Finale" are rejected: Work, About and the footer are to be redesigned. Kept: the hero's arm (without the SIM card) and its texture, the blast door, Kill and its game, the arm pressing buttons, the Lab. Drafted stand-ins are allowed, marked as such.
+
+**The arm.** The SIM card is gone. What shook, and what replaced it:
+- The reach map held two families of postures and flipped between them: it now picks one posture a place, for comfort and for likeness to its neighbours, and evens them out (field.ts).
+- The posture was solved step by step and chattered: it is now worked out exactly (`exactly`, pose.ts).
+- The low ceiling under the buttons began as a step: it is now a slope (`RAMP`).
+- An elbow rising into the ceiling was stopped dead by the guard: parts now brake in proportion to the room left (`brake`, `BRAKE`).
+- The picture is drawn between the machine's steps, and the ink no longer redraws itself at rest.
+- Weight kept: joints set off one after another, springs give under a stop, trips are as long as before.
+
+Measured in the browser on a hand-like sweep: worst jump of the tip off its own curve 3.96 px before, 0.30 now; reversals of push 6.0 a second before, 0.9 now.
+
+**References** (the owner's): webdesign.kernjosh.com, diegogomes.nl, pradyumna-design.com, niccolomiranda.com, mitchivin.com, thedesignsociety.fr, carolynlee.me. What they share: each is a world, not a page; you open, drag and find things that belong in it.
+
+**The test** (src/pages/test.astro, components/Test*.astro, scripts/test-*.ts; a draft: delete before any push). Three worlds for Work, About and the footer, each with its own ending:
+- Workshop: projects hang from a rail as drawn objects; swing, take down, throw, click to read; scrolling cuts the strings and it all falls into the footer.
+- Machine: windows with weight, a live toy in each; scrolling backs out of the screen to the desk it stands on, whose keyboard is the footer.
+- Manual: machines on paper that pull apart; pages fold over by the corner; the back cover has a paper plane to throw.
+A slider sets the lettering's size, each world is rated, and a card asks for the pick, the ending, how alive, the arm, and what to drop.
+
+## The machine on the bench (2026-12-23, not pushed)
+
+The owner's answers to the vibe test: Workshop and Machine combined ("the ultimate version ... but don't make it
+overwhelming"), Manual out; things to throw, drawn objects for projects, live toys inside them, windows to drag; letters at
+120%; "Ready" (it answers when you pass, it does not move on its own); the arm's new movement kept; the same thinking for
+About, Lab and the hero "without removing the arm concept and the blue print"; "don't overdo it to a point where its
+annoying", and good for "CEOs, Founders, Recruiters".
+
+**The one idea.** The site is what is on a screen, and the screen stands on the workshop's bench.
+
+- **The ending.** Scrolling past a page backs the camera out of it. The page turns out to be on a monitor; a blue wipe turns
+  the screen to SAY HELLO, a message you type on a drawn keyboard (or your own). GitHub, LinkedIn, Instagram and the CV hang
+  as signs beside it. The projects drop out onto the bench. Lab has no ending of its own: its mat has no end.
+- **Projects are objects**: a handheld for THWIP, a lamp for Abante Minds, a satellite for ORBIT. The same three stand on the
+  name in the hero (the arm fetches the one you click and holds it), hang from a rail on Work, and lie on the bench.
+- **Click opens a window** with a small toy that works, one line, and the facts. It drags by its bar; Escape, Close, or a
+  throw off the edge shuts it. **Drag throws the thing.**
+- **About** is the statement with four small drawings you can pull out of it (they hop back), a facts window, and a telescope
+  that turns to look where you point; it opens ORBIT.
+- **Lab** keeps the blueprint you move around. Its pieces now slide and open too.
+
+Restraint, on purpose: everything sleeps until touched or passed; no sound; one line of instruction a page; nothing has to
+be played with to read the site or reach the form; projects, form and links all work from the keyboard. With reduced
+motion the ending cuts instead of zooming and things do not move by themselves. A phone's bench holds the three projects only.
+
+A bar button pressed from the bench is pressed there (the first build went back to the hero's arm first: 13 s, now about 5).
+
+Code: src/scripts/world/ (bodies: the physics; things: the drawings; windows, toys, wall, desk, shelf, bits, scope).
+The toys and the project lines are stand-ins, marked [DRAFT] or [PLACEHOLDER].

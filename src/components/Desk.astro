@@ -1,0 +1,408 @@
+---
+// The machine on the bench (DESIGN.md "The machine on the bench"): the site is what is on a screen, and the screen stands
+// on the workshop's bench. The views are inside the glass. Scroll, and you back out of it: the page shrinks into its
+// monitor, what was in it falls out onto the bench, and the screen turns to one thing, a message to the owner, typed on
+// the bench's own keyboard or yours. That is every page's ending; the Lab, one full mat, has none. src/scripts/world/desk.ts.
+// On a phone there is no keyboard to draw: the phone has its own. While forwarding is on hold (src/data/transmit.ts) the
+// form says so and sends nothing.
+import Letters from './Letters.astro';
+import Thing from './Thing.astro';
+import { channels, endpoint } from '../data/transmit';
+import { missions } from '../data/missions';
+import type { ThingId } from '../scripts/world/things';
+
+const live = Boolean(endpoint);
+const rows = [[...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM']];
+// What lands on the bench: from which side of the screen it comes out, how soon, how hard.
+const falls: { id: string; thing: ThingId; k: number; from: string; name?: string; opens?: string }[] = [
+  ...missions.map((m, i) => ({ id: m.id, thing: m.thing as ThingId, k: [0.6, 0.62, 0.5][i]!, from: ['0.12 0 -520', '0.24 0.3 -330', '0.86 0.12 560'][i]!, name: m.name, opens: m.id })),
+  { id: 'gear', thing: 'gear', k: 0.7, from: '0.78 0.42 420' },
+  { id: 'tape', thing: 'tape', k: 0.62, from: '0.2 0.55 -240' },
+  { id: 'spanner', thing: 'spanner', k: 0.62, from: '0.9 0.6 300' },
+];
+// The signs: across, their string's length (shares of the room), on a wide bench and on a phone.
+const hang: [string, string][] = [
+  ['0.085 0.18', '0.135 0.012'],
+  ['0.185 0.32', '0.38 0.075'],
+  ['0.825 0.32', '0.64 0.012'],
+  ['0.925 0.18', '0.885 0.075'],
+];
+---
+
+<div class="desk" data-desk>
+  <div class="room">
+    <div class="cam" data-cam>
+      <div class="bench" data-bench-back aria-hidden="true"></div>
+      <div class="front behind" data-behind></div>
+      <div class="monitor" data-monitor aria-hidden="true"></div>
+      <div class="glass" data-glass>
+        <div class="pane" data-pane><slot /></div>
+
+        <section class="hello block" data-hello aria-labelledby="hello-title">
+          <h2 id="hello-title"><span class="sr-only">Say hello</span><span class="say" aria-hidden="true"><Letters word="SAY" live /><Letters word="HELLO" live /></span></h2>
+          <form class="form" method="post" action={endpoint} data-form data-live={live ? '' : undefined} aria-describedby="hello-note">
+            <p class="msg">
+              <label class="label" for="f-message">New message to Ron</label>
+              <textarea id="f-message" name="message" rows="2" required placeholder="Type here"></textarea>
+            </p>
+            <p>
+              <label class="label" for="f-name">Your name</label>
+              <input id="f-name" name="name" autocomplete="name" required />
+            </p>
+            <p>
+              <label class="label" for="f-email">Email, for the reply</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required />
+            </p>
+            <button type="submit">Send</button>
+          </form>
+          <p class="note label" id="hello-note" data-note role="status">{live ? 'It is forwarded to me, so no address is shown here.' : 'Offline for now: this form can’t send yet.'}</p>
+        </section>
+      </div>
+
+      <div class="front" data-room>
+        <svg class="strings" data-strings aria-hidden="true" focusable="false"></svg>
+        <ul class="signs" role="list" aria-label="Elsewhere">
+          {channels.map((c, i) => (
+            <li class="sign" data-sign={i} data-at={hang[i]![0]} data-at-small={hang[i]![1]}>
+              {c.href ? <a class="plate label" href={c.href} rel="me">{c.name}<small>Open</small></a> : <span class="plate label">{c.name}<small>[LINK]</small></span>}
+            </li>
+          ))}
+        </ul>
+        <div class="kb" data-kb aria-hidden="true">
+          {rows.map((r, n) => (
+            <div class="row">
+              {r.map((k) => <button type="button" class="key" data-key={k.toLowerCase()} tabindex="-1"><span class="cap label">{k}</span></button>)}
+              {n === 1 && <button type="button" class="key wide" data-key="Backspace" tabindex="-1"><span class="cap label">Del</span></button>}
+              {n === 2 && <button type="button" class="key wide space" data-key=" " tabindex="-1"><span class="cap label">Space</span></button>}
+              {n === 2 && <button type="button" class="key wide send" data-key="Enter" tabindex="-1"><span class="cap label">Send</span></button>}
+            </div>
+          ))}
+        </div>
+        {falls.map((f) => <Thing of="desk" loose id={f.id} thing={f.thing} k={f.k} name={f.name} data-from={f.from} data-opens={f.opens} />)}
+      </div>
+    </div>
+  </div>
+  <!-- Where #contact lands: all the way back, the screen and the bench in view. -->
+  <div class="end" id="contact" data-place></div>
+</div>
+
+<style>
+  .desk {
+    position: relative;
+    block-size: calc(100svh + var(--back-run) + var(--desk-more, 0px));
+    background: var(--c-ground);
+  }
+  :global(html[data-view='lab']) .desk {
+    block-size: 100svh;
+  }
+  .room {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100svh;
+    overflow: clip;
+  }
+  .cam {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+  }
+  .cam[data-on] {
+    will-change: transform;
+  }
+  .end {
+    position: absolute;
+    inset: auto 0 0;
+    block-size: 100svh;
+    scroll-margin-block-start: calc(var(--bar-h) * -1);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .bench,
+  .monitor {
+    position: absolute;
+    inset: 0;
+  }
+  .bench :global(svg),
+  .monitor :global(svg) {
+    position: absolute;
+    max-inline-size: none;
+    overflow: visible;
+  }
+  .glass {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: clip;
+    background: var(--c-ground);
+  }
+  /* All of the room but the screen is out of the picture until you back out: nothing to paint. */
+  .cam:not([data-on]) :is(.bench, .monitor, .front) {
+    visibility: hidden;
+  }
+
+  /* The message, over the page on the same glass: a wipe from the bottom up. */
+  .hello {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: var(--hello-gap);
+    padding: calc(var(--bar-h) + var(--hello-pad) * 0.5) var(--hello-pad) var(--hello-pad);
+    background: var(--c-ground);
+    color: var(--c-text);
+    clip-path: inset(100% 0 0);
+    transition: clip-path var(--dur-wipe) var(--ease-in-out);
+  }
+  .hello[data-on] {
+    clip-path: inset(0);
+  }
+  .hello:not([data-on]) {
+    pointer-events: none;
+  }
+  .say {
+    --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--lh) * 0.12) calc(var(--lh) * 0.34);
+  }
+  .hello .label {
+    font-size: var(--hello-label);
+  }
+  .form {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--hello-gap);
+    align-items: end;
+    min-block-size: 0;
+    padding-block-start: var(--hello-gap);
+  }
+  .form p {
+    display: grid;
+  }
+  /* The message takes what room there is. */
+  .form .msg {
+    grid-column: 1 / -1;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-self: stretch;
+  }
+  input,
+  textarea {
+    inline-size: 100%;
+    padding: 0.2em 0;
+    border: 0;
+    border-block-end: var(--hello-line) solid var(--c-text);
+    border-radius: 0;
+    background: transparent;
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--hello-field);
+    line-height: 1.15;
+    letter-spacing: var(--track-head);
+    resize: none;
+  }
+  textarea {
+    font-size: var(--hello-type);
+    caret-color: var(--c-text);
+  }
+  ::placeholder {
+    color: var(--crash-soft);
+    opacity: 1;
+  }
+  :is(input, textarea):focus-visible {
+    outline: 0;
+    box-shadow: 0 var(--hello-line) 0 var(--c-text);
+  }
+  .form button {
+    padding: 0.35em 0.9em;
+    border: var(--hello-line) solid var(--c-text);
+    background: var(--c-text);
+    color: var(--c-ground);
+    font: inherit;
+    font-size: var(--hello-field);
+    font-weight: var(--weight-display);
+    cursor: pointer;
+  }
+  .form button:active {
+    background: var(--c-ground);
+    color: var(--c-text);
+  }
+  .form button:focus-visible {
+    outline-width: var(--hello-line);
+    outline-offset: var(--hello-line);
+    outline-color: var(--c-text);
+  }
+
+  /* The room in front of the screen, in the size it is finally seen at (desk.ts scales it up to match the glass). */
+  .front {
+    position: absolute;
+    inset: 0;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  .front:not(.behind) {
+    z-index: 2;
+  }
+  .front > :global(.thing) {
+    pointer-events: auto;
+  }
+  .signs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sign {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: 0;
+    block-size: 0;
+    cursor: grab;
+    touch-action: none;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  @media (width < 48rem) {
+    .sign {
+      z-index: 5;
+    }
+  }
+  .plate {
+    position: absolute;
+    display: block;
+    min-block-size: var(--touch);
+    padding: 0.8em 1.1em;
+    translate: -50% -50%;
+    border: var(--win-line) solid var(--c-text);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-weight: var(--weight-strong);
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .plate small {
+    display: block;
+    color: var(--c-muted);
+    font: inherit;
+    font-weight: 400;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    a.plate:hover {
+      background: var(--crash-blue);
+    }
+    a.plate:hover small {
+      color: var(--crash-soft);
+    }
+    .key:hover .cap {
+      background: var(--crash-blue);
+    }
+  }
+
+  .kb {
+    position: absolute;
+    display: grid;
+    gap: var(--kg);
+    pointer-events: auto;
+  }
+  .row {
+    display: flex;
+    gap: var(--kg);
+    justify-content: center;
+  }
+  .key {
+    position: relative;
+    flex: none;
+    inline-size: var(--kw);
+    block-size: var(--kh);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .key::before {
+    content: '';
+    position: absolute;
+    inset: var(--key-deep) 0 0;
+    border: var(--win-line) solid var(--c-text);
+    background: repeating-linear-gradient(115deg, var(--c-ground) 0 4px, var(--c-strong) 4px 5px);
+  }
+  .cap {
+    position: absolute;
+    inset: 0 0 calc(var(--key-deep) + 2px);
+    display: grid;
+    place-items: center;
+    border: var(--win-line) solid var(--c-text);
+    background: var(--c-ground);
+    font-weight: var(--weight-strong);
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+  .key[data-down] .cap {
+    translate: 0 var(--key-deep);
+    background: var(--c-text);
+    color: var(--c-ground);
+    transition-duration: 40ms;
+  }
+  .wide {
+    flex: 1;
+  }
+  .space {
+    flex: 1.6;
+  }
+
+  @media (width < 48rem) {
+    .kb {
+      display: none;
+    }
+    .say {
+      --lh: calc((100vw - 2 * var(--hello-pad)) / 3.65);
+    }
+    .form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .plate {
+      padding-inline: 0.6em;
+      font-size: var(--strip-size);
+    }
+  }
+  /* Short screens: the title gives its room to the message. */
+  @media (width < 48rem) and (height < 48rem) {
+    .say {
+      --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
+    }
+  }
+  @media (width >= 48rem) and (height < 30rem) {
+    .kb {
+      display: none;
+    }
+    .say {
+      --lh: 9svh;
+    }
+    .hello {
+      --hello-gap: 0.75rem;
+      padding-block: calc(var(--bar-h) + var(--space-2)) var(--space-4);
+    }
+  }
+  @media (scripting: none) {
+    .desk {
+      block-size: auto;
+    }
+    .room,
+    .cam,
+    .glass,
+    .hello,
+    .pane {
+      position: static;
+      block-size: auto;
+    }
+    .front {
+      display: none;
+    }
+    .hello {
+      clip-path: none;
+      pointer-events: auto;
+    }
+  }
+</style>

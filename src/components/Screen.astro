@@ -1,0 +1,62 @@
+---
+// The old screen the whole site is seen on (DESIGN.md "Old screen"), after thedesignsociety.fr's, which the owner
+// prefers: a still picture. The lines the tube draws, thin and soft; a grain fine enough to be felt more than seen; its
+// glass, lit a little at the top left and darker round the rim. Nothing in it moves: on a page this dark, moving grain
+// flickers. It takes no clicks and screen readers never meet it.
+---
+
+<div class="screen" data-screen aria-hidden="true">
+  <div class="grain"></div>
+  <div class="lines"></div>
+  <div class="glass"></div>
+</div>
+
+<!-- The lines are whole pixels of the display, at any zoom, or they would beat against its own and band. -->
+<script is:inline>
+  (() => {
+    const fit = () => {
+      const d = devicePixelRatio || 1;
+      const root = document.documentElement.style;
+      root.setProperty('--line-gap', `${Math.max(3, Math.round(3 * d)) / d}px`);
+      root.setProperty('--line-w', `${Math.max(1, Math.round(d)) / d}px`);
+    };
+    fit();
+    addEventListener('resize', fit);
+  })();
+</script>
+
+<style>
+  .screen,
+  .screen > * {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  .screen {
+    z-index: var(--z-screen);
+    overflow: hidden;
+    contain: strict;
+  }
+  .screen > * {
+    position: absolute;
+  }
+  .lines {
+    background: repeating-linear-gradient(oklch(0 0 0 / var(--screen-lines)) 0 var(--line-w, 1px), transparent 0 var(--line-gap, 3px));
+  }
+  /* A tile of noise. */
+  .grain {
+    opacity: var(--screen-grain);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .glass {
+    background: radial-gradient(80% 60% at 30% 15%, oklch(1 0 0 / var(--screen-glare)), oklch(1 0 0 / calc(var(--screen-glare) * 0.45)) 45%, transparent 100%);
+    box-shadow:
+      inset 0 0 3.75rem 0.625rem oklch(0 0 0 / var(--screen-rim)),
+      inset 0 0 10rem 2.5rem oklch(0 0 0 / calc(var(--screen-rim) * 0.5));
+  }
+  @media print, (forced-colors: active) {
+    .screen {
+      display: none;
+    }
+  }
+</style>

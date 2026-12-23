@@ -9,7 +9,7 @@
 
   /* Primitives: the Neutral pair, no tint (picked 2026-12-15 over Warm, Cool and Soft). */
   --mono-ground: oklch(0.2 0 0);      /* #161616: dark, not black */
-  --mono-raised: oklch(0.235 0 0);    /* #1e1e1e: a step up, for panels, the footer and the arm's wall */
+  --mono-raised: oklch(0.235 0 0);    /* #1e1e1e: a step up, for panels and the arm's wall */
   --mono-rule: oklch(0.32 0 0);       /* #333333: hairlines */
   --mono-strong: oklch(0.52 0 0);     /* #696969: field borders and unlit dots, 3:1 on the ground */
   --mono-muted: oklch(0.72 0 0);      /* #a4a4a4: secondary text, 7:1 */
@@ -31,7 +31,10 @@
   --step-2: 1.66rem;                                        /* 27px */
   --step-3: clamp(1.66rem, 1.33rem + 1.1vw, 2.075rem);      /* 27 to 33px */
   --step-4: clamp(2.075rem, 1.6rem + 1.9vw, 2.594rem);      /* 33 to 41px */
-  --name-size: clamp(3.25rem, 0.75rem + 8.5vw, 9.5rem);     /* the hero name, 52 to 152px, one line from 390 */
+  /* The hero's name in the wordmark's letters: their height. "RON ARANETA" is 8.28 of it wide, "ARANETA" 5.66. */
+  --name-h: min((100vw - 2 * var(--margin)) / 8.28, 26svh);
+  --haul-name: clamp(2.5rem, min(1rem + 5vw, 11svh), 6.5rem); /* the hauled panel's project */
+  --name-size: clamp(3.25rem, 0.75rem + 8.5vw, 9.5rem);     /* the Lab's title */
   --lede-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem);
   --head-size: clamp(2.075rem, 1.4rem + 2.6vw, 3.5rem);     /* section titles, 33 to 56px */
   --label-size: 0.6875rem;                                  /* 11px mono labels */
@@ -71,7 +74,6 @@
   --radius: 2px;
   --hair: 1px;
   --border: var(--hair) solid var(--c-rule);
-  --col-read: 42rem;                  /* Work's column: about a page of a book wide */
   --border-strong: var(--hair) solid var(--c-text);
   --touch: 2.75rem;    /* 44px minimum target */
   --bar-h: 3.5rem;     /* the header: the hero's top strip and the bar that follows the page */
@@ -92,9 +94,8 @@
   --arm-echo: 0.55;        /* the echo stroke's opacity */
   --arm-hatch-o: 0.85;
   --arm-wobble: 1.5px;     /* how far the pen strays from the line */
-  --arm-sheet-min: 18rem;  /* the least height the arm gets to work in */
+  --haul-run: 130svh;      /* the scroll the hero holds still for while the arm hauls the panel up */
   --arm-idle: 3200ms;      /* the arm parks after the pointer rests this long */
-  --arm-boil: 125ms;       /* the ink redraws its wobble this often, like hand-drawn animation */
 
   /* The nav strip (DESIGN.md "Nav strip"): the page's own header, rule and type, with the switches drawn in the arm's
      ink, hanging under the rule where the arm presses them with its rod. One red lamp, on the kill switch, is the
@@ -106,31 +107,81 @@
   --strip-lamp-w: 1.125rem;           /* a section's lamp, a bar over its name */
   --strip-lamp-h: 0.1875rem;
   --strip-kill-lamp: 0.4375rem;       /* the kill switch's lamp, round */
-  --strip-word: 1.125rem;             /* the RON wordmark's height */
-  --strip-mark: 1.5rem;
+  --strip-word: 1.75rem;              /* the logo's width */
   --strip-cell: 1.25rem;              /* the space either side of a switch's name */
   /* Where the arm pushes up best (DESIGN.md "Nav strip"), in its unit from the page's left edge: from about 4.4 to 7.6
      on a landscape screen, and Kill out to about 10. */
   --strip-secs-u: 4.75;               /* the first section's middle, on a landscape screen */
-  --strip-cell-w: 5rem;               /* a section's cell there; 6rem from desktop width */
+  --strip-cell-w: 6rem;               /* a section's cell there; 6rem from desktop width */
   --strip-kill-room: 4rem;            /* the least room the sections leave for Kill */
   --strip-reach-u: 9.7;               /* the strip ends here at most, so Kill stays in reach on short wide screens */
   --strip-max: 112rem;                /* the strip at its widest (as on a 1920 screen) */
   --strip-lean: 1.25fr auto 0.75fr;   /* portrait and phones: the sections a little right of the middle, clear of the arm's shoulder */
   /* The hardware is drawn for an arm of --ink-u px (the arm's unit); it scales with the arm, within min and max. Its
      drawings' widths at that size: */
-  --ink-u: 104;
+  --ink-u: 140;
   --ink-k-min: 0.66;
   --ink-k-max: 1.9;
-  --ink-button-w: 2rem;               /* a push button, Kill's too */
+  --ink-button-w: 3.6rem;              /* a push button, Kill's too */
   --dur-snap: 90ms;                   /* a button springs back, a latch lets go */
-  --kill-wait: 3000ms;                /* an order waits this long for the arm to take it */
+  --cap-spring: 340ms;                /* let go, a button's cap is thrown back out by its spring, or down onto its latch */
+  --thud: 420ms;                      /* a button driven home: the blow through the bar and the page */
+  --thud-hold: 180ms;                 /* the rod stays on it this long, and the page sets off */
+  --kill-wait: 6000ms;                /* an order waits this long for the arm to take it */
   --kill-flick: 300ms;                /* Kill's guard, nudged past its detent, flies aside */
   --kill-swing: 760ms;                /* knocked off its detent, it swings back down: there and back */
   /* Kill asks first (DESIGN.md "Kill switch, asking"): the page dims and a prompt comes up in front of it. */
   --ask-w: 30rem;                     /* the prompt, at most this wide */
   --ask-dim: oklch(0 0 0 / 0.62);     /* the page behind it */
   --ask-wait: 120ms;                  /* the page dims first, the prompt comes up this much later */
+
+  /* The old screen (DESIGN.md "Old screen", src/components/Screen.astro): how dark its lines are, its grain, the light
+     on its glass, how dark its rim is; and how far the colours of what is drawn in light sit apart. */
+  --screen-lines: 0.18;
+  --screen-grain: 0.035;
+  --screen-glare: 0.05;
+  --screen-rim: 0.35;
+  --fringe: 0.9px;
+  --fringe-warm: oklch(0.66 0.24 27 / 0.62);
+  --fringe-cold: oklch(0.56 0.24 264 / 0.8);
+
+  /* The machine on the bench (DESIGN.md). The sections' big words, 120% (the owner's pick), and how far their foot sits
+     below the screen's; the wall's rail; the scroll it takes to back out of the screen, and the wipe to the message. */
+  --big-size: calc(clamp(3.4rem, min(12.5vw, 21svh), 13rem) * 1.2);
+  --big-foot: -0.04em;
+  --rail-y: 18.5svh;
+  --rail-h: 0.7rem;
+  --back-run: 135svh;
+  --dur-wipe: 620ms;
+  /* The message on the screen, sized to be read once the screen stands on the bench at about half its size. */
+  --hello-pad: clamp(1.5rem, 4.4vw, 5rem);
+  --hello-gap: clamp(1rem, 3.4svh, 2.6rem);
+  --hello-type: clamp(1.9rem, min(5vw, 8svh), 4.6rem);
+  --hello-field: clamp(1.5rem, min(2.6vw, 4.2svh), 2.4rem);
+  --hello-label: clamp(1.1rem, 1.75vw, 1.7rem);
+  --hello-line: 3px;
+  --key-deep: 7px;
+  /* A window: its line, its hard shadow, its sizes; what is under a wide one's picture; out of its thing and back in. */
+  --win-line: 1.5px;
+  --win-cast: 0.6rem;
+  --win-shade: oklch(0 0 0 / 0.55);
+  --win-w: 26rem;
+  --win-wide: 46rem;
+  --win-rest: 17rem;
+  --win-open: 520ms;
+  --win-shut: 340ms;
+
+  /* About: its statement's size, the line under its links, its words coming up one after another as the door opens. */
+  --said-size: clamp(1.6rem, min(3.5vw, 6.1svh), 4.2rem);
+  --about-top: clamp(6.6rem, 14svh, 9rem);
+  --scope-w: min(23vw, 36svh);
+  --said-line: 0.05em;
+  --said-pen: clamp(1.5px, 0.17vw, 3px);
+  --dur-word: 900ms;
+  --said-wait: 700ms;
+  --said-next: 22ms;
+
+  --dur-roll: 480ms;         /* an arrow runs through, a line is drawn */
 
   /* The crash screen (DESIGN.md "Crash screen"): the kill switch crashes the site to a blue screen, the bugs it let
      loose are cleared on a dot-matrix screen in the page's greys, and the site repairs itself in a terminal. The blue
@@ -145,9 +196,11 @@
   --dot-across: 170;                  /* the dot-matrix screen is about this many dots across its shorter side */
   --dot-pitch-min: 4;                 /* a dot and its gap, px, at least and at most */
   --dot-pitch-max: 9;
+  --z-win: 4;                         /* the windows: over the page, under the arm and the bar */
   --z-reach: 5;                       /* the arm out of view on Work and Lab: over the page, under the bar it hides behind */
   --z-bar: 6;                         /* the bar that follows the page */
   --z-door: 8;                        /* the blast door: over the page and its bar, under the kill prompt and the crash */
+  --z-screen: 40;                     /* the old screen's glass: over all of the page, under the crash (its own screen) */
   --z-crash: 50;                      /* over everything but the logo intro, which covers it as the site restarts */
   --crash-hold: 450ms;                /* the prompt answered and the lamp glowing, before the page cuts to blue */
   --crash-read: 2500ms;               /* the blue screen holds at 0% while it is read, before the dump counts */
@@ -194,6 +247,8 @@
   --c-strong: var(--mono-strong);
   --c-muted: var(--mono-muted);
   --c-text: var(--mono-text);
+  /* What is drawn in light, its colours a little apart. */
+  --light: drop-shadow(var(--fringe) 0 0 var(--fringe-warm)) drop-shadow(calc(var(--fringe) * -1) 0 0 var(--fringe-cold));
   /* The dot-matrix screen's dots: unlit, dim, mid and full. */
   --dot-off: var(--mono-raised);
   --dot-dim: var(--mono-strong);
@@ -209,9 +264,9 @@
   }
 }
 
-@media (width >= 64rem) {
+@media (width >= 80rem) {
   :root {
-    --strip-cell-w: 6rem;
+    --strip-cell-w: 7rem;
   }
 }
 
@@ -220,8 +275,16 @@
   :root {
     --strip-size: 0.6875rem;
     --strip-cell: 0.625rem;
-    --strip-word: 0.9375rem;
-    --strip-mark: 1.25rem;
+    --strip-word: 1.375rem;
+    --hello-type: 2.4rem;
+    --hello-field: 1.75rem;
+    --hello-label: 1.15rem;
+    --hello-line: 2px;
+    --about-top: 7.2rem;
+    --scope-w: 9rem;
+    --said-size: 1.55rem;
+    --win-rest: 20rem;
+    --name-h: min((100vw - 2 * var(--margin)) / 5.66, 12svh);
   }
 }
 
@@ -233,5 +296,10 @@
     --dur-travel: 0ms;
     --dur-travel-max: 0ms;
     --dur-snap: 0ms;
+    --cap-spring: 0ms;
+    --dur-roll: 0ms;
+    --dur-wipe: 0ms;
+    --win-open: 0ms;
+    --win-shut: 0ms;
   }
 }

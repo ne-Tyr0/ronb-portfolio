@@ -6,6 +6,8 @@ import '../styles/tokens.css';
 import '../styles/base.css';
 // The text face, Latin, preloaded: the first screen's name is set in it.
 import groteskLatin from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import Screen from '../components/Screen.astro';
+import Compare from '../components/Compare.astro';
 import { url } from '../lib/url';
 
 interface Props {
@@ -24,7 +26,7 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-colour="blue">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -57,6 +59,9 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
     <script is:inline define:vars={{ intro }}>
       const root = document.documentElement;
       const query = new URLSearchParams(location.search);
+      // While the owner compares the two (components/Compare.astro): ?colour=mono.
+      const colour = query.get('colour') || localStorage.getItem('draft-colour');
+      if (colour === 'mono' || colour === 'blue') root.dataset.colour = colour;
       const net = navigator.connection;
       const lowData = net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''));
       if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -83,9 +88,13 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
   <body>
     <a class="skip label" href="#main">Skip to content</a>
     <slot />
+    <Screen />
+    {import.meta.env.DEV && !noindex && <Compare />}
     <script>
       import { travel } from '../scripts/travel';
+      import { glide } from '../scripts/glide';
       travel();
+      glide();
     </script>
   </body>
 </html>

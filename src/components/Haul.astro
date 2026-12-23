@@ -1,0 +1,195 @@
+---
+// The panel the hero's arm hauls up as you scroll (DESIGN.md "Heavy"): a steel plate that lies under the floor, only its
+// lifting lug showing. The claw takes the lug and pulls the plate up its rails, at its own pace however fast the scroll;
+// at the top it locks, and the blow goes through the page. On it, the project that leads Work. The plate and the lug are
+// drawn at its size by src/scripts/arm/haul.ts. Owner-supplied facts only; the rest stays [PLACEHOLDER].
+import { missions } from '../data/missions';
+import Shot from './Shot.astro';
+const m = missions[0]!;
+---
+
+<article class="haul block" data-haul aria-labelledby="haul-name">
+  <svg class="plate" data-haul-plate aria-hidden="true" focusable="false"></svg>
+  <p class="cue label" aria-hidden="true">Scroll</p>
+  <div class="in" data-haul-in>
+    <div class="say">
+      <p class="label state"><span class="dot live" aria-hidden="true"></span>{m.status}</p>
+      <h2 id="haul-name">{m.name}</h2>
+      <p class="line">{m.line}</p>
+      <a class="all" href="#work">See all work</a>
+    </div>
+    <dl>
+      <div><dt class="label">Role</dt><dd>{m.role}</dd></div>
+      <div><dt class="label">Stack</dt><dd>{m.stack}</dd></div>
+      <div><dt class="label">Outcome</dt><dd>{m.outcome}</dd></div>
+    </dl>
+    <div class="pic"><Shot seed={71} /></div>
+  </div>
+</article>
+
+<style>
+  .haul {
+    position: absolute;
+    inset: 0 var(--margin) auto;
+    z-index: 2;
+    /* Under the floor until the arm has it (src/scripts/arm). */
+    translate: 0 100svh;
+    will-change: transform;
+  }
+  .haul[data-ready] {
+    translate: none;
+  }
+  .plate {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .cue {
+    position: absolute;
+    inset-block-end: calc(100% + var(--arm-u) * 0.09px + var(--space-2));
+    color: var(--mono-muted);
+    inset-inline-start: calc(var(--lug-x, 50%) + var(--arm-u) * 0.32px);
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      visibility var(--dur-base);
+  }
+  /* A phone has no room for it past the lug: at the other end of the floor. */
+  @media (width < 48rem) {
+    .cue {
+      inset-inline-start: 0;
+    }
+  }
+  .haul[data-off-floor] .cue {
+    visibility: hidden;
+    opacity: 0;
+  }
+  /* Three across: the words, the facts, the picture. As tall as shows with the plate up (--haul-most, set by haul.ts). */
+  .in {
+    --pad-top: var(--space-7);
+    --pad-end: var(--space-5);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.75fr) auto;
+    gap: var(--space-6);
+    align-items: center;
+    /* The words clear of the arm's mount, which stands in front of the plate's left end. */
+    padding: var(--pad-top) var(--space-6) var(--pad-end) calc(var(--arm-u) * 1.7px - var(--margin) + var(--space-5));
+    max-block-size: var(--haul-most, none);
+    overflow: hidden auto;
+  }
+  .state {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  h2 {
+    margin-block: var(--space-2) var(--space-3);
+    font-size: var(--haul-name);
+    font-weight: var(--weight-display);
+    line-height: 1;
+    letter-spacing: var(--track-display);
+  }
+  .line {
+    max-inline-size: 40ch;
+    line-height: var(--lh-snug);
+  }
+  dl {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+  }
+  dd {
+    margin: 0;
+    color: var(--c-muted);
+  }
+  .all {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch);
+    font-weight: 600;
+  }
+  .pic {
+    inline-size: min(26vw, (var(--haul-most, 40svh) - var(--pad-top) - var(--pad-end)) * 1.5);
+  }
+  @media (height < 48rem) and (width >= 64rem) {
+    .in {
+      --pad-top: 1.75rem;
+      --pad-end: var(--space-1);
+    }
+    h2 {
+      font-size: min(var(--haul-name), 9svh);
+      margin-block: var(--space-1) var(--space-2);
+    }
+    dl {
+      gap: var(--space-1);
+    }
+  }
+  /* Upright, and on phones: one under the other. */
+  @media (width < 64rem) and (orientation: portrait) {
+    .in {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .say {
+      grid-column: 1 / -1;
+    }
+    .pic {
+      grid-area: 2 / 2;
+      inline-size: 16rem;
+    }
+  }
+  @media (width < 48rem) {
+    .in {
+      --pad-top: 1.75rem;
+      --pad-end: var(--space-2);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-1);
+      padding-inline: var(--space-5);
+    }
+    .pic {
+      display: none;
+    }
+    dl > div {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+    dl {
+      order: 1;
+      gap: var(--space-1);
+    }
+  }
+  @media (width < 48rem) and (height < 44rem) {
+    dl {
+      display: none;
+    }
+  }
+  /* A phone on its side: the name and its line, side by side. */
+  @media (height < 32rem) {
+    .in {
+      --pad-top: var(--space-6);
+      --pad-end: 0px;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .say {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--space-6);
+    }
+    h2 {
+      grid-area: 1 / 1;
+      margin: 0;
+    }
+    .line {
+      grid-area: 1 / 2;
+    }
+    .all {
+      grid-area: 1 / 3;
+    }
+    :is(dl, .pic, .state) {
+      display: none;
+    }
+  }
+</style>

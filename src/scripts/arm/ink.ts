@@ -2,98 +2,18 @@
 // in the text colour. Every line is a pen stroke: it swells and thins with pressure, tapers at both ends and strays a
 // little from the true line. Housings are loose overlapping loops round a hatched hub; links carry a heavy stroke on
 // the side away from the light (top left, as in the sketch) and hatching under it; the base block is cross-hatched;
-// the forearm is a sleeve with a label and a knurled cuff; the claw is the sketch's claw. While anything moves the
-// lines boil (a fresh wobble every --arm-boil, like hand-drawn animation); at rest they hold still.
+// the forearm is a sleeve with a label and a knurled cuff; the claw is the sketch's claw. The wobble is
+// drawn once and stays on the parts as they move, like ink on metal: redrawn as it moved, the arm looked like it shook.
 import type { Frame, Geometry } from './rig';
-import { CARD, CLAW, FORE, HOUSING, L, LINK, PLATES, ROD_IN, cardOutline, talon, talonAngle } from './parts';
+import { CLAW, FORE, HOUSING, L, LINK, PLATES, ROD_IN, talon, talonAngle } from './parts';
 import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
+import { LIGHT, ellipse, hash, looped, nib, resample, shade, wob } from '../pen';
 import { rgba, token } from '../color';
 import { easing, px, time } from '../tokens';
 
 export interface Ink {
   size(g: Geometry): void;
   draw(f: Frame): void;
-}
-
-/** Toward the light: top left. */
-const LIGHT = { x: -0.6, y: -0.8 };
-
-const hash = (n: number): number => {
-  const s = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
-  return s - Math.floor(s);
-};
-// The noise only ever hashes whole numbers, and along a stroke the same few over and over (a pen line takes a point
-// every few px, each a small step along the noise), so it remembers them: the same values, a sine fewer each time.
-const HASHED = 1024;
-const hashedAt = new Float64Array(HASHED).fill(Number.NaN);
-const hashed = new Float64Array(HASHED);
-const hashWhole = (i: number): number => {
-  const k = i & (HASHED - 1);
-  if (hashedAt[k] === i) return hashed[k];
-  const v = hash(i);
-  hashedAt[k] = i;
-  hashed[k] = v;
-  return v;
-};
-const noise = (x: number): number => {
-  const i = Math.floor(x);
-  const f = x - i;
-  const t = f * f * (3 - 2 * f);
-  return hashWhole(i) * (1 - t) + hashWhole(i + 1) * t;
-};
-/** Smooth noise in [-1, 1]. */
-const wob = (x: number): number => noise(x) * 2 - 1;
-
-/** Points every step px along a polyline. */
-function resample(pts: readonly Vec[], step: number): Vec[] {
-  const out: Vec[] = [{ ...pts[0] }];
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1];
-    const b = pts[i];
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
-    for (let k = 1; k <= n; k++) out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
-  }
-  return out;
-}
-
-/** Add a polygon to a path, wound the same way as every other, so overlapping strokes add up under nonzero fill. */
-function polygon(path: Path2D, pts: readonly Vec[]): void {
-  const n = pts.length;
-  let area = 0;
-  for (let i = 0; i < n; i++) {
-    const a = pts[i];
-    const b = pts[(i + 1) % n];
-    area += a.x * b.y - b.x * a.y;
-  }
-  if (area < 0) {
-    path.moveTo(pts[n - 1].x, pts[n - 1].y);
-    for (let i = n - 2; i >= 0; i--) path.lineTo(pts[i].x, pts[i].y);
-  } else {
-    path.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < n; i++) path.lineTo(pts[i].x, pts[i].y);
-  }
-  path.closePath();
-}
-
-// A pen stroke's outline, worked out in place every frame: its length along the way, and the outline's points (down
-// its left edge, then back up its right).
-let strokeCum = new Float64Array(256);
-let strokeX = new Float64Array(512);
-let strokeY = new Float64Array(512);
-
-/** Points round an ellipse (centre c, radii rx and ry in px, turned by rot) from angle t0 to t1. */
-function ellipse(c: Vec, rx: number, ry: number, rot: number, t0: number, t1: number, step = 4): Vec[] {
-  const n = Math.max(6, Math.ceil((Math.max(rx, ry) * Math.abs(t1 - t0)) / step));
-  const cr = Math.cos(rot);
-  const sr = Math.sin(rot);
-  const out: Vec[] = [];
-  for (let k = 0; k <= n; k++) {
-    const t = t0 + ((t1 - t0) * k) / n;
-    const x = rx * Math.cos(t);
-    const y = ry * Math.sin(t);
-    out.push({ x: c.x + x * cr - y * sr, y: c.y + x * sr + y * cr });
-  }
-  return out;
 }
 
 function shape(pts: readonly Vec[]): Path2D {
@@ -104,8 +24,6 @@ function shape(pts: readonly Vec[]): Path2D {
   return s;
 }
 
-/** How far a side faces away from the light, 0 to 1, from its outward normal. */
-const shade = (n: Vec): number => smooth(0.25, -0.55, n.x * LIGHT.x + n.y * LIGHT.y);
 /** A part's side (1 its clockwise side, -1 the other) as an outward normal on the sheet. */
 const sideNormal = (b: Basis, side: number): Vec => ({ x: -side * Math.sin(b.a), y: side * Math.cos(b.a) });
 /** How much of a part's shadow hatching one side carries (1 its clockwise side, -1 the other): all of it on the side
@@ -120,7 +38,7 @@ const darkWeight = (b: Basis, side: 1 | -1): number =>
 const FACE = { upper: -1, fore: 1, claw: 1 } as const;
 const local = (b: Basis, pts: readonly (readonly [number, number])[]): Vec[] => pts.map(([x, y]) => place(b, x, y));
 
-export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
+export function createInk(layer: HTMLElement): Ink {
   const canvas = document.createElement('canvas');
   canvas.className = 'arm-ink';
   layer.append(canvas);
@@ -138,8 +56,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
   const HOSE = px('--arm-ink-hose');
   const WOBBLE = px('--arm-wobble');
   let dpr = 1;
-  let seed = 0;
-  let beat = -1;
+  const seed = 412;
   // The strokes waiting to be inked, and the drawing's scale: the unit, the line width, hatching, the pen's stray.
   let path = new Path2D();
   let u = 1;
@@ -148,57 +65,10 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
   let gap = 3;
   let amp = 1;
 
-  /** A pen stroke through pts: width w px, swelling with pressure, tapering at the ends, straying by noise. */
+  /** A pen stroke through pts: width w px (src/scripts/pen.ts). */
+  const put = (x: number, y: number, first: boolean): void => (first ? path.moveTo(x, y) : path.lineTo(x, y));
   const stroke = (pts: readonly Vec[], w: number, id: number, stray = 1): void => {
-    const n = pts.length;
-    if (n < 2) return;
-    if (strokeCum.length < n) {
-      strokeCum = new Float64Array(n * 2);
-      strokeX = new Float64Array(n * 4);
-      strokeY = new Float64Array(n * 4);
-    }
-    const cum = strokeCum;
-    cum[0] = 0;
-    for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
-    const total = cum[n - 1];
-    if (total < 0.5) return;
-    const base = id * 13.37 + seed;
-    // The outline: the left edge forward (0 to n - 1), then the right edge back (n to 2n - 1).
-    const xs = strokeX;
-    const ys = strokeY;
-    const m = n * 2;
-    for (let i = 0; i < n; i++) {
-      const a = pts[Math.max(0, i - 1)];
-      const b = pts[Math.min(n - 1, i + 1)];
-      const tl = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      const nx = -(b.y - a.y) / tl;
-      const ny = (b.x - a.x) / tl;
-      const t = cum[i] / total;
-      const off = amp * stray * (0.75 * wob(base + cum[i] / 46) + 0.25 * wob(base * 1.9 + cum[i] / 11));
-      const press = 0.72 + 0.5 * noise(base * 0.7 + cum[i] / 64);
-      const end = smooth(0, 1, Math.min(1, t / 0.12, (1 - t) / 0.18));
-      const h = (w * press * (0.22 + 0.78 * end)) / 2;
-      const cx = pts[i].x + nx * off;
-      const cy = pts[i].y + ny * off;
-      xs[i] = cx + nx * h;
-      ys[i] = cy + ny * h;
-      xs[m - 1 - i] = cx - nx * h;
-      ys[m - 1 - i] = cy - ny * h;
-    }
-    // Wound as every other stroke (see polygon).
-    let area = 0;
-    for (let i = 0; i < m; i++) {
-      const j = (i + 1) % m;
-      area += xs[i] * ys[j] - xs[j] * ys[i];
-    }
-    if (area < 0) {
-      path.moveTo(xs[m - 1], ys[m - 1]);
-      for (let i = m - 2; i >= 0; i--) path.lineTo(xs[i], ys[i]);
-    } else {
-      path.moveTo(xs[0], ys[0]);
-      for (let i = 1; i < m; i++) path.lineTo(xs[i], ys[i]);
-    }
-    path.closePath();
+    if (nib(pts, w, id * 13.37 + seed, amp * stray, put)) path.closePath();
   };
   /** A straight pen line from a to b, run on past both ends by over px, as a quick hand does. */
   const line = (a: Vec, b: Vec, w: number, id: number, over = 0): void => {
@@ -212,14 +82,8 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
     for (let i = 0; i < pts.length; i++) line(pts[i], pts[(i + 1) % pts.length], w, id + i, over);
   };
   /** A loose loop round an ellipse: it starts anywhere, goes round once and runs on a little past its start. */
-  const loop = (c: Vec, rx: number, ry: number, rot: number, w: number, id: number, turn = 1.1, wander = 0.015): void => {
-    const t0 = hash(id * 1.7 + seed * 0.013) * Math.PI * 2;
-    const pts = ellipse(c, rx, ry, rot, t0, t0 + turn * Math.PI * 2).map((p, k) => {
-      const s = 1 + wander * wob(id * 3.1 + k * 0.21 + seed * 0.05);
-      return { x: c.x + (p.x - c.x) * s, y: c.y + (p.y - c.y) * s };
-    });
-    stroke(pts, w, id, 0.5);
-  };
+  const loop = (c: Vec, rx: number, ry: number, rot: number, w: number, id: number, turn = 1.1, wander = 0.015): void =>
+    stroke(looped(c, rx, ry, rot, id, seed, turn, wander), w, id, 0.5);
   /** Fill the waiting strokes with ink. */
   const ink = (alpha = 1): void => {
     if (!ctx) return;
@@ -358,46 +222,6 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
     ink();
   };
 
-  /** The SIM card: its cut-corner outline, the punch-out line of the smaller sizes, and the chip's contacts. */
-  const sim = (c: { x: number; y: number; a: number }, id: number): void => {
-    const b = basis({ x: c.x, y: c.y }, c.a, u);
-    const out = cardOutline().map((p) => place(b, p.x, p.y));
-    cover(shape(out));
-    outline(out, lw * 1.1, id, 0.012 * u);
-    ink();
-    const w = CARD.w / 2 - 0.04;
-    outline(
-      local(b, [
-        [-w, -0.06],
-        [w - 0.04, -0.06],
-        [w, -0.02],
-        [w, 0.19],
-        [-w, 0.19],
-      ]),
-      ECHO * (lw / LINE),
-      id + 10,
-      0,
-    );
-    ink(ECHO_A);
-    const cw = 0.085;
-    const ch = 0.07;
-    const cy = 0.065;
-    const pad = local(b, [
-      [-cw, cy - ch],
-      [cw, cy - ch],
-      [cw, cy + ch],
-      [-cw, cy + ch],
-    ]);
-    hatch(shape(pad), place(b, 0, cy), c.a + Math.PI / 4, Math.max(2, 0.022 * u), cw * 2 * u, id + 20, HATCH_A * 0.6);
-    outline(pad, lw * 0.9, id + 30, 0.006 * u);
-    for (const x of [-0.022, 0.022]) line(place(b, x, cy - ch), place(b, x, cy + ch), lw * 0.7, id + 40 + x * 100);
-    for (const y of [-0.024, 0.024]) {
-      line(place(b, -cw, cy + y), place(b, -0.022, cy + y), lw * 0.7, id + 50 + y * 100);
-      line(place(b, 0.022, cy + y), place(b, cw, cy + y), lw * 0.7, id + 60 + y * 100);
-    }
-    ink();
-  };
-
   return {
     size(g: Geometry): void {
       dpr = Math.min(2, devicePixelRatio || 1);
@@ -416,23 +240,15 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       hw = HATCH * k;
       amp = WOBBLE * k;
       gap = Math.max(2.6, 0.032 * u);
-      // A fresh wobble on each beat, only while something moves; at rest the drawing holds still.
-      if (f.moving) {
-        const n = Math.floor(f.t / boilSeconds);
-        if (n !== beat) {
-          beat = n;
-          seed = hash(n * 0.618) * 1000;
-        }
-      }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, g.w, g.h);
       path = new Path2D();
       const [j0, j1, j2, j3] = f.j;
       const [a0, a1, a2, a3] = f.a;
 
-      // The base block: three plates stepping out from the wall, hatched (the wall plate twice), with fins and the
+      // The base block: three plates stepping out from the screen's edge, hatched (the wall plate twice), with fins and the
       // bracket's notches.
-      const plates = PLATES.map((p) => ({ x0: j0.x + p.x0 * u, x1: j0.x + p.x1 * u, y0: j0.y + p.y0 * u, y1: g.bench }));
+      const plates = PLATES.map((p) => ({ x0: j0.x + p.x0 * u, x1: j0.x + p.x1 * u, y0: j0.y - p.h * u, y1: j0.y + p.h * u }));
       plates.forEach((p, i) => {
         const r = new Path2D();
         r.rect(p.x0, p.y0, p.x1 - p.x0, p.y1 - p.y0);
@@ -443,6 +259,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       plates.forEach((p, i) => {
         line({ x: p.x0, y: p.y0 }, { x: p.x1, y: p.y0 }, lw, 20 + i, 0.03 * u);
         line({ x: p.x1, y: p.y0 }, { x: p.x1, y: p.y1 }, lw * (i === 2 ? 2.2 : 1.2), 24 + i, 0.02 * u);
+        line({ x: p.x0, y: p.y1 }, { x: p.x1, y: p.y1 }, lw * 2, 34 + i, 0.03 * u);
         if (i > 0) {
           for (const t of [0.35, 0.7]) {
             const x = p.x0 + (p.x1 - p.x0) * t;
@@ -583,8 +400,8 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
       }
       housing(j2, HOUSING[2], a2, 700);
 
-      // The claw: the mount cylinder with its label and flange, the knurled collar, the yoke with its rivets, the
-      // card if it holds one, then the two talons.
+      // The claw: the mount cylinder with its label and flange, the knurled collar, the yoke with its rivets,
+      // then the two talons.
       const b3 = basis(j3, a3, u);
       {
         cylinder(b3, 0, CLAW.mount1, CLAW.mountW, 0.05, 800, -FACE.claw);
@@ -634,28 +451,6 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
           }
         }
         ink();
-        // The press pin: a rod that slides out of the yoke between the talons, a pad on its tip.
-        if (f.pin > 0.001) {
-          const tip = CLAW.yoke1 + 0.04 + (CLAW.hold + CLAW.pin - CLAW.yoke1 - 0.04) * f.pin;
-          const rod = local(b3, [
-            [CLAW.yoke1, -0.03],
-            [tip - 0.04, -0.03],
-            [tip - 0.04, 0.03],
-            [CLAW.yoke1, 0.03],
-          ]);
-          cover(shape(rod));
-          line(rod[0], rod[1], lw * 0.9, 1010, 0.006 * u);
-          line(rod[3], rod[2], lw * 0.9, 1011, 0.006 * u);
-          const pad = local(b3, [
-            [tip - 0.04, -0.07],
-            [tip, -0.07],
-            [tip, 0.07],
-            [tip - 0.04, 0.07],
-          ]);
-          cover(shape(pad));
-          outline(pad, lw, 1012, 0.006 * u);
-          ink();
-        }
         // The rod: a telescoping rod out of the yoke between the talons, in tubes (more the further out it is), each
         // thinner than the last, a collar where each comes out of the one before, and a pad on its tip. It reaches the
         // switches along the top.
@@ -699,7 +494,6 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
           outline(pad, lw, 1040, 0.005 * u);
           ink();
         }
-        if (f.card.held) sim(f.card, 900);
         const angle = talonAngle(f.grip);
         for (const side of [-1, 1] as const) {
           const t = talon(side, angle);
@@ -716,15 +510,13 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
         ink();
       }
 
-      if (!f.card.held) sim(f.card, 950);
-
       // The pointer: a pen cross, and a ring where a grip is headed.
       if (f.aim) {
         const r = 0.07 * u;
         line({ x: f.aim.x - r, y: f.aim.y - r }, { x: f.aim.x + r, y: f.aim.y + r }, lw, 990);
         line({ x: f.aim.x - r, y: f.aim.y + r }, { x: f.aim.x + r, y: f.aim.y - r }, lw, 991);
       }
-      // Corner marks framing what the claw is going for (the card, or the spot), from the click until it gets there.
+      // Corner marks framing the spot the claw is going for, from the click until it gets there.
       // They close in on it as the move begins, then hold.
       if (f.target) {
         const tg = f.target;
@@ -733,7 +525,7 @@ export function createInk(layer: HTMLElement, boilSeconds: number): Ink {
         const hx = (tg.hw + 0.08) * grow;
         const hy = (tg.hh + 0.08) * grow;
         const leg = Math.min(0.1, hx * 0.6, hy * 0.6);
-        const b = basis(tg, tg.a, u);
+        const b = basis(tg, 0, u);
         for (const [n, [sx, sy]] of [[-1, -1], [1, -1], [1, 1], [-1, 1]].entries()) {
           const c = place(b, sx * hx, sy * hy);
           line(c, place(b, sx * (hx - leg), sy * hy), lw * 0.9, 992 + n * 2);

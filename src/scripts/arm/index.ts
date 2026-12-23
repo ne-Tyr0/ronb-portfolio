@@ -1,14 +1,15 @@
 // The robot arm (DESIGN.md "Robot arm: the ink claw", "Monochrome"): mounts the arm on the hero, feeds it the
-// pointer, the keyboard and the header's links, runs it only while something moves, and draws each frame in ink.
+// pointer, the keyboard and the nav strip's switches, runs it only while something moves, and draws each frame in ink.
 // The hero marks its parts with data attributes: data-arm on the hero, data-arm-layer for the drawing,
-// data-arm-top (the header: the arm hangs below it), data-arm-bench (the name block: the bench is its top edge),
+// data-arm-top (the header: the arm hangs below it), data-arm-bench (the floor: its top edge),
 // data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
 // readout, and data-arm-hang on hardware hanging from the header (the nav strip's switches: no part of the arm goes
 // above their underside). ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame
 // for stills.
-import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Tool, type Vec } from './rig';
+import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Vec } from './rig';
 import { createInk } from './ink';
-import { colliders, type Circle } from './parts';
+import { startHaul, type Haul } from './haul';
+import { startShelf, type Shelf } from '../world/shelf';
 import { time } from '../tokens';
 
 const WORDS: Record<Status, string> = {
@@ -17,57 +18,32 @@ const WORDS: Record<Status, string> = {
   tracking: 'Tracking',
   reach: 'Reaching',
   grip: 'Grip',
-  holding: 'Holding',
   press: 'Pressing',
+  haul: 'Hauling',
 };
 
-/** What a nav button sends the arm (event 'arm:press' on the hero): the part to press (its centre), or a path for the
- *  tool's tip in viewport coordinates (it lines up at the first point and pushes to the second: under a lever, then up
- *  past its centre); the tool; what to run at contact; and, for a path, what to tell each frame of the push about
- *  where the tip is (viewport coordinates), so the part can move with it. The arm sets accepted when it takes the
- *  press. */
-/** A switch the rod pushes up, as RodAsk in rig.ts, in viewport coordinates. */
-export type RodRequest = RodAsk;
-
+/** What a switch sends the arm (event 'arm:press' on the hero): the switch the rod pushes up (as RodAsk in rig.ts, in
+ *  viewport coordinates); what to run at the end of the stroke; what to tell each frame of the push about where the
+ *  rod's tip is, so the part can move with it; and what to run once the arm has let go of it. The arm sets accepted
+ *  when it takes the press. */
 export interface PressRequest {
-  el?: Element;
-  path?: [Vec, Vec];
-  /** Press with the rod instead (tool 'rod'). */
-  rod?: RodRequest;
-  tool: Tool;
+  rod: RodAsk;
   done: () => void;
   track?: (tip: Vec) => void;
-  /** The press is over: the arm has let go of the part. */
   end?: () => void;
   accepted?: boolean;
 }
-
-/** A switch the pointer is over or focus is on (event 'arm:prime' on the hero): the claw lines up to press it with
- *  the tool (its centre, or a path as in PressRequest), so a click only has to push. Neither: the pointer or focus
- *  left. */
-export interface PrimeRequest {
-  el?: Element | null;
-  path?: [Vec, Vec] | null;
-  rod?: RodRequest | null;
-  tool: Tool;
-}
-
-/** What a page asks the arm (event 'arm:can' on the hero): could it press at each of these points (hero
- *  coordinates) with this tool, each from the matching point of froms if given (a push along a line)? The answers
- *  come back in ok, one per point; all false until its reach maps are built ('arm:ready' says when). With them, in
- *  park, the parked arm as circles (hero coordinates), for the page to keep clear of. */
+/** Event 'arm:prime': the switch the pointer is over, so the claw lines up under it and a click only has to push; null
+ *  when it leaves. */
+export type PrimeRequest = RodAsk | null;
+/** Event 'arm:can': could the rod press these? The answers come back in ok, all false until the reach maps are built
+ *  ('arm:ready' says when). Asking also works the presses out ahead of time. */
 export interface CanRequest {
-  pts: Vec[];
-  froms?: Vec[];
-  tool: Tool;
-  /** Switches the rod presses (as in PressRequest, viewport coordinates): answers in rodOk. */
-  rods?: RodRequest[];
-  rodOk?: boolean[];
+  rods: RodAsk[];
   ok?: boolean[];
-  park?: Circle[];
 }
 // The status light: lit while the arm moves or holds, dark when parked.
-const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', holding: 'act', press: 'act' };
+const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', press: 'act', haul: 'act' };
 
 const root = document.querySelector<HTMLElement>('[data-arm]');
 if (root) mount(root);
@@ -85,14 +61,15 @@ function mount(root: HTMLElement): void {
   const light = root.querySelector<HTMLElement>('[data-arm-light]');
   const word = root.querySelector<HTMLElement>('[data-arm-status]');
   const aimOut = root.querySelector<HTMLElement>('[data-aim]');
-  const navLinks = [...root.querySelectorAll<HTMLElement>('[data-reach]')];
   const hangs = [...root.querySelectorAll<Element>('[data-arm-hang]')];
   const rec = new URLSearchParams(location.search).has('rec');
   const still = document.documentElement.dataset.motion === 'still';
   const idleAfter = time('--arm-idle') / 1000;
   const arm = new Arm(idleAfter);
-  const ink = createInk(layer, time('--arm-boil') / 1000);
+  const ink = createInk(layer);
   let g = arm.g;
+  let haul: Haul | null = null;
+  let shelf: Shelf | null = null;
   let recClock = 0;
   const clock = (): number => (rec ? recClock : performance.now());
   let lastInput = -1e9;
@@ -106,7 +83,7 @@ function mount(root: HTMLElement): void {
     if (light) light.dataset.state = LIGHT[f.status];
   };
 
-  // A push along a path: each frame, where the tool's tip is, in viewport coordinates, for the part it moves.
+  // A push: each frame, where the rod's tip is, in viewport coordinates, for the part it moves.
   let track: ((tip: Vec) => void) | null = null;
   let end: (() => void) | null = null;
   // Where the hero sits in the viewport, kept between frames: read mid-frame, after the page's own animations have
@@ -122,6 +99,8 @@ function mount(root: HTMLElement): void {
   const draw = (): Frame => {
     const f = arm.frame();
     ink.draw(f);
+    haul?.place();
+    shelf?.claw(f);
     // The rod's tip goes to the page before the readout writes its text: where the hero is, and where the page's own
     // switches are, are read while the layout is still clean, so the read costs no layout of its own.
     if (track) {
@@ -170,9 +149,9 @@ function mount(root: HTMLElement): void {
     wake();
   };
 
-  // The reach maps are worked out a few milliseconds at a time, each slice its own task, so a click, a scroll or a frame
-  // is never held up behind them; the arm stays parked until they are done (on a first load, under the intro).
-  // ?rec builds them at once, so scripts can drive the arm straight away; still mode never moves, so never needs them.
+  // The reach map is worked out a few milliseconds at a time, each slice its own task, so a click, a scroll or a frame
+  // is never held up behind them; the arm stays parked until it is done (on a first load, under the intro).
+  // ?rec builds it at once, so scripts can drive the arm straight away; still mode never moves, so never needs it.
   const slices = new MessageChannel();
   let building = false;
   slices.port1.onmessage = (): void => {
@@ -198,28 +177,35 @@ function mount(root: HTMLElement): void {
 
   const measure = (): void => {
     const r = root.getBoundingClientRect();
+    if (!r.height) return;
     rootBox = r;
     const top = bar.getBoundingClientRect().bottom - r.top;
     const bench = block.getBoundingClientRect().top - r.top;
     // Hardware a page hangs from the header (data-arm-hang) is drawn at the arm's scale, so the unit goes out first;
     // then the arm keeps below the lowest of it.
     let ceil = 0;
+    let hang = 0;
     if (hangs.length) {
       root.style.setProperty('--arm-u', String(Math.round(geometry(r.width, r.height, top, bench).u)));
-      for (const e of hangs) ceil = Math.max(ceil, e.getBoundingClientRect().bottom - r.top);
+      hang = Infinity;
+      for (const e of hangs) {
+        const b = e.getBoundingClientRect();
+        ceil = Math.max(ceil, b.bottom - r.top);
+        if (b.width) hang = Math.min(hang, b.left - r.left);
+      }
     }
-    const next = geometry(r.width, r.height, top, bench, ceil);
+    const next = geometry(r.width, r.height, top, bench, ceil, hang);
     // The observer also fires for changes that move nothing the arm stands on; only a real change resets it.
-    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.ceil === g.ceil) {
+    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.ceil === g.ceil && next.hang === g.hang) {
       draw();
       return;
     }
     g = next;
     arm.resize(g);
     build();
-    root.style.setProperty('--arm-wall', `${g.wall}px`);
     root.style.setProperty('--arm-u', String(Math.round(g.u)));
     ink.size(g);
+    haul?.measure(g);
     draw();
     wake();
   };
@@ -230,11 +216,6 @@ function mount(root: HTMLElement): void {
     const r = root.getBoundingClientRect();
     return { x: x - r.left, y: y - r.top };
   };
-  const centre = (e: Element): Vec => {
-    const r = e.getBoundingClientRect();
-    return local(r.left + r.width / 2, r.top + r.height / 2);
-  };
-
   if (!still) {
     root.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
@@ -245,66 +226,31 @@ function mount(root: HTMLElement): void {
       arm.point(null);
       wake();
     });
-    // A click or a tap anywhere but a control: the claw goes there and grips; on the card, it picks it up.
+    // A click or a tap anywhere but a control: the claw goes there and shuts.
     root.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('a, button')) return;
+      if (e.target instanceof Element && e.target.closest('a, button, .thing')) return;
       arm.click(local(e.clientX, e.clientY));
       input();
     });
-    for (const a of navLinks) {
-      const reach = (): void => {
-        arm.reach(centre(a));
-        input();
-      };
-      const stop = (): void => {
-        arm.reach(null);
-        wake();
-      };
-      a.addEventListener('pointerenter', reach);
-      a.addEventListener('focus', reach);
-      a.addEventListener('pointerleave', stop);
-      a.addEventListener('blur', stop);
-    }
     // A rod request, in the sheet's own coordinates.
     const box = (b: Keepout): Keepout => {
       const r = root.getBoundingClientRect();
       return { x0: b.x0 - r.left, y0: b.y0 - r.top, x1: b.x1 - r.left, y1: b.y1 - r.top };
     };
-    const ask = (r: RodRequest): RodAsk => ({ ...r, at: local(r.at.x, r.at.y), avoid: r.avoid.map(box) });
+    const ask = (r: RodAsk): RodAsk => ({ ...r, at: local(r.at.x, r.at.y), avoid: r.avoid.map(box) });
     root.addEventListener('arm:prime', (e) => {
-      const d = (e as CustomEvent<PrimeRequest>).detail;
-      if (d.rod !== undefined) {
-        arm.primeRod(d.rod && ask(d.rod));
-        if (d.rod) input();
-        else wake();
-        return;
-      }
-      const from = d.path ? local(d.path[0].x, d.path[0].y) : undefined;
-      const p = d.path ? local(d.path[1].x, d.path[1].y) : d.el ? centre(d.el) : null;
-      arm.prime(p, d.tool, from);
-      if (p) input();
+      const r = (e as CustomEvent<PrimeRequest>).detail;
+      arm.primeRod(r && ask(r));
+      if (r) input();
       else wake();
     });
     root.addEventListener('arm:can', (e) => {
       const d = (e as CustomEvent<CanRequest>).detail;
-      d.ok = d.pts.map((p, i) => arm.canPress(p, d.tool, d.froms?.[i]));
-      d.rodOk = d.rods?.map((r) => !!arm.rodPlan(ask(r)));
-      d.park = arm.parked();
+      d.ok = d.rods.map((r) => !!arm.rodPlan(ask(r)));
     });
-    // A nav button asks to be pressed: the claw lines up and presses it, and the button acts at contact.
     root.addEventListener('arm:press', (e) => {
       const d = (e as CustomEvent<PressRequest>).detail;
-      if (d.rod) {
-        if (!arm.pressRod(ask(d.rod), d.done)) return;
-        d.accepted = true;
-        track = d.track ?? null;
-        end = d.end ?? null;
-        input();
-        return;
-      }
-      const from = d.path && local(d.path[0].x, d.path[0].y);
-      const p = d.path ? local(d.path[1].x, d.path[1].y) : d.el && centre(d.el);
-      if (!p || !arm.canPress(p, d.tool, from) || !arm.press(p, d.tool, d.done, from)) return;
+      if (!arm.pressRod(ask(d.rod), d.done)) return;
       d.accepted = true;
       track = d.track ?? null;
       end = d.end ?? null;
@@ -324,7 +270,14 @@ function mount(root: HTMLElement): void {
     });
   }
 
+  haul = startHaul(root, arm, wake, still);
+  shelf = startShelf(root, arm, input, still);
   measure();
+  // Its words' type arrives late: the panel is as tall as they are.
+  void document.fonts?.ready.then(() => {
+    haul?.measure(g);
+    draw();
+  });
 
   if (rec) {
     const at = (): void => {
@@ -332,35 +285,18 @@ function mount(root: HTMLElement): void {
     };
     Object.assign(window, {
       __arm: {
-        // The machine itself, and the arm's hit circles at any pose, for scripts that inspect its state.
+        // The machine itself, for scripts that inspect its state.
         rig: arm,
-        colliders,
         aim: (x: number, y: number) => (arm.point({ x, y }), at()),
         click: (x: number, y: number) => (arm.click({ x, y }), at()),
         leave: () => arm.point(null),
-        press: (i: number, tool: Tool) => {
-          const a = navLinks[i];
-          const r = { el: a, tool, done: () => void 0, accepted: false };
-          root.dispatchEvent(new CustomEvent('arm:press', { detail: r }));
-          at();
-          return r.accepted;
-        },
-        canPress: (i: number, tool: Tool) => {
-          const a = navLinks[i];
-          return !!a && arm.canPress(centre(a), tool);
-        },
-        reach: (i: number) => {
-          const a = navLinks[i];
-          arm.reach(a ? centre(a) : null);
-          at();
-        },
         tick: (ms: number) => {
           for (let n = Math.round(ms / (1000 / 60)); n > 0; n--) {
             recClock += 1000 / 60;
             arm.step(1 / 60, (recClock - lastInput) / 1000);
           }
           const f = draw();
-          return { status: f.status, moving: f.moving, card: f.card, tcp: f.tcp, q: f.q, u: f.g.u, bench: f.g.bench, w: f.g.w, h: f.g.h, j0: f.g.j0 };
+          return { status: f.status, moving: f.moving, tcp: f.tcp, q: f.q, u: f.g.u, bench: f.g.bench, w: f.g.w, h: f.g.h, j0: f.g.j0 };
         },
       },
     });

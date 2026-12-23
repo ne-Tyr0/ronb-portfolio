@@ -129,6 +129,145 @@ svg {
   }
 }
 
+/* The pen (src/scripts/pen.ts): a stroke is a filled shape, so it can swell and thin; the echo beside it, hatching, a
+   warning band, and what hides the parts behind (in the ground's colour, or a step up from it). */
+.p-ink {
+  fill: var(--c-text);
+}
+.p-echo {
+  fill: var(--c-text);
+  opacity: var(--arm-echo);
+}
+.p-band {
+  fill: var(--c-text);
+  opacity: var(--arm-hatch-o);
+}
+.p-hatch {
+  fill: none;
+  stroke: var(--c-text);
+  stroke-width: var(--arm-ink-hatch);
+  stroke-linecap: round;
+  opacity: var(--arm-hatch-o);
+}
+.p-cover {
+  fill: var(--c-ground);
+}
+.p-raised {
+  fill: var(--c-raised);
+}
+
+/* A section's big word. */
+.big {
+  font-size: var(--big-size);
+  font-weight: var(--weight-display);
+  line-height: var(--lh-display);
+  letter-spacing: var(--track-display);
+}
+/* A thing with weight (src/scripts/world): drawn round its middle, its name on a tag under it. */
+.thing {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: calc(2 * var(--hw, 0px));
+  block-size: calc(2 * var(--hh, 0px));
+  margin: calc(-1 * var(--hh, 0px)) 0 0 calc(-1 * var(--hw, 0px));
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  pointer-events: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+}
+.thing > svg {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: auto;
+  max-inline-size: none;
+  translate: -50% -50%;
+  overflow: visible;
+}
+.thing[data-held] {
+  z-index: 4;
+  cursor: grabbing;
+}
+.thing .tag {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-3));
+  inset-inline-start: 50%;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  inline-size: max-content;
+  max-inline-size: 15rem;
+  translate: -50% 0;
+  text-align: center;
+  pointer-events: none;
+}
+.thing .tag .name {
+  padding: 0.4em 0.7em;
+  background: var(--c-text);
+  color: var(--c-ground);
+  font-weight: var(--weight-strong);
+}
+.thing .tag .line {
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.thing.loose .tag {
+  inset-block: auto calc(100% + var(--space-2));
+  transform-origin: 50% calc(100% + var(--hh, 6rem) + var(--space-2));
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.thing.loose .tag .line {
+  display: none;
+}
+.loose:is(:hover, :focus-visible, [data-held]) {
+  z-index: 3;
+}
+.loose:is(:hover, :focus-visible, [data-held]) .tag {
+  opacity: 1;
+}
+.thing:focus-visible {
+  outline: var(--focus-width) solid var(--c-text);
+  outline-offset: var(--focus-offset);
+}
+.strings {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.strings path {
+  fill: none;
+  stroke: var(--c-text);
+  stroke-width: var(--arm-ink-w);
+}
+.strings circle {
+  fill: var(--c-ground);
+  stroke: var(--c-text);
+  stroke-width: var(--arm-ink-w);
+}
+
+/* A big flat block of the site's blue (the panel the arm hauls up), or a step up from the ground
+   (html[data-colour='mono']). */
+.block {
+  --c-ground: var(--c-raised);
+}
+:root[data-colour='blue'] .block {
+  --c-ground: var(--crash-blue);
+  --c-raised: var(--crash-blue);
+  --c-muted: var(--crash-soft);
+  --c-strong: var(--crash-soft);
+  --c-rule: var(--crash-soft);
+}
+
 /* Skip link: the first Tab stop on every page, out of sight until focused. */
 .skip {
   position: absolute;

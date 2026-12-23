@@ -3,7 +3,7 @@
 // under the one-liner, so a recruiter sees how to get in touch on the first screen without leaving the hero for the
 // strip. It sits a little off true, over its own ink shadow; the pointer lifts it, a press stamps it down onto the
 // shadow, and the door takes the page to the form (#contact, in About).
-import { hatch, ink, rng, rough } from '../scripts/strip/ink-svg';
+import { hatch, ink, rng, rough } from '../scripts/rough';
 
 const W = 168;
 const H = 44;
@@ -73,6 +73,7 @@ const shadow = hatch(j, 'stamp-h', 0, 0, W, H, 3.2);
   .words {
     font-family: var(--font-mono);
     font-size: var(--step--1);
+    line-height: 1;
     letter-spacing: var(--track-label);
     text-transform: uppercase;
   }

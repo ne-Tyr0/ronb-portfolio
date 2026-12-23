@@ -5,7 +5,7 @@
 // question, the program and its publisher, a way to more details, Yes and No, No the default); the type, the greys
 // and the blue are the site's own, the blue the crash screen's, ahead of it. Yes crashes the site; No, or Esc, leaves
 // the switch armed, its cover still open. Opened and answered by src/scripts/strip.
-import { killSwitch, plateBox, GUARD, BUTTON } from '../scripts/strip/ink-svg';
+import { killSwitch, plateBox, GUARD, BUTTON } from '../scripts/strip/hardware';
 
 // The program's icon: the kill switch itself, armed (its cover open).
 const open = plateBox(GUARD.open);
@@ -137,31 +137,9 @@ const box = [Math.floor(open.x0) - pad, -pad, BUTTON.half + pad - (Math.floor(op
     block-size: var(--space-7);
     inline-size: auto;
     overflow: visible;
-    fill: none;
-    stroke: var(--c-text);
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
-  .icon :global(.line) {
-    stroke-width: 1.4;
-  }
-  .icon :global(.fine) {
-    stroke-width: 0.8;
-  }
-  .icon :global(.hatch) {
-    stroke-width: 0.55;
-    opacity: var(--arm-hatch-o);
-  }
-  .icon :global(.stripe) {
-    stroke-width: 0.5;
-  }
-  .icon :global(.fill) {
+  .icon :global(.p-cover) {
     fill: var(--c-raised);
-    stroke: none;
-  }
-  .icon :global(.pin) {
-    fill: var(--c-text);
-    stroke: none;
   }
   details {
     font-size: var(--step--1);

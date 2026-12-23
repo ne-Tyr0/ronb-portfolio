@@ -7,7 +7,7 @@
 // came out. The blue screen is whole, with no tear left in it, and lift() hands it back to the blue screen itself.
 import type { Stage } from '../cut';
 import type { Torn } from './tear';
-import { bow, ease, scene, size, span, type Spot } from './chew';
+import { bow, inOut, scene, size, span, type Spot } from './chew';
 import { canvasOf, frames, hash } from './kit';
 
 /** Shares of the patch: a fixed bug's burst runs back into it in BURST, from when its turn comes; a bug goes up to
@@ -35,7 +35,7 @@ interface Plan {
 export async function patch(s: Stage, torn: Torn, T: number): Promise<boolean> {
   const st = s.state;
   if (!st || !s.dots) return false;
-  const c = scene(s, torn.base, T, false, torn.frame);
+  const c = scene(s, torn.base, torn.frame);
   const { G, sheet, swarm } = c;
   const n = swarm.list.length;
   const lane = G.cols / n;
@@ -54,7 +54,7 @@ export async function patch(s: Stage, torn: Torn, T: number): Promise<boolean> {
   // A fixed bug's burst, run backwards on the game's screen: the smoke draws in, and the bug is there.
   const bursts = plans.filter((p) => p.dead).map((p) => ({ p, b: { x: p.at.x + 5, y: p.at.y + 4, t: 1, seed: p.k * 7 + 3 } }));
   const ragged = (k: number, row: number): number => 1 + 0.25 * Math.sin(row * 0.45 + k * 2.1) + 0.12 * Math.sin(row * 1.3 + k);
-  s.bugs('hidden');
+  s.hideBugs();
   for (const p of plans) {
     const bug = swarm.list[p.k];
     if (bug) Object.assign(bug, { x: p.at.x, y: p.at.y, on: !p.dead });
@@ -62,7 +62,7 @@ export async function patch(s: Stage, torn: Torn, T: number): Promise<boolean> {
   const done = await frames(T, s, (t) => {
     // The bursts, on the game's screen under the blue.
     st.bursts = bursts.filter(({ p }) => t >= p.back && t < p.back + BURST).map(({ p, b }) => ({ ...b, t: 1 - span(t, p.back, p.back + BURST) }));
-    s.bugs('hidden');
+    s.hideBugs();
     for (const p of plans) {
       const bug = swarm.list[p.k];
       if (!bug) continue;
@@ -73,13 +73,13 @@ export async function patch(s: Stage, torn: Torn, T: number): Promise<boolean> {
       const foot: Spot = { x: cx - w / 2, y: G.rows - h - 1 };
       if (t < p.up) continue;
       if (t < p.down) {
-        const e = ease.inOut(span(t, p.up, p.down));
+        const e = inOut(span(t, p.up, p.down));
         Object.assign(bug, bow(p.at, { x: (p.at.x + top.x) / 2, y: Math.min(p.at.y, top.y) - 6 }, top, e));
         continue;
       }
       if (t < p.down + DOWN) {
         // Down the lane, a little this way and that, the blue coming down behind it to just under it.
-        const e = ease.inOut(span(t, p.down, p.down + DOWN));
+        const e = inOut(span(t, p.down, p.down + DOWN));
         const y = top.y + (foot.y - top.y) * e;
         bug.x = top.x + Math.sin(e * 7 + p.k) * lane * 0.18;
         bug.y = y;
@@ -99,11 +99,11 @@ export async function patch(s: Stage, torn: Torn, T: number): Promise<boolean> {
       // Home along the foot, into the frame, one behind the other; in the frame it is gone.
       const u = span(t, p.home, p.home + HOME);
       const into = { x: c.from.x - w / 2, y: c.from.y - h / 2 };
-      Object.assign(bug, bow(foot, { x: (foot.x + into.x) / 2, y: Math.max(foot.y, into.y) + 2 }, into, ease.inOut(u)));
+      Object.assign(bug, bow(foot, { x: (foot.x + into.x) / 2, y: Math.max(foot.y, into.y) + 2 }, into, inOut(u)));
       bug.on = u < 1;
     }
     // Anything the blinds missed is laid back at the end.
-    if (t >= 1) for (let i = 0; i < sheet.all; i++) sheet.put(i);
+    if (t >= 1) sheet.rest();
     sheet.paint();
     swarm.draw(t * (T / 1000));
   });

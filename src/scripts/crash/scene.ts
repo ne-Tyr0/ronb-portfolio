@@ -224,34 +224,3 @@ export function sky(d: Dots): Star[] {
   }
   return out;
 }
-
-/** A moment mid-wave, for the stills: seven bugs fixed, one going off, two shots up, a bug's spit coming down, one
- *  hit taken. */
-export function sample(d: Dots): Game {
-  const bugs = formation(d);
-  const L = layout(d);
-  for (const i of [PER * 2 + 1, PER * 2 + 2, PER * 3 + 4, PER + 3, PER * 3 + 0, PER * 3 + 1, 0]) {
-    const b = bugs[i];
-    if (b) b.alive = false;
-  }
-  const shipX = Math.round(L.x0 + L.w * 0.44);
-  const target = bugs[PER + 2] as Bug;
-  const going = bugs[PER + 3] as Bug;
-  const spitter = bugs[PER * 3 + 3] as Bug;
-  return {
-    t: 12.3,
-    shipX,
-    bugs,
-    shots: [
-      { x: shipX, y: L.shipY - 9 },
-      { x: shipX, y: Math.round((target.y + L.shipY) / 2) },
-    ],
-    spits: [{ x: spitter.x + 4, y: Math.round(spitter.y + (L.shipY - spitter.y) * 0.45) }],
-    bursts: [{ x: going.x + 5, y: going.y + 4, t: 0.3, seed: 7 }],
-    stars: sky(d),
-    hits: 1,
-    say: `${bugs.filter((b) => b.alive).length} BUGS LOOSE`,
-    ship: true,
-    frame: null,
-  };
-}

@@ -1,7 +1,7 @@
 ---
 // The nav strip (DESIGN.md "Nav strip"), the owner's pick of three stills: the page's own header, rule and type
-// across the top (RON on the left, the sections in the middle, the kill switch on the right, after their sketch), and
-// only the switches drawn in the arm's ink (src/scripts/strip/ink-svg.ts), hanging under the rule where the arm
+// across the top (the logo on the left, the sections in the middle, the kill switch on the right, after their sketch), and
+// only the switches drawn in the arm's ink (src/scripts/strip/hardware.ts), hanging under the rule where the arm
 // works. The arm does every click: a visitor's click is only the order, and the claw presses the switch with a rod
 // that slides out of its centre (src/scripts/strip). Kill is a push button like the sections', behind a
 // guard plate: a click has the arm swing the guard aside, the next has it press the button (and the page asks first,
@@ -9,13 +9,11 @@
 // with `bar`, the same strip without the hardware, for the bar that follows the page. With `away`, the bar of a page
 // without the arm (the 404, the specimen): its links go to the home page, Kill takes you to the arm there (?kill, and
 // the arm swings the guard aside), and with no arm to reach up to them the sections sit a little right of the middle
-// at every width. The name is the RON wordmark (data-show: l the TA mark, w the wordmark; the draft page's switchboard
-// changes it). With `hw`, the home page's bar hangs the hardware too, shown only on the views that have an arm of their
+// at every width. The way home is the logo. With `hw`, the home page's bar hangs the hardware too, shown only on the views that have an arm of their
 // own to press it, out of view until a switch is clicked (Work's and the Lab's, src/scripts/reach).
 import Mark from './Mark.astro';
-import Ron from './Ron.astro';
 import { sections } from '../data/sections';
-import { BUTTON, GUARD, button, killSwitch, plateBox } from '../scripts/strip/ink-svg';
+import { BUTTON, GUARD, button, killSwitch, plateBox } from '../scripts/strip/hardware';
 import { url } from '../lib/url';
 
 interface Props {
@@ -34,10 +32,9 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
 ---
 
 <div class:list={['strip', { bar, away }]} data-strip={bar ? 'bar' : 'hero'}>
-  <a class="ident spot" href={away ? url() : '#top'} data-spot="nav" data-show="w" data-strip-top>
-    <span class="m-logo"><Mark size="var(--strip-mark)" /></span>
-    <span class="m-word"><Ron size="var(--strip-word)" /></span>
-    <span class="m-name">Ron Araneta</span>
+  <a class="ident" href={away ? url() : '#top'} data-strip-top>
+    <Mark size="var(--strip-word)" />
+    <span class="sr-only">Ron Araneta</span>
   </a>
   <nav class="secs" aria-label="Sections">
     <span class="tag" aria-hidden="true">Sections</span>
@@ -105,7 +102,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
 </div>
 
 <style>
-  /* RON at the left; the sections in the middle and the kill switch at the far right. The strip ends where the arm
+  /* The logo at the left; the sections in the middle and the kill switch at the far right. The strip ends where the arm
      still reaches Kill (on the widest screens, and on short wide ones, where the arm is small for the width). From
      desktop width, and on any landscape screen from tablet width (where the arm's size is set by the height, so a
      centred row sits too close above its shoulder), the sections sit where the arm pushes up under them best: the first
@@ -129,8 +126,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
     justify-self: start;
     align-self: center;
     color: var(--c-text);
-    font-weight: 600;
-    text-decoration: none;
+    line-height: 0;
   }
   .secs {
     display: flex;
@@ -279,9 +275,30 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
     outline: var(--focus-width) solid var(--c-text);
     outline-offset: calc(var(--focus-width) * -1);
   }
+  /* Kill, shut and safe, stands back: its name and its hardware in the secondary grey, so the sections read first. Under
+     the pointer or the keyboard, and armed, it is as bright as they are. */
+  .kill[data-state='safe'] .kbtn,
+  .away .kbtn {
+    --kill-ink: var(--c-muted);
+  }
+  .kbtn .name {
+    color: var(--kill-ink, var(--c-text));
+    font-weight: 400;
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+  .kbtn .ink :global(:is(.p-ink, .p-band)) {
+    fill: var(--kill-ink, var(--c-text));
+    transition: fill var(--dur-fast) var(--ease-out);
+  }
+  .kill .kbtn:focus-visible {
+    --kill-ink: var(--c-text);
+  }
   @media (hover: hover) and (pointer: fine) {
-    .sw:hover .name {
+    li .sw:hover .name {
       color: var(--c-muted);
+    }
+    .kill .kbtn:hover {
+      --kill-ink: var(--c-text);
     }
   }
   /* The hardware hangs from the rule, centred under its name, at the arm's scale. */
@@ -293,35 +310,9 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
     max-inline-size: none;
     block-size: auto;
     overflow: visible;
-    fill: none;
-    stroke: var(--c-text);
-    stroke-linecap: round;
-    stroke-linejoin: round;
   }
   .button {
     inline-size: calc(var(--ink-button-w) * var(--k));
-  }
-  .ink :global(.line) {
-    stroke-width: 1.4;
-  }
-  .ink :global(.fine) {
-    stroke-width: 0.8;
-  }
-  .ink :global(.hatch) {
-    stroke-width: 0.55;
-    opacity: var(--arm-hatch-o);
-  }
-  .ink :global(.fill) {
-    fill: var(--c-ground);
-    stroke: none;
-  }
-  /* The guard's warning stripes: bands of close hatching. Its pin's head. */
-  .ink :global(.stripe) {
-    stroke-width: 0.5;
-  }
-  .ink :global(.pin) {
-    fill: var(--c-text);
-    stroke: none;
   }
   /* The bar's strip: no hardware, so no room under it. */
   .bar .tag {
@@ -339,47 +330,6 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
   @media (width < 48rem), (width < 64rem) and (orientation: portrait) {
     .tag {
       display: none;
-    }
-  }
-</style>
-
-<style is:global>
-  /* The marks in a place (.spot, data-show): the TA mark (l), the RON wordmark (w), both, or neither, when the name is
-     shown in type. Shown marks leave the name for screen readers. */
-  .spot {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .spot .m-logo,
-  .spot .m-word {
-    display: none;
-    line-height: 0;
-  }
-  .spot[data-show~='l'] .m-logo,
-  .spot[data-show~='w'] .m-word {
-    display: inline-block;
-  }
-  .spot:is([data-show~='l'], [data-show~='w']) .m-name {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* Phones: the header shows a mark only; with neither chosen, the TA mark stands in. */
-  @media (width < 48rem) {
-    [data-spot='nav'] .m-name {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    [data-spot='nav'][data-show=''] .m-logo {
-      display: inline-block;
     }
   }
 </style>

@@ -1,123 +1,82 @@
 ---
-// Work (DESIGN.md "Work, centered"): the projects (src/data/missions.ts). The owner, after an index and a write-up:
-// "reference Andrej Karpathy's layout, his feels more centered and direct, no design. I want a similar feel with
-// minimal design." So: one narrow column in the middle, read top to bottom like a page of notes. Each project is a few
-// plain lines: when and its state, its name (a link once there is somewhere to go), a picture, what it is, the facts as
-// sentences, and its links inline. No boxes, no columns, nothing to open. The bar's switches here are pressed by Work's
-// own arm, let down out of the bar (src/scripts/reach). Anything passed in goes at its end, full width (the section's
-// ending). Owner-supplied facts only; the rest stays [PLACEHOLDER].
+// Work (DESIGN.md "The machine on the bench"): the workshop wall. Each project hangs from the rail as a thing you would
+// find there, its name and its one line under it; the pointer swings it as it passes, a hand takes it down and throws it,
+// a click opens its window. Scroll, and the strings go (src/scripts/world/wall.ts). One screen: three projects, seen and
+// read at once. The Work view's own arm works over it, out of the bar (src/scripts/reach).
+import Thing from './Thing.astro';
 import { missions } from '../data/missions';
-import Shot from './Shot.astro';
+import type { ThingId } from '../scripts/world/things';
+
+// Where each hangs: across the wall, and its string's length, shares of the screen; wide, then on a phone.
+const at: Record<string, [string, string]> = {
+  thwip: ['0.2 0.1', '0.25 0.03'],
+  'abante-minds': ['0.49 0.05', '0.74 0.05'],
+  orbit: ['0.79 0.15', '0.5 0.44'],
+};
+const tools: { thing: ThingId; k: number; at: [string, string] }[] = [
+  { thing: 'spanner', k: 0.8, at: ['0.055 0.05', ''] },
+  { thing: 'gear', k: 0.9, at: ['0.345 0.4', ''] },
+  { thing: 'tape', k: 0.85, at: ['0.635 0.46', ''] },
+  { thing: 'driver', k: 0.85, at: ['0.955 0.04', ''] },
+];
+const size: Record<string, number> = { handheld: 1.08, lamp: 1.08, satellite: 0.92 };
 ---
 
-<section class="work" id="work" aria-labelledby="work-title">
-  <div class="col">
-    <h2 id="work-title">Work</h2>
-    <p class="intro">{missions.length} projects.</p>
-    <ol class="entries">
-      {
-        missions.map((m, i) => (
-          <li id={`m-${m.id}`}>
-            <article aria-labelledby={`w-${m.id}`}>
-              <p class="when">
-                <span>[YEAR]</span>
-                <span class="state">
-                  <span class:list={['dot', { live: m.live }]} aria-hidden="true" />
-                  {m.status}
-                </span>
-              </p>
-              <h3 id={`w-${m.id}`}>{m.repo ? <a href={m.repo}>{m.name}</a> : m.name}</h3>
-              <Shot seed={i + 51} />
-              <p>{m.line}</p>
-              <p class="facts">
-                <span>Role: {m.role}.</span> <span>Stack: {m.stack}.</span> <span>Outcome: {m.outcome}.</span>
-              </p>
-              <p class="links">
-                {m.repo ? <a href={m.repo}>repository</a> : <span class="todo">[PLACEHOLDER] repository{m.alias ? ` (${m.alias})` : ''}</span>}
-                <span aria-hidden="true"> · </span>
-                <span class="todo">[PLACEHOLDER] demo</span>
-              </p>
-            </article>
-          </li>
-        ))
-      }
-    </ol>
-  </div>
-  <slot />
+<section class="wall" id="work" data-wall aria-labelledby="work-title">
+  <h2 class="big" id="work-title">Work</h2>
+  <p class="how label" aria-hidden="true">Click one to open it. Swing it, take it down, throw it.</p>
+  <div class="rail" aria-hidden="true"></div>
+  <svg class="strings" data-strings aria-hidden="true" focusable="false"></svg>
+  {tools.map((t) => <Thing of="wall" id={t.thing} thing={t.thing} k={t.k} data-at={t.at[0]} data-at-small={t.at[1]} />)}
+  <ul class="projects" role="list">
+    {missions.map((m) => <li><Thing of="wall" id={m.id} thing={m.thing} k={size[m.thing]!} name={m.name} line={m.line} data-at={at[m.id]![0]} data-at-small={at[m.id]![1]} data-opens={m.id} /></li>)}
+  </ul>
 </section>
 
 <style>
-  /* Under the bar. The column: about a page of a book wide, in the middle, its own margins on a phone. */
-  .work {
-    padding-block-start: calc(var(--bar-h) + var(--space-8));
+  .wall {
+    position: relative;
+    block-size: 100svh;
+    overflow: clip;
+    user-select: none;
+    -webkit-user-select: none;
   }
-  .col {
-    inline-size: min(100% - 2 * var(--margin), var(--col-read));
-    margin-inline: auto;
-    line-height: var(--lh-body);
+  .big {
+    position: absolute;
+    inset: auto auto 0 var(--margin);
+    margin-block-end: var(--big-foot);
+    color: var(--c-strong);
+    pointer-events: none;
   }
-  h2 {
-    font-size: var(--step-4);
-    font-weight: var(--weight-display);
-    line-height: var(--lh-head);
-    letter-spacing: var(--track-head);
-  }
-  .intro {
-    margin-block: var(--space-2) var(--space-6);
+  .how {
+    position: absolute;
+    inset: calc(var(--rail-y) - var(--space-7)) auto auto var(--margin);
     color: var(--c-muted);
   }
-  .entries {
+  .rail {
+    position: absolute;
+    inset: calc(var(--rail-y) - var(--rail-h) / 2) 0 auto;
+    block-size: var(--rail-h);
+    border-block: var(--border-strong);
+    background: repeating-linear-gradient(115deg, var(--c-ground) 0 5px, var(--c-strong) 5px 6px);
+  }
+  .projects {
+    margin: 0;
     padding: 0;
     list-style: none;
-    border-block-start: var(--border);
   }
-  article {
-    display: grid;
-    gap: var(--space-3);
-    padding-block: var(--space-7);
+  @media (width < 48rem) {
+    .how {
+      display: none;
+    }
+    .projects :global(.tag) {
+      max-inline-size: 9.6rem;
+    }
   }
-  .entries > li + li {
-    border-block-start: var(--border);
-  }
-  .when {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-1) var(--space-4);
-    font-family: var(--font-mono);
-    font-size: var(--label-size);
-    color: var(--c-muted);
-  }
-  .state {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  h3 {
-    font-size: var(--step-2);
-    font-weight: var(--weight-strong);
-    line-height: var(--lh-head);
-  }
-  .facts {
-    color: var(--c-muted);
-  }
-  /* The picture as wide as the text and half as tall: a look at the thing, not a poster. */
-  article :global(.shot) {
-    aspect-ratio: 2 / 1;
-  }
-  a,
-  .todo {
-    color: var(--c-text);
-    text-decoration: underline;
-    text-underline-offset: var(--underline-offset);
-  }
-  .links a,
-  .links .todo {
-    display: inline-block;
-    padding-block: var(--space-2);
-  }
-  a:focus-visible {
-    outline: var(--focus-width) solid var(--c-text);
-    outline-offset: var(--focus-offset);
+  @media (scripting: none) {
+    .wall {
+      block-size: auto;
+      padding: calc(var(--bar-h) + var(--space-7)) var(--margin);
+    }
   }
 </style>

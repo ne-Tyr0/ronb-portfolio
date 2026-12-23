@@ -1,0 +1,147 @@
+---
+// One window (src/scripts/world/windows.ts): a bar to carry it by, and what is in it. Inline, it is part of the page and
+// has no Close. Without scripts it is simply there, in the page.
+interface Props {
+  id: string;
+  title: string;
+  inline?: boolean;
+  toy?: string;
+  folds?: number;
+  /** What the toy is, for a screen reader, and how to play it. */
+  what?: string;
+  size?: 'wide' | 'slim';
+}
+const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim' } = Astro.props;
+---
+
+<section
+  class:list={['win', size]}
+  id={inline ? undefined : `w-${id}`}
+  role={inline ? undefined : 'dialog'}
+  aria-labelledby={`wt-${id}`}
+  tabindex={inline ? undefined : -1}
+  data-win={id}
+  data-inline={inline ? '' : undefined}
+  hidden={!inline}
+>
+  <header data-grip>
+    <h3 class="label" id={`wt-${id}`}>{title}</h3>
+    {!inline && <button type="button" class="x label" data-close aria-label={`Close ${title}`}>Close</button>}
+  </header>
+  <div class="in">
+    {toy && <canvas data-toy={toy} data-folds={folds} tabindex="0" role="img" aria-label={what} />}
+    <div class="body"><slot /></div>
+  </div>
+</section>
+
+<style>
+  .win {
+    display: flex;
+    flex-direction: column;
+    border: var(--win-line) solid var(--c-text);
+    background: var(--c-ground);
+    box-shadow: var(--win-cast) var(--win-cast) 0 var(--win-shade);
+    will-change: transform;
+  }
+  .win[hidden] {
+    display: none;
+  }
+  .win:not([data-inline]) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    inline-size: min(var(--win-w), 100vw - 2 * var(--space-4));
+    max-block-size: calc(100svh - var(--bar-h) - 2 * var(--space-4));
+    pointer-events: auto;
+  }
+  .win.wide {
+    --win-w: min(var(--win-wide), (100svh - var(--bar-h) - var(--win-rest)) * 16 / 9);
+  }
+  .win:focus {
+    outline: 0;
+  }
+  header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: var(--touch);
+    padding-inline-start: var(--space-4);
+    border-block-end: var(--win-line) solid var(--c-text);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  header:active {
+    cursor: grabbing;
+  }
+  header .label {
+    color: inherit;
+  }
+  .win[data-top] header {
+    background: var(--c-text);
+    color: var(--c-ground);
+  }
+  h3 {
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--track-label);
+  }
+  .x {
+    align-self: stretch;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-4);
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .x:focus-visible {
+    outline-color: currentColor;
+    outline-offset: calc(var(--focus-offset) * -2);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .x:hover {
+      background: var(--crash-blue);
+      color: var(--c-text);
+    }
+  }
+  .in {
+    min-block-size: 0;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  canvas {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: none;
+    aspect-ratio: 16 / 9;
+    border-block-end: var(--win-line) solid var(--c-text);
+    touch-action: none;
+    cursor: crosshair;
+  }
+  canvas:focus-visible {
+    outline-offset: calc(var(--focus-offset) * -2);
+  }
+  .body {
+    padding: var(--space-4);
+  }
+  @media (width < 48rem) {
+    canvas {
+      aspect-ratio: 5 / 4;
+    }
+  }
+  @media (scripting: none) {
+    .win:not([data-inline]) {
+      position: static;
+      max-block-size: none;
+      margin-block: var(--space-5);
+    }
+    .win[hidden] {
+      display: flex;
+    }
+    .x,
+    canvas {
+      display: none;
+    }
+  }
+</style>

@@ -3,10 +3,11 @@
 // arm; Work, Lab and About are each a view of their own. Its header is the nav strip (DESIGN.md "Nav strip"): the arm
 // presses a switch, the door shuts over the view you are in, and it opens on the section (src/scripts/views.ts). Away
 // from home the bar that follows the page is the nav, and its switches go straight to the door. Kill, behind its
-// guard, asks first (KillAsk) and then crashes the site (Crash). No footer: each section ends on one quiet line
-// (Ending). The message form ends About; the hero's Say hello stamp, and #contact in a CV, open on it. The marks are
-// the draft switchboard's defaults: the RON wordmark in the header, the name in type in the hero, the TA mark at each
-// section's end, the intro and the tab. Work and the Lab each have an arm of their own, out of view, that comes out to
+// guard, asks first (KillAsk) and then crashes the site (Crash). The views are what is on a screen: scroll on Home, Work
+// or About and you back out of it, to the machine on the workshop bench it stands on (Desk), and the message to write
+// there; the hero's Say hello stamp, and #contact in a CV, go straight to it. Projects and pieces open as windows
+// (Windows). The marks: the TA logo in the header, the intro and the tab; the RON wordmark starts the name in the hero.
+// Work and the Lab each have an arm of their own, out of view, that comes out to
 // press the bar's switches there (src/scripts/reach); the Lab is a bench you move about (src/scripts/bench).
 import Base from '../layouts/Base.astro';
 import StripBar from '../components/StripBar.astro';
@@ -15,7 +16,8 @@ import Hero from '../components/Hero.astro';
 import Work from '../components/Work.astro';
 import Lab from '../components/Lab.astro';
 import About from '../components/About.astro';
-import Ending from '../components/Ending.astro';
+import Desk from '../components/Desk.astro';
+import Windows from '../components/Windows.astro';
 import Stamp from '../components/Stamp.astro';
 import Door from '../components/Door.astro';
 import Intro from '../components/Intro.astro';
@@ -29,19 +31,20 @@ import Crash from '../components/Crash.astro';
   intro
 >
   <StripBar hw />
-  <main id="main" tabindex="-1">
-    <!-- Away from home the hero, and its h1, is out of reach: the page's name for screen readers there. -->
-    <h1 class="sr-only" data-page-name hidden>Ron Araneta</h1>
-    <Hero>
-      <Strip slot="top" />
-      <Stamp slot="call" />
-    </Hero>
-    <Work>
-      <Ending of="Work" />
-    </Work>
-    <Lab />
-    <About />
-  </main>
+  <Desk>
+    <main id="main" tabindex="-1">
+      <!-- Away from home the hero, and its h1, is out of reach: the page's name for screen readers there. -->
+      <h1 class="sr-only" data-page-name hidden>Ron Araneta</h1>
+      <Hero>
+        <Strip slot="top" />
+        <Stamp slot="call" />
+      </Hero>
+      <Work />
+      <Lab />
+      <About />
+    </main>
+  </Desk>
+  <Windows />
   <svg class="reach" data-reach aria-hidden="true" focusable="false"></svg>
   <Door />
   <Intro />
@@ -54,6 +57,17 @@ import Crash from '../components/Crash.astro';
   import { sections } from '../data/sections';
   startViews(sections);
   import '../scripts/strip/index';
+  import { startDesk } from '../scripts/world/desk';
+  import { startWindows } from '../scripts/world/windows';
+  import { startWall } from '../scripts/world/wall';
+  import { startBits } from '../scripts/world/bits';
+  import { startScope } from '../scripts/world/scope';
+  startWindows();
+  startWall(document.querySelector<HTMLElement>('[data-wall]')!);
+  const about = document.querySelector<HTMLElement>('[data-about]')!;
+  startBits(about);
+  startScope(about);
+  startDesk(document.querySelector<HTMLElement>('[data-desk]')!);
 
   // Work's and the Lab's arms, and the Lab's bench: loaded while the page is idle, or at once on the way to either.
   const root = document.documentElement;
@@ -80,15 +94,20 @@ import Crash from '../components/Crash.astro';
 </script>
 
 <style>
+  main {
+    position: relative;
+    outline: 0;
+  }
   /* One view at a time. The home view, hidden, keeps its size out of sight (the arm keeps its measure); the
      sections leave the page. Each section fills at least the screen the door opens on. */
   :global(html[data-view] [data-off]) {
     display: none;
   }
-  :global(html[data-view] .hero[data-arm][data-off]) {
-    display: grid;
+  :global(html[data-view] [data-run][data-off]) {
+    display: block;
     position: absolute;
     inset: 0 0 auto;
+    block-size: 100svh;
     visibility: hidden;
   }
   :global(html[data-view] :is(#work, #lab, #about)) {
@@ -116,25 +135,5 @@ import Crash from '../components/Crash.astro';
     block-size: 100%;
     overflow: visible;
     pointer-events: none;
-    fill: none;
-    stroke: none;
-  }
-  .reach :global(:is(.line, .fine, .hatch)) {
-    stroke: var(--c-text);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .reach :global(.line) {
-    stroke-width: var(--arm-ink-w);
-  }
-  .reach :global(.fine) {
-    stroke-width: var(--arm-ink-echo);
-  }
-  .reach :global(.hatch) {
-    stroke-width: var(--arm-ink-hatch);
-    opacity: var(--arm-hatch-o);
-  }
-  .reach :global(.fill) {
-    fill: var(--c-ground);
   }
 </style>

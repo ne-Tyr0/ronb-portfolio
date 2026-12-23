@@ -99,12 +99,6 @@ export class Wave {
     this.place();
   }
 
-  /** The entry over at once: every bug in its place in the formation, at rest (a cut flew them there itself). */
-  arrive(): void {
-    this.wave = Math.max(0, this.wave);
-    this.place();
-  }
-
   get alive(): number {
     return this.g.bugs.reduce((n, b) => n + (b.alive ? 1 : 0), 0);
   }

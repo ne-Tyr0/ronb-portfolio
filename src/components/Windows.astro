@@ -1,0 +1,141 @@
+---
+// Every window of the site (DESIGN.md "The machine on the bench"): the projects, opened from the hero, Work's wall or the
+// bench, and the Lab's pieces. They lie over the page, under the bar. Facts the owner has not given yet are placeholders;
+// a line marked [DRAFT] is a stand-in, to be replaced before the site is published.
+import Window from './Window.astro';
+import { missions } from '../data/missions';
+import { games, skills } from '../data/experiments';
+import { entries } from '../data/logbook';
+
+const gameToys = [
+  { toy: 'sling', what: 'A small game. Pull the probe back and let go, and the planet bends its way. Space or Enter does it too.', play: 'Pull the probe back, let go.' },
+  { toy: 'lander', what: 'A small game. Hold to burn, and come down softly on the pad. Space or Enter does it too.', play: 'Hold to burn. Land softly.' },
+];
+const folds = [6, 4, 10];
+---
+
+<div class="windows" data-windows>
+  {
+    missions.map((m) => (
+      <Window id={m.id} title={m.name} toy={m.toy} what={`A stand-in toy for ${m.name}. ${m.play}`}>
+        <div class="top">
+          <p class="line">{m.line} <span class="label soft">[DRAFT]</span></p>
+          <p class="label soft play">{m.play}</p>
+        </div>
+        <dl class="facts label">
+          <div><dt>Status</dt><dd>{m.status}</dd></div>
+          <div><dt>Role</dt><dd>{m.role}</dd></div>
+          <div><dt>Made with</dt><dd>{m.stack}</dd></div>
+          <div><dt>Result</dt><dd>{m.outcome}</dd></div>
+        </dl>
+        {m.repo && <a class="label" href={m.repo}>See the code</a>}
+      </Window>
+    ))
+  }
+  {
+    games.map((g, i) => (
+      <Window id={`game-${i + 1}`} title="Web game" toy={gameToys[i % 2]!.toy} what={gameToys[i % 2]!.what}>
+        <div class="top"><p class="line">{g.title}</p><p class="label soft play">{gameToys[i % 2]!.play}</p></div>
+        <p class="label soft">Stand-in, until the real game is here</p>
+      </Window>
+    ))
+  }
+  {
+    folds.map((n, i) => (
+      <Window id={`post-${i + 1}`} title="Creative post" toy="pen" folds={n} what="A sheet to draw on. Each line is repeated all round.">
+        <div class="top"><p class="line">[PLACEHOLDER] Post</p><p class="label soft play">Draw on it.</p></div>
+        <p class="label soft">Stand-in, until the real post is here</p>
+      </Window>
+    ))
+  }
+  {
+    skills.map((s, i) => (
+      <Window id={`skill-${i + 1}`} title="Claude skill">
+        <p class="line">{s.name} Skill name</p>
+        <p class="say">{s.description}</p>
+        <p class="label soft">Planned, open source</p>
+      </Window>
+    ))
+  }
+  <Window id="log" title="Logbook">
+    <ul class="log" role="list">
+      {entries.map((e) => <li><span class="label soft">{String(e.no).padStart(2, '0')} {e.date}</span><p class="line">{e.title}</p><p class="say">{e.summary}</p></li>)}
+    </ul>
+  </Window>
+</div>
+
+<style>
+  .windows {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-win);
+    overflow: clip;
+    pointer-events: none;
+  }
+  .top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+  .line {
+    font-size: var(--step-1);
+    font-weight: var(--weight-display);
+    line-height: 1.25;
+    letter-spacing: var(--track-head);
+    text-wrap: balance;
+  }
+  .say {
+    margin-block: var(--space-2) var(--space-4);
+    line-height: var(--lh-snug);
+  }
+  .soft {
+    color: var(--c-muted);
+  }
+  .top + .soft {
+    margin-block-start: var(--space-3);
+  }
+  .play {
+    flex: none;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: var(--space-3) var(--space-5);
+    margin: var(--space-4) 0 0;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border);
+  }
+  .facts dt {
+    color: var(--c-muted);
+  }
+  .facts dd {
+    margin: 0;
+    color: var(--c-text);
+  }
+  .log {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .log .say {
+    margin-block-end: 0;
+  }
+  @media (width < 48rem) {
+    .top {
+      display: grid;
+      gap: var(--space-2);
+    }
+    .facts {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (scripting: none) {
+    .windows {
+      position: static;
+      padding-inline: var(--margin);
+    }
+  }
+</style>
