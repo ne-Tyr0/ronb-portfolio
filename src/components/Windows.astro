@@ -1,6 +1,6 @@
 ---
-// Every window of the site (DESIGN.md "The machine on the bench"): the projects, opened from the hero, Work's wall or the
-// bench, and the Lab's pieces. They lie over the page, under the bar. Facts the owner has not given yet are placeholders;
+// Every window of the site (DESIGN.md "The machine on the bench"): the projects, opened from Work's icons, and the Lab's
+// pieces. They are on the machine's screen, over the page and under the bar. Facts the owner has not given yet are placeholders;
 // a line marked [DRAFT] is a stand-in, to be replaced before the site is published.
 import Window from './Window.astro';
 import { missions } from '../data/missions';
@@ -66,10 +66,15 @@ const folds = [6, 4, 10];
 
 <style>
   .windows {
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    inset: 0 0 auto;
     z-index: var(--z-win);
+    block-size: 100svh;
     overflow: clip;
+    pointer-events: none;
+  }
+  /* Backed out of the screen, they are a picture. */
+  :global(html[data-out]) .windows > :global(.win) {
     pointer-events: none;
   }
   .top {

@@ -1,31 +1,22 @@
 ---
-// The machine on the bench (DESIGN.md "The machine on the bench"): the site is what is on a screen, and the screen stands
-// on the workshop's bench. The views are inside the glass. Scroll, and you back out of it: the page shrinks into its
-// monitor, what was in it falls out onto the bench, and the screen turns to one thing, a message to the owner, typed on
-// the bench's own keyboard or yours. That is every page's ending; the Lab, one full mat, has none. src/scripts/world/desk.ts.
+// The machine on the bench (DESIGN.md "The machine on the bench"): the site is what is on a screen. The views are inside
+// its glass. Scroll, and you back out of it: the page shrinks into a wide monitor, and as it goes its pixels grow, turn
+// over from the bottom up and come back as one thing, a message to the owner (src/scripts/world/pixels.ts), typed on the
+// bench's own keyboard or yours. That is every page's ending; the Lab, one full mat, has none. src/scripts/world/desk.ts.
 // On a phone there is no keyboard to draw: the phone has its own. While forwarding is on hold (src/data/transmit.ts) the
 // form says so and sends nothing.
 import Letters from './Letters.astro';
-import Thing from './Thing.astro';
 import { channels, endpoint } from '../data/transmit';
-import { missions } from '../data/missions';
-import type { ThingId } from '../scripts/world/things';
 
 const live = Boolean(endpoint);
 const rows = [[...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM']];
-// What lands on the bench: from which side of the screen it comes out, how soon, how hard.
-const falls: { id: string; thing: ThingId; k: number; from: string; name?: string; opens?: string }[] = [
-  ...missions.map((m, i) => ({ id: m.id, thing: m.thing as ThingId, k: [0.6, 0.62, 0.5][i]!, from: ['0.12 0 -520', '0.24 0.3 -330', '0.86 0.12 560'][i]!, name: m.name, opens: m.id })),
-  { id: 'gear', thing: 'gear', k: 0.7, from: '0.78 0.42 420' },
-  { id: 'tape', thing: 'tape', k: 0.62, from: '0.2 0.55 -240' },
-  { id: 'spanner', thing: 'spanner', k: 0.62, from: '0.9 0.6 300' },
-];
-// The signs: across, their string's length (shares of the room), on a wide bench and on a phone.
+// The signs, in the room either side of the screen: which side, and their string's length, a share of the room. On an
+// upright screen they hang under it: how far across, and how long.
 const hang: [string, string][] = [
-  ['0.085 0.18', '0.135 0.012'],
-  ['0.185 0.32', '0.38 0.075'],
-  ['0.825 0.32', '0.64 0.012'],
-  ['0.925 0.18', '0.885 0.075'],
+  ['-1 0.1', '0.135 0.012'],
+  ['-1 0.36', '0.38 0.075'],
+  ['1 0.1', '0.64 0.012'],
+  ['1 0.36', '0.885 0.075'],
 ];
 ---
 
@@ -33,7 +24,6 @@ const hang: [string, string][] = [
   <div class="room">
     <div class="cam" data-cam>
       <div class="bench" data-bench-back aria-hidden="true"></div>
-      <div class="front behind" data-behind></div>
       <div class="monitor" data-monitor aria-hidden="true"></div>
       <div class="glass" data-glass>
         <div class="pane" data-pane><slot /></div>
@@ -57,6 +47,7 @@ const hang: [string, string][] = [
           </form>
           <p class="note label" id="hello-note" data-note role="status">{live ? 'It is forwarded to me, so no address is shown here.' : 'Offline for now: this form can’t send yet.'}</p>
         </section>
+        <canvas class="pixels" data-pixels aria-hidden="true" hidden></canvas>
       </div>
 
       <div class="front" data-room>
@@ -78,7 +69,6 @@ const hang: [string, string][] = [
             </div>
           ))}
         </div>
-        {falls.map((f) => <Thing of="desk" loose id={f.id} thing={f.thing} k={f.k} name={f.name} data-from={f.from} data-opens={f.opens} />)}
       </div>
     </div>
   </div>
@@ -128,20 +118,32 @@ const hang: [string, string][] = [
     max-inline-size: none;
     overflow: visible;
   }
+  /* Wider than the page, which is in the middle of it: that shows only from the bench. Moved over, not placed: widened as
+     the page loads, it is no shift of the layout. */
   .glass {
     position: absolute;
-    inset: 0;
+    inset: 0 auto 0 0;
+    inline-size: calc(100% + 2 * var(--wide, 0px));
+    transform: translateX(calc(-1 * var(--wide, 0px)));
     z-index: 1;
     overflow: clip;
     background: var(--c-ground);
+  }
+  .pane {
+    position: absolute;
+    isolation: isolate;
+    inset: 0 auto auto 0;
+    inline-size: calc(100% - 2 * var(--wide, 0px));
+    transform: translateX(var(--wide, 0px));
   }
   /* All of the room but the screen is out of the picture until you back out: nothing to paint. */
   .cam:not([data-on]) :is(.bench, .monitor, .front) {
     visibility: hidden;
   }
 
-  /* The message, over the page on the same glass: a wipe from the bottom up. */
+  /* The message, over the page on the same glass. */
   .hello {
+    --glass-w: calc(100vw + 2 * var(--wide, 0px));
     position: absolute;
     inset: 0;
     display: grid;
@@ -150,17 +152,18 @@ const hang: [string, string][] = [
     padding: calc(var(--bar-h) + var(--hello-pad) * 0.5) var(--hello-pad) var(--hello-pad);
     background: var(--c-ground);
     color: var(--c-text);
-    clip-path: inset(100% 0 0);
-    transition: clip-path var(--dur-wipe) var(--ease-in-out);
-  }
-  .hello[data-on] {
-    clip-path: inset(0);
   }
   .hello:not([data-on]) {
+    opacity: 0;
     pointer-events: none;
   }
+  .pixels {
+    position: absolute;
+    inset: 0 auto auto 0;
+    max-inline-size: none;
+  }
   .say {
-    --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
+    --lh: calc((var(--glass-w) - 2 * var(--hello-pad)) / 6.22);
     display: flex;
     flex-wrap: wrap;
     gap: calc(var(--lh) * 0.12) calc(var(--lh) * 0.34);
@@ -237,14 +240,9 @@ const hang: [string, string][] = [
   .front {
     position: absolute;
     inset: 0;
+    z-index: 2;
     transform-origin: 0 0;
     pointer-events: none;
-  }
-  .front:not(.behind) {
-    z-index: 2;
-  }
-  .front > :global(.thing) {
-    pointer-events: auto;
   }
   .signs {
     margin: 0;
@@ -357,7 +355,7 @@ const hang: [string, string][] = [
       display: none;
     }
     .say {
-      --lh: calc((100vw - 2 * var(--hello-pad)) / 3.65);
+      --lh: calc((var(--glass-w) - 2 * var(--hello-pad)) / 3.65);
     }
     .form {
       grid-template-columns: minmax(0, 1fr);
@@ -370,7 +368,7 @@ const hang: [string, string][] = [
   /* Short screens: the title gives its room to the message. */
   @media (width < 48rem) and (height < 48rem) {
     .say {
-      --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
+      --lh: calc((var(--glass-w) - 2 * var(--hello-pad)) / 6.22);
     }
   }
   @media (width >= 48rem) and (height < 30rem) {
@@ -401,7 +399,7 @@ const hang: [string, string][] = [
       display: none;
     }
     .hello {
-      clip-path: none;
+      opacity: 1;
       pointer-events: auto;
     }
   }

@@ -2059,7 +2059,7 @@ Measured in the browser on a hand-like sweep: worst jump of the tip off its own 
 - Manual: machines on paper that pull apart; pages fold over by the corner; the back cover has a paper plane to throw.
 A slider sets the lettering's size, each world is rated, and a card asks for the pick, the ending, how alive, the arm, and what to drop.
 
-## The machine on the bench (2026-12-23, not pushed)
+## The machine on the bench (2026-12-23, pushed as db891a4; objects and wipe replaced, see "The screen, simpler")
 
 The owner's answers to the vibe test: Workshop and Machine combined ("the ultimate version ... but don't make it
 overwhelming"), Manual out; things to throw, drawn objects for projects, live toys inside them, windows to drag; letters at
@@ -2088,3 +2088,29 @@ A bar button pressed from the bench is pressed there (the first build went back 
 
 Code: src/scripts/world/ (bodies: the physics; things: the drawings; windows, toys, wall, desk, shelf, bits, scope).
 The toys and the project lines are stand-ins, marked [DRAFT] or [PLACEHOLDER].
+
+## The screen, simpler (2026-12-23, pushed)
+
+The owner's verdict on the bench: "make the footer monitor wider (if better), remove the objects that pop out in footer,
+bring back the icons from machine into work ... remove objects that serve no value in hero like the ragdoll objects ...
+make the monitor pixelate into transitioning, or like that retro feel". Then: icons "similar to the one during vibe test but
+make it better 100x and minimal", and "for footer mix mosaic and dissolve". Loose objects are out for good: they had
+nothing to do with the work.
+
+- **Work** is a screen with three line icons and one window open already (THWIP, playable), so nobody meets an empty page.
+  Each icon acts out its project once when pointed at: the swinger swings; the arrow in Abante Minds' own logo (supplied by
+  the owner, the solid mono version, its exact shapes) flies out behind the brain and climbs in again from the foot of the
+  A; the satellite goes round, behind the planet and in front. Bodies turn the site's blue, the name inverts, and a small
+  square by a name says its window is open. Upright screens have the icons in a row, the window under them.
+- **Hero**: the arm and the name, nothing else. The arm's carrying code is gone; its movement is untouched.
+- **The ending**: the monitor is wide (up to 2.15 to 1) and bigger. The glass really is wider than the page: it goes on past
+  the page's sides, which are the same dark ground, so it shows only from the bench. The signs hang in the room either side.
+- **Mosaic and dissolve**: one wave, bottom to top, in an old screen's dither order. Each square coarsens from the page (4, 8,
+  16, 32, 64 px), flips to the message's colour with a lit step, and sharpens back into SAY HELLO. It is tied to the scroll:
+  it stops where you stop and plays back the way it came. The page's squares are the real page, drawn small once at the
+  start (src/scripts/world/picture.ts); after that only squares that change are drawn (pixels.ts). With the CPU slowed four
+  times it keeps 60 fps, with one frame of 50 to 170 ms as it starts. Still mode cuts.
+- About's little drawings no longer fall out as you leave. Its facts window can now be dragged: it used to jump down onto the
+  telescope at the first resize or drag, on the live site too.
+
+Code: work.ts, picture.ts, pixels.ts, desk.ts; things, mount, wall, shelf and Thing.astro are deleted.

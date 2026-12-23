@@ -7,8 +7,7 @@
 import { sheet } from '../data/profile';
 import Window from './Window.astro';
 import { ink, ring, rng, rough } from '../scripts/rough';
-import { Pen, rect, type Pt } from '../scripts/pen';
-import { cut } from '../scripts/world/things';
+import { cut, Pen, rect, type Pt } from '../scripts/pen';
 
 /** The drawings, on a 100 square. */
 const solid = (pts: Pt[]): string => ink(`M${pts.map((p) => p.join(' ')).join('L')}Z`, 'fill') + ink(rough(rng(pts.length * 41 + 7), pts, { closed: true, jit: 1, over: 2 }));

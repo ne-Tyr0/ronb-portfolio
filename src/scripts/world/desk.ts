@@ -1,21 +1,15 @@
 // Backing out of the screen (src/components/Desk.astro). The camera stands at the glass at the top of the page and at the
-// bench at its end; it follows the scroll with some weight, zooming evenly (each step back is the same share). Half way
-// the screen is wiped to the message, and what was in it drops out from behind the monitor. On the bench everything has
-// weight: throw it, knock the signs, drop it on the keys. In still mode there is no way between: the page, then the bench.
-import { Pen, rect } from '../pen';
-import { World, isStill, type Body } from './bodies';
-import { nums, scaleOf, shape, things } from './mount';
-import { cut } from './things';
-import { openWindow } from './windows';
+// bench at its end; it follows the scroll with some weight, zooming evenly (each step back is the same share). On the way
+// the page's pixels turn into the message (pixels.ts). The monitor is wider than the page: its glass goes on past the
+// page's sides, which shows only once you are back from it. In still mode there is no way between: the page, then the bench.
+import { cut, Pen, rect } from '../pen';
+import { nums, World, isStill, type Body } from './bodies';
+import { Pixels } from './pixels';
 
 const root = document.documentElement;
-type Watch = (at: number) => void;
-const watch = new Set<Watch>();
-/** Told how far back the camera is, 0 at the glass to 1 at the bench, each time it moves. */
-export const onBack = (fn: Watch): void => void watch.add(fn);
-
-const WIPE = 0.44;
-const DROP = 0.5;
+// The part of the way the pixels take.
+const FROM = 0.05;
+const TO = 0.76;
 const PULL = 6.5; // how quickly the camera catches up with the scroll, per second
 
 export function startDesk(desk: HTMLElement): void {
@@ -24,10 +18,10 @@ export function startDesk(desk: HTMLElement): void {
   const pane = $('[data-pane]');
   const hello = $('[data-hello]');
   const front = $('[data-room]');
-  const behind = $('[data-behind]');
   const kb = $('[data-kb]');
   const monitor = $('[data-monitor]');
   const back = $('[data-bench-back]');
+  const pixels = new Pixels($<HTMLCanvasElement>('[data-pixels]'), $('[data-glass]'), pane, hello);
   const still = isStill();
   let W = 0;
   let H = 0;
@@ -47,34 +41,15 @@ export function startDesk(desk: HTMLElement): void {
     g: 2600,
     strings: front.querySelector<SVGSVGElement>('[data-strings]'),
     brush: 0.02,
-    // Clear of the screen, a thing is in front of all of it from then on.
-    before: () => {
-      for (const b of goods) if (b.el.parentElement === behind && !b.off && (b.down || Math.abs(b.x - W / 2) - b.hw > (W * S) / 2 + 26)) front.append(b.el);
-    },
-    // Something landing on the keyboard presses what it lands on.
-    hit: (a, b, v, x, y) => {
-      if (b || a.sign || v < 260 || Math.abs(y - kb.offsetTop) > 3) return;
-      dip(keys.find((k) => k.offsetTop < 4 && x > kb.offsetLeft + k.offsetLeft && x < kb.offsetLeft + k.offsetLeft + k.offsetWidth));
-    },
-    click: (b) => {
-      if (b.el.dataset.opens) openWindow(b.el.dataset.opens, b.el);
-    },
   });
-  const all = things(world);
-  let goods = all;
-  const signs: Body[] = [...front.querySelectorAll<HTMLElement>('[data-sign]')].map((el) => world.add(el, [], [0, 0], 1, true));
-  let out = false;
-  let timers: number[] = [];
+  const signs: Body[] = [...front.querySelectorAll<HTMLElement>('[data-sign]')].map((el) => world.add(el, [], [0, 0]));
 
   function lay(): void {
     W = desk.clientWidth;
     H = innerHeight;
     if (!W) return;
     const slim = W < 768;
-    world.apart = slim;
-    few = slim || W < H;
     const wide = !slim && W > H;
-    S = slim ? 0.64 : wide ? 0.48 : 0.52;
     // Clear of what hangs from the bar on Work, for the arm there.
     // Measured from the bar itself, which may still be on its way in.
     const strip = document.querySelector<HTMLElement>('[data-strip="bar"]');
@@ -82,100 +57,59 @@ export function startDesk(desk: HTMLElement): void {
     const hung = Math.max(0, ...[...(strip?.querySelectorAll('.ink') ?? [])].map((e) => e.getBoundingClientRect()).map((r) => (r.width ? r.bottom - barTop : 0)));
     Y = slim ? Math.max(92, hung + 23) : Math.max(96, hung + 40);
     const drop = slim ? 26 : 40; // the monitor's chin
-    const foot = Y + S * H + drop + 22;
+    const side = Math.max(...signs.map((b) => (b.el.firstElementChild as HTMLElement).offsetWidth));
+    const e = slim ? 13 : 26; // and its rim
+    // As big as leaves the keys their room, and as wide as leaves the signs theirs.
+    const under = wide || slim ? 0 : H * 0.16; // an upright screen's signs, over the keys
+    S = slim ? 0.64 : Math.max(0.4, Math.min(wide ? 0.6 : 0.5, (H - Y - drop - 66 - under - 3 * (H < 800 ? 50 : 62)) / H));
+    const w = slim ? W * S : wide ? Math.max(W * S, Math.min(W - 2 * (side + e + 40), H * S * 2.15)) : Math.max(W * S, W - 2 * (e + 28));
+    const past = (w / S - W) / 2; // how far the glass goes on past the page, either side
+    desk.style.setProperty('--wide', `${past.toFixed(1)}px`);
+    pixels.stale();
+    const foot = Y + S * H + drop + 22 + under;
     const kw = Math.min(66, (W - 80) / 11.4);
     const kg = 8;
     const kh = Math.max(40, Math.min(58, (H - 26 - foot - 18) / 3 - kg));
     const fx = (W * (1 - S)) / 2;
-    for (const l of [front, behind]) l.style.transform = `translate(${-fx / S}px, ${-Y / S}px) scale(${1 / S})`;
+    front.style.transform = `translate(${-fx / S}px, ${-Y / S}px) scale(${1 / S})`;
     kb.style.cssText = `--kw:${kw}px;--kh:${kh}px;--kg:${kg}px;inline-size:${kw * 10 + kg * 9}px;left:${(W - (kw * 10 + kg * 9)) / 2}px;top:${foot + 18}px`;
 
     // The monitor, in the pixels it is finally seen at, and the line the bench ends on behind it.
     const p = new Pen(311, 'mon', { w: 2.2 });
-    const w = W * S;
     const h = H * S;
-    const e = slim ? 13 : 26;
     let s = p.part([[w / 2 - w * 0.13, h + drop], [w / 2 + w * 0.13, h + drop], [w / 2 + w * 0.17, h + drop + 22], [w / 2 - w * 0.17, h + drop + 22]], 1);
     s += p.hatch([[w / 2, h + drop], [w / 2 + w * 0.13, h + drop], [w / 2 + w * 0.17, h + drop + 22], [w / 2, h + drop + 22]], -0.8, 6);
     s += p.part(cut(-e, -e, w + e, h + drop, 14), 1.4) + p.hatch([[w + 4, -e + 12], [w + e - 2, -e + 14], [w + e - 2, h + drop - 14], [w + 4, h + drop - 4]], -0.8, 6) + p.sides(rect(-6, -6, w + 6, h + 6), 0.9);
     s += p.disc(w - 14, h + drop / 2 + 3, 5, 0.8, 0) + p.line([[6, h + drop / 2 + 3], [w * 0.18, h + drop / 2 + 3]], 0.9);
     const q = new Pen(313, 'ben', { w: 2 });
     const line = (y: number): string => q.line([[-fx, y], [-fx + W * 0.5, y], [-fx + W, y]], 1.1);
-    const box = (html: string): string => `<svg width="${w}" height="${h}" style="transform:scale(${1 / S});transform-origin:0 0" focusable="false">${html}</svg>`;
-    monitor.innerHTML = box(s);
+    const box = (html: string, x = 0): string => `<svg width="${w}" height="${h}" style="left:${-x}px;transform:scale(${1 / S});transform-origin:0 0" focusable="false">${html}</svg>`;
+    monitor.innerHTML = box(s, past);
     back.innerHTML = box(line(foot - Y));
 
-    // The things and the signs.
+    // The signs.
     world.w = W;
-    world.floor = H - (slim ? 8 : 14);
-    const K = slim ? 0.46 : scaleOf(W, H);
-    goods = few ? all.filter((b) => b.el.dataset.opens) : all;
-    for (const b of all) if (!goods.includes(b)) b.off = true;
-    for (const b of goods) shape(world, b, Number(b.el.dataset.k) * K);
+    world.floor = H + 400;
     for (const b of signs) {
       const a = b.el.firstElementChild as HTMLElement;
       const pw = a.offsetWidth;
       const ph = a.offsetHeight;
       const n = Math.max(1, Math.round(pw / ph));
       world.size(b, Array.from({ length: n }, (_, i) => [((i + 0.5) / n - 0.5) * pw, 0, ph / 2] as [number, number, number]), [pw, ph], 1);
-      const [x, len] = nums(slim ? b.el.dataset.atSmall : b.el.dataset.at) as [number, number];
-      // From the rail over a wide bench; on a phone from the monitor's chin.
-      b.ropes = [{ nx: x * W, ny: slim ? Y + h + drop : bar(), hx: 0, hy: -ph / 2, len: Math.max(8, len * H), on: true, p: 0 }];
-      b.x = x * W;
+      const [at, len] = nums(wide ? b.el.dataset.at : b.el.dataset.atSmall) as [number, number];
+      // Down the middle of the room beside the screen, the lower one's string behind the upper; or from its chin.
+      const gap = ((W - w) / 2 - e) / 2;
+      const x = wide ? (at < 0 ? gap : W - gap) : at * W;
+      const low = wide ? Math.max(0, hung + 14 - bar() - 0.1 * H) : 0; // all of them clear of the bar's hardware
+      b.ropes = [{ nx: x, ny: wide ? bar() : Y + h + drop, hx: 0, hy: -ph / 2, len: Math.max(8, len * H + low), p: 0 }];
+      b.x = x;
       b.y = b.ropes[0]!.ny + b.ropes[0]!.len + ph / 2;
       b.a = b.vx = b.vy = b.w = 0;
     }
-    world.solids = slim ? [] : [{ x0: kb.offsetLeft, y0: kb.offsetTop, x1: kb.offsetLeft + kb.offsetWidth, y1: world.floor + 200 }];
-    if (out) spill(true);
-    else gather();
     world.draw();
     if (at >= 0) shoot();
   }
   const bar = (): number => document.querySelector<HTMLElement>('[data-dbar]')?.offsetHeight ?? 56;
-
-  /** Behind the screen, out of sight. */
-  let few = false; // an upright screen's bench has room for the projects only
-  function gather(): void {
-    out = false;
-    timers.forEach(clearTimeout);
-    timers = [];
-    for (const b of goods) {
-      b.off = true;
-      b.down = false;
-      behind.append(b.el);
-    }
-    world.draw();
-  }
-  /** Out from behind it, one after another; at once, they already lie there. */
-  function spill(now = false): void {
-    out = true;
-    timers.forEach(clearTimeout);
-    const fx = (W * (1 - S)) / 2;
-    const go = (b: Body): void => {
-      const [x, , v] = nums(b.el.dataset.from) as [number, number, number];
-      b.off = false;
-      b.down = false;
-      b.x = fx + Math.max(b.hw * 0.6, Math.min(W * S - b.hw * 0.6, x * W * S));
-      b.y = Y + H * S * 0.55;
-      b.a = (Math.random() - 0.5) * 0.5;
-      b.vx = v * (W / 1440) * (W < 768 ? 1.6 : 1.25);
-      b.vy = -320;
-      b.w = (v / 520) * 2;
-      b.ropes = [];
-    };
-    if (now) {
-      goods.forEach(go);
-      front.append(...goods.map((b) => b.el));
-      world.settle(5);
-      return;
-    }
-    timers = goods.map((b) =>
-      window.setTimeout(() => {
-        go(b);
-        world.wake();
-      }, nums(b.el.dataset.from)[1]! * 1000),
-    );
-  }
 
   // ---- The camera.
   function shoot(): void {
@@ -186,13 +120,12 @@ export function startDesk(desk: HTMLElement): void {
     cam.toggleAttribute('data-on', away);
     // Under the glass's own transform at the glass, so nothing inside it is measured scaled.
     cam.style.transform = away ? `translate(${((W * (1 - k)) / 2).toFixed(2)}px, ${(fy * (1 - k)).toFixed(2)}px) scale(${k.toFixed(5)})` : '';
-    hello.toggleAttribute('data-on', at > WIPE);
+    const turned = still ? Number(at > 0.5) : Math.min(1, Math.max(0, (at - FROM) / (TO - FROM)));
+    pixels.at(turned);
+    hello.toggleAttribute('data-on', turned === 1);
     pane.style.pointerEvents = at > 0.03 ? 'none' : '';
     pane.style.visibility = at > 0.9 ? 'hidden' : '';
     root.toggleAttribute('data-out', at > 0.03);
-    if (at > DROP && !out) spill(still);
-    else if (at < DROP - 0.12 && out) gather();
-    for (const fn of watch) fn(at);
   }
   let raf = 0;
   let last = 0;

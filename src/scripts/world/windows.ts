@@ -1,7 +1,8 @@
 // The windows (src/components/Windows.astro): a project, or a piece on the Lab's mat, opens as a window with weight. It
 // grows out of the thing you clicked, is carried by its bar on a spring, tilts as it goes and glides on when let go; flung
 // off an edge, it is gone. Each has something live in it (toys.ts). Several can be open; Escape shuts the one in front.
-// Another view through the door shuts them all, and scrolling well away lets them drop.
+// Another view through the door shuts them all. They are on the machine's screen (Desk.astro): back out of it and they
+// shrink with it.
 import { isStill } from './bodies';
 import { fit, toy, type Toy } from './toys';
 import { time } from '../tokens';
@@ -25,7 +26,6 @@ interface Win {
   ty: number;
   toy: Toy | null;
   from: HTMLElement | null;
-  shut: (() => void) | null;
 }
 const FLING = 2300; // px/s: let go faster than this towards an edge, it leaves
 const root = document.documentElement;
@@ -34,16 +34,20 @@ let top = 1;
 let raf = 0;
 let last = 0;
 let slow = false;
-let openedAt = 0;
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const bar = (): number => document.querySelector<HTMLElement>('[data-dbar]')?.offsetHeight ?? 56;
 /** How far it may go: always some of its bar on the screen, under the nav. */
 const limits = (w: Win): [number, number, number, number] => {
   if (!w.inline) return [-w.w * 0.5, bar() + 4, innerWidth - w.w * 0.5, innerHeight - 56];
-  const p = w.el.offsetParent as HTMLElement;
-  const l = w.el.offsetLeft;
-  const t = w.el.offsetTop;
+  // Where it sits in its section, all of which it may be moved about.
+  const p = w.el.closest<HTMLElement>('main > section')!;
+  let l = 0;
+  let t = 0;
+  for (let e: HTMLElement | null = w.el; e && e !== p; e = e.offsetParent as HTMLElement | null) {
+    l += e.offsetLeft;
+    t += e.offsetTop;
+  }
   return [-l + 8, -t + bar() + 8, p.clientWidth - l - w.w - 8, p.clientHeight - t - w.h - 8];
 };
 const place = (w: Win): void => void (w.el.style.transform = `translate(${w.x.toFixed(1)}px, ${w.y.toFixed(1)}px) rotate(${w.tilt.toFixed(3)}deg)`);
@@ -111,45 +115,56 @@ function grow(w: Win, out: boolean): Animation | null {
     easing: getComputedStyle(root).getPropertyValue(out ? '--ease-out' : '--ease-in-out'),
   });
 }
+/** What opens it says whether it is open. */
+const lamp = (w: Win): void => {
+  for (const b of document.querySelectorAll(`[data-open="${w.id}"]`)) b.setAttribute('aria-expanded', String(w.open));
+};
 function done(w: Win): void {
   w.gone = false;
   w.open = false;
   w.el.hidden = true;
   delete w.el.dataset.top;
-  const s = w.shut;
-  w.shut = null;
-  s?.();
+  lamp(w);
 }
-/** Open a window out of an element; shut runs once it is closed. False if there is no such window. */
-export function openWindow(id: string, from: HTMLElement | null, shut?: () => void, focus = true): boolean {
+/** The lowest part of what hangs from the bar over the page. */
+const hung = (): number => Math.max(bar(), ...[...document.querySelectorAll('[data-strip="bar"] .ink')].map((e) => e.getBoundingClientRect()).map((r) => (r.width ? r.bottom : 0)));
+
+/** Open a window out of an element. quick: it is there at once; without focus the page keeps it. */
+export function openWindow(id: string, from: HTMLElement | null, { focus = true, quick = false } = {}): void {
   const w = wins.get(id);
-  if (!w) return false;
+  if (!w) return;
   const was = w.open && !w.gone;
   w.from = from;
-  w.shut = shut ?? null;
   w.open = true;
   w.gone = false;
   w.el.hidden = false;
   w.w = w.el.offsetWidth;
   w.h = w.el.offsetHeight;
   if (!was) {
-    // The middle of the screen, each new one a step down and along; clear of the thing it came from where there is room.
+    // The middle of the room there is, each new one a step down and along: clear of the icons and the page's big word,
+    // beside or under them; or of the thing it came from, where there is room.
     const n = [...wins.values()].filter((o) => o.open && !o.inline && o !== w).length;
+    const icons = from?.closest('[data-icons]')?.getBoundingClientRect();
     const r = from?.getBoundingClientRect();
-    const mid = innerWidth / 2;
-    const side = r && innerWidth > 1000 ? (r.left + r.width / 2 > mid ? -1 : 1) : 0;
-    w.x = clamp(mid - w.w / 2 + side * (innerWidth - w.w) * 0.36 + n * 34, 8, Math.max(8, innerWidth - w.w - 8));
-    w.y = clamp(bar() + (innerHeight - bar() - w.h) * 0.5 + n * 30, bar() + 10, Math.max(bar() + 10, innerHeight - w.h - 10));
+    const beside = icons && innerWidth - icons.right - 40 >= w.w;
+    const word = beside ? from!.closest('section')!.querySelector('.big')!.getBoundingClientRect() : null;
+    const x0 = beside ? icons.right + 24 : 8;
+    const y0 = (icons && !beside ? icons.bottom : hung()) + 14;
+    const side = !icons && r && innerWidth > 1000 ? (r.left + r.width / 2 > innerWidth / 2 ? -0.36 : 0.36) : 0;
+    const x1 = innerWidth - w.w - (beside ? 24 : 8);
+    const y1 = innerHeight - w.h - 14;
+    const left = word && x1 > word.width ? word.left + word.width + 16 : x0;
+    w.x = clamp((left + x1) / 2 + side * (x1 - x0) + n * 34, Math.min(x0, x1), Math.max(8, x1));
+    w.y = clamp((icons && !beside ? y0 : (y0 + y1) / 2) + n * 30, y0, Math.max(y0, y1));
     w.vx = w.vy = w.tilt = 0;
   }
-  openedAt = scrollY;
+  lamp(w);
   front(w);
   place(w);
   if (w.toy) fit(w.toy);
-  if (!was) grow(w, true);
+  if (!was && !quick) grow(w, true);
   if (focus) w.el.focus({ preventScroll: true });
   wake();
-  return true;
 }
 function close(w: Win): void {
   if (!w.open) return;
@@ -157,6 +172,7 @@ function close(w: Win): void {
   const a = grow(w, false);
   if (a) {
     w.open = false;
+    lamp(w);
     a.onfinish = () => {
       if (!w.open) done(w);
     };
@@ -210,7 +226,7 @@ export function startWindows(): void {
   for (const el of document.querySelectorAll<HTMLElement>('[data-win]')) {
     const inline = 'inline' in el.dataset;
     const c = el.querySelector<HTMLCanvasElement>('canvas');
-    const w: Win = { el, id: el.dataset.win!, inline, x: 0, y: 0, vx: 0, vy: 0, w: 0, h: 0, tilt: 0, open: inline, held: false, gone: false, tx: 0, ty: 0, toy: c && toy(c, wake), from: null, shut: null };
+    const w: Win = { el, id: el.dataset.win!, inline, x: 0, y: 0, vx: 0, vy: 0, w: 0, h: 0, tilt: 0, open: inline, held: false, gone: false, tx: 0, ty: 0, toy: c && toy(c, wake), from: null };
     wins.set(w.id, w);
     el.addEventListener('pointerdown', () => front(w), true);
     el.querySelector('[data-close]')?.addEventListener('click', () => close(w));
@@ -222,15 +238,6 @@ export function startWindows(): void {
     if (w) close(w);
   });
   new MutationObserver(shutAll).observe(root, { attributes: true, attributeFilter: ['data-view'] });
-  addEventListener(
-    'scroll',
-    () => {
-      if (Math.abs(scrollY - openedAt) < innerHeight * 0.4) return;
-      for (const w of wins.values()) if (w.open && !w.inline && !w.gone && !w.held) slow ? done(w) : (w.gone = true);
-      wake();
-    },
-    { passive: true },
-  );
   addEventListener('resize', () => {
     for (const w of wins.values()) {
       if (!w.open) continue;

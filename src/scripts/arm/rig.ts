@@ -47,9 +47,6 @@ const ALIN = 8;
 // setting off again.
 const CLOSE = 5;
 const GRIP_RATE = 5; // open to shut, per second
-const CARRY = 0.82; // shut round the hook of a thing it carries
-/** What a click may find for the claw to take: asked as it shuts there. The way to let go of it, or null. */
-export type Take = () => (() => void) | null;
 /** How long the rod stays on a switch once it is home, s. */
 const PRESS_DWELL = 0.2;
 /** How far each joint gives under the full load of a button, or of a load it hauls, rad: always downward. */
@@ -159,9 +156,7 @@ export class Arm {
   private rod = ROD_IN;
   private rodT = ROD_IN;
   /** A queued grip. */
-  private cmd: { at: Vec; t: number; take?: Take } | null = null;
-  /** What it carries: how to let go of it. */
-  private holding: (() => void) | null = null;
+  private cmd: { at: Vec; t: number } | null = null;
   private idle = Infinity;
   private time = 0;
   private acc = 0;
@@ -237,20 +232,12 @@ export class Arm {
 
   /** A click or tap: go there and grip. A click on the spot it is already headed for does nothing, so rapid clicks never
    *  restart a move halfway. */
-  click(p: Vec, take?: Take): boolean {
+  click(p: Vec): boolean {
     if (this.pressing || this.hauling) return false;
     if (this.cmd && gap(this.clampT(p), this.cmd.at) < 0.3 * this.g.u) return true;
     this.aim = p;
-    this.cmd = { at: this.clampT(p), t: 0, take };
+    this.cmd = { at: this.clampT(p), t: 0 };
     return true;
-  }
-  /** Let go of what it carries. */
-  drop(): void {
-    const free = this.holding;
-    if (!free) return;
-    this.holding = null;
-    this.gripT = 0;
-    free();
   }
 
   /** The load to haul: where its lug may be (the first place it can be lifted the whole way from, else the one it gets
@@ -324,7 +311,7 @@ export class Arm {
   private reach(p: Vec | null): void {
     this.reachAt = p && this.clampT(p);
     if (!p && !this.cmd && !this.pressing) {
-      this.gripT = this.holding ? CARRY : 0;
+      this.gripT = 0;
       this.pinch = 0;
     }
   }
@@ -336,7 +323,6 @@ export class Arm {
     if (this.pressing) return false;
     const plan = this.rodPlan(ask);
     if (!plan) return false;
-    this.drop();
     // A load it was hauling stays on its rails.
     if (this.hoist) this.hoist.held = false;
     this.cmd = null;
@@ -643,7 +629,7 @@ export class Arm {
     this.rod = clamp(this.rod + clamp(this.rodT - this.rod, -rv, rv), ROD_IN, ROD_MAX + 1);
 
     // Waiting under a switch: the claw takes the rod's grip.
-    const waiting = this.ready && !this.hauling && !!this.reachAt && !this.cmd && !this.pressing && !this.holding;
+    const waiting = this.ready && !this.hauling && !!this.reachAt && !this.cmd && !this.pressing;
     if (waiting) this.gripT = ROD_GRIP;
     if (this.pinch > 0 && Math.abs(this.grip - this.gripT) < 1e-3) {
       this.pinch -= dt;
@@ -817,19 +803,7 @@ export class Arm {
 
   /** The queued grip, now the claw is there: it shuts on the spot, and opens again. */
   private act(): void {
-    const take = this.cmd?.take;
     this.cmd = null;
-    // Carrying: put it down here, and take up what was clicked, if anything.
-    const had = !!this.holding;
-    this.drop();
-    const free = take?.() ?? null;
-    if (free) {
-      this.holding = free;
-      this.gripT = CARRY;
-      this.pinch = 0;
-      return;
-    }
-    if (had) return;
     this.gripT = 1;
     this.pinch = 0.25;
   }

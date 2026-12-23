@@ -1,8 +1,7 @@
 // The things in About's sentence (src/components/About.astro). Each sits in its slot on a spring and trembles as the
 // pointer goes by. Pulled out, it is loose: it falls, bounces, lies on the facts' window or the floor, and leaves a hole
-// in the line. Let go near the hole, or clicked, it goes back in. Backed out of the screen, they all drop out of it.
+// in the line. Let go near the hole, or clicked, it goes back in.
 import { World, type Body } from './bodies';
-import { onBack } from './desk';
 
 const SPRING = 150;
 const NEAR = 1.4; // of its size: let go this close to its hole, it goes in
@@ -12,7 +11,6 @@ export function startBits(root: HTMLElement): void {
   const slots = new Map([...root.querySelectorAll<HTMLElement>('[data-slot]')].map((s) => [s.dataset.slot!, s]));
   const back = (b: Body): void => {
     b.a = Math.atan2(Math.sin(b.a), Math.cos(b.a));
-    b.off = b.down = false;
     Object.assign(b.home!, { k: SPRING, turn: 70 });
     world.wake();
   };
@@ -51,7 +49,6 @@ export function startBits(root: HTMLElement): void {
     if (!root.clientWidth) return;
     world.w = root.clientWidth;
     world.floor = root.clientHeight - 4;
-    world.open = false;
     const em = parseFloat(getComputedStyle(slots.get(all[0]!.id)!).fontSize);
     for (const b of all) {
       const s = slots.get(b.id)!;
@@ -64,29 +61,10 @@ export function startBits(root: HTMLElement): void {
       const k = (em * 1.24) / 100;
       world.size(b, [[0, 0, 44]], [100, 100], k);
       b.el.querySelector('svg')!.style.scale = String(k);
-      Object.assign(b, { x, y, a: 0, vx: 0, vy: 0, w: 0, off: false, down: false, home: { x, y, a: 0, k: SPRING, turn: 70 } });
+      Object.assign(b, { x, y, a: 0, vx: 0, vy: 0, w: 0, home: { x, y, a: 0, k: SPRING, turn: 70 } });
     }
     world.draw();
   }
-  let out = false;
-  onBack((at) => {
-    if (world.still || !root.clientWidth) return;
-    if (at > 0.08 && !out) {
-      out = world.open = true;
-      all.forEach((b, i) =>
-        setTimeout(() => {
-          if (!out) return;
-          loose(b);
-          b.vy = -260;
-          b.w = (i % 2 ? 1 : -1) * 4;
-          world.wake();
-        }, i * 90),
-      );
-    } else if (at < 0.03 && out) {
-      out = world.open = false;
-      all.forEach(back);
-    }
-  });
   new ResizeObserver(lay).observe(root);
   void document.fonts?.ready.then(lay);
   lay();

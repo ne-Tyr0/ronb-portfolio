@@ -146,13 +146,10 @@
   --fringe-cold: oklch(0.56 0.24 264 / 0.8);
 
   /* The machine on the bench (DESIGN.md). The sections' big words, 120% (the owner's pick), and how far their foot sits
-     below the screen's; the wall's rail; the scroll it takes to back out of the screen, and the wipe to the message. */
+     below the screen's; the scroll it takes to back out of the screen. */
   --big-size: calc(clamp(3.4rem, min(12.5vw, 21svh), 13rem) * 1.2);
   --big-foot: -0.04em;
-  --rail-y: 18.5svh;
-  --rail-h: 0.7rem;
   --back-run: 135svh;
-  --dur-wipe: 620ms;
   /* The message on the screen, sized to be read once the screen stands on the bench at about half its size. */
   --hello-pad: clamp(1.5rem, 4.4vw, 5rem);
   --hello-gap: clamp(1rem, 3.4svh, 2.6rem);
@@ -161,15 +158,24 @@
   --hello-label: clamp(1.1rem, 1.75vw, 1.7rem);
   --hello-line: 3px;
   --key-deep: 7px;
+  /* Work's icons: where they start under the bar and its hardware, the room of each and its picture, their one weight of
+     line (in the picture's own 48), and the time one takes to act out what it does. */
+  --icons-top: calc(var(--bar-h) + clamp(6rem, 14svh, 9.5rem));
+  --icons-gap: clamp(0.75rem, 3svh, 2rem);
+  --icon-cell: 7.5rem;
+  --icon-size: clamp(3.5rem, 9.5svh, 6.5rem);
+  --icon-line: 1.35;
+  --icon-play: 1500ms;
   /* A window: its line, its hard shadow, its sizes; what is under a wide one's picture; out of its thing and back in. */
   --win-line: 1.5px;
   --win-cast: 0.6rem;
   --win-shade: oklch(0 0 0 / 0.55);
   --win-w: 26rem;
-  --win-wide: 46rem;
+  --win-wide: clamp(46rem, 47vw, 60rem);
   --win-rest: 17rem;
   --win-open: 520ms;
   --win-shut: 340ms;
+  --win-top: 5.5rem;                  /* the bar's hardware hangs this far over the page */
 
   /* About: its statement's size, the line under its links, its words coming up one after another as the door opens. */
   --said-size: clamp(1.6rem, min(3.5vw, 6.1svh), 4.2rem);
@@ -237,6 +243,9 @@
   --dur-travel-max: 800ms;   /* the longest trip, top to bottom of the page */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* entrances, UI */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move on screen */
+  --ease-swing: cubic-bezier(0.37, 0, 0.63, 1);      /* a pendulum, there and back (a sine) */
+  --ease-swing-in: cubic-bezier(0.12, 0, 0.39, 0);   /* its first half, and its second */
+  --ease-swing-out: cubic-bezier(0.61, 1, 0.88, 1);
 }
 
 /* Semantic roles. */
@@ -284,7 +293,26 @@
     --scope-w: 9rem;
     --said-size: 1.55rem;
     --win-rest: 20rem;
+    --win-top: 12rem;
+    --icons-top: calc(var(--bar-h) + 5rem);
+    --icon-size: 3.75rem;
+    --icon-line: 1.5;
     --name-h: min((100vw - 2 * var(--margin)) / 5.66, 12svh);
+  }
+}
+
+/* A tablet upright. */
+@media (48rem <= width < 64rem) and (orientation: portrait) {
+  :root {
+    --win-wide: 38rem;
+  }
+}
+
+/* A phone on its side. */
+@media (width >= 48rem) and (height < 32rem) {
+  :root {
+    --icons-top: calc(var(--bar-h) + 4.5rem);
+    --win-top: 3.5rem;
   }
 }
 
@@ -298,7 +326,6 @@
     --dur-snap: 0ms;
     --cap-spring: 0ms;
     --dur-roll: 0ms;
-    --dur-wipe: 0ms;
     --win-open: 0ms;
     --win-shut: 0ms;
   }

@@ -4,9 +4,8 @@
 // presses a switch, the door shuts over the view you are in, and it opens on the section (src/scripts/views.ts). Away
 // from home the bar that follows the page is the nav, and its switches go straight to the door. Kill, behind its
 // guard, asks first (KillAsk) and then crashes the site (Crash). The views are what is on a screen: scroll on Home, Work
-// or About and you back out of it, to the machine on the workshop bench it stands on (Desk), and the message to write
-// there; the hero's Say hello stamp, and #contact in a CV, go straight to it. Projects and pieces open as windows
-// (Windows). The marks: the TA logo in the header, the intro and the tab; the RON wordmark starts the name in the hero.
+// or About and you back out of it, to the machine it is on, as its pixels turn to the message to write there (Desk); the
+// hero's Say hello stamp, and #contact in a CV, go straight to it. Projects and pieces open as windows (Windows). The marks: the TA logo in the header, the intro and the tab; the RON wordmark starts the name in the hero.
 // Work and the Lab each have an arm of their own, out of view, that comes out to
 // press the bar's switches there (src/scripts/reach); the Lab is a bench you move about (src/scripts/bench).
 import Base from '../layouts/Base.astro';
@@ -43,8 +42,8 @@ import Crash from '../components/Crash.astro';
       <Lab />
       <About />
     </main>
+    <Windows />
   </Desk>
-  <Windows />
   <svg class="reach" data-reach aria-hidden="true" focusable="false"></svg>
   <Door />
   <Intro />
@@ -59,11 +58,11 @@ import Crash from '../components/Crash.astro';
   import '../scripts/strip/index';
   import { startDesk } from '../scripts/world/desk';
   import { startWindows } from '../scripts/world/windows';
-  import { startWall } from '../scripts/world/wall';
+  import { startWork } from '../scripts/world/work';
   import { startBits } from '../scripts/world/bits';
   import { startScope } from '../scripts/world/scope';
   startWindows();
-  startWall(document.querySelector<HTMLElement>('[data-wall]')!);
+  startWork(document.querySelector<HTMLElement>('[data-work]')!);
   const about = document.querySelector<HTMLElement>('[data-about]')!;
   startBits(about);
   startScope(about);

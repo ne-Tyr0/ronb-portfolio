@@ -277,3 +277,7 @@ export const lightAt = (a: number): Vec => ({ x: LIGHT.x * Math.cos(a) + LIGHT.y
 /** A circle's points round the origin. */
 export const round = (r: number, n = 28): Pt[] => Array.from({ length: n }, (_, i): Pt => [Math.cos((i / n) * Math.PI * 2) * r, Math.sin((i / n) * Math.PI * 2) * r]);
 export const rect = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+/** A box with its corners cut by c. */
+export const cut = (x0: number, y0: number, x1: number, y1: number, c: number): Pt[] => [
+  [x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c],
+];

@@ -9,7 +9,6 @@
 import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Vec } from './rig';
 import { createInk } from './ink';
 import { startHaul, type Haul } from './haul';
-import { startShelf, type Shelf } from '../world/shelf';
 import { time } from '../tokens';
 
 const WORDS: Record<Status, string> = {
@@ -69,7 +68,6 @@ function mount(root: HTMLElement): void {
   const ink = createInk(layer);
   let g = arm.g;
   let haul: Haul | null = null;
-  let shelf: Shelf | null = null;
   let recClock = 0;
   const clock = (): number => (rec ? recClock : performance.now());
   let lastInput = -1e9;
@@ -100,7 +98,6 @@ function mount(root: HTMLElement): void {
     const f = arm.frame();
     ink.draw(f);
     haul?.place();
-    shelf?.claw(f);
     // The rod's tip goes to the page before the readout writes its text: where the hero is, and where the page's own
     // switches are, are read while the layout is still clean, so the read costs no layout of its own.
     if (track) {
@@ -271,7 +268,6 @@ function mount(root: HTMLElement): void {
   }
 
   haul = startHaul(root, arm, wake, still);
-  shelf = startShelf(root, arm, input, still);
   measure();
   // Its words' type arrives late: the panel is as tall as they are.
   void document.fonts?.ready.then(() => {

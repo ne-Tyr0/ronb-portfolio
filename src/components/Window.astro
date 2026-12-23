@@ -24,10 +24,10 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   data-inline={inline ? '' : undefined}
   hidden={!inline}
 >
-  <header data-grip>
+  <div class="top" data-grip>
     <h3 class="label" id={`wt-${id}`}>{title}</h3>
     {!inline && <button type="button" class="x label" data-close aria-label={`Close ${title}`}>Close</button>}
-  </header>
+  </div>
   <div class="in">
     {toy && <canvas data-toy={toy} data-folds={folds} tabindex="0" role="img" aria-label={what} />}
     <div class="body"><slot /></div>
@@ -50,16 +50,16 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
     position: absolute;
     inset: 0 auto auto 0;
     inline-size: min(var(--win-w), 100vw - 2 * var(--space-4));
-    max-block-size: calc(100svh - var(--bar-h) - 2 * var(--space-4));
+    max-block-size: calc(100svh - var(--bar-h) - var(--win-top) - 2 * var(--space-4));
     pointer-events: auto;
   }
   .win.wide {
-    --win-w: min(var(--win-wide), (100svh - var(--bar-h) - var(--win-rest)) * 16 / 9);
+    --win-w: min(var(--win-wide), max(16rem, (100svh - var(--bar-h) - var(--win-top) - var(--win-rest)) * 16 / 9));
   }
   .win:focus {
     outline: 0;
   }
-  header {
+  .top {
     flex: none;
     display: flex;
     align-items: center;
@@ -72,13 +72,13 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
     user-select: none;
     -webkit-user-select: none;
   }
-  header:active {
+  .top:active {
     cursor: grabbing;
   }
-  header .label {
+  .top .label {
     color: inherit;
   }
-  .win[data-top] header {
+  .win[data-top] .top {
     background: var(--c-text);
     color: var(--c-ground);
   }
@@ -127,7 +127,7 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   }
   @media (width < 48rem) {
     canvas {
-      aspect-ratio: 5 / 4;
+      aspect-ratio: 3 / 2;
     }
   }
   @media (scripting: none) {

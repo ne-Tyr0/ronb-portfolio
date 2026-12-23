@@ -1,7 +1,6 @@
-// Things with weight (DESIGN.md "The machine on the bench"): rigid bodies made of circles, for what hangs on Work's wall,
-// stands on the hero's name, sits in About's sentence, lies on the Lab's mat and lands on the bench. Strings pull and never
-// push; a hand is a spring at the point it took hold; the claw is a string whose nail moves. Sequential impulses, four
-// steps a frame, and nothing runs once all is still.
+// Things with weight (DESIGN.md "The machine on the bench"): rigid bodies made of circles, for what sits in About's
+// sentence, lies on the Lab's mat and hangs by the bench. Strings pull and never push; a hand is a spring at the point it
+// took hold. Sequential impulses, four steps a frame, and nothing runs once all is still.
 import type { Pt } from '../pen';
 
 export interface Rope {
@@ -11,7 +10,6 @@ export interface Rope {
   hx: number;
   hy: number;
   len: number;
-  on: boolean;
   p: number;
 }
 export interface Body {
@@ -30,12 +28,6 @@ export interface Body {
   ropes: Rope[];
   hw: number;
   hh: number;
-  /** A sign: things knock it only once they are down. */
-  sign: boolean;
-  /** Its name, kept level. */
-  tag: HTMLElement | null;
-  tagW: number;
-  down: boolean;
   /** Out of play: not moved, drawn or hit. */
   off: boolean;
   /** Pulled back to a place (a slot in a sentence, an angle its words read at), with this much of a spring. */
@@ -54,8 +46,6 @@ export interface Rules {
   strings?: SVGSVGElement | null;
   /** Each frame, before it moves. */
   before?(dt: number): void;
-  /** Something hit something this hard (px/s), here. b is null for the floor, a wall or a solid. */
-  hit?(a: Body, b: Body | null, speed: number, x: number, y: number): void;
   /** Taken hold of, moved while held, and let go; far: it was dragged, not clicked. */
   took?(b: Body): void;
   pull?(b: Body, x: number, y: number): void;
@@ -79,6 +69,8 @@ interface Hit {
 const SVG = 'http://www.w3.org/2000/svg';
 const FAR = 7; // px of drag that make it no click
 const DRAG = { hung: 0.55, hungTurn: 1.1, free: 0.25, freeTurn: 0.9, table: 3.4, tableTurn: 4.2 };
+/** The numbers in a data attribute. */
+export const nums = (s: string | undefined): number[] => (s ?? '').split(' ').map(Number);
 export const isStill = (): boolean => document.documentElement.dataset.motion === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
@@ -87,10 +79,6 @@ export class World {
   solids: Solid[] = [];
   w = 0;
   floor = 0;
-  /** The floor is open: what falls is gone. */
-  open = false;
-  /** Signs are passed by, not knocked. */
-  apart = false;
   private lines = new Map<Body, SVGGElement>();
   private hand = { b: null as Body | null, x: 0, y: 0, hx: 0, hy: 0, sx: 0, sy: 0, far: false, id: -1 };
   private mouse = { x: -1e4, y: -1e4, vx: 0, vy: 0, t: 0 };
@@ -107,9 +95,9 @@ export class World {
   }
 
   /** Add an element: its circles, unscaled. It is drawn by its middle. */
-  add(el: HTMLElement, circles: readonly (readonly [number, number, number])[], size: Pt, k = 1, sign = false): Body {
+  add(el: HTMLElement, circles: readonly (readonly [number, number, number])[], size: Pt, k = 1): Body {
     const b: Body = {
-      el, id: el.dataset.thing ?? '', k, x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0, m: 1, j: 1, c: [], ropes: [], hw: 0, hh: 0, sign, tag: el.classList.contains('loose') ? el.querySelector<HTMLElement>('.tag') : null, tagW: 0, down: false, off: false, home: null,
+      el, id: el.dataset.thing ?? '', k, x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0, m: 1, j: 1, c: [], ropes: [], hw: 0, hh: 0, off: false, home: null,
     };
     this.size(b, circles, size, k);
     this.bodies.push(b);
@@ -123,7 +111,6 @@ export class World {
   }
   size(b: Body, circles: readonly (readonly [number, number, number])[], [w, h]: Pt, k: number): void {
     b.k = k;
-    b.tagW = b.tag?.offsetWidth ?? 0;
     b.hw = (w / 2) * k;
     b.hh = (h / 2) * k;
     b.c = circles.map(([x, y, r]) => ({ x: x * k, y: y * k, r: r * k }));
@@ -227,7 +214,7 @@ export class World {
     return 1 / b.m + (c * c) / b.j;
   }
   hung(b: Body): boolean {
-    return b.ropes.some((r) => r.on);
+    return b.ropes.length > 0;
   }
 
   private hits(): Hit[] {
@@ -246,10 +233,7 @@ export class World {
       const ac = spots[i]!;
       const hung = this.hung(a);
       for (const c of ac) {
-        if (!this.open && c.y + c.r > floor) {
-          a.down = true;
-          wall(a, c.x, floor, 0, -1, c.y + c.r - floor);
-        }
+        if (c.y + c.r > floor) wall(a, c.x, floor, 0, -1, c.y + c.r - floor);
         if (table && c.y - c.r < 0) wall(a, c.x, 0, 0, 1, c.r - c.y);
         if (!hung && c.x - c.r < 0) wall(a, 0, c.y, 1, 0, c.r - c.x);
         if (!hung && c.x + c.r > w) wall(a, w, c.y, -1, 0, c.x + c.r - w);
@@ -263,23 +247,20 @@ export class World {
           // Its middle inside: out by the top.
           if (d < 1e-6) wall(a, c.x, s.y0, 0, -1, Math.min(40, c.y - s.y0 + c.r));
           else wall(a, px, py, dx / d, dy / d, c.r - d);
-          if (dy < 0) a.down = true;
         }
       }
       for (let k = i + 1; k < this.bodies.length; k++) {
         const b = this.bodies[k]!;
         const reach = a.hw + b.hw + a.hh + b.hh;
         if (b.off || (b.home?.k && this.hand.b !== b) || Math.abs(a.x - b.x) > reach || Math.abs(a.y - b.y) > reach) continue;
-        // Things on their strings hang one in front of another, and a falling one passes in front of the signs.
-        if ((hung || this.hung(b)) && a.sign === b.sign) continue;
-        if (a.sign !== b.sign && (this.apart || !(a.sign ? b : a).down)) continue;
+        // Things on their strings hang one in front of another.
+        if (hung || this.hung(b)) continue;
         for (const c of ac)
           for (const e of spots[k]!) {
             const dx = c.x - e.x;
             const dy = c.y - e.y;
             const d = Math.hypot(dx, dy) || 1e-6;
             if (d >= c.r + e.r) continue;
-            if (a.sign === b.sign && (a.down || b.down)) a.down = b.down = true;
             out.push({ a, b, x: e.x + (dx / d) * e.r, y: e.y + (dy / d) * e.r, nx: dx / d, ny: dy / d, d: c.r + e.r - d, p: 0, q: 0 });
           }
       }
@@ -323,7 +304,7 @@ export class World {
     for (let it = 0; it < 7; it++) {
       for (const b of this.bodies)
         for (const r of b.ropes) {
-          if (!r.on || b.off) continue;
+          if (b.off) continue;
           const [x, y] = this.at(b, r.hx, r.hy);
           const dx = x - r.nx;
           const dy = y - r.ny;
@@ -342,7 +323,6 @@ export class World {
         const vb = b ? this.speed(b, x, y) : [0, 0];
         const vn = (va[0] - vb[0]!) * nx + (va[1] - vb[1]!) * ny;
         const e = it === 0 && vn < -260 ? -0.22 * vn : 0;
-        if (it === 0 && vn < -200) this.rules.hit?.(a, b, -vn, x, y);
         const p = Math.max(0, h.p + (-vn + e + (Math.max(0, h.d - 0.8) * 0.14) / dt) / (this.heft(a, x, y, nx, ny) + (b ? this.heft(b, x, y, nx, ny) : 0)));
         this.push(a, x, y, nx * (p - h.p), ny * (p - h.p));
         if (b) this.push(b, x, y, -nx * (p - h.p), -ny * (p - h.p));
@@ -367,27 +347,12 @@ export class World {
       // Never lost: past an edge, back in.
       if (!this.hung(b)) b.x = clamp(b.x, 8, this.w - 8);
       if (!g) b.y = clamp(b.y, 8, this.floor - 8);
-      if (this.open && b.y - b.hh - b.hw > this.floor) b.off = true;
     }
   }
-  /** Let it all come to rest at once, unseen. */
-  settle(seconds = 4): void {
-    for (let i = 0; i < seconds * 240; i++) this.step(1 / 240);
-    for (const b of this.bodies) b.vx = b.vy = b.w = 0;
-    this.draw();
-  }
-
   draw(): void {
     for (const b of this.bodies) {
       b.el.style.visibility = b.off ? 'hidden' : '';
       if (!b.off) b.el.style.transform = `translate(${b.x.toFixed(2)}px, ${b.y.toFixed(2)}px) rotate(${b.a.toFixed(4)}rad)`;
-      if (b.tag) {
-        // Level, and whole at the screen's edge.
-        const edge = b.tagW / 2 + 8;
-        const by = clamp(b.x, edge, Math.max(edge, this.w - edge)) - b.x;
-        b.tag.style.translate = `calc(-50% + ${(by * Math.cos(b.a)).toFixed(1)}px) ${(-by * Math.sin(b.a)).toFixed(1)}px`;
-        b.tag.style.rotate = `${(-b.a).toFixed(3)}rad`;
-      }
       const g = this.lines.get(b);
       if (!g) continue;
       let d = '';
@@ -395,15 +360,8 @@ export class World {
       for (const r of b.ropes) {
         const [x, y] = this.at(b, r.hx, r.hy);
         const f = (v: number): string => v.toFixed(1);
-        if (r.on) {
-          const slack = Math.max(0, r.len - Math.hypot(x - r.nx, y - r.ny));
-          d += `M${f(r.nx)} ${f(r.ny)}Q${f((r.nx + x) / 2)} ${f((r.ny + y) / 2 + slack * 0.8)} ${f(x)} ${f(y)}`;
-        } else {
-          // What is left of a cut string: a short end on the nail, a longer one trailing from the thing.
-          d += `M${f(r.nx)} ${f(r.ny)}q3 9 -2 18`;
-          const l = Math.min(46, r.len * 0.4);
-          if (!b.off) d += `M${f(x)} ${f(y)}q${f(-b.vx * 0.012)} ${f(-l * 0.5)} ${f(-b.vx * 0.03 + 8)} ${f(b.vy > 200 ? -l : l * 0.5)}`;
-        }
+        const slack = Math.max(0, r.len - Math.hypot(x - r.nx, y - r.ny));
+        d += `M${f(r.nx)} ${f(r.ny)}Q${f((r.nx + x) / 2)} ${f((r.ny + y) / 2 + slack * 0.8)} ${f(x)} ${f(y)}`;
         n += `<circle cx="${f(r.nx)}" cy="${f(r.ny)}" r="4.5"/>`;
       }
       const html = d && `<path d="${d}"/>${n}`;

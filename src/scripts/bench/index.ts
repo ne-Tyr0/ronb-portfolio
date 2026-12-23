@@ -2,8 +2,7 @@
 // (it glides on a little when let go), or the wheel and the trackpad move it every way, or the arrow keys; a link on it
 // that takes focus is brought into view. The pieces are things on a table (src/scripts/world/bodies.ts): they slide, knock
 // each other and turn back until their words read; a click opens a piece's window. The page itself never scrolls.
-import { World } from '../world/bodies';
-import { nums } from '../world/mount';
+import { World, nums } from '../world/bodies';
 import { openWindow } from '../world/windows';
 
 /** Circles to fill a box with. */

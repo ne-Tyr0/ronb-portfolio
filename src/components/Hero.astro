@@ -4,19 +4,9 @@
 // pushes the header's buttons up with its rod. The name stands behind it. The header (the nav strip) and the call are
 // slots. So is a panel the arm can haul up on scroll (Haul.astro), which the owner took out for now (2026-12-23).
 // The name is the owner's RON wordmark and ARANETA cut to stand beside it (Letters.astro), across the whole floor. Each
-// letter of ARANETA answers the pointer (src/scripts/scramble.ts). The three projects stand on the name, for the arm to
-// fetch and the hand to throw (src/scripts/world/shelf.ts): a visitor meets the work before scrolling anywhere.
+// letter of ARANETA answers the pointer (src/scripts/scramble.ts). Nothing else is on the stage: the arm and the name.
 import Letters from './Letters.astro';
-import Thing from './Thing.astro';
-import { missions } from '../data/missions';
 import { UNIT } from '../scripts/arm/unit';
-
-// How big, and where along the name: wide, then on a phone.
-const stand: Record<string, { k: number; at: string; small: string }> = {
-  thwip: { k: 0.62, at: '0.495', small: '0.62' },
-  'abante-minds': { k: 0.64, at: '0.375', small: '0.87' },
-  orbit: { k: 0.54, at: '0.9', small: '0.2' },
-};
 ---
 
 <section class="run" id="top" data-run aria-labelledby="hero-name">
@@ -43,9 +33,6 @@ const stand: Record<string, { k: number; at: string; small: string }> = {
       <p class="lede">A high-school builder making software for space science.</p>
       <slot name="call" />
     </div>
-    <ul class="things" role="list" aria-label="Projects">
-      {missions.map((m) => <li><Thing of="hero" loose id={m.id} thing={m.thing} k={stand[m.id]!.k} name={m.name} line={m.line} data-at={stand[m.id]!.at} data-at-small={stand[m.id]!.small} /></li>)}
-    </ul>
     <div class="readout label" aria-hidden="true">
       <p class="status"><span class="dot" data-arm-light data-state="off"></span><span data-arm-status>Parked</span></p>
       <p>Aim <span class="aim" data-aim>0000, 0000</span></p>
@@ -115,19 +102,6 @@ const stand: Record<string, { k: number; at: string; small: string }> = {
     outline-style: dashed;
     outline-color: var(--c-muted);
     outline-offset: calc(-1 * var(--space-2));
-  }
-  /* In front of the name, behind the arm. */
-  .things {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    pointer-events: none;
-  }
-  .things :global(.thing) {
-    pointer-events: auto;
   }
   .floor {
     position: absolute;
