@@ -1,7 +1,7 @@
 // The robot arm's posture: its size on the page, its joints' ranges and servos, where every part is at given joint
 // angles, what the parts keep clear of, and the inverse kinematics that put the claw somewhere. No state: the arm that
 // moves is rig.ts. Lengths are in u, a size in px that the stage sets. Angles are radians in screen space (y down).
-import { CLAW, CLAW_EDGE, FORE, HOUSING, L, LINK, clawEdge, type Edge } from './parts';
+import { CLAW, CLAW_EDGE, FORE, HOUSING, L, LINK, WIDE, clawEdge, type Edge } from './parts';
 import { UP, along, basis, clamp, gap, place, smooth, wrap, type Basis, type Vec } from './math';
 import { armUnit } from './unit';
 
@@ -304,7 +304,7 @@ function blockRow(g: Geometry, p: Pose, P: Vec, k: number, m: number): { J: numb
  *  arm asks for them every step. */
 const edgeCache = new Map<number, Edge[]>();
 export function edgeAt(grip: number): Edge[] {
-  const k = Math.round(clamp(grip, 0, 1) * 100);
+  const k = Math.round(clamp(grip, WIDE, 1) * 100);
   let e = edgeCache.get(k);
   if (!e) {
     e = clawEdge(k / 100);
@@ -326,10 +326,10 @@ export const gripEdges = (grip: number): Edges => {
 const CEILING = 0.03;
 export const EDGE = 0.06;
 /** Whether every part keeps clear of the bench, the wall and the top of the page, within tol u,
- *  with head u of room to spare under the top. */
-export function clearOf(g: Geometry, p: Pose, tol: number, head = 0): boolean {
+ *  with head u of room to spare under the top; the claw at every grip, or with the edges given. */
+export function clearOf(g: Geometry, p: Pose, tol: number, head = 0, edges: Edges = FIELD_EDGES): boolean {
   const { u, bench, wall, j0, w, block } = g;
-  for (const { P, m, floor, top, wall: side, right, base, solid } of keepOuts(g, p, FIELD_EDGES)) {
+  for (const { P, m, floor, top, wall: side, right, base, solid } of keepOuts(g, p, edges)) {
     if (
       (floor && P.y > bench - (m - tol) * u) ||
       (side && P.x < wall + (m + 0.1 - tol) * u) ||

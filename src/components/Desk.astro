@@ -155,7 +155,7 @@ const hang = ['-1 0.1', '-1 0.36', '1 0.1', '1 0.36'];
     max-inline-size: none;
   }
   .say {
-    --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
+    --lh: calc((100vw - 2 * var(--hello-pad)) / 5.97);
     display: flex;
     flex-wrap: wrap;
     gap: calc(var(--lh) * 0.12) calc(var(--lh) * 0.34);
@@ -345,7 +345,7 @@ const hang = ['-1 0.1', '-1 0.36', '1 0.1', '1 0.36'];
   /* A window near square, or upright: the title in two lines. */
   @media (width >= 48rem) and (aspect-ratio < 6/5) {
     .say {
-      --lh: min((100vw - 2 * var(--hello-pad)) / 3.65, 19svh);
+      --lh: min((100vw - 2 * var(--hello-pad)) / 3.55, 19svh);
     }
     .say > :global(:first-child) {
       flex-basis: 100%;
@@ -356,7 +356,7 @@ const hang = ['-1 0.1', '-1 0.36', '1 0.1', '1 0.36'];
       display: none;
     }
     .say {
-      --lh: min((100vw - 2 * var(--hello-pad)) / 3.65, 11svh);
+      --lh: min((100vw - 2 * var(--hello-pad)) / 3.55, 11svh);
     }
     .form {
       grid-template-columns: minmax(0, 1fr);
@@ -378,7 +378,7 @@ const hang = ['-1 0.1', '-1 0.36', '1 0.1', '1 0.36'];
   /* Short screens: the title gives its room to the message. */
   @media (width < 35rem) and (height < 48rem), (width < 48rem) and (32rem <= height < 48rem) {
     .say {
-      --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
+      --lh: calc((100vw - 2 * var(--hello-pad)) / 5.97);
     }
   }
   @media (width >= 35rem) and (height < 32rem) {

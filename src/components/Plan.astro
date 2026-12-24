@@ -1,0 +1,164 @@
+---
+// RON as a puzzle, on the Lab's mat (src/scripts/bench/plan.ts, DESIGN.md "RON as a puzzle"): a plate with three empty places, and the
+// letters that fall off the front page. The words on the slip under it are the owner's pick (2026-12-25).
+import { GLYPHS } from '../lib/glyphs';
+import { PLACE, PLATE, TALL, wide } from '../scripts/bench/plate';
+
+const cuts = ['N', 'R', 'O'] as const;
+---
+
+<div class="plan" data-plan style={`left: ${PLATE.x}px; top: ${PLATE.y}px; width: ${PLATE.w}px; height: ${PLATE.h}px;`}>
+  <div class="under">
+    <div class="slip" data-plan-slip inert>
+      <p class="words" data-plan-words>You pulled my name apart and put it back together. Nobody told you to. That's how I learned to build things too.</p>
+      <p class="sign"><a href="#contact">Say hello</a><span>Ron</span></p>
+    </div>
+  </div>
+  <div class="plate">
+    <svg class="ink" viewBox={`0 0 ${PLATE.w} ${PLATE.h}`} aria-hidden="true" focusable="false" data-ink={`plate ${PLATE.w} ${PLATE.h} 7601`}></svg>
+    <p class="label note"><span class="open">Parts missing <b data-plan-left>3</b></span><span class="all">Out of order</span><span class="shut">Complete</span></p>
+    {[0, 1, 2].map((i) => <span class="place" data-plan-place style={`left: ${PLATE.w / 2 + (i - 1) * PLACE.gap - PLACE.w / 2}px; top: ${PLACE.y - PLACE.h / 2}px; width: ${PLACE.w}px; height: ${PLACE.h}px;`} />)}
+  </div>
+  <p class="sr-only" role="status" data-plan-said></p>
+</div>
+<ul class="cuts" aria-label="Letters off the front page">
+  {
+    cuts.map((c) => (
+      <li>
+        <button type="button" class="piece cut" data-cut={c} style={`width: ${wide(c)}px; height: ${TALL}px; margin: ${-TALL / 2}px 0 0 ${-wide(c) / 2}px; visibility: hidden;`}>
+          <span class="sr-only">Letter {c}: into the plate, or out of it</span>
+          <svg class="shadow" viewBox={`0 0 ${GLYPHS[c][0]} 100`} preserveAspectRatio="none" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d={GLYPHS[c][1]} /></svg>
+          <span class="lift"><svg viewBox={`0 0 ${GLYPHS[c][0]} 100`} preserveAspectRatio="none" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d={GLYPHS[c][1]} />{GLYPHS[c][1].split('Z').slice(1, -1).map((r) => <path class="gap" d={`${r}Z`} />)}</svg></span>
+        </button>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .plan {
+    position: absolute;
+  }
+  .plate {
+    position: absolute;
+    inset: 0;
+    background: var(--c-ground);
+  }
+  .plate .ink {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .note {
+    position: absolute;
+    inset: 12px 17px auto;
+    line-height: 1;
+    color: var(--c-muted);
+  }
+  .note b {
+    color: var(--c-text);
+  }
+  .shut,
+  .all,
+  .plan:is([data-all], [data-done]) .open {
+    display: none;
+  }
+  .plan[data-all]:not([data-done]) .all {
+    display: inline;
+  }
+  .plan[data-done] .shut {
+    display: inline;
+    color: var(--c-text);
+  }
+  .place {
+    position: absolute;
+  }
+  .place[data-over] {
+    outline: var(--arm-ink-w) solid var(--c-text);
+  }
+
+  /* The slip, out from under the plate: a heavy sheet on a runner, all of it there before it shows. */
+  .under {
+    position: absolute;
+    inset: 100% 0 auto;
+    padding-inline: 14px;
+    overflow: clip;
+    overflow-clip-margin: 0;
+    pointer-events: none;
+  }
+  .slip {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-5) var(--space-5) var(--space-3);
+    background: var(--c-text);
+    color: var(--c-ground);
+    translate: 0 -101%;
+    visibility: hidden;
+    transition:
+      translate var(--plan-in) var(--ease-hand),
+      visibility 0s var(--plan-in);
+  }
+  .plan[data-done] .slip {
+    translate: 0 0;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      translate var(--plan-out) var(--ease-hand) var(--plan-wait),
+      visibility 0s var(--plan-wait);
+  }
+  .words {
+    font-size: var(--plan-size);
+    line-height: var(--lh-snug);
+    text-wrap: pretty;
+  }
+  .sign {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: var(--plan-size);
+    font-weight: var(--weight-strong);
+  }
+  .sign a {
+    display: grid;
+    align-items: center;
+    min-block-size: calc(var(--touch) / max(var(--k, 1), 0.72));
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
+  .sign a:focus-visible {
+    outline: var(--focus-width) solid currentColor;
+    outline-offset: calc(var(--focus-offset) * -1);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .sign a:hover {
+      text-decoration-thickness: 0.15em;
+    }
+  }
+
+  /* The letters: as solid here as they were on the front page. */
+  .cuts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .cut svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    fill: var(--c-text);
+  }
+  /* What is seen through the O is bare mat: no shadow and no hatching. */
+  .cut .gap {
+    fill: var(--c-ground);
+  }
+  .cut .shadow {
+    fill: var(--win-shade);
+  }
+  .cut:disabled {
+    pointer-events: none;
+  }
+</style>

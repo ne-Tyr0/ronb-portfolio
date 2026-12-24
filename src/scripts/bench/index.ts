@@ -5,6 +5,9 @@
 import { World, nums, type Body } from '../world/bodies';
 import { drawBench } from './draw';
 import { startHand, type Hand } from './held';
+import { startPlan, type Plan } from './plan';
+import { VIEW } from './plate';
+import { easing, time } from '../tokens';
 import { startPlayer } from './player';
 
 /** Circles to fill a box with. */
@@ -25,25 +28,29 @@ const LOOKS: Record<Look, [x0: number, y0: number, x1: number, y1: number]> = {
   low: [660, 684, 1955, 1128],
   lean: [1060, 684, 1955, 1128],
 };
-function lay(mat: HTMLElement, hand: Hand): (look: Look) => void {
+function lay(mat: HTMLElement, hand: Hand, show: (y: number) => void): { put: (look: Look) => void; plan: Plan } {
   let front = 1;
   startPlayer(mat.querySelector<HTMLElement>('[data-plays]')!);
   const table = new World(mat, {
     g: 0,
     took: (b) => void (b.el.style.zIndex = String(++front)),
-    click: (b) => hand.pick(b.el),
+    click: (b) => plan.click(b) || hand.pick(b.el),
+    freed: (b, far) => plan.freed(b, far),
+    before: () => plan.before(),
   });
-  table.w = mat.offsetWidth;
-  table.floor = mat.offsetHeight;
-  // Its title stays clear.
-  const t = mat.querySelector<HTMLElement>('[data-keep]')!;
-  table.solids = [{ x0: t.offsetLeft + 60, y0: t.offsetTop + 20, x1: t.offsetLeft + t.offsetWidth - 60, y1: t.offsetTop + t.offsetHeight - 10 }];
   const all: [HTMLElement, Body][] = [];
   for (const el of mat.querySelectorAll<HTMLElement>('[data-piece]')) {
     const [w, h] = nums(el.dataset.size) as [number, number];
     all.push([el, table.add(el, fill(w, h), [w, h])]);
   }
-  return (look) => {
+  const plan = startPlan(mat, () => table, show);
+  const put = (look: Look): void => {
+    // Measured now that it is on screen: the bench is set up while another view is, when it has no size.
+    table.w = mat.offsetWidth;
+    table.floor = mat.offsetHeight;
+    // Its title stays clear.
+    const t = mat.querySelector<HTMLElement>('[data-keep]')!;
+    table.solids = [{ x0: t.offsetLeft + 60, y0: t.offsetTop + 20, x1: t.offsetLeft + t.offsetWidth - 60, y1: t.offsetTop + t.offsetHeight - 10 }];
     for (const [el, b] of all) {
       const [px, py, deg] = nums(el.dataset.rest) as [number, number, number];
       const [x, y] = nums(el.dataset[look] ?? `${px} ${py}`) as [number, number];
@@ -52,6 +59,7 @@ function lay(mat: HTMLElement, hand: Hand): (look: Look) => void {
     }
     table.draw();
   };
+  return { put, plan };
 }
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const still = (): boolean => document.documentElement.dataset.motion === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,7 +68,7 @@ export function startBench(bench: HTMLElement): void {
   const world = bench.querySelector<HTMLElement>('[data-world]')!;
   drawBench(bench);
   const hand = startHand(bench.querySelector<HTMLElement>('[data-hand]')!, world);
-  const put = lay(world, hand);
+  const { put, plan } = lay(world, hand, (y) => reveal(y));
   const WW = Number(bench.dataset.worldW);
   const WH = Number(bench.dataset.worldH);
 
@@ -75,6 +83,8 @@ export function startBench(bench: HTMLElement): void {
   /** The mat has been moved about: where it was looked at stays. Till then it is the first look, whatever the screen. */
   let moved = false;
   let look: Look | '' = '';
+  /** It opened on RON's plate and the letters that have fallen by it, not on the first look. */
+  let plated = false;
   const strip = document.querySelector<HTMLElement>('[data-strip="bar"]');
   /** How far the bar's hardware hangs over the mat. */
   const hung = (): number => Math.max(0, ...[...(strip?.querySelectorAll('.ink > *') ?? [])].map((e) => e.getBoundingClientRect()).map((r) => (r.width ? r.bottom - strip!.getBoundingClientRect().top - bench.offsetTop : 0)));
@@ -93,7 +103,10 @@ export function startBench(bench: HTMLElement): void {
 
   function measure(): void {
     // Out of sight (another view behind the door): nothing to fit; back in sight, the mat starts again at its middle.
-    if (!bench.clientWidth) return void (W = 0);
+    if (!bench.clientWidth) {
+      if (W) plan.seen();
+      return void (W = 0);
+    }
     if (!W) moved = false;
     const at = [(W / 2 - tx) / k, (H / 2 - ty) / k];
     W = bench.clientWidth;
@@ -106,12 +119,21 @@ export function startBench(bench: HTMLElement): void {
     // On a big screen the mat is bigger, as everything is (--base).
     const most = (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (to === 'rest' ? 1.2 : 1.05);
     k = Math.min(most, fits(to));
+    if (!moved) plated = plan.news;
+    const { x0: px, x1: qx, y0: py, plate, slip } = VIEW;
+    // With what comes out from under the plate, where there is the height for that and it is still easy to read.
+    const whole = tall / (slip - py);
+    if (plated) k = Math.min(most, wide / (qx - px), Math.max(whole, Math.min(tall / (plate - py), 0.85)));
     // Its small print stays readable on it.
     world.style.setProperty('--k', String(Math.min(1, k)));
     if (to !== look) put((look = to));
     if (moved) {
       tx = W / 2 - at[0]! * k;
       ty = H / 2 - at[1]! * k;
+    } else if (plated) {
+      const end = (slip - py) * k > tall ? plate : slip;
+      tx = (W - (px + qx) * k) / 2;
+      ty = top + (tall - (end - py) * k) / 2 - py * k;
     } else {
       const [x0, y0, x1, y1] = LOOKS[to];
       // In the middle; where it is wider than the screen, the far side of it, with the console.
@@ -123,6 +145,24 @@ export function startBench(bench: HTMLElement): void {
     hand.fit(top);
   }
 
+  /** What comes out from under the plate, down to y, in sight: the mat glides up with it, as far as it needs. */
+  function reveal(y: number): void {
+    stopGlide();
+    const far = Math.min(0, H - GAP - (y * k + ty));
+    if (!far) return;
+    if (still()) return moveBy(0, far);
+    const [wait, ms, ease] = [time('--plan-wait'), time('--plan-out'), easing('--ease-hand')];
+    const t0 = performance.now() + wait;
+    let done = 0;
+    const step = (t: number): void => {
+      const e = ease(Math.min(1, Math.max(0, (t - t0) / ms)));
+      moveBy(0, far * (e - done));
+      done = e;
+      if (e < 1) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
+  }
+
   // Dragging the mat, and its glide when let go.
   let drag: { id: number; x0: number; y0: number; t0: [number, number]; moved: boolean; trail: [number, number, number][] } | null = null;
   let swallow = false;
@@ -131,7 +171,7 @@ export function startBench(bench: HTMLElement): void {
   bench.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     stopGlide();
-    if ((e.target as Element).closest('[data-piece], [data-sheet]')) return;
+    if ((e.target as Element).closest('[data-piece], [data-cut], [data-sheet]')) return;
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: [tx, ty], moved: false, trail: [] };
   });
   bench.addEventListener('pointermove', (e) => {
@@ -197,7 +237,7 @@ export function startBench(bench: HTMLElement): void {
   );
 
   // A click on the mat puts back what is in the hand.
-  bench.addEventListener('click', (e) => void ((e.target as Element).closest('[data-piece], [data-sheet]') || hand.layAll()));
+  bench.addEventListener('click', (e) => void ((e.target as Element).closest('[data-piece], [data-cut], [data-sheet]') || hand.layAll()));
 
   // The wheel and the trackpad move the mat, every way; a pinch stays the browser's.
   bench.addEventListener(
@@ -215,7 +255,8 @@ export function startBench(bench: HTMLElement): void {
   // The keyboard: the arrows move the mat; whatever on it takes focus comes into view.
   bench.addEventListener('focusin', (e) => {
     const el = e.target as HTMLElement;
-    if (el === bench || el.closest('[data-sheet]')) return;
+    // The heading, where a screen reader starts, takes it as the Lab opens: that is no reason to move the mat.
+    if (el === bench || el.tabIndex < 0 || el.closest('[data-sheet]')) return;
     const r = el.getBoundingClientRect();
     const b = bench.getBoundingClientRect();
     const dx = r.left < b.left + 32 ? b.left + 32 - r.left : r.right > b.right - 32 ? b.right - 32 - r.right : 0;

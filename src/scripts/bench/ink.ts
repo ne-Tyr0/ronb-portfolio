@@ -3,6 +3,7 @@
 // the Lab loads (draw.ts) from a fixed seed each. Units are CSS pixels at the bench's own scale.
 import type { Pt } from '../pen';
 import { rng, rough, ring, hatch } from '../rough';
+import { PLACE } from './plate';
 
 const f = (n: number): string => n.toFixed(1);
 const box = (x: number, y: number, w: number, h: number): Pt[] => [
@@ -99,6 +100,20 @@ export function mat(w: number, h: number, seed: number): string {
   for (let x = 50; x < w; x += 50) t += rough(j, [[x, 0], [x, x % 250 ? 8 : 18]], { jit: 0.2 });
   for (let y = 50; y < h; y += 50) t += rough(j, [[0, y], [y % 250 ? 8 : 18, y]], { jit: 0.2 });
   return s + path('fine', t);
+}
+
+/** The plate RON's letters go back into (plate.ts): its edge, and three hollows with a bolt in each corner. */
+export function plate(w: number, h: number, seed: number): string {
+  const j = rng(seed);
+  let s = path('line', rough(j, box(0, 0, w, h), { closed: true }));
+  for (const i of [-1, 0, 1]) {
+    const x = w / 2 + i * PLACE.gap - PLACE.w / 2;
+    const y = PLACE.y - PLACE.h / 2;
+    s += hatch(j, `plate-${i + 1}`, x, y, PLACE.w, PLACE.h, 9) + path('fine', rough(j, box(x, y, PLACE.w, PLACE.h), { closed: true }));
+    for (const [bx, by] of [[14, 14], [PLACE.w - 14, 14], [PLACE.w - 14, PLACE.h - 14], [14, PLACE.h - 14]] as const)
+      s += poly('fill', box(x + bx - 4, y + by - 4, 8, 8)) + path('fine', ring(j, x + bx, y + by, 4.5, 12));
+  }
+  return s;
 }
 
 /** What is drawn in the hand (held.ts): the back of a piece, or the sheet about the console. */

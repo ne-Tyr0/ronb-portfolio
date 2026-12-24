@@ -4,12 +4,14 @@
 // data-arm-top (the header: the arm hangs below it), data-arm-bench (the floor: its top edge),
 // data-arm-sheet (the keyboard's focus), and optionally data-arm-light, data-arm-status and data-aim for the
 // readout, and data-arm-hang on hardware hanging from the header (the nav strip's switches: no part of the arm goes
-// above their underside), data-arm-solid on a block on the floor the arm cannot go into (RON), and data-arm-glass on what
+// above their underside), data-arm-solid on a block on the floor the arm cannot go into (RON), whose letters it can pull off (letter.ts), and data-arm-glass on what
 // the arm goes behind, glitching where it shows there (ARANETA: ink.ts). ?rec stops the clock and exposes window.__arm, so a script can drive the arm frame by frame
 // for stills.
 import { Arm, geometry, type Frame, type Keepout, type RodAsk, type Status, type Vec } from './rig';
 import { createInk } from './ink';
 import { startHaul, type Haul } from './haul';
+import { lose, lost, onLoose, restore, type Cut } from '../loose';
+import { thud } from '../weight';
 import { time } from '../tokens';
 
 const WORDS: Record<Status, string> = {
@@ -20,6 +22,9 @@ const WORDS: Record<Status, string> = {
   grip: 'Grip',
   press: 'Pressing',
   haul: 'Hauling',
+  pull: 'Pulling',
+  hold: 'Holding',
+  slip: 'Slipped',
 };
 
 /** What a switch sends the arm (event 'arm:press' on the hero): the switch the rod pushes up (as RodAsk in rig.ts, in
@@ -43,7 +48,7 @@ export interface CanRequest {
   ok?: boolean[];
 }
 // The status light: lit while the arm moves or holds, dark when parked.
-const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', press: 'act', haul: 'act' };
+const LIGHT: Record<Status, string> = { parked: 'off', parking: 'live', tracking: 'live', reach: 'live', grip: 'act', press: 'act', haul: 'act', pull: 'act', hold: 'act', slip: 'live' };
 
 const root = document.querySelector<HTMLElement>('[data-arm]');
 if (root) mount(root);
@@ -62,6 +67,9 @@ function mount(root: HTMLElement): void {
   const word = root.querySelector<HTMLElement>('[data-arm-status]');
   const aimOut = root.querySelector<HTMLElement>('[data-aim]');
   const solid = root.querySelector<HTMLElement>('[data-arm-solid]');
+  const cuts = [...(solid?.querySelectorAll<SVGSVGElement>('.letters > svg') ?? [])];
+  /** Which letters are in the Lab, in the readout. */
+  const away = root.querySelector<HTMLElement>('[data-arm-away]');
   const glass = root.querySelector<HTMLElement>('[data-arm-glass]');
   // What is written over it on an upright stage.
   const over = root.querySelector<HTMLElement>('[data-arm-over]');
@@ -99,9 +107,42 @@ function mount(root: HTMLElement): void {
   addEventListener('resize', moved);
   document.fonts?.addEventListener('loadingdone', moved);
 
+  // The loose letters on the page: off their places by as much as the arm has got them; gone from it, the socket is bare and
+  // the arm's own drawing has the letter.
+  const lies: string[] = [];
+  const lay = (): void => {
+    for (const [i, { on, off }] of arm.lying.entries()) {
+      const { x, y, r } = off;
+      const how = !on ? 'off' : x || y || r ? `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(5)}rad)` : '';
+      const cut = cuts[i];
+      if (!cut || how === (lies[i] ?? '')) continue;
+      lies[i] = how;
+      cut.style.transform = on ? how : '';
+      if (how) cut.dataset.loose = on ? 'on' : 'off';
+      else delete cut.dataset.loose;
+    }
+  };
+  arm.onKnock = thud;
+  arm.onLost = lose;
+  onLoose(() => {
+    const l = lost();
+    if (!l.length) {
+      arm.mend(true);
+      draw();
+    }
+    if (!away) return;
+    away.textContent = l.join(' ');
+    away.parentElement!.hidden = !l.length;
+  });
+  // The site starting again after the crash starts with the name whole.
+  document.addEventListener('intro-replay', restore);
+
+  let bare = 0;
+  const slices = new MessageChannel();
   const draw = (): Frame => {
     const f = arm.frame();
     ink.draw(f);
+    lay();
     haul?.place();
     // The rod's tip goes to the page before the readout writes its text: where the hero is, and where the page's own
     // switches are, are read while the layout is still clean, so the read costs no layout of its own.
@@ -117,6 +158,10 @@ function mount(root: HTMLElement): void {
       e();
     }
     readout(f);
+    // The next letter is worked out while this one is on its way.
+    const n = f.sockets.length;
+    if (n !== bare && !still) slices.port2.postMessage(1);
+    bare = n;
     return f;
   };
 
@@ -154,11 +199,13 @@ function mount(root: HTMLElement): void {
   // The reach map is worked out a few milliseconds at a time, each slice its own task, so a click, a scroll or a frame
   // is never held up behind them; the arm stays parked until it is done (on a first load, under the intro).
   // ?rec builds it at once, so scripts can drive the arm straight away; still mode never moves, so never needs it.
-  const slices = new MessageChannel();
   let building = false;
-  slices.port1.onmessage = (): void => {
+  slices.port1.onmessage = (e): void => {
+    // The maps are done, or a letter is off: how the claw takes the next one, in a task of its own.
+    if (e.data === 1) return arm.plan();
     if (arm.work(6)) {
       building = false;
+      slices.port2.postMessage(1);
       draw();
       wake();
       root.dispatchEvent(new CustomEvent('arm:ready'));
@@ -206,6 +253,20 @@ function mount(root: HTMLElement): void {
     }
     g = next;
     arm.resize(g);
+    // The loose letters' places, side by side from the block's left, as they are set (Letters.astro).
+    const h = s?.height ?? 0;
+    let x = s ? s.left - r.left : 0;
+    const line = glass?.getBoundingClientRect().top ?? 0;
+    const under = s && line >= s.bottom - 1 ? line - r.top : Infinity;
+    arm.setLetters(
+      s && h
+        ? cuts.map((e, i) => {
+            const at = x + (Number(e.style.getPropertyValue('--in')) * h) / 100;
+            x = at + (Number(e.style.getPropertyValue('--w')) * h) / 100;
+            return { c: 'RON'[i] as Cut, x: at, y: s.top - r.top, h, under };
+          })
+        : [],
+    );
     build();
     root.style.setProperty('--arm-u', String(Math.round(g.u)));
     ink.size(g);
@@ -225,7 +286,33 @@ function mount(root: HTMLElement): void {
     const r = root.getBoundingClientRect();
     return { x: x - r.left, y: y - r.top };
   };
-  if (!still) {
+  // The word answers a click anywhere on it: which of its letters it was on, if it was.
+  const onWord = (p: Vec): Cut | null => {
+    const b = solid?.getBoundingClientRect();
+    const r = rootRect();
+    if (!b || p.x < b.left - r.left || p.x > b.right - r.left || p.y < b.top - r.top || p.y > b.bottom - r.top) return null;
+    const k = (p.x + r.left - b.left) / b.height;
+    // Between two letters, the nearer.
+    return k < 0.795 ? 'R' : k < 1.55 ? 'O' : 'N';
+  };
+  const tug = (p: Vec): boolean => {
+    const c = onWord(p);
+    return !!c && arm.tug(p, c);
+  };
+  // Behind the shut door, what the arm still held has gone where the rest of it goes, and what is left stands straight.
+  new MutationObserver(() => {
+    if ((document.documentElement.dataset.view ?? 'top') === 'top') return;
+    arm.mend(false);
+    draw();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-view'] });
+  if (still) {
+    root.addEventListener('click', (e) => {
+      const c = onWord(local(e.clientX, e.clientY));
+      if (!c) return;
+      arm.tugNow(c);
+      draw();
+    });
+  } else {
     root.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch') return;
       arm.point(local(e.clientX, e.clientY));
@@ -238,7 +325,8 @@ function mount(root: HTMLElement): void {
     // A click or a tap anywhere but a control: the claw goes there and shuts.
     root.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('a, button, .thing')) return;
-      arm.click(local(e.clientX, e.clientY));
+      const p = local(e.clientX, e.clientY);
+      if (!tug(p)) arm.click(p);
       input();
     });
     // A rod request, in the sheet's own coordinates.
@@ -272,7 +360,7 @@ function mount(root: HTMLElement): void {
       const moves: Record<string, [number, number]> = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] };
       const m = moves[e.key];
       if (m) arm.point({ x: Math.min(g.w, Math.max(0, p.x + m[0])), y: Math.min(g.h, Math.max(0, p.y + m[1])) });
-      else if (e.key === ' ' || e.key === 'Enter') arm.click(p);
+      else if (e.key === ' ' || e.key === 'Enter') void (tug(p) || arm.click(p));
       else return;
       e.preventDefault();
       input();
@@ -296,7 +384,7 @@ function mount(root: HTMLElement): void {
         // The machine itself, for scripts that inspect its state.
         rig: arm,
         aim: (x: number, y: number) => (arm.point({ x, y }), at()),
-        click: (x: number, y: number) => (arm.click({ x, y }), at()),
+        click: (x: number, y: number) => (tug({ x, y }) || arm.click({ x, y }), at()),
         leave: () => arm.point(null),
         tick: (ms: number) => {
           for (let n = Math.round(ms / (1000 / 60)); n > 0; n--) {

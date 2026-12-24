@@ -1,7 +1,7 @@
 ---
 // A word in the wordmark's cut letters (src/lib/glyphs.ts), --lh tall. Each letter is its own drawing, so the pointer
 // can set it off (src/scripts/scramble.ts); live is for the words that answer it.
-import { GAP, GLYPHS, widthOf } from '../lib/glyphs';
+import { GLYPHS, between, widthOf } from '../lib/glyphs';
 
 interface Props {
   word: string;
@@ -11,12 +11,12 @@ const { word, live = false } = Astro.props;
 const all = widthOf(word);
 ---
 
-<span class="letters" aria-hidden="true" style={`--all:${all};--gap:${GAP}`}>
+<span class="letters" aria-hidden="true" style={`--all:${all}`}>
   {
-    [...word].map((c) => {
+    [...word].map((c, i, cs) => {
       const [w, d] = GLYPHS[c as keyof typeof GLYPHS];
       return (
-        <svg viewBox={`0 0 ${w} 100`} preserveAspectRatio="none" style={`--w:${w}`} focusable="false" data-letter={live ? c : undefined}>
+        <svg viewBox={`0 0 ${w} 100`} preserveAspectRatio="none" style={`--w:${w};--in:${i ? between(cs[i - 1]!, c) : 0}`} focusable="false" data-letter={live ? c : undefined}>
           <path fill="currentColor" fill-rule="evenodd" d={d} />
         </svg>
       );
@@ -27,13 +27,13 @@ const all = widthOf(word);
 <style>
   .letters {
     display: flex;
-    gap: calc(var(--lh) * var(--gap) / 100);
     line-height: 0;
   }
   svg {
     flex: none;
     inline-size: calc(var(--lh) * var(--w) / 100);
     block-size: var(--lh);
+    margin-inline-start: calc(var(--lh) * var(--in) / 100);
     max-inline-size: none;
     overflow: visible;
   }

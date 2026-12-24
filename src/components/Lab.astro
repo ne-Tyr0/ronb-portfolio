@@ -3,7 +3,8 @@
 // it in their own style; then "the entire page be scrollable except the navbar". So Lab is the whole screen under the
 // bar: a workbench seen from above, a cutting mat bigger than the screen, moved by dragging, the wheel or the trackpad.
 // The pieces lie on it as things (the web games a console, a post a taped print, a skill a tag, the logbook a stack of notes),
-// the title in the middle, where you start, and the name and date in a corner. The pieces have weight (DESIGN.md "The
+// the title in the middle, where you start, and the name and date in a corner. Out of the first look, a plate with three
+// empty places waits for the letters of RON (Plan.astro). The pieces have weight (DESIGN.md "The
 // machine on the bench"): take hold of one, throw it across the mat, knock the others; a click picks it up, and it turns over
 // in the hand for what there is to say of it (Held.astro). No arm on the bench: the owner would rather move about themselves. The bar's switches here
 // are pressed by the Lab's own arm, from off the right edge (src/scripts/reach). The pieces are a list, in reading
@@ -14,6 +15,7 @@ import Mark from './Mark.astro';
 import { SIZE, type Kind } from '../scripts/bench/ink';
 import Handheld from './Handheld.astro';
 import Held from './Held.astro';
+import Plan from './Plan.astro';
 import { handheld } from '../scripts/bench/console';
 import { skills } from '../data/experiments';
 import { entries } from '../data/logbook';
@@ -122,6 +124,8 @@ const built = new Date().toISOString().slice(0, 10);
       }
     </ul>
 
+    <Plan />
+
     <footer class="end label" aria-label="End of Lab">
       <a class="ident" href="#top"><Mark /><span>Ron Araneta</span></a>
       <span>Built {built}</span>
@@ -220,9 +224,8 @@ const built = new Date().toISOString().slice(0, 10);
   .end {
     position: absolute;
     inset: auto var(--space-7) var(--space-7) auto;
-    display: flex;
-    align-items: center;
-    gap: var(--space-6);
+    display: grid;
+    justify-items: end;
     color: var(--c-muted);
   }
   .ident {
@@ -243,7 +246,7 @@ const built = new Date().toISOString().slice(0, 10);
     padding: 0;
     list-style: none;
   }
-  .piece {
+  .bench :global(.piece) {
     position: absolute;
     inset: 0 auto auto 0;
     padding: 0;
@@ -257,52 +260,52 @@ const built = new Date().toISOString().slice(0, 10);
     user-select: none;
     -webkit-user-select: none;
   }
-  .piece[data-held] {
+  .bench :global(.piece)[data-held] {
     cursor: grabbing;
   }
   /* Picked up, it comes off the mat, away from its shadow. */
-  .lift {
+  .bench :global(.lift) {
     position: absolute;
     inset: 0;
     transition: translate var(--dur-base) var(--ease-out);
   }
-  .piece .shadow {
+  .bench :global(.piece) :global(.shadow) {
     transition: translate var(--dur-base) var(--ease-out);
   }
-  .piece[data-held] .lift {
+  .bench :global(.piece)[data-held] :global(.lift) {
     translate: -7px -10px;
   }
-  .piece[data-held] .shadow {
+  .bench :global(.piece)[data-held] :global(.shadow) {
     translate: 5px 7px;
   }
   /* In the hand (held.ts), only its shadow is left, where it goes back to; put back, it settles there. */
-  .piece[data-up] {
-    .lift {
+  .bench :global(.piece)[data-up] {
+    :global(.lift) {
       opacity: 0;
       translate: -7px -10px;
       transition: none;
     }
-    .shadow {
+    :global(.shadow) {
       translate: 5px 7px;
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    .piece:not([data-held], [data-up]):hover .lift {
+    .bench :global(.piece):not([data-held], [data-up]):hover :global(.lift) {
       translate: -3px -4px;
     }
   }
-  .piece:focus-visible {
+  .bench :global(.piece):focus-visible {
     outline: var(--focus-width) solid var(--c-text);
     outline-offset: var(--focus-offset);
   }
-  .piece svg {
+  .bench :global(.piece) svg {
     position: absolute;
     inset: 0;
     inline-size: 100%;
     block-size: 100%;
     overflow: visible;
   }
-  .piece .shadow {
+  .bench :global(.piece) :global(.shadow) {
     transform: translate(2.8px, 4px);
   }
   .txt {

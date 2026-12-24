@@ -17,12 +17,14 @@ import { along, basis, clamp, gap, place, smooth, wrap, type Vec } from './math'
 import { Rope, type End } from './rope';
 import { PARK, VMAX, AMAX, FLEX, OMEGA, ZETA, GRAB, type Geometry, geometry, fkq, parkPose, lift, gripEdges, guard, brake, exactly, type Pose } from './pose';
 import { SHARE, Field } from './field';
+import { FLUSH, KINDS, WAY, goOf, heave, inClaw, leftBy, plainTake, pried, strain, takeOf, type Off, type Seat, type Take } from './letter';
+import type { Cut } from '../loose';
 import { ROD_MAX, ROD_OUT, ROD_BACK, ROD_BLEND, ROD_GRIP, type RodAsk, type RodPlan, Rods } from './rod';
 
 export type { Vec } from './math';
 export { geometry, type Geometry } from './pose';
 export type { Keepout, RodAsk } from './rod';
-export type Status = 'parked' | 'parking' | 'tracking' | 'reach' | 'grip' | 'press' | 'haul';
+export type Status = 'parked' | 'parking' | 'tracking' | 'reach' | 'grip' | 'press' | 'haul' | 'pull' | 'hold' | 'slip';
 
 // The fastest the claw itself moves, u/s: catching up after a lag, every joint slows in proportion so the claw keeps
 // to this instead of whipping.
@@ -61,9 +63,22 @@ const LIFT_NEAR = 1.1;
 const PRESS_STALL = 0.12;
 // Still enough to put the rod out: every joint turning slower than this, rad/s.
 const CALM = 0.55;
-/** The half size of the square that marks a spot the claw is headed for, u. */
-const SPOT = 0.14;
 const STEP = 1 / 240;
+// The loose letters (letter.ts). In and out along its way: top speed u/s and acceleration u/s²; how fast the arm turns into
+// the way's posture, per second; the grip it takes before it pulls, and the hold on a letter put back, s.
+const RIDE = 1.15;
+const RIDE_ACC = 4.5;
+const TURN = 1.7;
+const TAKE_HOLD = 0.16;
+const SEAT_HOLD = 0.3;
+/** Slipping off, and breaking away with it: how fast the claw flies back, u/s. */
+const FLY = 2.6;
+/** The letter knocks back into its seat in this long, s. */
+const KNOCK = 0.13;
+/** Dropped, how fast it falls, u/s². */
+const FALLS = 26;
+/** The longest it takes to go home after the stage has changed, s. */
+const HOMING = 3;
 // The posture: the map's own at the claw, followed at FLOW (rad/s, critically damped), so where neighbouring places are
 // reached two different ways, or the arm takes over from parking, the joints pass from one to the other in one calm
 // move while the claw itself keeps to its path (see follow).
@@ -85,6 +100,34 @@ interface Hoist {
   /** The arm's postures up the lift, LIFT_STEP apart from the bottom (see lift). */
   way: number[][];
 }
+/** A loose letter: on its bolts, in the claw, falling, or gone (to the Lab). */
+interface Loose {
+  seat: Seat;
+  /** How the claw takes it, and whether that was worked out for this stage. */
+  take: Take | null;
+  fresh: boolean;
+  at: 'on' | 'held' | 'fall' | 'gone';
+  /** Goes had at it so far. */
+  goes: number;
+  /** On its bolts: where it lies, and where a knock takes it from and to, t s into it. */
+  off: Off;
+  knock: { from: Off; to: Off; t: number } | null;
+  /** In the claw: how far it was from its place in it as it broke away, taken up as it goes. */
+  slack: Off;
+  /** Falling: its speed, px/s. */
+  v: number;
+}
+/** What the arm is doing with it. s: how far out along the way the claw is, u; v: its speed there. */
+interface Task {
+  put: boolean;
+  phase: 'go' | 'in' | 'grip' | 'pull' | 'seat' | 'out';
+  t: number;
+  s: number;
+  v: number;
+  /** How far the arm has turned into the way's posture, 0 to 1. */
+  turn: number;
+  slipped: boolean;
+}
 export interface Frame {
   g: Geometry;
   /** Joint angles as drawn (servo plus flex), each relative to the link before. */
@@ -101,11 +144,12 @@ export interface Frame {
   rod: number;
   /** The pointer, drawn as a cross. */
   aim: Vec | null;
-  /** The spot a queued grip is headed for, until the claw gets there: its centre, its half size (u), and how long ago
-   *  it was asked for (s). */
-  target: { x: number; y: number; hw: number; hh: number; t: number } | null;
   /** The hoses' points: the base cable, then the hose over the upper arm. */
   hoses: Vec[][];
+  /** The loose letters off their bolts, in the claw or falling. */
+  letters: { seat: Seat; off: Off }[];
+  /** Where one is off its place, or gone from it: its bare socket. */
+  sockets: Seat[];
   status: Status;
   moving: boolean;
   /** Simulated seconds. */
@@ -175,6 +219,21 @@ export class Arm {
   /** How far the claw is turned straight down for the load, 0..1; how hard something bears on the arm, 0..1. */
   private plumb = 0;
   private load = 0;
+  /** RON's letters, in the word's order, and the one the arm is at, holds, or was last at. */
+  private letters: Loose[] = [];
+  private loose: Loose | null = null;
+  private task: Task | null = null;
+  /** A click on the word that waits: for the maps, or for this go to end. */
+  private wanted: { at: Cut | null } | null = null;
+  /** After the stage changes: seconds left to get home in. Where the arm was may now be in the name or over the page's
+   *  top, or boxed in between them, so it goes home through them, and takes no orders until it is there. */
+  private homing = 0;
+  /** The stage without the block: the claw is in its letter. */
+  private open: Geometry = this.g;
+  /** The letter breaks away, is home on its bolts, or hits the floor. */
+  onKnock: (() => void) | null = null;
+  /** A letter is off the page. */
+  onLost: ((c: Cut) => void) | null = null;
   private readonly cable = new Rope(13, 2, 0.55);
   private readonly hose = new Rope(15, 3, 0.6);
 
@@ -186,6 +245,9 @@ export class Arm {
   resize(g: Geometry): void {
     const first = this.g.w === 1;
     this.g = g;
+    this.open = { ...g, block: null };
+    this.drop();
+    this.homing = first ? 0 : HOMING;
     const { u, bench } = g;
     this.park = parkPose(g);
     // The first time, it starts parked (later, it moves there from where it was).
@@ -230,10 +292,285 @@ export class Arm {
     this.aim = p;
   }
 
+  /** The loose letters' places on this stage. They keep their state: on, a little off, in the claw, or gone. */
+  setLetters(seats: readonly Seat[]): void {
+    if (seats.length !== this.letters.length) {
+      this.letters = seats.map((seat) => ({ seat, take: null, fresh: false, at: 'on', goes: 0, off: FLUSH, knock: null, slack: FLUSH, v: 0 }));
+      this.loose = null;
+      return;
+    }
+    this.letters.forEach((l, i) => {
+      const seat = seats[i]!;
+      const k = seat.h / l.seat.h;
+      Object.assign(l, { seat, fresh: false, knock: null, off: { x: l.off.x * k, y: l.off.y * k, r: l.off.r }, slack: FLUSH });
+      if (l.at === 'on') l.off = this.rest(l);
+      if (l.at === 'fall') this.gone(l);
+    });
+  }
+  /** Off the page. */
+  private gone(l: Loose): void {
+    l.at = 'gone';
+    this.onLost?.(l.seat.c);
+  }
+  /** The letter that can be had next: the last one still on, as nothing stands to the right of it. */
+  private get next(): Loose | null {
+    return this.letters.findLast((l) => l.at === 'on') ?? null;
+  }
+  /** Leave off whatever it is at with the letter, there and then. */
+  private drop(): void {
+    if (!this.task) return;
+    this.task = null;
+    this.gripT = 0;
+    this.load = 0;
+  }
+  /** Where the letter lies on its bolts, after the goes it has had. */
+  private rest(l: Loose): Off {
+    const left = leftBy(l.seat.c, l.goes);
+    return !left ? FLUSH : l.take ? pried(l.seat, l.take, left) : { x: 0, y: 0, r: left / 100 };
+  }
+  /** How the claw takes the letter on this stage, worked out once. */
+  private takeFor(l: Loose): Take | null {
+    if (l.fresh) return l.take;
+    const take = takeOf(this.g, l.seat, (p) => {
+      if (gap(this.field.fit(p), p) > 0.02 * this.g.u) return null;
+      const q = [0, 0, 0, 0];
+      this.field.pose(p, q);
+      return q;
+    });
+    if (!take) return null;
+    // In the claw already, taken another way on the last stage: it turns in it as it goes, and does not jump.
+    const p = this.pose();
+    const was = l.at === 'held' && l.take ? this.held(l, p) : null;
+    Object.assign(l, { take, fresh: true, slack: FLUSH });
+    if (was) {
+      const now = this.held(l, p);
+      l.slack = { x: was.x - now.x, y: was.y - now.y, r: was.r - now.r };
+    }
+    return l.take;
+  }
+  /** Work that out ahead of a click: for the letter in the claw, and the next. */
+  plan(): void {
+    if (!this.ready) return;
+    const { next, loose } = this;
+    if (loose?.at === 'held') this.takeFor(loose);
+    if (!next) return;
+    this.takeFor(next);
+    if (!this.task) next.off = this.rest(next);
+  }
+  /** The letters as they lie: on their bolts (off their place by off), or away from them. */
+  get lying(): { c: Cut; on: boolean; off: Off }[] {
+    return this.letters.map((l) => ({ c: l.seat.c, on: l.at === 'on', off: l.off }));
+  }
+  /** A click on the word, on the letter `at`: have a go at the next letter, or put back the one in the claw; a click on
+   *  one still standing lets go of that one first. False where there is nothing to be done. */
+  tug(p: Vec, at: Cut | null): boolean {
+    if (this.pressing || this.hauling) return false;
+    const held = this.loose?.at === 'held' ? this.loose : null;
+    if (!held && !this.next) return false;
+    if (!this.ready || this.homing > 0) {
+      this.wanted = { at };
+      return true;
+    }
+    if (this.task) {
+      // A click while it pulls, or flies back, is the next go; not one more than takes it off, or it would go straight back.
+      const l = this.loose!;
+      if (l.at === 'on' && !this.task.put && (this.task.slipped || (this.task.phase === 'pull' && l.goes + 1 < KINDS[l.seat.c].goes.length))) this.wanted = { at };
+      return true;
+    }
+    const put = !!held && !this.letters.some((l) => l.seat.c === at && l.at === 'on');
+    const l = put ? held : this.next!;
+    if (!this.takeFor(l)) return false;
+    if (held && !put) this.leave();
+    this.loose = l;
+    this.aim = p;
+    this.cmd = null;
+    this.reachAt = null;
+    this.pinch = 0;
+    this.task = { put, phase: 'go', t: 0, s: 0, v: 0, turn: 0, slipped: false };
+    return true;
+  }
+  /** The same without moving (still mode): the next state at once, the letter in the parked claw or back on its bolts. */
+  tugNow(at: Cut | null): void {
+    const held = this.loose?.at === 'held' ? this.loose : null;
+    if (held) {
+      this.grip = this.gripT = 0;
+      if (!this.letters.some((l) => l.seat.c === at && l.at === 'on')) {
+        Object.assign(held, { at: 'on', off: FLUSH });
+        return;
+      }
+      this.gone(held);
+    }
+    const l = this.next;
+    if (!l) return;
+    this.loose = l;
+    if (++l.goes >= KINDS[l.seat.c].goes.length) {
+      l.take ??= plainTake(l.seat, this.g.u);
+      Object.assign(l, { at: 'held', slack: FLUSH });
+      this.grip = this.gripT = l.take.grip;
+    }
+    l.off = this.rest(l);
+  }
+  /** Behind the shut door: what was off, or on its way down, is gone, and what is left is straight. all: every one is back on its
+   *  bolts, as if never touched. */
+  mend(all: boolean): void {
+    if (this.loose?.at === 'held') this.gripT = 0;
+    this.drop();
+    this.wanted = null;
+    for (const l of this.letters) {
+      if (all || l.at === 'on') Object.assign(l, { at: 'on', goes: 0, off: FLUSH, knock: null });
+      else if (l.at !== 'gone') this.gone(l);
+    }
+  }
+  /** The arm is wanted elsewhere: whatever it is doing with the letter it leaves, and lets go of it. True once it is free. */
+  private leave(): boolean {
+    const l = this.loose;
+    const t = this.task;
+    this.wanted = null;
+    if (t && t.turn > 0) {
+      if (t.phase !== 'out') this.slip(t);
+      return false;
+    }
+    this.task = null;
+    if (l?.at === 'held') {
+      l.off = this.held(l, this.pose());
+      Object.assign(l, { at: 'fall', v: 0 });
+      this.gripT = 0;
+    }
+    return true;
+  }
+  /** Off the letter, and back out. A letter on its bolts knocks back to where it rests. */
+  private slip(t: Task): void {
+    const l = this.loose!;
+    if (l.at === 'on') l.knock = { from: l.off, to: this.rest(l), t: 0 };
+    Object.assign(t, { phase: 'out', t: 0, slipped: true });
+    this.load = 0;
+    this.gripT = l.at === 'held' ? l.take!.grip : l.take!.open;
+  }
+  /** The letter in the claw, p as it stands. */
+  private held(l: Loose, p: Pose): Off {
+    const o = inClaw(l.seat, l.take!, p.tcp, p.a[3]!);
+    return { x: o.x + l.slack.x, y: o.y + l.slack.y, r: o.r + l.slack.r };
+  }
+
+  /** A step of the arm on its way in to the letter, pulling, or out: the claw on the way at s, the joints in the way's
+   *  postures. */
+  private ride(t: Task, l: Loose, take: Take, dt: number): void {
+    const { u } = this.g;
+    const out = (take.way.length - 1) * WAY;
+    const to = (goal: number, top: number, acc: number): void => {
+      const d = goal - t.s;
+      const v = Math.sign(d) * Math.min(top, Math.sqrt(2 * acc * 0.8 * Math.abs(d)), 14 * Math.abs(d));
+      t.v += clamp(v - t.v, -acc * dt, acc * dt);
+      t.s += t.v * dt;
+      if (Math.abs(goal - t.s) < 0.002 && Math.abs(t.v) < 0.05) {
+        t.s = goal;
+        t.v = 0;
+      }
+    };
+    t.t += dt;
+    const next = (phase: Task['phase']): void => void Object.assign(t, { phase, t: 0 });
+    // Where the last go left the letter.
+    const { goes } = KINDS[l.seat.c];
+    const rest = l.at === 'on' ? (leftBy(l.seat.c, l.goes) * l.seat.h) / 100 / u : 0;
+    // A longer way in, it goes faster.
+    const pace = RIDE * clamp(out, 1, 1.7);
+    let lean = 0;
+    if (t.phase === 'go') {
+      // Off the letter, turning into the way's first posture.
+      t.s = out;
+      if (!t.put) this.gripT = take.open;
+      t.turn = Math.min(1, t.turn + TURN * dt);
+      if (t.turn === 1 && this.speed() < 0.4) next('in');
+    } else if (t.phase === 'in') {
+      to(rest, t.put ? pace * 0.7 : pace, RIDE_ACC);
+      if (t.s === rest && this.speed() < 0.3) {
+        next(t.put ? 'seat' : 'grip');
+        if (t.put) {
+          Object.assign(l, { at: 'on', off: FLUSH, goes: goes.length, knock: null });
+          this.onKnock?.();
+        } else this.gripT = take.grip;
+      }
+    } else if (t.phase === 'grip') {
+      if (this.grip === this.gripT && t.t > TAKE_HOLD) next('pull');
+    } else if (t.phase === 'pull') {
+      const go = goOf(l.seat.c, l.goes);
+      const k = Math.min(1, t.t / go.t);
+      const far = (go.far * l.seat.h) / 100 / u;
+      t.s = Math.max(rest, far * heave(k));
+      this.load = strain(k);
+      lean = take.lean * strain(k);
+      l.off = pried(l.seat, take, (t.s * u * 100) / l.seat.h);
+      if (k === 1) {
+        const broke = l.goes + 1 >= goes.length;
+        l.goes = Math.min(goes.length, l.goes + 1);
+        if (broke) {
+          const o = inClaw(l.seat, take, this.pose().tcp, this.pose().a[3]!);
+          l.slack = { x: l.off.x - o.x, y: l.off.y - o.y, r: l.off.r - o.r };
+          l.at = 'held';
+          t.v = 0;
+          next('out');
+          this.load = 0;
+          this.onKnock?.();
+        } else this.slip(t);
+      }
+    } else if (t.phase === 'seat') {
+      if (t.t > SEAT_HOLD) {
+        this.gripT = take.open;
+        next('out');
+      }
+    } else {
+      // Let go first, where it lets go; it flies back when it slips, or breaks away with the letter.
+      const flies = t.slipped || l.at === 'held';
+      if (!flies && this.grip > take.open + 0.02) return this.sit(take, t.s, t.turn, 0);
+      to(out, flies ? FLY : pace, flies ? 22 : RIDE_ACC);
+      if (t.s === out) {
+        this.task = null;
+        if (l.at !== 'held') this.gripT = 0;
+        this.handOver(this.qT);
+        return;
+      }
+    }
+    this.sit(take, t.s, t.turn, lean);
+  }
+  /** The arm in the way's posture s out, turned into it by k, the base leaning by lean. */
+  private sit(take: Take, s: number, k: number, lean: number): void {
+    const { way, aim } = take;
+    const i = clamp(Math.floor(s / WAY), 0, way.length - 2);
+    const x = clamp(s / WAY - i, 0, 1);
+    const q0 = way[i]![0]! + (way[i + 1]![0]! - way[i]![0]!) * x;
+    this.c = along(take.at, -s * this.g.u, aim);
+    this.cv = { x: 0, y: 0 };
+    const e = smooth(0, 1, k);
+    const phi = this.fk(this.flow).a[3]!;
+    this.qT = exactly(this.g, this.c, this.flow[0]! + (q0 - this.flow[0]!) * e + lean, phi + wrap(aim - phi) * e);
+  }
+  /** The letter's own step: knocking back on its bolts, its slack in the claw taken up, its fall. */
+  private letterStep(l: Loose, dt: number): void {
+    const { knock } = l;
+    if (knock) {
+      knock.t += dt;
+      const k = Math.min(1, knock.t / KNOCK) ** 2;
+      const mix = (a: number, b: number): number => a + (b - a) * k;
+      l.off = { x: mix(knock.from.x, knock.to.x), y: mix(knock.from.y, knock.to.y), r: mix(knock.from.r, knock.to.r) };
+      if (k === 1) l.knock = null;
+    }
+    if (l.at === 'held') {
+      const k = Math.exp(-dt * 7);
+      l.slack = Math.abs(l.slack.x) + Math.abs(l.slack.y) < 0.05 ? FLUSH : { x: l.slack.x * k, y: l.slack.y * k, r: l.slack.r * k };
+    } else if (l.at === 'fall') {
+      l.v += FALLS * this.g.u * dt;
+      l.off = { ...l.off, y: l.off.y + l.v * dt };
+      if (l.seat.y + l.off.y > this.g.bench + 0.6 * l.seat.h) {
+        this.gone(l);
+        this.onKnock?.();
+      }
+    }
+  }
+
   /** A click or tap: go there and grip. A click on the spot it is already headed for does nothing, so rapid clicks never
    *  restart a move halfway. */
   click(p: Vec): boolean {
-    if (this.pressing || this.hauling) return false;
+    if (this.pressing || this.hauling || this.task) return false;
     if (this.cmd && gap(this.clampT(p), this.cmd.at) < 0.3 * this.g.u) return true;
     this.aim = p;
     this.cmd = { at: this.clampT(p), t: 0 };
@@ -322,7 +659,7 @@ export class Arm {
   pressRod(ask: RodAsk, done: () => void): boolean {
     if (this.pressing) return false;
     const plan = this.rodPlan(ask);
-    if (!plan) return false;
+    if (!plan || !this.leave()) return false;
     // A load it was hauling stays on its rails.
     if (this.hoist) this.hoist.held = false;
     this.cmd = null;
@@ -335,6 +672,8 @@ export class Arm {
 
   /** The pointer is over a switch the rod presses: the claw goes to where it would hold still for it and waits. */
   primeRod(ask: RodAsk | null): void {
+    // Busy with the letter, or with it in the claw: it waits for the click.
+    if (this.task || this.loose?.at === 'held') ask = null;
     this.reach((ask && this.rodPlan(ask)?.stage) ?? null);
   }
 
@@ -389,6 +728,8 @@ export class Arm {
     const s = this.shown();
     const p = this.fk(s.q);
     const settled = this.settled();
+    const l = this.loose;
+    const letters = this.letters.filter((l) => l.at === 'held' || l.at === 'fall').map((l) => ({ seat: l.seat, off: l.at === 'held' ? this.held(l, p) : l.off }));
     const still = this.speed() < 1e-4 && this.f.every((x) => Math.abs(x) < 2e-5) && this.fv.every((x) => Math.abs(x) < 2e-3);
     const ropes = Math.max(this.cable.motion, this.hose.motion) > 0.002 * this.g.u;
     const moving =
@@ -397,6 +738,9 @@ export class Arm {
       this.grip !== this.gripT ||
       !!this.cmd ||
       !!this.pressing ||
+      !!this.task ||
+      this.homing > 0 ||
+      this.letters.some((l) => !!l.knock || l.at === 'fall' || (l.at === 'held' && l.slack !== FLUSH)) ||
       this.rod !== this.rodT ||
       this.pinch > 0 ||
       this.cv.x !== 0 ||
@@ -404,6 +748,10 @@ export class Arm {
       ropes;
     const status: Status = this.pressing
       ? 'press'
+      : this.task
+      ? this.task.slipped ? 'slip' : 'pull'
+      : l?.at === 'held'
+      ? 'hold'
       : this.hauling
       ? 'haul'
       : this.reachAt && !this.cmd
@@ -423,10 +771,12 @@ export class Arm {
       tcp: p.tcp,
       grip: this.grip,
       rod: s.rod + this.taken(p),
-      // The pointer up among a page's hardware is not where the arm goes: no cross there.
-      aim: this.aim && this.aim.y >= this.g.ceil ? this.aim : null,
-      target: this.cmd && { x: this.cmd.at.x, y: this.cmd.at.y, hw: SPOT, hh: SPOT, t: this.cmd.t },
+      // The pointer up among a page's hardware is not where the arm goes, and while it is at a letter it goes nowhere else: no
+      // cross then.
+      aim: this.aim && !this.task && this.aim.y >= this.g.ceil ? this.aim : null,
       hoses: s.hoses,
+      letters,
+      sockets: this.letters.filter((l) => l.at !== 'on' || l.off !== FLUSH).map((l) => l.seat),
       status,
       moving,
       t: this.time,
@@ -444,7 +794,9 @@ export class Arm {
   /** Keep targets where the claw can work: off the wall, under the sheet's top, above the bench. */
   private clampT(p: Vec): Vec {
     const { u, j0, w, bench } = this.g;
-    return { x: clamp(p.x, j0.x + 0.5 * u, w - 0.1 * u), y: clamp(p.y, 0.15 * u, bench - GRAB * u) };
+    // The letter in the claw reaches past it: lower, clear of the switches.
+    const least = this.loose?.at === 'held' ? this.g.ceil + 0.75 * u : 0.15 * u;
+    return { x: clamp(p.x, j0.x + 0.5 * u, w - 0.1 * u), y: clamp(p.y, least, bench - GRAB * u) };
   }
 
   /** Where to go now: a queued grip, a switch, the pointer; else park. */
@@ -452,6 +804,7 @@ export class Arm {
     // Pressing, the claw glides to its stage, turns into its aimed posture there (see follow) and holds still; the rod
     // does the rest.
     if (this.pressing) return this.pressing.plan.stage;
+    if (this.task) return along(this.loose!.take!.at, -(this.loose!.take!.way.length - 1) * WAY * this.g.u, this.loose!.take!.aim);
     const h = this.hoist;
     if (h && this.hauling) return { x: h.x, y: h.held ? h.want : h.y };
     if (this.cmd) return this.cmd.at;
@@ -555,9 +908,22 @@ export class Arm {
     const { u, bench } = this.g;
     this.time += dt;
     // Parked until the reach maps are built; anything asked of it in the meantime waits.
-    const target = this.ready ? this.goal() : null;
+    if (this.homing > 0) this.homing = this.mode === 'park' && this.settled() ? 0 : this.homing - dt;
+    const free = this.ready && this.homing <= 0;
+    if (free && this.wanted && !this.task) {
+      const { at } = this.wanted;
+      this.wanted = null;
+      this.tug(this.aim ?? this.fk(this.q).tcp, at);
+    }
+    const target = free ? this.goal() : null;
     let left = 0;
-    if (target) {
+    const t = this.task;
+    const l = this.loose;
+    if (t) t.t += t.turn > 0 ? 0 : dt;
+    // Off the letter and calm, the arm turns into its way in; from there on it is on that way, not on the map.
+    if (t && this.mode === 'track' && t.turn === 0 && gap(this.c, this.goalAt) < 0.02 * u && gap(this.goalAt, target!) < 0.05 * u && this.speed() < 0.5) t.turn = 1e-6;
+    if (t && t.turn > 0) this.ride(t, l!, l!.take!, dt);
+    else if (target) {
       const { field } = this;
       if (this.mode === 'park') {
         // Take over from wherever the joints are: the glide starts at the claw.
@@ -611,6 +977,9 @@ export class Arm {
     }
     this.stagger(dt, left);
     this.servos(dt);
+    for (const l of this.letters) this.letterStep(l, dt);
+    // The letter in it, the claw stays shut on it.
+    if (l?.at === 'held' && !this.pressing) this.gripT = l.take!.grip;
     this.grip += clamp(this.gripT - this.grip, -GRIP_RATE * dt, GRIP_RATE * dt);
 
     const p = this.pose();
@@ -618,7 +987,7 @@ export class Arm {
     // A click or a link waits, with the arm parked, until the reach maps are built: judged before that, the parked
     // claw counts as there and shuts on nothing, and the click is lost.
     if (this.ready) this.haulStep(p, settled);
-    const cmd = this.ready && !this.hauling ? this.cmd : null;
+    const cmd = free && !this.hauling ? this.cmd : null;
     if (cmd) {
       cmd.t += dt;
       // There, and calm: the joints nearly still, so it shuts without a flick.
@@ -626,7 +995,7 @@ export class Arm {
       const stopped = settled && this.cv.x === 0 && this.cv.y === 0;
       if (there || stopped || cmd.t > 5) this.act();
     }
-    if (this.ready && this.pressing) this.pressStep(this.pressing, p, dt);
+    if (free && this.pressing) this.pressStep(this.pressing, p, dt);
     const rv = (this.rodT > this.rod ? ROD_OUT : ROD_BACK) * dt;
     this.rod = clamp(this.rod + clamp(this.rodT - this.rod, -rv, rv), ROD_IN, ROD_MAX + 1);
 
@@ -648,7 +1017,7 @@ export class Arm {
     const h = this.hoist;
     if (!h || this.pressing || !this.hauling) {
       if (h) h.held = false;
-      if (!this.pressing) this.load = 0;
+      if (!this.pressing && this.task?.phase !== 'pull') this.load = 0;
       return;
     }
     const { u } = this.g;
@@ -743,7 +1112,7 @@ export class Arm {
     const now = this.past[this.pastAt]!;
     for (let i = 0; i < 4; i++) now[i] = this.qT[i]!;
     const { u } = this.g;
-    const want = this.aimK > 0 || this.lifting ? 0 : smooth(LAG_NEAR[0] * u, LAG_NEAR[1] * u, left);
+    const want = this.aimK > 0 || this.lifting || (this.task?.turn ?? 0) > 0 ? 0 : smooth(LAG_NEAR[0] * u, LAG_NEAR[1] * u, left);
     this.lag += clamp(want - this.lag, -LAG_DOWN * dt, LAG_UP * dt);
     for (let i = 0; i < 4; i++) {
       const back = (LAG[i]! * this.lag) / STEP;
@@ -785,7 +1154,9 @@ export class Arm {
     const vc = Math.hypot(vx, vy);
     const cap = CLAW_MAX * this.g.u;
     if (vc > cap) for (let i = 0; i < 4; i++) next[i] *= cap / vc;
-    brake(this.g, this.q, next, gripEdges(this.grip), this.f);
+    // In the letter's place, the block is not in the way.
+    const g = (this.task?.turn ?? 0) > 0 ? this.open : this.g;
+    if (this.homing <= 0) brake(g, this.q, next, gripEdges(this.grip), this.f);
     for (let i = 0; i < 4; i++) {
       const dv = next[i] - this.v[i];
       this.v[i] = next[i];
@@ -800,7 +1171,7 @@ export class Arm {
       this.f[i] += this.fv[i] * dt;
     }
     // The arm as drawn (servos and springs) stays out of the bench, the wall, its own base and the space above the page.
-    guard(this.g, this.q, gripEdges(this.grip), this.f);
+    if (this.homing <= 0) guard(g, this.q, gripEdges(this.grip), this.f);
   }
 
   /** The queued grip, now the claw is there: it shuts on the spot, and opens again. */

@@ -51,9 +51,40 @@ export const NOISE: readonly Glyph[] = [
   [70, 'M0 0L30 0L70 50L30 100L0 100L40 50Z'],
 ];
 
-/** The space between two letters, and between two words, on the same height. */
-export const GAP = 5;
+/** The space between two words, on the same height. */
 export const WORD = 34;
+/** The space between two letters, set by eye, not by their boxes: the same air (AIR, averaged over their height, counted no
+ *  deeper than DEEP) between every pair, nowhere nearer than NEAR, and tucked no further into one another than TUCK. Boxes set apart by one number left R and O twice as
+ *  far apart as O and N, as R's bowl stands back over its foot and O's corners are cut. */
+const AIR = 13;
+const DEEP = 22;
+const NEAR = 7;
+const TUCK = -12;
+/** How far a letter stands in from its box at each height, on its left and on its right. */
+const sides = (c: string): [number[], number[]] => {
+  const [w, d] = GLYPHS[c as keyof typeof GLYPHS];
+  const p = (d.split('Z')[0]!.match(/[\d.]+ [\d.]+/g) ?? []).map((s) => s.split(' ').map(Number) as [number, number]);
+  const left: number[] = [];
+  const right: number[] = [];
+  for (let y = 0.5; y < 100; y++) {
+    const at = p.flatMap(([x0, y0], i) => {
+      const [x1, y1] = p[(i + 1) % p.length]!;
+      return (y0 - y) * (y1 - y) < 0 ? [x0 + ((x1 - x0) * (y - y0)) / (y1 - y0)] : [];
+    });
+    left.push(Math.min(...at, w));
+    right.push(w - Math.max(...at, 0));
+  }
+  return [left, right];
+};
+export function between(a: string, b: string): number {
+  const r = sides(a)[1];
+  const l = sides(b)[0];
+  const near = (gap: number): boolean => r.some((v, i) => l.some((w, k) => Math.hypot(Math.max(0, v + w + gap), i - k) < NEAR));
+  const air = (gap: number): number => r.reduce((s, v, i) => s + Math.min(DEEP, v + l[i]! + gap), 0) / r.length;
+  let gap = NEAR + 3;
+  while (gap > TUCK && air(gap) > AIR && !near(gap - 0.5)) gap -= 0.5;
+  return gap;
+}
 /** A word's width. */
 export const widthOf = (word: string): number =>
-  [...word].reduce((w, c) => w + GLYPHS[c as keyof typeof GLYPHS][0], 0) + GAP * (word.length - 1);
+  [...word].reduce((w, c, i, all) => w + GLYPHS[c as keyof typeof GLYPHS][0] + (i ? between(all[i - 1]!, c) : 0), 0);

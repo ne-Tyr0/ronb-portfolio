@@ -77,6 +77,11 @@ a:hover {
   border-radius: var(--radius);
 }
 
+/* A page's title takes the focus when its section opens, to be read out. It is not a control: no box round it. */
+:is(h1, h2, h3)[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 ::selection {
   background: var(--c-text);
   color: var(--c-ground);

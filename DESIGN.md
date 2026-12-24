@@ -2314,3 +2314,32 @@ also fix any bugs and problems in the site like robot arms etc then optimize and
   refused). One bug: Back, or an address, while an arm was at a switch was overruled when the press landed. Now that is where you go, and the press
   ends there. Back while the door is shutting is kept too.
 - **The door** never skips: after a slow frame it goes on from where it was.
+
+## The N comes off (2026-12-25, pushed 2026-12-25)
+Owner: hide an easter egg for the curious; RON can be pulled off when the arm is clicked at it, but not the first time, it takes effort; and fix the spacing in RON.
+
+- **Spacing.** Letters were set 5 apart by their boxes, so by eye R and O stood nearly twice as far apart as O and N. Now each pair gets the same air, measured over its height (`between` in `src/lib/glyphs.ts`), never nearer than 7 and never tucked in by more than 12. It holds for every word in the cut letters: RON, ARANETA, SAY HELLO. The owner's drawing (`ron-mark.svg`) has its N moved 1.5; no shape is changed. The share image is redrawn.
+- **Which letter.** R and O sit under the arm's own mount, where the claw cannot get at them at any size. The N it can, so a click anywhere on RON goes for the N.
+- **Three goes.** The claw bites the N's shoulder and pulls, the base leaning back into it. First: it gives a little and slips. Second: more, and the N is left crooked, which is the hint. Third: it breaks away, the page jolts, its light goes out and it stays in the claw as an inked plate with bolt holes. Behind it: a hatched hollow with four bolts. A click while it pulls counts as the next go.
+- **After.** The arm carries it wherever it is pointed. A click on RON puts it back, and then one pull has it off again. A section's button makes the arm drop it, off the foot of the screen; the shut door puts it right. It is never in the way of a trip.
+- **How.** `src/scripts/arm/letter.ts` works out, for each stage, how the claw can take it (the angle nearest 140 degrees that has a clear way in and out); `rig.ts` runs it. ARANETA does not break the claw up while it pulls, so it can be seen. In still mode each click is the next state at once.
+- **An older bug, fixed.** Turning a phone could leave the arm wedged against RON for good, as the new stage put the name where the arm was. After any resize it now goes home first, through whatever is there, and takes orders once home.
+- **Open.** What is hidden behind the N, if anything: the owner's to say. The hollow is bare.
+
+## RON as a puzzle (2026-12-25, pushed 2026-12-25)
+Owner: "like a puzzle, rearrange RON somewhere specific in the site and it shows a developer message; when picked up RON won't turn into a sketch, it stays solid white". Picked from questions: on the Lab's bench, spelling RON, the "Curious" words. This replaces what the section above says of R and O, of a letter's light going out, and of the name being put right behind the door.
+
+- **All three come off**, from the right: the N by its shoulder (three pulls), the O and the R held round between the jaws (two pulls, and one; see "A real grip"). Each stands looser with its neighbour gone. Every size tested has a way to each (20 sizes).
+- **Solid white** in the claw and as it falls, with a dark edge so it does not melt into ARANETA. The sockets stay ink.
+- **Let go of, a letter goes to the Lab**: with a click on a letter still standing, or a section's button. A click on the hollow of the one in the claw puts it back. The readout says which are in the Lab. The name stays as it is until the puzzle is done, the page is reloaded, or the site restarts after Kill.
+- **The plate** (`Plan.astro`, `bench/plan.ts`, `bench/plate.ts`) is always on the mat, out of the first look: three empty places, "Parts missing 3". With letters newly there the Lab opens on it. Drag a letter to a place, or click it (keyboard too) into the next one free; dropped on another they change places. "Out of order" till it reads RON.
+- **Done**: a knock, "Complete", and a slip of paper slides out from under the plate with the message and Say hello, the mat gliding up with it where it needs to. Behind the shut door the letters go back on the front page and the plate is empty again.
+- **A live bug, fixed**: the bench measured its mat while the Lab was out of sight, so after coming from the front page the first touch of any piece threw all of them off the mat.
+
+## A real grip (2026-12-25, pushed 2026-12-25)
+Owner: remove the box when clicking; the O's shaded middle; the arm goes through the solid letters. "I liked how N is pulled because you can feel a grip, but R and O felt like phasing."
+
+- **The cause.** The claw took the O and the R at one point on their side with the N's grip, so its jaws ended behind the solid letter and nothing was seen to hold it.
+- **The grip.** `letter.ts` now works from the letter's real outline (`graspAt`): the claw comes in open, touching nothing, the R beside the O included, and shuts until the jaws meet the letter. Of all the ways to do that the arm can reach, it takes the one with most of the letter in the jaws' way out (`grasps`). Where the letter is big for the claw it opens wider than usual (`WIDE`), as a real gripper would. With ARANETA right below, on phones and tablets held upright, it prefers a way that stays above that line. The letter then goes with the claw. The N is as it was.
+- **The middle.** The hollow the O leaves is hatched as a ring, its middle clear; the pointer's cross is not drawn while the arm is at a letter; in the Lab bare mat shows through the O.
+- **The box.** The corner marks round the spot clicked are gone, on every click. So are the phone's tap highlight on the hero and the outline round a section's title as it opens.

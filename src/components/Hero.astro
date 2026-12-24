@@ -1,7 +1,8 @@
 ---
 // The hero (DESIGN.md "Heavy"): the whole first screen is the stage of a robot arm bolted to the middle of the left edge,
 // drawn live in the owner's ink style. It follows the pointer, shuts its claw on a click, and
-// pushes the header's buttons up with its rod. RON is a solid block on its floor: it goes over it and round it. ARANETA is
+// pushes the header's buttons up with its rod. RON is a solid block on its floor: it goes over it and round it, but
+// its letters are only bolted on, and come off in the claw (arm/letter.ts); let go of, they lie in the Lab. ARANETA is
 // a screen it goes behind: what shows of it between the letters is broken up, each letter's own way (arm/ink.ts). The header (the nav strip) and the call are
 // slots. So is a panel the arm can haul up on scroll (Haul.astro), which the owner took out for now (2026-12-23).
 // The name is the owner's RON wordmark and ARANETA cut to stand beside it (Letters.astro), across the whole floor. Each
@@ -55,6 +56,7 @@ import { UNIT } from '../scripts/arm/unit';
     <div class="readout label" aria-hidden="true">
       <p class="status"><span class="dot" data-arm-light data-state="off"></span><span data-arm-status>Parked</span></p>
       <p>Aim <span class="aim" data-aim>0000, 0000</span></p>
+      <p hidden>In the Lab <span class="aim" data-arm-away></span></p>
     </div>
 
     <slot name="haul" />
@@ -81,6 +83,7 @@ import { UNIT } from '../scripts/arm/unit';
     block-size: 100svh;
     overflow: hidden;
     isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
   }
   .top {
     position: relative;
@@ -136,6 +139,13 @@ import { UNIT } from '../scripts/arm/unit';
   .glass {
     display: block;
     inline-size: fit-content;
+  }
+  .solid :global(svg[data-loose]) {
+    transform-origin: 100% 100%; /* the foot it is prised round (arm/letter.ts) */
+    will-change: transform;
+  }
+  .solid :global(svg[data-loose='off']) {
+    visibility: hidden;
   }
   .lede {
     color: var(--c-muted);

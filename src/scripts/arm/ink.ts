@@ -9,8 +9,23 @@ import { CLAW, FORE, HOUSING, L, LINK, PLATES, ROD_IN, talon, talonAngle } from 
 import { basis, clamp, place, smooth, type Basis, type Vec } from './math';
 import { LIGHT, ellipse, hash, looped, nib, resample, shade, wob } from '../pen';
 import { rgba, token } from '../color';
-import { easing, px, time } from '../tokens';
+import { px } from '../tokens';
 import { Glitch, PARTS, type Cell } from './glitch';
+import { ringsOf } from './letter';
+import type { Cut } from '../loose';
+import { GLYPHS } from '../../lib/glyphs';
+
+/** A loose letter's outline, ring by ring, in its own units; its width; and where it is bolted on. */
+const cutOf = (c: Cut, bolts: readonly (readonly [number, number])[]) => ({
+  w: GLYPHS[c][0],
+  rings: ringsOf(c),
+  bolts,
+});
+const CUTS: Record<Cut, ReturnType<typeof cutOf>> = {
+  R: cutOf('R', [[11, 84], [62, 86], [14, 22], [58, 24]]),
+  O: cutOf('O', [[11, 70], [61, 70], [11, 30], [61, 30]]),
+  N: cutOf('N', [[11, 84], [58, 84], [14, 24], [56, 24]]),
+};
 
 export interface Ink {
   size(g: Geometry): void;
@@ -53,9 +68,6 @@ export function createInk(layer: HTMLElement): Ink {
   const GROUND = token('--c-ground');
   const HATCH_A = Number.parseFloat(token('--arm-hatch-o')) || 0.85;
   const ECHO_A = Number.parseFloat(token('--arm-echo')) || 0.55;
-  // The target marks close in on what the claw is going for over a small state change's time.
-  const LOCK = time('--dur-base') / 1000;
-  const lockEase = easing('--ease-out');
   const LINE = px('--arm-ink-w');
   const ECHO = px('--arm-ink-echo');
   const HATCH = px('--arm-ink-hatch');
@@ -75,10 +87,12 @@ export function createInk(layer: HTMLElement): Ink {
   /** On to the next part of the arm (0 the base to 5 the claw; 6: none): the last one, if it had a sheet, goes back on the
    *  page broken up. */
   let now = PARTS;
+  /** At the loose letter the claw is whole, so what it does there can be seen. */
+  let clean = false;
   const part = (n: number): void => {
     if (page && ctx !== page) glitch.end(now, page);
     now = n;
-    ctx = (n < PARTS && glitch.begin(n)) || page;
+    ctx = (n < PARTS && !(clean && n > 3) && glitch.begin(n)) || page;
   };
 
   /** A pen stroke through pts: width w px (src/scripts/pen.ts). */
@@ -117,11 +131,11 @@ export function createInk(layer: HTMLElement): Ink {
   };
   /** Parallel pen hatching inside a shape (and inside within, if given), gap px apart, at an angle, from an anchor
    *  that moves with the part, so the hatching rides on it. */
-  const hatch = (clip: Path2D, at: Vec, angle: number, step: number, reach: number, id: number, alpha = HATCH_A, within?: Path2D): void => {
+  const hatch = (clip: Path2D, at: Vec, angle: number, step: number, reach: number, id: number, alpha = HATCH_A, within?: Path2D, rule?: CanvasFillRule): void => {
     if (!ctx) return;
     ctx.save();
     if (within) ctx.clip(within);
-    ctx.clip(clip);
+    ctx.clip(clip, rule);
     ctx.beginPath();
     const dx = Math.cos(angle);
     const dy = Math.sin(angle);
@@ -238,6 +252,44 @@ export function createInk(layer: HTMLElement): Ink {
     ink();
   };
 
+  /** What is under a loose letter: the hollow it sat in, its bolts and the slots in them. */
+  const socket = (s: Frame['sockets'][number], n0: number): void => {
+    const k = s.h / 100;
+    const b = basis(s, 0, k);
+    const { w, rings, bolts } = CUTS[s.c];
+    const pts = rings.map((r) => r.map(([x, y]) => place(b, x, y)));
+    const body = new Path2D();
+    for (const r of pts) body.addPath(shape(r));
+    hatch(body, place(b, w / 2, 50), -0.8, gap * 1.6, s.h * 0.8, n0, HATCH_A * 0.4, undefined, 'evenodd');
+    for (const [i, r] of pts.entries()) outline(r, lw, n0 + 10 + i * 12, 0.004 * u);
+    ink(ECHO_A);
+    for (const [n, [x, y]] of bolts.entries()) {
+      const c = place(b, x, y);
+      const head = new Path2D();
+      head.arc(c.x, c.y, 3.4 * k, 0, Math.PI * 2);
+      cover(head);
+      loop(c, 3.4 * k, 3.4 * k, 0, lw * 0.9, n0 + 40 + n, 1.2, 0);
+      line(place(b, x - 2, y + 1.4), place(b, x + 2, y - 1.4), lw * 0.8, n0 + 50 + n);
+    }
+    ink(HATCH_A);
+  };
+  /** A loose letter in the claw or falling: as solid and as bright as on its bolts, with a dark edge that keeps it apart from
+   *  whatever it is held in front of. */
+  const letter = (l: Frame['letters'][number]): void => {
+    if (!ctx) return;
+    const k = l.seat.h / 100;
+    const { w, rings } = CUTS[l.seat.c];
+    const b = basis({ x: l.seat.x + w * k + l.off.x, y: l.seat.y + 100 * k + l.off.y }, l.off.r, k);
+    const body = new Path2D();
+    for (const r of rings) body.addPath(shape(r.map(([x, y]) => place(b, x - w, y - 100))));
+    ctx.lineJoin = 'miter';
+    ctx.lineWidth = lw * 5;
+    ctx.strokeStyle = GROUND;
+    ctx.stroke(body);
+    ctx.fillStyle = INK;
+    ctx.fill(body, 'evenodd');
+  };
+
   return {
     behind: (letters) => glitch.set(letters),
     stir: (i) => glitch.stir(i),
@@ -265,6 +317,10 @@ export function createInk(layer: HTMLElement): Ink {
       const [j0, j1, j2, j3] = f.j;
       const [a0, a1, a2, a3] = f.a;
       glitch.look(f, dpr);
+      clean = f.status === 'pull' || f.status === 'slip';
+      // Under everything.
+      part(PARTS);
+      for (const [i, s] of f.sockets.entries()) socket(s, 1200 + i * 100);
       part(0);
 
       // The base block: three plates stepping out from the screen's edge, hatched (the wall plate twice), with fins and the
@@ -537,28 +593,14 @@ export function createInk(layer: HTMLElement): Ink {
       }
 
       part(PARTS);
+      // In front of the claw, as on its bolts, and never broken up: it is no part of the arm.
+      for (const l of f.letters) letter(l);
 
       // The pointer: a pen cross, and a ring where a grip is headed.
       if (f.aim) {
         const r = 0.07 * u;
         line({ x: f.aim.x - r, y: f.aim.y - r }, { x: f.aim.x + r, y: f.aim.y + r }, lw, 990);
         line({ x: f.aim.x - r, y: f.aim.y + r }, { x: f.aim.x + r, y: f.aim.y - r }, lw, 991);
-      }
-      // Corner marks framing the spot the claw is going for, from the click until it gets there.
-      // They close in on it as the move begins, then hold.
-      if (f.target) {
-        const tg = f.target;
-        const k = LOCK > 0 ? lockEase(Math.min(1, tg.t / LOCK)) : 1;
-        const grow = 1 + 0.4 * (1 - k);
-        const hx = (tg.hw + 0.08) * grow;
-        const hy = (tg.hh + 0.08) * grow;
-        const leg = Math.min(0.1, hx * 0.6, hy * 0.6);
-        const b = basis(tg, 0, u);
-        for (const [n, [sx, sy]] of [[-1, -1], [1, -1], [1, 1], [-1, 1]].entries()) {
-          const c = place(b, sx * hx, sy * hy);
-          line(c, place(b, sx * (hx - leg), sy * hy), lw * 0.9, 992 + n * 2);
-          line(c, place(b, sx * hx, sy * (hy - leg)), lw * 0.9, 993 + n * 2);
-        }
       }
       ink();
     },

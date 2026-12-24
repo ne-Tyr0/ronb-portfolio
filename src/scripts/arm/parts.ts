@@ -132,6 +132,9 @@ export function clawEdge(grip: number): Edge[] {
 /** The claw's outer points at every grip it takes (open, part shut and shut), for places it must be able to work. */
 export const CLAW_EDGE: readonly Edge[] = [0, 0.35, 0.7, 1].flatMap(clawEdge);
 
+/** The widest the claw opens, as a grip: past its usual opening (0), for a thing too big for that. */
+export const WIDE = -0.5;
+
 /** How far the talons close on a card (CARD): the most they can shut without biting into it, held with its long side
  *  along the claw (along) or across it. */
 function holdGrip(along: boolean): number {

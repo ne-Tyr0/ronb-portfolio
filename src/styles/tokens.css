@@ -35,8 +35,8 @@
   --step-2: 1.66rem;                                        /* 27px */
   --step-3: clamp(1.66rem, 1.33rem + 1.1vw, 2.075rem);      /* 27 to 33px */
   --step-4: clamp(2.075rem, 1.6rem + 1.9vw, 2.594rem);      /* 33 to 41px */
-  /* The hero's name in the wordmark's letters: their height. "RON ARANETA" is 8.28 of it wide, "ARANETA" 5.66. */
-  --name-h: min((100vw - 2 * var(--margin)) / 8.28, 26svh);
+  /* The hero's name in the wordmark's letters: their height. "RON ARANETA" is 8.26 of it wide, "ARANETA" 5.62. */
+  --name-h: min((100vw - 2 * var(--margin)) / 8.26, 26svh);
   --haul-name: clamp(2.5rem, min(1rem + 5vw, 11svh), 6.5rem); /* the hauled panel's project */
   --name-size: clamp(3.25rem, 0.75rem + 8.5vw, 9.5rem);     /* the Lab's title */
   --lede-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.375rem);
@@ -215,6 +215,9 @@
   --toy-least: 8.5rem;                 /* a toy's picture is never lower than this */
   --win-open: 760ms;
   --win-shut: 520ms;
+  --plan-wait: 260ms;                  /* RON put together in the Lab: a beat, and the slip comes out; back in */
+  --plan-out: 1100ms;
+  --plan-in: 0ms;
   --hand-up: 760ms;                    /* a piece of the Lab's, off the mat, and back on it */
   --hand-down: 640ms;
   --win-top: 6.25rem;                 /* the bar's hardware hangs this far over the page */
@@ -345,7 +348,7 @@
     --win-phone: 38rem;
     --app-h: 29rem;
     --toy-least: 7.5rem;
-    --name-h: min((100vw - 2 * var(--margin)) / 5.66, 12svh);
+    --name-h: min((100vw - 2 * var(--margin)) / 5.63, 12svh);
   }
 }
 
@@ -361,7 +364,7 @@
   :root {
     --win-wide: 38rem;
     --phone-h: min(39rem, 100svh - 33rem);
-    --name-h: min((100vw - 2 * var(--margin)) / 5.66, 13svh);
+    --name-h: min((100vw - 2 * var(--margin)) / 5.63, 13svh);
     --said-size: min(4.6vw, 3.4svh);
     --antenna-w: min(44vw, 27svh);
   }
@@ -397,6 +400,7 @@
   --step-2: 26.56px;
   --label-size: calc(11px / max(var(--k, 1), 0.72));
   --how-size: calc(11px / var(--k, 1));
+  --plan-size: calc(17px / (0.5 + var(--k, 1) / 2));
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -423,6 +427,8 @@
     --dur-snap: 0ms;
     --cap-spring: 0ms;
     --dur-roll: 0ms;
+    --plan-wait: 0ms;
+    --plan-out: 0ms;
     --win-open: 0ms;
     --cart-in: 0ms;
     --win-shut: 0ms;
