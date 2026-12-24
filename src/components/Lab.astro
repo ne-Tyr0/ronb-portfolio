@@ -4,15 +4,16 @@
 // bar: a workbench seen from above, a cutting mat bigger than the screen, moved by dragging, the wheel or the trackpad.
 // The pieces lie on it as things (the web games a console, a post a taped print, a skill a tag, the logbook a stack of notes),
 // the title in the middle, where you start, and the name and date in a corner. The pieces have weight (DESIGN.md "The
-// machine on the bench"): pick one up, throw it across the mat, knock the others; a click opens its window, with
-// something in it to play. No arm on the bench: the owner would rather move about themselves. The bar's switches here
+// machine on the bench"): take hold of one, throw it across the mat, knock the others; a click picks it up, and it turns over
+// in the hand for what there is to say of it (Held.astro). No arm on the bench: the owner would rather move about themselves. The bar's switches here
 // are pressed by the Lab's own arm, from off the right edge (src/scripts/reach). The pieces are a list, in reading
-// order, so screen readers get them without the moving. The mat is a blueprint, in the old Day print's blue and paper
+// order, so screen readers get them without the moving; their drawings are made as the Lab loads (src/scripts/bench/draw.ts). The mat is a blueprint, in the old Day print's blue and paper
 // (the owner kept it blue); past its edge the bench stays the site's dark. Owner-supplied facts only; the rest stays
 // [PLACEHOLDER].
 import Mark from './Mark.astro';
-import { piece, mat, SIZE, type Kind } from '../scripts/bench/ink';
+import { SIZE, type Kind } from '../scripts/bench/ink';
 import Handheld from './Handheld.astro';
+import Held from './Held.astro';
 import { handheld } from '../scripts/bench/console';
 import { skills } from '../data/experiments';
 import { entries } from '../data/logbook';
@@ -30,21 +31,25 @@ interface Piece {
   type: string;
   title: string;
   meta: string;
-  /** Where it lies on a phone, if not there. */
+  /** Where it lies on an upright phone or tablet, on a short one, and on a phone's side (lean: a small one), if not there: what doesn't fit in the
+   *  first look whole lies out of it, never half in it. */
   small?: [number, number];
+  short?: [number, number];
+  low?: [number, number];
+  lean?: [number, number];
 }
 const pieces: Piece[] = [
-  { id: 'post-1', kind: 'print', x: 790, y: 600, r: -4, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
-  { id: 'post-2', kind: 'print', x: 1300, y: 520, r: 2, small: [1900, 850], type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
-  { id: 'skill-1', kind: 'tag', x: 2260, y: 840, r: -5, type: 'Claude skill', title: skills[0]!.name, meta: 'In progress' },
-  { id: 'log', kind: 'notes', x: 1300, y: 1165, r: 2, type: 'Logbook', title: 'Logbook', meta: `${entries.length} entries` },
-  { id: 'skill-2', kind: 'tag', x: 700, y: 1060, r: 3, type: 'Claude skill', title: skills[1]!.name, meta: 'Planned' },
-  { id: 'post-3', kind: 'print', x: 340, y: 820, r: -3, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
+  { id: 'post-1', kind: 'print', x: 815, y: 768, r: -4, small: [690, 620], low: [790, 815], lean: [330, 1250], type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
+  { id: 'post-2', kind: 'print', x: 2260, y: 620, r: 2, lean: [2380, 620], type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
+  { id: 'skill-1', kind: 'tag', x: 2300, y: 1000, r: -5, lean: [2400, 1000], type: 'Claude skill', title: skills[0]!.name, meta: 'In progress' },
+  { id: 'log', kind: 'notes', x: 1300, y: 1168, r: 2, short: [1300, 1420], low: [1300, 1420], lean: [1300, 1420], type: 'Logbook', title: 'Logbook', meta: `${entries.length} entries` },
+  { id: 'skill-2', kind: 'tag', x: 852, y: 1080, r: 3, small: [660, 1060], low: [780, 1062], lean: [700, 1420], type: 'Claude skill', title: skills[1]!.name, meta: 'Planned' },
+  { id: 'post-3', kind: 'print', x: 330, y: 800, r: -3, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
 ];
-const drawn = pieces.map((p, i) => ({ ...p, ...SIZE[p.kind], ink: piece(p.kind, 7100 + i * 37, `bp-${p.id}`) }));
+const drawn = pieces.map((p, i) => ({ ...p, ...SIZE[p.kind], ink: (part: string) => `${p.kind} ${7100 + i * 37} ${part} bp-${p.id}` }));
 // The Ronsole: where the first look at the mat finds it, beside the title, or over it on a phone.
 const m = handheld();
-const play = { x: 1850, y: 850, r: 4, small: [1300, 480], w: Math.round(m.w * 0.8), h: Math.round(m.h * 0.8) };
+const play = { x: 1810, y: 905, r: 4, small: [1300, 480], w: Math.round(m.w * 0.8), h: Math.round(m.h * 0.8) };
 const ticks = [...Array(Math.floor(WORLD.w / 250)).keys()].map((i) => (i + 1) * 250).filter((n) => n < WORLD.w);
 const built = new Date().toISOString().slice(0, 10);
 ---
@@ -60,14 +65,14 @@ const built = new Date().toISOString().slice(0, 10);
   data-world-w={WORLD.w}
   data-world-h={WORLD.h}
 >
-  <div class="world" data-world>
-    <svg class="ink mat" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true" set:html={mat(WORLD.w, WORLD.h, 6901)} />
+  <div class="world blue" data-world>
+    <svg class="ink mat" viewBox={`0 0 ${WORLD.w} ${WORLD.h}`} aria-hidden="true" data-ink={`mat ${WORLD.w} ${WORLD.h} 6901`}></svg>
     {ticks.map((n) => <span class="tick label" style={`left: ${n}px;`} aria-hidden="true">{n}</span>)}
 
     <div class="title" data-keep style={`left: ${(WORLD.w - TITLE.w) / 2}px; top: ${(WORLD.h - TITLE.h) / 2}px; width: ${TITLE.w}px; height: ${TITLE.h}px;`}>
       <h2 class="big" id="lab-title">Lab</h2>
       <p class="intro">Web games, creative experiments, and soon open-source Claude skills.</p>
-      <p class="label how" id="lab-how">Drag the mat to look around. Throw the pieces, or click one to open it.</p>
+      <p class="label how" id="lab-how">Drag the mat to look around. Throw the pieces, or click one to pick it up.</p>
     </div>
 
     <ul class="pieces" aria-label="On the bench">
@@ -79,6 +84,7 @@ const built = new Date().toISOString().slice(0, 10);
           data-plays
           data-rest={`${play.x} ${play.y} ${play.r}`}
           data-small={play.small.join(' ')}
+          data-short={play.small.join(' ')}
           data-size={`${play.w} ${play.h}`}
           style={`width: ${play.w}px; height: ${play.h}px; margin: ${-play.h / 2}px 0 0 ${-play.w / 2}px; transform: translate(${play.x}px, ${play.y}px) rotate(${play.r}deg);`}
         >
@@ -95,12 +101,15 @@ const built = new Date().toISOString().slice(0, 10);
               data-piece={p.id}
               data-rest={`${p.x} ${p.y} ${p.r}`}
               data-small={p.small?.join(' ')}
+              data-short={(p.short ?? p.small)?.join(' ')}
+              data-low={p.low?.join(' ')}
+              data-lean={p.lean?.join(' ')}
               data-size={`${p.w} ${p.h}`}
               style={`width: ${p.w}px; height: ${p.h}px; margin: ${-p.h / 2}px 0 0 ${-p.w / 2}px; transform: translate(${p.x}px, ${p.y}px) rotate(${p.r}deg);`}
             >
-              <svg class="ink shadow" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" focusable="false" set:html={p.ink.shadow} />
+              <svg class="ink shadow" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" focusable="false" data-ink={p.ink('shadow')}></svg>
               <span class="lift">
-                <svg class="ink body" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" focusable="false" set:html={p.ink.body} />
+                <svg class="ink body" viewBox={`0 0 ${p.w} ${p.h}`} aria-hidden="true" focusable="false" data-ink={p.ink('body')}></svg>
                 <span class="txt">
                   <span class="label">{p.type}</span>
                   <span class="title-s">{p.title}</span>
@@ -118,7 +127,7 @@ const built = new Date().toISOString().slice(0, 10);
       <span>Built {built}</span>
     </footer>
   </div>
-
+  <Held />
 </section>
 
 <style>
@@ -126,7 +135,7 @@ const built = new Date().toISOString().slice(0, 10);
   .bench {
     position: fixed;
     inset: var(--bar-h) 0 0 0;
-    overflow: hidden;
+    overflow: clip; /* not hidden: what takes focus would scroll it as well */
     background: var(--c-ground);
     cursor: grab;
     touch-action: none;
@@ -139,14 +148,13 @@ const built = new Date().toISOString().slice(0, 10);
   }
   /* The mat as a blueprint, its lines and words in the print's paper. Only the mat itself: past its edge the bench stays
      the site's dark, and so does the bar. */
-  .world {
+  .bench :global(.blue) {
     --c-ground: var(--print-ground);
     --c-raised: var(--print-raised);
     --c-text: var(--print-paper);
     --c-muted: var(--print-muted);
     --c-strong: color-mix(in oklch, var(--print-paper) 50%, transparent);
     --c-rule: color-mix(in oklch, var(--print-paper) 22%, transparent);
-    background-color: var(--c-ground);
   }
   .bench:focus-visible {
     outline: var(--focus-width) solid var(--c-text);
@@ -162,6 +170,7 @@ const built = new Date().toISOString().slice(0, 10);
   }
   /* A cutting mat: a fine rule every 50, a firmer one every 250. */
   .world {
+    background-color: var(--c-ground);
     background-image:
       repeating-linear-gradient(90deg, var(--c-rule) 0 var(--hair), transparent var(--hair) 250px),
       repeating-linear-gradient(0deg, var(--c-rule) 0 var(--hair), transparent var(--hair) 250px),
@@ -197,9 +206,10 @@ const built = new Date().toISOString().slice(0, 10);
     line-height: var(--lh-head);
   }
   .how {
+    font-size: var(--how-size);
     color: var(--c-muted);
   }
-  @media (width < 48rem) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem), (height < 32rem) {
     .how {
       max-inline-size: 38ch;
       text-wrap: balance;
@@ -265,8 +275,19 @@ const built = new Date().toISOString().slice(0, 10);
   .piece[data-held] .shadow {
     translate: 5px 7px;
   }
+  /* In the hand (held.ts), only its shadow is left, where it goes back to; put back, it settles there. */
+  .piece[data-up] {
+    .lift {
+      opacity: 0;
+      translate: -7px -10px;
+      transition: none;
+    }
+    .shadow {
+      translate: 5px 7px;
+    }
+  }
   @media (hover: hover) and (pointer: fine) {
-    .piece:not([data-held]):hover .lift {
+    .piece:not([data-held], [data-up]):hover .lift {
       translate: -3px -4px;
     }
   }
@@ -314,40 +335,41 @@ const built = new Date().toISOString().slice(0, 10);
     font-weight: var(--weight-display);
   }
 
-  /* The pieces' ink. */
-  .ink {
-    fill: none;
-    stroke: none;
-  }
-  .ink :global(.line),
-  .ink :global(.fine),
-  .ink :global(.hatch) {
-    stroke: var(--c-text);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .ink :global(.line) {
-    stroke-width: var(--arm-ink-w);
-  }
-  .ink :global(.fine) {
-    stroke-width: var(--arm-ink-echo);
-  }
-  .ink :global(.hatch) {
-    stroke-width: var(--arm-ink-hatch);
-    opacity: var(--arm-hatch-o);
-  }
-  .shadow :global(.hatch),
-  .shadow :global(.fine) {
-    opacity: 0.55;
-  }
-  .ink :global(.fill) {
-    fill: var(--c-ground);
-  }
-  .ink :global(.plate) {
-    fill: var(--c-raised);
-  }
-  .mat :global(.line),
-  .mat :global(.fine) {
-    stroke: var(--c-strong);
+  /* The pieces' ink, on the mat and in the hand. */
+  .bench {
+    :global(.ink) {
+      fill: none;
+      stroke: none;
+    }
+    :global(.ink :is(.line, .fine, .hatch)) {
+      stroke: var(--c-text);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    :global(.ink .line) {
+      stroke-width: var(--arm-ink-w);
+    }
+    :global(.ink .fine) {
+      stroke-width: var(--arm-ink-echo);
+    }
+    :global(.ink .hatch) {
+      stroke-width: var(--arm-ink-hatch);
+      opacity: var(--arm-hatch-o);
+    }
+    :global(.shadow :is(.hatch, .fine)) {
+      opacity: 0.55;
+    }
+    :global(.ink .fill) {
+      fill: var(--c-ground);
+    }
+    :global(.ink .plate) {
+      fill: var(--c-raised);
+    }
+    :global(.ink .cast) {
+      fill: var(--win-shade);
+    }
+    :global(.mat :is(.line, .fine)) {
+      stroke: var(--c-strong);
+    }
   }
 </style>

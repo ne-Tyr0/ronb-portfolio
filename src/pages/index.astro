@@ -58,11 +58,13 @@ import Crash from '../components/Crash.astro';
   import '../scripts/strip/index';
   import { startDesk } from '../scripts/world/desk';
   import { startWindows } from '../scripts/world/windows';
+  import { startPhone } from '../scripts/world/phone';
   import { startQuiz } from '../scripts/world/quiz';
   import { startWork } from '../scripts/world/work';
   import { startBits } from '../scripts/world/bits';
   import { startAntenna } from '../scripts/world/antenna';
   startWindows();
+  startPhone(document.querySelector<HTMLElement>('[data-phone]')!.closest<HTMLElement>('[data-win]')!);
   startQuiz(document.querySelector<HTMLElement>('[data-quiz]')!);
   startWork(document.querySelector<HTMLElement>('[data-work]')!);
   const about = document.querySelector<HTMLElement>('[data-about]')!;
@@ -100,7 +102,8 @@ import Crash from '../components/Crash.astro';
     outline: 0;
   }
   /* One view at a time. The home view, hidden, keeps its size out of sight (the arm keeps its measure); the
-     sections leave the page. Each section fills at least the screen the door opens on. */
+     sections leave the page. Each section fills at least the screen the door opens on; the Lab, what is
+     under the bar (Lab.astro). */
   :global(html[data-view] [data-off]) {
     display: none;
   }
@@ -111,7 +114,7 @@ import Crash from '../components/Crash.astro';
     block-size: 100svh;
     visibility: hidden;
   }
-  :global(html[data-view] :is(#work, #lab, #about)) {
+  :global(html[data-view] :is(#work, #about)) {
     min-block-size: 100svh;
   }
   /* Work and the Lab: the bar stays put, and its hardware hangs from it for the view's own arm, which works over the

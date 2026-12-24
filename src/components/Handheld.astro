@@ -10,11 +10,10 @@ const { x, y, w, h, r } = m.screen;
 ---
 
 <span class="handheld" data-player>
-  <svg viewBox={`0 0 ${m.w} ${m.h}`} aria-hidden="true" focusable="false" set:html={m.ink} />
+  <svg viewBox={`0 0 ${m.w} ${m.h}`} aria-hidden="true" focusable="false" data-ink="console"></svg>
   <span class="glass" style={`left: ${pc(x, m.w)}; top: ${pc(y, m.h)}; width: ${pc(w, m.w)}; height: ${pc(h, m.h)}; border-radius: ${pc(r, w)} / ${pc(r, h)};`}>
     <video src={url('film/ronsole.mp4')} poster={url('film/ronsole.webp')} muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture></video>
   </span>
-  <span class="again label" aria-hidden="true">Tap again to open</span>
 </span>
 
 <style>
@@ -113,16 +112,5 @@ const { x, y, w, h, r } = m.screen;
   .handheld[data-on] video {
     clip-path: inset(0);
     transition-delay: var(--cart-in);
-  }
-  /* Touch has no pointing: the first tap plays it, the second opens it. */
-  .again {
-    position: absolute;
-    inset: calc(100% + var(--space-4)) 0 auto;
-    text-align: center;
-    color: var(--c-text);
-    visibility: hidden;
-  }
-  .handheld[data-tapped] .again {
-    visibility: visible;
   }
 </style>

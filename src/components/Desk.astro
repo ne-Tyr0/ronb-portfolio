@@ -10,14 +10,9 @@ import { channels, endpoint } from '../data/transmit';
 
 const live = Boolean(endpoint);
 const rows = [[...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM']];
-// The signs, in the room either side of the screen: which side, and their string's length, a share of the room. On an
-// phone they hang under it: how far across, and how long.
-const hang: [string, string][] = [
-  ['-1 0.1', '0.135 0.012'],
-  ['-1 0.36', '0.38 0.075'],
-  ['1 0.1', '0.64 0.012'],
-  ['1 0.36', '0.885 0.075'],
-];
+// The signs, in the room either side of the screen: which side, and their string's length, a share of the room. On a
+// phone they hang under it in a row (desk.ts).
+const hang = ['-1 0.1', '-1 0.36', '1 0.1', '1 0.36'];
 ---
 
 <div class="desk" data-desk>
@@ -54,7 +49,7 @@ const hang: [string, string][] = [
         <svg class="strings" data-strings aria-hidden="true" focusable="false"></svg>
         <ul class="signs" role="list" aria-label="Elsewhere">
           {channels.map((c, i) => (
-            <li class="sign" data-sign={i} data-at={hang[i]![0]} data-at-small={hang[i]![1]}>
+            <li class="sign" data-sign={i} data-at={hang[i]}>
               {c.href ? <a class="plate label" href={c.href} rel="me">{c.name}<small>Open</small></a> : <span class="plate label">{c.name}<small>[LINK]</small></span>}
             </li>
           ))}
@@ -84,6 +79,10 @@ const hang: [string, string][] = [
   }
   :global(html[data-view='lab']) .desk {
     block-size: 100svh;
+  }
+  /* Under the Lab's mat the message is not to be seen, or come to by the keyboard. */
+  :global(html[data-view='lab']) .hello {
+    visibility: hidden;
   }
   .room {
     position: sticky;
@@ -253,7 +252,7 @@ const hang: [string, string][] = [
     user-select: none;
     -webkit-user-select: none;
   }
-  @media (width < 48rem) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .sign {
       z-index: 5;
     }
@@ -352,12 +351,12 @@ const hang: [string, string][] = [
       flex-basis: 100%;
     }
   }
-  @media (width < 48rem) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .kb {
       display: none;
     }
     .say {
-      --lh: calc((100vw - 2 * var(--hello-pad)) / 3.65);
+      --lh: min((100vw - 2 * var(--hello-pad)) / 3.65, 11svh);
     }
     .form {
       grid-template-columns: minmax(0, 1fr);
@@ -367,13 +366,22 @@ const hang: [string, string][] = [
       font-size: var(--strip-size);
     }
   }
+  /* A wide phone, or a narrow window: name and email side by side. */
+  @media (35rem <= width < 48rem) and (height >= 32rem) {
+    .form {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .form button {
+      grid-column: 1 / -1;
+    }
+  }
   /* Short screens: the title gives its room to the message. */
-  @media (width < 48rem) and (height < 48rem) {
+  @media (width < 35rem) and (height < 48rem), (width < 48rem) and (32rem <= height < 48rem) {
     .say {
       --lh: calc((100vw - 2 * var(--hello-pad)) / 6.22);
     }
   }
-  @media (width >= 48rem) and (height < 30rem) {
+  @media (width >= 35rem) and (height < 32rem) {
     .kb {
       display: none;
     }
@@ -383,6 +391,17 @@ const hang: [string, string][] = [
     .hello {
       --hello-gap: 0.75rem;
       padding-block: calc(var(--bar-h) + var(--space-2)) var(--space-4);
+    }
+  }
+  /* The smallest of them. */
+  @media (width >= 35rem) and (height <= 22.5rem) {
+    .say {
+      --lh: 7svh;
+    }
+    .hello {
+      --hello-gap: 0.4rem;
+      --hello-label: 1rem;
+      padding-block: var(--space-6) var(--space-3);
     }
   }
   @media (scripting: none) {

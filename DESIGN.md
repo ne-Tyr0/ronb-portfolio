@@ -2252,3 +2252,65 @@ everywhere**.
 - Abante Minds' window is open as Work opens, with its phone beside it (not on a phone, where it would lie over it). The film waits, still,
   until it is pointed at or asked for. What opened by itself goes away when another project is opened.
 - No count of games: Ronsole is still growing. Facts are kept short enough that the last row shows at 1440 by 900.
+
+**One phone, and every screen (2026-12-24)** (owner: "optimize the portfolio 1000x for all sizes. The Abante Minds Work display looks off and out
+of place", then "fit every page on every screen not just Work"; picked: one playable phone, colour only inside it, Abante Minds still first).
+
+- **One phone** (`components/Phone.astro`, `scripts/world/phone.ts`) replaces the navy question and the second window with the film. The film
+  plays on it; pressed, or by Try a question, the app comes up from the foot of its screen on the film's first question, drawn as the app
+  draws itself. What is said about it stands beside it in the site's own black and white. The answer comes up as a sheet, green or peach.
+- On a phone the film is a small picture of the phone, and the app fills the window: the visitor is holding the case.
+- **Room**: Work's window starts under what hangs from the bar and never lies on the big word. On a phone's side it stands beside the icons;
+  where there is no room for that it waits to be opened. The Lab's console fits a phone's side whole, and its small print no longer shrinks
+  with the mat.
+- **Big monitors** (`--base` in tokens.css): a rem is the browser's own up to about 1780 px across, then grows with the screen, so 2560 shows
+  the same page bigger, not a small one with room round it. The arm, the Lab's mat (px, scaled whole) and the message's monitor and keys
+  follow it. The Kill switch lines up with the right margin there again.
+- **First load**: the Lab's drawings are made in the browser as the Lab loads (`scripts/bench/draw.ts`), the same every time from their seeds.
+  Written out they were a third of the page: 89 KB is now about 59 KB.
+- **What a phone is** (`phone` in `scripts/tokens.ts`, the same words in every media query): under 35rem wide, or under 48rem and at least 32rem
+  tall. A phone on its side (from 35rem wide, under 32rem tall) has rules of its own: its arm keeps off the words, and the message keeps Send.
+- **Windows** (`scripts/world/windows.ts`): what is said of a project is always whole and its toy has the room that is left; on a phone's side the
+  toy stands beside the words. On a phone a window opens under the icons if all of it fits there, over them if not. An arrow in its corner says
+  there is more of it, and only then. Turned with a window open, the window is fitted again.
+- The Lab is one screen less the bar: its foot was cut by the bar's height at every size.
+
+**Back where it came from (2026-12-24)** (owner: "when I close each tab in work it always goes back to one area which bothers me, make it come out
+from the origin and comeback like how apple animates their mac"; "RON's lettering size also doesnt match ARANETA's"; picked: the Dock's genie,
+two lines of the same letters, every screen size).
+
+- **Work's windows** (`scripts/world/genie.ts`): cut into strips across the way it goes, a window bends, is drawn into its own icon and pours out of it
+  again; the icon takes it with a small bump. Clicked half way, it turns round. Before, it shrank about its middle and sank short of the icon.
+- **RON and ARANETA** in two lines are one size of letter, on phones and upright tablets. The hero's arm stands in the middle of what is left between
+  the words at the top and the name.
+- **The Lab's first look** is composed for each shape of screen (`LOOKS` in `scripts/bench/index.ts`): what is in it is whole, the rest is out of it.
+- The signs under the message hang in one even row on a phone; name and email stand side by side from 35rem; Work's icons are even thirds;
+  a tablet's dish is whole.
+
+**Picked up, and put back (2026-12-24)** (owner: "the windows would work differently in lab btw, its not the same as work"; picked: the piece picks
+itself up).
+
+- The Lab has no windows. Clicked, a piece lifts off the mat, straightens, grows and turns over on the way: what there is to say of it is on its back,
+  on the mat's own paper and in its ink (`components/Held.astro`, `scripts/bench/held.ts`). A print is a sheet to draw on, a tag a bigger tag, the
+  logbook a page whose lines stand on its rules.
+- Its shadow stays on the mat, and it goes back there, at the angle it had, however the mat has moved meanwhile. Put it back, Escape, or a click on
+  the mat; one is up at a time, and the next comes up as the last goes down. Half way it turns round.
+- The console does not turn over: its screen is its face. It plays the tour in the hand, and the sheet with its cartridges slides out from behind it,
+  beside it or under it. So a phone needs one tap now, not two.
+- The mat is `overflow: clip`: hidden, it was scrolled as well as moved when a piece took the keyboard's focus.
+
+**Out of the icon, smoothly; and the arms gone over (2026-12-24)** (owner: "make the tab opening smoother from the base because it looks awkward
+also fix any bugs and problems in the site like robot arms etc then optimize and commit all and push").
+
+- **Why it looked awkward**: the window began as a dark box lying over its own icon, waited, then was nearly whole two frames later, with its words
+  smeared in the neck. **Now** (`scripts/world/genie.ts`) it comes out at the icon's edge that faces it, from a point, and never lies on the icon
+  or its name; it sets off at once and grows evenly (`--win-open` 760 ms, `--ease-genie`); where it is too narrow to read, its paper covers the
+  words, which come up as it widens; one clean line runs round it. The icon gives a little as it lets go.
+- Over its icon, a window goes along its own length: on a phone's side it no longer leans.
+- **Work's windows**: too wide for the room beside the icons, a window is made narrower rather than laid over them (from 440 px). Its words keep out
+  from under the arrow in its corner. A toy in a narrow picture says less, so its words do not run into each other.
+  Turned, or another size, an open window lies where it would lie newly opened, unless it was moved by hand.
+- **The arms**: every view's arm pressed at seven sizes and interrupted every way (double click, a change of mind, a resize, a scroll, Back, Kill
+  refused). One bug: Back, or an address, while an arm was at a switch was overruled when the press landed. Now that is where you go, and the press
+  ends there. Back while the door is shutting is kept too.
+- **The door** never skips: after a slow frame it goes on from where it was.

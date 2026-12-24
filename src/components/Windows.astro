@@ -1,77 +1,40 @@
 ---
-// Every window of the site (DESIGN.md "The machine on the bench"): the projects, opened from Work's icons, and the Lab's
-// pieces. They are on the machine's screen, over the page and under the bar. Facts the owner has not given yet are placeholders.
+// Every window of the site (DESIGN.md "The machine on the bench"): the projects, opened from Work's icons. (The Lab's
+// pieces have none: Held.astro.) They are on the machine's screen, over the page and under the bar. Facts the owner has not given yet are placeholders.
 import Window from './Window.astro';
 import { missions } from '../data/missions';
-import Film from './Film.astro';
-import Quiz from './Quiz.astro';
-import Shelf from './Shelf.astro';
-import { skills } from '../data/experiments';
-import { entries } from '../data/logbook';
-import { ronsole } from '../data/ronsole';
+import Phone from './Phone.astro';
 
-const QUIZ = 'abante-minds';
-const folds = [6, 4, 10];
+const PHONE = 'abante-minds';
 ---
 
 <div class="windows" data-windows>
   {
     missions.map((m) => (
-      <Window id={m.id} title={m.name} toy={m.toy} what={`A small toy after ${m.after ?? m.name}. ${m.play}`} size={m.toy ? 'wide' : 'try'} with={m.id === QUIZ ? `${QUIZ}-film` : undefined}>
-        {m.id === QUIZ && <Quiz slot="live" />}
-        <div class="top">
-          <p class="line">{m.line}</p>
-          {m.links ? (
-            <p class="links">
-              {m.links.map((l) => <a class="open" href={l.href} target="_blank" rel="noopener">{l.name}<span class="sr-only">, opens in a new tab</span></a>)}
-            </p>
-          ) : <p class="label soft play">{m.play}</p>}
+      <Window id={m.id} title={m.name} toy={m.toy} what={`A small toy after ${m.after ?? m.name}. ${m.play}`} size={m.id === PHONE ? 'phone' : 'wide'}>
+        <div class:list={{ beside: m.id === PHONE }}>
+          {m.id === PHONE && <Phone what="The app on a phone: a question is answered, a hint is opened, a miss is explained, a lesson is worked through, a level is cleared, a week's streak is reached, and the rewards go by." />}
+          <div class="top">
+            <p class="line">{m.line}</p>
+            {m.id === PHONE ? (
+              <p class="links"><button type="button" class="open" data-turn="Watch the app">{m.play}</button></p>
+            ) : m.links ? (
+              <p class="links">
+                {m.links.map((l) => <a class="open" href={l.href} target="_blank" rel="noopener">{l.name}<span class="sr-only">, opens in a new tab</span></a>)}
+              </p>
+            ) : null}
+          </div>
+          <p class="say about">{m.about}</p>
+          <dl class="facts label">
+            <div><dt>Status</dt><dd>{m.status}</dd></div>
+            <div><dt>Role</dt><dd>{m.role}</dd></div>
+            <div><dt>Made with</dt><dd>{m.stack}</dd></div>
+            <div><dt>Result</dt><dd>{m.outcome}</dd></div>
+          </dl>
         </div>
-        <p class="say about">{m.about}</p>
-        <dl class="facts label">
-          <div><dt>Status</dt><dd>{m.status}</dd></div>
-          <div><dt>Role</dt><dd>{m.role}</dd></div>
-          <div><dt>Made with</dt><dd>{m.stack}</dd></div>
-          <div><dt>Result</dt><dd>{m.outcome}</dd></div>
-        </dl>
       </Window>
     ))
   }
-  <Film
-    id={`${QUIZ}-film`}
-    src={QUIZ}
-    title="Abante Minds on a phone"
-    what="The app on a phone: a question is answered, a hint is opened, a miss is explained, a lesson is worked through, a level is cleared, a week's streak is reached, and the rewards go by."
-  />
-  <Window id="ronsole" title={ronsole.name} size="try">
-    <Shelf slot="live" />
-    <div class="top">
-      <p class="line">{ronsole.line}</p>
-      <a class="open" href={ronsole.href} target="_blank" rel="noopener">Open {ronsole.name}<span class="sr-only">, opens in a new tab</span></a>
-    </div>
-  </Window>
-  {
-    folds.map((n, i) => (
-      <Window id={`post-${i + 1}`} title="Creative post" toy="pen" folds={n} what="A sheet to draw on. Each line is repeated all round.">
-        <div class="top"><p class="line">[PLACEHOLDER] Post</p><p class="label soft play">Draw on it.</p></div>
-        <p class="label soft">Stand-in, until the real post is here</p>
-      </Window>
-    ))
-  }
-  {
-    skills.map((s, i) => (
-      <Window id={`skill-${i + 1}`} title="Claude skill">
-        <p class="line">{s.name}</p>
-        <p class="say">{s.description}</p>
-        <p class="label soft">{s.state}</p>
-      </Window>
-    ))
-  }
-  <Window id="log" title="Logbook">
-    <ul class="log" role="list">
-      {entries.map((e) => <li><span class="label soft">{String(e.no).padStart(2, '0')} {e.date}</span><p class="line">{e.title}</p><p class="say">{e.summary}</p></li>)}
-    </ul>
-  </Window>
 </div>
 
 <style>
@@ -86,6 +49,35 @@ const folds = [6, 4, 10];
   /* Backed out of the screen, they are a picture. */
   :global(html[data-out]) .windows > :global(.win) {
     pointer-events: none;
+  }
+  /* A window on its way to its icon, in strips (src/scripts/world/genie.ts). */
+  .windows > :global(.genie) {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .windows > :global(.genie > div) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    overflow: clip;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .windows > :global(.genie > b) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 1;
+    inline-size: 1px; /* drawn out by its transform */
+    block-size: var(--win-line);
+    background: var(--c-text);
+    transform-origin: 0 50%;
+    will-change: transform;
+  }
+  .windows > :global(.genie > div > i) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    background: var(--c-ground);
+    will-change: opacity;
   }
   .top {
     display: flex;
@@ -104,15 +96,6 @@ const folds = [6, 4, 10];
     margin-block: var(--space-2) var(--space-4);
     line-height: var(--lh-snug);
   }
-  .soft {
-    color: var(--c-muted);
-  }
-  .top + .soft {
-    margin-block-start: var(--space-3);
-  }
-  .play {
-    flex: none;
-  }
   .about {
     margin-block-end: 0;
     max-inline-size: 60ch;
@@ -121,9 +104,13 @@ const folds = [6, 4, 10];
   .links {
     flex: none;
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3);
   }
   .open {
+    border: 0;
+    font: inherit;
+    cursor: pointer;
     flex: none;
     display: grid;
     place-items: center;
@@ -154,15 +141,53 @@ const folds = [6, 4, 10];
     margin: 0;
     color: var(--c-text);
   }
-  .log {
+  /* The phone stands at the left, all that is said about it at its right, the facts on the phone's own foot. */
+  .beside {
     display: grid;
-    gap: var(--space-4);
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    grid-template: auto auto 1fr / auto minmax(0, 1fr);
+    column-gap: var(--space-6);
+    padding: var(--space-2);
   }
-  .log .say {
-    margin-block-end: 0;
+  .beside > :global(.phone) {
+    grid-row: 1 / 4;
+  }
+  .beside > .top {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+    padding-block-start: var(--space-4);
+  }
+  .beside .line {
+    font-size: var(--step-2);
+    line-height: var(--lh-head);
+  }
+  .beside > .about {
+    margin-block-start: var(--space-5);
+  }
+  .beside > .facts {
+    grid-template-columns: repeat(2, 1fr);
+    align-self: end;
+  }
+  /* Beside Work's big word on a small laptop, a little smaller: all of it shows. */
+  @container (width < 37rem) {
+    .beside .line {
+      font-size: var(--step-1);
+    }
+  }
+  @container (width < 44rem) {
+    .top {
+      display: grid;
+      gap: var(--space-3);
+    }
+  }
+  /* Beside the icons on a phone on its side. */
+  @container (width < 30rem) and (width >= 26rem) {
+    .links {
+      gap: var(--space-2);
+    }
+    .links > .open {
+      padding-inline: var(--space-2);
+    }
   }
   @container (width < 34rem) {
     .top {
@@ -171,6 +196,45 @@ const folds = [6, 4, 10];
     }
     .facts {
       grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-2) var(--space-4);
+      margin-block-start: var(--space-3);
+    }
+    .links > * {
+      flex: 1 1 auto;
+      padding-inline: var(--space-3);
+      white-space: nowrap;
+    }
+    .beside {
+      grid-template: auto / auto minmax(0, 1fr);
+      column-gap: var(--space-4);
+      padding: 0;
+    }
+    .beside > :global(.phone) {
+      grid-row: auto;
+    }
+    .beside > .top {
+      align-content: center;
+      padding: 0;
+    }
+    .beside .line {
+      font-size: var(--step-1);
+    }
+    .beside > :is(.about, .facts) {
+      grid-column: 1 / -1;
+    }
+    .beside > .about {
+      margin-block-start: var(--space-3);
+    }
+  }
+  @media (width >= 35rem) and (height < 32rem) {
+    :global(.wide) .top {
+      display: grid;
+      gap: var(--space-2);
+    }
+    :global(.wide) .facts {
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-2) var(--space-4);
+      margin-block-start: var(--space-3);
     }
   }
   @media (scripting: none) {

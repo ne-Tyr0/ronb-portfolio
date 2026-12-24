@@ -7,6 +7,10 @@
 :root {
   color-scheme: dark;
 
+  /* What a rem is: the browser's own size up to a laptop's screen, and from about 1780 across it grows with the screen,
+     so a big monitor shows the same page bigger, not a small one with room round it. (Media queries go by the browser's.) */
+  --base: clamp(100%, min(0.9vw, 1.75svh), 250%);
+
   /* Primitives: the Neutral pair, no tint (picked 2026-12-15 over Warm, Cool and Soft). */
   --mono-ground: oklch(0.2 0 0);      /* #161616: dark, not black */
   --mono-raised: oklch(0.235 0 0);    /* #1e1e1e: a step up, for panels and the arm's wall */
@@ -67,8 +71,9 @@
   --gutter: var(--space-4);
   --margin: var(--space-4);
   --max: 90rem;        /* 1440 */
-  /* Breakpoints. Media queries cannot read custom properties, so this is the only literal allowed outside this
-     file: 48rem (768, 12 columns). */
+  /* Breakpoints. Media queries cannot read custom properties, so these are the only literals allowed outside this
+     file: 48rem (768, 12 columns); and for a phone on its side, at least 35rem wide and under 32rem tall, which is laid
+     out as a small wide screen, never as an upright phone (phone in src/scripts/tokens.ts). */
 
   /* Shape: machined, not soft. */
   --radius: 2px;
@@ -87,13 +92,13 @@
 
   /* The robot arm (src/scripts/arm, DESIGN.md "Robot arm: the ink claw"): drawn live in ink, in the text colour,
      on the ground. */
-  --arm-ink-w: 1.6px;      /* the main stroke, the echo beside it, hatching, the hose */
-  --arm-ink-echo: 0.8px;
-  --arm-ink-hatch: 0.7px;
-  --arm-ink-hose: 3px;
+  --arm-ink-w: 0.1rem;      /* the main stroke, the echo beside it, hatching, the hose */
+  --arm-ink-echo: 0.05rem;
+  --arm-ink-hatch: 0.044rem;
+  --arm-ink-hose: 0.1875rem;
   --arm-echo: 0.55;        /* the echo stroke's opacity */
   --arm-hatch-o: 0.85;
-  --arm-wobble: 1.5px;     /* how far the pen strays from the line */
+  --arm-wobble: 0.094rem;     /* how far the pen strays from the line */
   --haul-run: 130svh;      /* the scroll the hero holds still for while the arm hauls the panel up */
   --arm-idle: 3200ms;      /* the arm parks after the pointer rests this long */
 
@@ -121,8 +126,8 @@
      drawings' widths at that size: */
   --ink-u: 140;
   --ink-k-min: 0.66;
-  --ink-k-max: 1.9;
-  --ink-button-w: 3.6rem;              /* a push button, Kill's too */
+  --ink-k-max: 3.4;
+  --ink-button-w: 57.6px;              /* a push button, Kill's too; px, as the arm's unit already grows with the screen */
   --dur-snap: 90ms;                   /* a button springs back, a latch lets go */
   --cap-spring: 340ms;                /* let go, a button's cap is thrown back out by its spring, or down onto its latch */
   --thud: 420ms;                      /* a button driven home: the blow through the bar and the page */
@@ -168,16 +173,26 @@
   --icon-play: 1500ms;
   --am-blue: oklch(0.496 0.185 263);    /* Abante Minds' own two, out of the owner's logo: only on it, pointed at */
   --am-orange: oklch(0.749 0.178 57);
-  /* Its window: the app's dark blue, its keys, their sides, and the hint's gold. */
-  --am-ground: oklch(0.262 0.084 268);
-  --am-key: oklch(0.36 0.106 268);
-  --am-key-lit: oklch(0.42 0.115 268);
-  --am-side: oklch(0.19 0.06 268);
+  /* Its app, on the phone and nowhere else: its paper, ink and lines, the hint's gold, and its two answers. */
+  --am-ground: oklch(0.962 0.013 272);
+  --am-paper: oklch(1 0 0);
+  --am-ink: oklch(0.26 0.04 270);
+  --am-soft: oklch(0.47 0.03 265);
+  --am-line: oklch(0.45 0.16 266);
+  --am-side: oklch(0.6 0.075 262);
+  --am-pale: oklch(0.915 0.032 266);
   --am-orange-side: oklch(0.54 0.14 50);
-  --am-gold: oklch(0.85 0.155 87);
-  --am-gold-side: oklch(0.62 0.12 80);
-  --am-round: 0.5rem;
-  --film-h: min(38rem, 100svh - var(--bar-h) - var(--win-top) - 2 * var(--space-4)); /* the phone beside it */
+  --am-gold: oklch(0.79 0.165 80);
+  --am-cream: oklch(0.945 0.075 95);
+  --am-yes: oklch(0.925 0.05 170);
+  --am-yes-ink: oklch(0.45 0.1 165);
+  --am-no: oklch(0.915 0.045 50);
+  --am-no-ink: oklch(0.48 0.15 40);
+  /* The phone: as tall as its window has room for; what is said beside it; the least its app needs where it fills the window. */
+  --phone-h: min(39rem, 100svh - var(--bar-h) - var(--win-top) - var(--touch) - 5.5rem);
+  --phone-say: 24rem;
+  --win-phone: calc(var(--phone-h) * 480 / 1018 + var(--phone-say) + 5rem);
+  --app-h: 0px;
   /* The Ronsole and its cartridges: Ronsole's own purple, blue, red and yellow, on a pale shell. In colour, always. */
   --toy-shell: oklch(0.878 0.01 90);
   --toy-slate: oklch(0.44 0.037 277);
@@ -197,10 +212,12 @@
   --win-shade: oklch(0 0 0 / 0.55);
   --win-w: 26rem;
   --win-wide: clamp(46rem, 47vw, 60rem);
-  --win-rest: 17rem;
-  --win-open: 520ms;
-  --win-shut: 340ms;
-  --win-top: 5.5rem;                  /* the bar's hardware hangs this far over the page */
+  --toy-least: 8.5rem;                 /* a toy's picture is never lower than this */
+  --win-open: 760ms;
+  --win-shut: 520ms;
+  --hand-up: 760ms;                    /* a piece of the Lab's, off the mat, and back on it */
+  --hand-down: 640ms;
+  --win-top: 6.25rem;                 /* the bar's hardware hangs this far over the page */
 
   /* About: its statement's size, the line under its links, its words coming up one after another as the door opens. */
   --said-size: clamp(1.6rem, min(3.5vw, 6.1svh), 4.2rem);
@@ -269,6 +286,8 @@
   --dur-travel: 300ms;       /* fast travel: an in-page link scrolls a screen or less in this; longer trips take longer */
   --dur-travel-max: 800ms;   /* the longest trip, top to bottom of the page */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);        /* entrances, UI */
+  --ease-genie: cubic-bezier(0.55, 0, 0.3, 1);       /* a window into its icon */
+  --ease-hand: cubic-bezier(0.45, 0, 0.25, 1);       /* a thing lifted by hand */
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* things that move on screen */
   --ease-swing: cubic-bezier(0.37, 0, 0.63, 1);      /* a pendulum, there and back (a sine) */
   --ease-swing-in: cubic-bezier(0.12, 0, 0.39, 0);   /* its first half, and its second */
@@ -292,7 +311,7 @@
   --dot-on: var(--mono-text);
 }
 
-@media (min-width: 48rem) {
+@media (width >= 48rem), (width >= 35rem) and (height < 32rem) {
   :root {
     --cols: 12;
     --gutter: var(--space-5);
@@ -307,7 +326,7 @@
 }
 
 /* Phones: the strip's names smaller, its cells closer. */
-@media (width < 48rem) {
+@media (width < 35rem), (width < 48rem) and (height >= 32rem) {
   :root {
     --strip-size: 0.6875rem;
     --strip-cell: 0.625rem;
@@ -319,11 +338,13 @@
     --antenna-w: 15rem;
     --big-size: min(12.5vw, 4.4rem);
     --said-size: 1.55rem;
-    --win-rest: 20rem;
-    --win-top: 12rem;
     --icons-top: calc(var(--bar-h) + 5rem);
     --icon-size: 3.75rem;
     --icon-line: 1.5;
+    --phone-h: 13.25rem;
+    --win-phone: 38rem;
+    --app-h: 29rem;
+    --toy-least: 7.5rem;
     --name-h: min((100vw - 2 * var(--margin)) / 5.66, 12svh);
   }
 }
@@ -339,6 +360,10 @@
 @media (48rem <= width < 64rem) and (orientation: portrait) {
   :root {
     --win-wide: 38rem;
+    --phone-h: min(39rem, 100svh - 33rem);
+    --name-h: min((100vw - 2 * var(--margin)) / 5.66, 13svh);
+    --said-size: min(4.6vw, 3.4svh);
+    --antenna-w: min(44vw, 27svh);
   }
 }
 
@@ -346,15 +371,46 @@
 @media (64rem <= width < 80rem) {
   :root {
     --win-wide: 35rem;
+    --phone-say: 17rem;
   }
 }
 
-/* A phone on its side. */
-@media (width >= 48rem) and (height < 32rem) {
+/* A phone on its side: its window beside the icons, or over them. */
+@media (width >= 35rem) and (height < 32rem) {
   :root {
     --big-size: 4rem;
-    --win-top: 3.5rem;
+    --icon-cell: 6.25rem;
+    --icon-size: 3.5rem;
+    --win-w: 27rem;
+    --win-wide: 44rem;
+    --win-phone: 27rem;
+    --phone-h: 10.4rem;
+    --app-h: 0px;
   }
+}
+
+/* The Lab's mat is laid out in px and scaled whole (src/scripts/bench), so what is on it is in px too. */
+[data-world],
+[data-copy] {
+  --step--1: calc(13px / (0.5 + var(--k, 1) / 2));
+  --step-1: 21.25px;
+  --step-2: 26.56px;
+  --label-size: calc(11px / max(var(--k, 1), 0.72));
+  --how-size: calc(11px / var(--k, 1));
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --touch: 44px;
+  --mark-ident: 22px;
+  --arm-ink-w: 1.6px;
+  --arm-ink-echo: 0.8px;
+  --arm-ink-hatch: 0.7px;
+  --big-size: clamp(4.08 * 16px, min(15vw, 25.2svh), 13.5 * 16px);
+  font-size: 17px;
 }
 
 /* Reduced motion: nothing travels. */

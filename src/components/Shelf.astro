@@ -1,5 +1,5 @@
 ---
-// Ronsole's cartridges, in its window (DESIGN.md "A console for Ronsole"): each in its own shape,
+// Ronsole's cartridges, on the sheet about it (Held.astro; DESIGN.md "A console for Ronsole"): each in its own shape,
 // and each a link to its game. Pointed at, one comes up and its own moving parts go, as on Ronsole.
 import { cartridges, ronsole } from '../data/ronsole';
 ---
@@ -22,9 +22,7 @@ import { cartridges, ronsole } from '../data/ronsole';
 
 <style>
   .shelf {
-    padding: var(--space-5) var(--space-5) 0;
-    background: var(--toy-glass);
-    border-block-end: var(--win-line) solid var(--c-text);
+    padding-block: var(--space-3) 0;
   }
   ul {
     display: grid;
@@ -132,11 +130,29 @@ import { cartridges, ronsole } from '../data/ronsole';
     line-height: var(--lh-snug);
     color: var(--c-muted);
   }
-  /* On a phone, two by two, by name alone. */
-  @container (width < 34rem) {
+  /* On its side, a row of them by name alone, what is said of them beside it. */
+  @media (width >= 35rem) and (height < 32rem) {
     .shelf {
-      padding: var(--space-4) var(--space-4) 0;
+      padding: 0;
     }
+    ul {
+      gap: var(--space-4);
+    }
+    a {
+      padding-block-end: var(--space-3);
+    }
+    .cart {
+      inline-size: 76%;
+    }
+    .name {
+      font-size: var(--step--1);
+    }
+    .line {
+      display: none;
+    }
+  }
+  /* On a sheet beside the console, two by two, by name alone. */
+  @container (width < 34rem) {
     ul {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0 var(--space-5);
@@ -148,8 +164,38 @@ import { cartridges, ronsole } from '../data/ronsole';
       display: none;
     }
     .cart {
-      inline-size: 72%;
+      inline-size: min(72%, (var(--room) - 20rem) * 0.4);
       margin-inline: auto;
+    }
+  }
+  /* Under it on a phone, and beside it on a phone's side, a row of them. */
+  @media (width < 48rem) and (height >= 32rem), (width < 35rem), (height < 32rem) {
+    ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+    .cart {
+      inline-size: 100%;
+    }
+    .name {
+      font-size: var(--step--1);
+      line-height: 1.2;
+    }
+  }
+  @media (width >= 35rem) and (height < 32rem) {
+    .cart {
+      inline-size: min(100%, (var(--room) - 10.5rem) * 0.8);
+    }
+  }
+  /* The smallest: their names are on them. */
+  @media (width >= 35rem) and (height <= 22.5rem) {
+    .cart {
+      inline-size: min(100%, (var(--room) - 7.5rem) * 0.8);
+      margin-block-end: 0;
+    }
+    .name {
+      position: absolute;
+      clip-path: inset(50%);
     }
   }
 </style>

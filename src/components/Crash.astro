@@ -332,7 +332,13 @@ const oy = (side - bug.h) / 2;
     display: none;
   }
 
-  @media (width < 48rem) {
+  /* A phone on its side has room for the news alone. */
+  @media (height < 32rem) {
+    .bsod > .dump {
+      display: none;
+    }
+  }
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .bsod {
       gap: var(--space-6);
       padding-block-end: var(--space-6);

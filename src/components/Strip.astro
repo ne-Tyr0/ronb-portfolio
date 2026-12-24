@@ -124,7 +124,10 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
   }
   .ident {
     justify-self: start;
-    align-self: center;
+    align-self: stretch;
+    display: grid;
+    align-items: center;
+    min-inline-size: var(--touch);
     color: var(--c-text);
     line-height: 0;
   }
@@ -165,7 +168,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
     inline-size: var(--hair);
     background: var(--c-rule);
   }
-  @media (width >= 64rem), (width >= 48rem) and (orientation: landscape) {
+  @media (width >= 64rem), (width >= 48rem) and (orientation: landscape), (width >= 35rem) and (height < 32rem) {
     .strip {
       grid-template-columns: 1fr auto;
     }
@@ -223,6 +226,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
     -webkit-tap-highlight-color: transparent;
   }
   .kbtn {
+    min-inline-size: var(--touch);
     padding-inline-end: 0;
   }
   .lamp {
@@ -327,7 +331,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
   .away .secs {
     position: static;
   }
-  @media (width < 48rem), (width < 64rem) and (orientation: portrait) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem), (width < 64rem) and (orientation: portrait) {
     .tag {
       display: none;
     }

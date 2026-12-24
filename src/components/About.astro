@@ -33,7 +33,8 @@ const pics = {
   // A planet and its ring, a moon on the way round.
   space: {
     stay: ink('M24 50A26 26 0 1 0 76 50A26 26 0 1 0 24 50Z', 'fill') + ink(ring(rng(31), 50, 50, 26, 22)) + ink('M26 60C10 70 2 76 5 80C10 86 40 74 64 58C84 45 98 28 94 21C91 16 82 21 72 30') + line(34, [[36, 40], [46, 32]]) + line(35, [[37, 48], [50, 36]]),
-    move: ink('M84 74A6 6 0 1 0 96 74A6 6 0 1 0 84 74Z', 'dotted'),
+    // High on its way: low, it read as a full stop.
+    move: ink('M4 28A6 6 0 1 0 16 28A6 6 0 1 0 4 28Z', 'dotted'),
   },
 } as const;
 type Pic = keyof typeof pics;
@@ -270,7 +271,7 @@ const stand = mast.part([[-15, 0], [15, 0], [25, 70], [-25, 70]], 1.4) + mast.ha
       grid-area: auto;
     }
   }
-  @media (width < 48rem) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .facts div {
       padding-block: var(--space-2);
     }

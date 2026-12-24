@@ -273,17 +273,18 @@ const icons: Record<string, string> = {
   }
 
   /* A phone, or a tablet upright: in a row, the window under them. */
-  @media (width < 48rem), (width < 64rem) and (orientation: portrait) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem), (width < 64rem) and (orientation: portrait) {
     .icons {
       inset-inline: var(--margin);
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 0;
     }
     .icon {
       inline-size: 100%;
     }
   }
   /* A phone on its side: in a row, the window beside them. */
-  @media (width >= 48rem) and (height < 32rem) {
+  @media (width >= 35rem) and (height < 32rem) {
     .icons {
       grid-template-columns: repeat(3, auto);
     }

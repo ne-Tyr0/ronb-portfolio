@@ -1,0 +1,518 @@
+---
+// Abante Minds on a phone, to watch and to try (DESIGN.md "One phone"): the film of the app plays on its screen; pressed, the
+// app itself comes up over it with a question to answer (src/scripts/world/phone.ts, quiz.ts), drawn as the app draws it: its
+// own colours, and only in here. On a real phone it fills the window: the visitor is holding the case.
+import { questions } from '../data/questions';
+import { url } from '../lib/url';
+
+interface Props {
+  what: string;
+}
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'Delete'];
+---
+
+<div class="phone" data-phone>
+  <div class="screen">
+    <video src={url('film/abante-minds.mp4')} poster={url('film/abante-minds.webp')} muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture aria-label={Astro.props.what}></video>
+    <button type="button" class="cover" data-try aria-label="Try a question on the phone"></button>
+    <div class="app" data-quiz={JSON.stringify(questions)} tabindex="-1" role="group" aria-label="A question from Abante Minds" inert>
+      <p class="status" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 72 18"><path d="M1 13h3v4H1zM7 10h3v7H7zM13 6h3v11h-3zM19 2h3v15h-3zM43 4h20v10H43z" /><path class="case" d="M40.5 1.5h25v15h-25zM68 6.5v5" /></svg></p>
+      <div class="head">
+        <button type="button" class="back" data-back aria-label="Back to the film"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L17 17M17 3L3 17" /></svg></button>
+        <span class="level">Level 3</span>
+        <span class="bar" aria-hidden="true"><i></i></span>
+        <span class="count"><span class="sr-only">Answered: </span><span data-count>0</span> / {questions.length}</span>
+      </div>
+      <div class="q">
+        <p class="ask" data-ask>{questions[0]!.ask}</p>
+        <p class="field"><span class="sr-only">Your answer: </span><output data-entry></output><i aria-hidden="true"></i><span data-unit></span></p>
+        <button type="button" class="key hint" data-hint><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 14.5C7.5 12 4.5 11 4.5 7.3a5.5 5.5 0 0 1 11 0c0 3.7-3 4.7-3 7.2zM8 17.5h4" /></svg>Show a hint</button>
+        <p class="nudge" data-nudge hidden></p>
+        <svg class="way" viewBox="0 0 300 84" role="img" data-way {...{ hidden: true }}></svg>
+      </div>
+      <div class="pad">
+        {keys.map((k) => <button type="button" class:list={['key', { word: k === 'Delete' }]} data-key={k} aria-label={k === '.' ? 'Point' : undefined}>{k}</button>)}
+      </div>
+      <button type="button" class="key go" data-go>Check</button>
+      <div class="sheet" data-sheet inert>
+        <div aria-live="polite">
+          <p class="verdict" data-verdict></p>
+          <p data-say></p>
+        </div>
+        <button type="button" class="key go" data-on>Next question</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* The case: a thin edge of light round it, or it is lost on the dark window. */
+  .phone {
+    flex: none;
+    position: relative;
+    block-size: var(--phone-h);
+    aspect-ratio: 480 / 1018;
+    border-radius: 14.3% / 6.75%;
+    background: var(--c-strong);
+    container-type: inline-size;
+  }
+  .screen {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    clip-path: inset(0.35% 0.7% round 14.3% / 6.75%);
+  }
+  video {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .cover {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 14.3% / 6.75%;
+    background: none;
+    cursor: pointer;
+  }
+  .cover:focus-visible {
+    outline: calc(var(--focus-width) * 2) solid var(--am-line);
+    outline-offset: calc(var(--focus-width) * -6);
+  }
+  /* The app, in its own measures: the film is 24 of its em across. It comes up from the foot of the screen, and goes back. */
+  .app {
+    position: absolute;
+    inset: 1.375% 2.95% 1.5%;
+    display: flex;
+    flex-direction: column;
+    padding: 0 1.4em;
+    border-radius: 12.5% / 5.8%;
+    overflow: hidden;
+    background: var(--am-ground);
+    color: var(--am-ink);
+    font-size: calc(100cqi / 24);
+    line-height: 1.4;
+    outline: 0;
+    visibility: hidden;
+    transform: translateY(102%);
+    transition:
+      transform var(--win-shut) var(--ease-in-out),
+      visibility 0s var(--win-shut);
+  }
+  :global([data-app]) .app {
+    visibility: visible;
+    transform: none;
+    transition: transform var(--win-open) var(--ease-out);
+  }
+  .status {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 2.7em;
+    padding-inline: 0.7em 0.35em;
+    font-weight: 700;
+  }
+  .status::before {
+    content: '';
+    position: absolute;
+    inset: 0.55em calc(50% - 2.8em) auto;
+    block-size: 1.55em;
+    border-radius: 1em;
+    background: var(--am-ink);
+  }
+  .status svg {
+    inline-size: 3.6em;
+    fill: currentColor;
+  }
+  .status .case {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  .head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    block-size: 3.1em;
+    margin-inline: -1.4em;
+    padding-inline: 0.5em 1.4em;
+    border-block-end: var(--hair) solid var(--am-side);
+    font-size: 1em;
+    color: var(--am-soft);
+  }
+  .back {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    inline-size: 2.6em;
+    margin-inline-end: -0.4em;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .back svg {
+    inline-size: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .level {
+    padding: 0.2em 0.9em;
+    border-radius: 0.6em;
+    background: var(--am-pale);
+    color: var(--am-line);
+    font-size: 0.72em;
+    font-weight: var(--weight-strong);
+  }
+  .bar {
+    flex: 1;
+    block-size: 0.35em;
+    border-radius: 1em;
+    background: var(--am-pale);
+    overflow: hidden;
+  }
+  .bar i {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    background: var(--am-line);
+    transform: scaleX(var(--got, 0));
+    transform-origin: 0 0;
+    transition: transform var(--dur-roll) var(--ease-out);
+  }
+  .count {
+    font-size: 0.75em;
+    white-space: nowrap;
+  }
+  .q {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.85em;
+    min-block-size: 0;
+    padding-block-start: 1.35em;
+  }
+  .ask {
+    font-weight: 500;
+    text-wrap: wrap;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    min-block-size: 2.45em;
+    margin-block-start: 0.2em;
+    padding-inline: 0.6em;
+    border: 2px solid var(--am-side);
+    border-radius: 0.4em;
+    background: var(--am-paper);
+    font-size: 1.45em;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .field i {
+    inline-size: 2px;
+    block-size: 1.1em;
+    margin-inline: 3px auto;
+    background: var(--am-line);
+  }
+  .app[data-up] .field i {
+    visibility: hidden;
+  }
+  /* A key with a side to it: pressed, it goes down onto it. */
+  .key {
+    min-block-size: 3em;
+    padding: 0 0.4em;
+    border: 0;
+    border-radius: 0.5em;
+    background: var(--am-paper);
+    box-shadow:
+      inset 0 0 0 2px var(--am-side),
+      0 0.25em 0 var(--am-side);
+    color: var(--am-ink);
+    font: inherit;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+    transition:
+      transform var(--dur-snap) var(--ease-out),
+      box-shadow var(--dur-snap) var(--ease-out);
+  }
+  .key:is(:active, [data-down]) {
+    transform: translateY(0.18em);
+    box-shadow:
+      inset 0 0 0 2px var(--am-side),
+      0 0.07em 0 var(--am-side);
+  }
+  .app :focus-visible {
+    outline-color: var(--am-line);
+    outline-offset: 2px;
+  }
+  .word {
+    color: var(--am-soft);
+  }
+  .hint {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    min-block-size: 2.75em;
+    padding-inline: 1.2em;
+    border-radius: 2em;
+    background: var(--am-cream);
+    font-weight: 700;
+    --am-side: var(--am-gold);
+  }
+  .hint svg {
+    inline-size: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .nudge {
+    inline-size: 100%;
+    padding: 0.55em 0.8em;
+    border-radius: 0.5em;
+    background: var(--am-cream);
+    font-size: 0.9em;
+  }
+  .way {
+    inline-size: 100%;
+    overflow: visible;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    fill: currentColor;
+  }
+  .way :global(path) {
+    fill: none;
+    stroke: var(--am-side);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  /* Each jump is drawn along the line, one after the other. */
+  .way :global(.jump) {
+    stroke: var(--am-orange);
+    stroke-width: 3;
+    stroke-dasharray: 1;
+    animation: draw var(--dur-roll) var(--ease-out) var(--win-shut) backwards;
+  }
+  .way :global(.jump + .jump) {
+    animation-delay: calc(var(--win-shut) + var(--dur-roll));
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  .app [hidden] {
+    display: none;
+  }
+  .pad {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75em 0.5em;
+  }
+  .go {
+    flex: none;
+    min-block-size: 2.7em;
+    margin-block: 1.35em 1.95em;
+    border-radius: 1.5em;
+    background: var(--am-orange);
+    --am-side: var(--am-orange-side);
+    box-shadow: 0 0.2em 0 var(--am-side);
+    font-weight: var(--weight-strong);
+  }
+  .go:is(:active, [data-down]) {
+    box-shadow: 0 0.05em 0 var(--am-side);
+  }
+  /* Nothing typed yet: it waits, pale. */
+  .app[data-empty] > .go {
+    background: var(--am-pale);
+    box-shadow: none;
+    color: var(--am-soft);
+  }
+  .app::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: auto calc(50% - 3.15em) 0.4em;
+    block-size: 0.25em;
+    border-radius: 1em;
+    background: var(--am-ink);
+  }
+  /* The answer: a sheet up from the foot, green or peach, over the keys. */
+  .sheet {
+    position: absolute;
+    z-index: 1;
+    inset: auto 0 0;
+    display: grid;
+    gap: 1em;
+    padding: 1.1em 1.4em 1.95em;
+    border-radius: 1.1em 1.1em 0 0;
+    background: var(--am-yes);
+    visibility: hidden;
+    transform: translateY(100%);
+    transition:
+      transform var(--dur-base) var(--ease-in-out),
+      visibility 0s var(--dur-base);
+  }
+  .sheet .go {
+    margin-block: 0;
+  }
+  .app[data-up] .sheet {
+    visibility: visible;
+    transform: none;
+    transition: transform var(--win-shut) var(--ease-out);
+  }
+  .app[data-up='no'] .sheet {
+    background: var(--am-no);
+  }
+  .verdict {
+    font-size: 1.35em;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--am-yes-ink);
+  }
+  .app[data-up='no'] .verdict {
+    color: var(--am-no-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .pad .key:hover {
+      background: var(--am-pale);
+    }
+  }
+
+  /* On a phone the window is the phone: the film stays a small picture of it, the app fills the window. */
+  @container win (width < 34rem) {
+    .phone {
+      position: static;
+      container-type: normal;
+    }
+    .screen {
+      position: relative;
+      block-size: 100%;
+    }
+    :global([data-app]) .screen {
+      position: static;
+      clip-path: none;
+    }
+    .app {
+      inset: 0;
+      border-radius: 0;
+      font-size: clamp(0.9rem, 100cqi / 21, 1.1rem);
+      padding-inline: 1em;
+    }
+    .status,
+    .app::after {
+      display: none;
+    }
+    .head {
+      block-size: var(--touch);
+      margin-inline: -1em;
+      padding-inline: 0 1em;
+    }
+    .back {
+      inline-size: var(--touch);
+    }
+    .q {
+      gap: 0.6em;
+      padding-block-start: 0.8em;
+    }
+    .field {
+      min-block-size: 2.1em;
+      margin: 0;
+      font-size: 1.3em;
+    }
+    /* The keypad a row shorter, every key a thumb's size. */
+    .pad {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6em 0.5em;
+    }
+    .key {
+      min-block-size: var(--touch);
+    }
+    .pad [data-key='Delete'] {
+      grid-area: 1 / 4;
+    }
+    .pad [data-key='.'] {
+      grid-area: 2 / 4;
+    }
+    .pad [data-key='0'] {
+      grid-area: 3 / 4;
+    }
+    .go {
+      margin-block: 0.8em;
+    }
+    .sheet {
+      padding-block-end: 1.1em;
+    }
+  }
+  /* On its side: the question at the left, the keys at the right. */
+  @media (height < 32rem) {
+    @container win (width < 34rem) {
+      .app {
+        display: grid;
+        grid-template: auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr);
+        gap: 0 0.8em;
+        font-size: 0.8125rem;
+      }
+      .head {
+        margin-inline-end: 0;
+        padding-inline-end: 0;
+        gap: 0.5em;
+        border: 0;
+      }
+      .q {
+        grid-row: 2 / 4;
+        gap: 0.4em;
+        padding: 0;
+      }
+      .ask {
+        line-height: 1.3;
+      }
+      .field {
+        min-block-size: 1.9em;
+      }
+      .pad {
+        grid-area: 1 / 2 / 3 / 3;
+        align-content: start;
+        gap: 0.5em 0.4em;
+        padding-block-start: 0.6em;
+      }
+      .key {
+        min-block-size: 2.9em;
+        padding: 0;
+      }
+      .word {
+        font-size: 0.85em;
+        min-block-size: 0;
+      }
+      .hint {
+        min-block-size: 2.4em;
+        padding-inline: 1em;
+      }
+      .go {
+        margin-block: 0 0.7em;
+      }
+      .way {
+        display: none;
+      }
+      .sheet {
+        inset: 0 0 0 50%;
+        align-content: center;
+        border-radius: 0;
+        transform: translateX(100%);
+      }
+    }
+  }
+</style>

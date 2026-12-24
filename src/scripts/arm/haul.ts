@@ -6,7 +6,6 @@ import { thud } from '../weight';
 import { LUG } from './parts';
 import { GRAB } from './pose';
 import type { Arm, Geometry } from './rig';
-import { UNIT } from './unit';
 
 /** The least room between what hangs from the header and the lug, for the arm holding it, u. */
 const HEAD = 1.42;
@@ -43,7 +42,7 @@ export function startHaul(root: HTMLElement, arm: Arm, wake: () => void, still: 
       const left = panel.offsetLeft;
       const low = g.ceil + HEAD * u;
       // On a phone it is as wide as the screen, so up it stops under the arm's mount; elsewhere the mount stands in front.
-      const under = g.w < UNIT.narrow ? g.j0.y + 1.09 * u : 0;
+      const under = g.w < 600 ? g.j0.y + 1.09 * u : 0;
       const w = panel.offsetWidth;
       // The lug: a little left of the middle, or further out, where the arm can lift it higher.
       const xs = [3.4, 3.8, 4.2, 4.6, 5, 3, 2.6, 2.2].map((v) => g.j0.x + v * u).filter((v) => v > left + 0.6 * u && v < left + w - 0.6 * u);

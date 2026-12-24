@@ -26,7 +26,7 @@ export const missions: Mission[] = [
     name: 'Abante Minds',
     line: 'Grade 6 math practice that installs from the browser and works offline.',
     about: 'Short practice for learners on a phone, often without a reliable connection. Each topic is a path of small levels, and every answer gets a reply: a drawing when it is right, a hint when you are stuck, the steps when it is wrong.',
-    play: 'Try a question.',
+    play: 'Try a question',
     status: 'In beta with a first group',
     role: 'Solo, with Claude Code',
     stack: 'JavaScript, a service worker',
@@ -47,7 +47,7 @@ export const missions: Mission[] = [
     year: '2026',
   },
   {
-    id: 'ronsole-site', // the Lab's console opens a window of its own, 'ronsole'
+    id: 'ronsole-site', // the Lab's console is 'ronsole'
     name: 'Ronsole',
     line: 'A site of small games, each one its own cartridge.',
     about: 'Every game has its own shape, lettering and colours, and the site around them stays black, white and grey. Adding a game means adding one folder. The toy above is after Thwip, one of the games, where each web is a real pendulum.',

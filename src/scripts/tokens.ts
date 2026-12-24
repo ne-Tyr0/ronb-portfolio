@@ -2,6 +2,9 @@
 export const token = (name: string): string =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
+/** A phone held upright, as the stylesheets have it (tokens.css, Breakpoints). */
+export const phone = matchMedia('(width < 35rem), (width < 48rem) and (height >= 32rem)');
+
 /** A duration token in milliseconds ('250ms' or '0.25s'). */
 export const time = (name: string): number => {
   const v = token(name), n = parseFloat(v) || 0;

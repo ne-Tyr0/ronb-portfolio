@@ -1,0 +1,391 @@
+---
+// The Lab's pieces in the hand (DESIGN.md "Picked up, and put back"): what is on the back of each, on the mat's own paper and in
+// its ink, drawn to size as it is picked up (src/scripts/bench/held.ts). No window: a sheet, a tag, a page of notes, and for the
+// console the console itself, playing, with the sheet about it beside it. Facts the owner has not given yet are placeholders.
+import Handheld from './Handheld.astro';
+import Shelf from './Shelf.astro';
+import { skills } from '../data/experiments';
+import { entries } from '../data/logbook';
+import { ronsole } from '../data/ronsole';
+
+const folds = [6, 4, 10];
+---
+
+<div class="hand blue" data-hand>
+  <section class="sheet console" id="w-ronsole" role="dialog" aria-labelledby="wt-ronsole" tabindex="-1" data-sheet="ronsole" data-kind="tray" hidden>
+    <div class="unit" data-paper><Handheld /></div>
+    <div class="tray" data-tray>
+      <div class="slip">
+        <svg class="ink" aria-hidden="true" focusable="false" data-sheet-ink="8101"></svg>
+        <div class="in">
+          <div class="head"><h3 class="label" id="wt-ronsole">Web games</h3><button type="button" class="back label" data-close>Put it back</button></div>
+          <Shelf />
+          <div class="foot">
+            <p class="line">{ronsole.line}</p>
+            <a class="go" href={ronsole.href} target="_blank" rel="noopener">Open {ronsole.name}<span class="sr-only">, opens in a new tab</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  {
+    folds.map((n, i) => (
+      <section class="sheet print" id={`w-post-${i + 1}`} role="dialog" aria-labelledby={`wt-post-${i + 1}`} tabindex="-1" data-sheet={`post-${i + 1}`} data-kind="print" hidden>
+        <div class="paper" data-paper>
+          <svg class="ink" aria-hidden="true" focusable="false" data-sheet-ink={8200 + i * 31}></svg>
+          <div class="in">
+            <div class="head"><h3 class="label" id={`wt-post-${i + 1}`}>Creative post</h3><button type="button" class="back label" data-close>Put it back</button></div>
+            <canvas data-toy="pen" data-folds={n} tabindex="0" role="img" aria-label="A sheet to draw on. Each line is repeated all round." />
+            <div class="said"><p class="line">[PLACEHOLDER] Post</p><p class="label">Stand-in, until the real post is here</p></div>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+  {
+    skills.map((s, i) => (
+      <section class="sheet tag" id={`w-skill-${i + 1}`} role="dialog" aria-labelledby={`wt-skill-${i + 1}`} tabindex="-1" data-sheet={`skill-${i + 1}`} data-kind="tag" hidden>
+        <div class="paper" data-paper>
+          <svg class="ink" aria-hidden="true" focusable="false" data-sheet-ink={8300 + i * 31}></svg>
+          <div class="in">
+            <div class="head"><h3 class="label" id={`wt-skill-${i + 1}`}>Claude skill</h3><button type="button" class="back label" data-close>Put it back</button></div>
+            <p class="name">{s.name}</p>
+            <p class="say">{s.description}</p>
+            <p class="label">{s.state}</p>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+  <section class="sheet notes" id="w-log" role="dialog" aria-labelledby="wt-log" tabindex="-1" data-sheet="log" data-kind="notes" hidden>
+    <div class="paper" data-paper>
+      <svg class="ink" aria-hidden="true" focusable="false" data-sheet-ink="8401"></svg>
+      <div class="in">
+        <div class="head"><h3 class="label" id="wt-log">Logbook</h3><button type="button" class="back label" data-close>Put it back</button></div>
+        <ul role="list">
+          {entries.map((e) => <li><p class="label">{String(e.no).padStart(2, '0')} {e.date}</p><p class="line">{e.title}</p><p class="say">{e.summary}</p></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<style>
+  .hand {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    color: var(--c-text);
+  }
+  .hand > :global(.face) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+  .sheet {
+    position: absolute;
+    display: flex;
+    margin-block-start: var(--over, 0);
+    inline-size: min(var(--sheet-w), 100% - 2 * var(--space-4) - var(--win-cast));
+    max-block-size: calc(var(--room) - var(--over, 0px));
+    cursor: auto;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  /* What is beside the console is the mat. */
+  .paper,
+  .unit,
+  .slip {
+    pointer-events: auto;
+  }
+  .sheet[hidden] {
+    display: none;
+  }
+  .sheet:focus {
+    outline: 0;
+  }
+  .paper {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    will-change: transform;
+  }
+  .ink {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .in {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scrollbar-width: none;
+  }
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    min-block-size: var(--touch);
+  }
+  h3 {
+    font-weight: var(--weight-strong);
+    color: var(--c-text);
+  }
+  .back {
+    min-block-size: var(--touch);
+    margin-inline-end: calc(var(--space-3) * -1);
+    padding-inline: var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--c-text);
+    text-decoration: underline;
+    text-underline-offset: 0.35em;
+    cursor: pointer;
+  }
+  .go {
+    display: grid;
+    place-items: center;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-5);
+    background: var(--c-text);
+    color: var(--c-ground);
+    font-weight: var(--weight-strong);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .back:active,
+  .go:active {
+    translate: 0 1px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .back:hover {
+      background: var(--c-text);
+      color: var(--c-ground);
+      text-decoration-color: transparent;
+    }
+    .go:hover {
+      background: var(--c-ground);
+      color: var(--c-text);
+      outline: var(--focus-width) solid var(--c-text);
+      outline-offset: calc(var(--focus-width) * -1);
+    }
+  }
+  :is(.back, .go, canvas):focus-visible {
+    outline: var(--focus-width) solid var(--c-text);
+    outline-offset: calc(var(--focus-offset) * -1);
+  }
+  .line {
+    font-size: var(--step-1);
+    font-weight: var(--weight-display);
+    line-height: 1.25;
+    letter-spacing: var(--track-head);
+    text-wrap: balance;
+  }
+
+  /* A print: something to draw on, as big as there is room for. */
+  .print {
+    --sheet-w: min(36rem, var(--room) - 8.5rem);
+    min-inline-size: min(17rem, 100% - 2 * var(--space-4));
+  }
+  .print .in {
+    display: flex;
+    flex-direction: column;
+  }
+  canvas {
+    display: block;
+    flex: 0 1 auto;
+    inline-size: 100%;
+    min-block-size: var(--toy-least);
+    aspect-ratio: 1;
+    border: var(--arm-ink-w) solid var(--c-text);
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .said {
+    display: grid;
+    gap: var(--space-2);
+    padding-block-start: var(--space-4);
+  }
+
+  /* A tag: its eyelet and its string at the left. */
+  .tag {
+    --sheet-w: 38rem;
+  }
+  .tag .in {
+    padding: var(--space-3) var(--space-5) var(--space-5) calc(62px * var(--u, 1));
+  }
+  .name {
+    margin-block: var(--space-3) var(--space-2);
+    font-size: var(--step-4);
+    font-weight: var(--weight-display);
+    line-height: var(--lh-head);
+    letter-spacing: var(--track-head);
+  }
+  .say {
+    line-height: var(--lh-snug);
+    text-wrap: pretty;
+  }
+  .tag .say {
+    max-inline-size: 38ch;
+    margin-block-end: var(--space-5);
+  }
+
+  /* Notes: all that is written stands on the rules, under the clip that holds the sheets. */
+  .notes {
+    --rule: 1.75rem;
+    --over: 2.5rem;
+    --sheet-w: 34rem;
+  }
+  .notes .in {
+    padding: 0 var(--space-4) 0 calc(var(--space-7) + var(--space-3));
+    background: repeating-linear-gradient(0deg, var(--c-rule) 0 var(--hair), transparent var(--hair) var(--rule)) 0 0 / 100% calc(var(--rule) * 2) local;
+  }
+  .notes .head {
+    min-block-size: calc(var(--rule) * 2);
+  }
+  .notes ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .notes li {
+    padding-block-end: var(--rule);
+  }
+  .notes li > * {
+    margin: 0;
+    line-height: var(--rule);
+  }
+
+  /* The console, as big as there is room for, and its sheet, out from behind it. */
+  .console {
+    --unit-h: min(var(--room), 44rem);
+    --sheet-w: calc(var(--unit-h) * 326 / 556 + 29rem);
+    align-items: center;
+  }
+  .unit {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    block-size: var(--unit-h);
+    aspect-ratio: 326 / 556;
+    will-change: transform;
+  }
+  .tray {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    max-block-size: 100%;
+    margin-inline-start: calc(var(--space-6) * -1);
+  }
+  .slip {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    will-change: transform;
+  }
+  .tray .in {
+    padding-inline-start: calc(var(--space-6) + var(--space-5));
+    padding-inline-end: var(--space-5);
+    padding-block-end: var(--space-5);
+    container: shelf / inline-size;
+  }
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-5);
+  }
+
+  /* Upright and narrow: its sheet under it. */
+  @media (width < 48rem) and (height >= 32rem), (width < 35rem) {
+    .console {
+      --unit-h: min(var(--left, var(--room)), 32rem);
+      --sheet-w: 32rem;
+      flex-direction: column;
+    }
+    .tray {
+      flex: 0 1 auto;
+      inline-size: 100%;
+      margin: calc(var(--space-5) * -1) 0 0;
+    }
+    .tray .in {
+      padding: var(--space-5) var(--space-4) var(--space-4);
+    }
+    .notes .in {
+      padding-inline-start: var(--space-7);
+    }
+    .tag .in {
+      padding-inline-end: var(--space-4);
+    }
+  }
+  @media (height < 44rem) {
+    .notes {
+      --rule: 1.5rem;
+      --over: 1.5rem;
+    }
+  }
+  /* A phone on its side: what is said of it beside it. */
+  @media (width >= 35rem) and (height < 32rem) {
+    .print {
+      --sheet-w: 36rem;
+    }
+    .print .in {
+      display: grid;
+      grid-template: auto 1fr / auto minmax(0, 1fr);
+      column-gap: var(--space-5);
+      padding: var(--space-3);
+    }
+    .print canvas {
+      grid-row: 1 / 3;
+      inline-size: auto;
+      block-size: calc(var(--room) - 2 * var(--space-3));
+    }
+    .said {
+      align-content: end;
+    }
+    .notes {
+      --rule: 1.375rem;
+      --over: 1.25rem;
+      --sheet-w: 44rem;
+    }
+    .notes ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--space-5);
+    }
+    .notes .line {
+      font-size: var(--step-0);
+    }
+    .tag .name {
+      margin-block: 0 var(--space-1);
+      font-size: var(--step-2);
+    }
+    .tag .say {
+      margin-block-end: var(--space-3);
+    }
+    .tag .in {
+      padding-block: var(--space-1) var(--space-3);
+    }
+    .tray .in {
+      padding-block: 0 var(--space-3);
+    }
+    .foot {
+      flex-wrap: nowrap;
+    }
+    .foot .line {
+      font-size: var(--step-0);
+    }
+  }
+</style>

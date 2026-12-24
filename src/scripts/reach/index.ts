@@ -165,6 +165,12 @@ export function startReach(layer: SVGSVGElement): void {
   const light = (id: string): void => {
     for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-sec]')) a.toggleAttribute('data-on', a.dataset.sec === id);
   };
+  /** Back, forward or an address, while an arm is at a switch: that is where the visitor goes, and the press ends there. */
+  let moved = 0;
+  addEventListener('popstate', () => {
+    moved++;
+    next = null;
+  });
   /** The page sets off for the section: the blast door takes the trip (src/scripts/views.ts). */
   const travel = (a: HTMLAnchorElement): void => void document.dispatchEvent(new CustomEvent('strip:follow', { detail: a, cancelable: true }));
 
@@ -276,6 +282,7 @@ export function startReach(layer: SVGSVGElement): void {
     if (!name || !antenna || (!a && state !== 'safe' && state !== 'open')) return;
     const my = ++trip;
     const on = (): boolean => my === trip;
+    const was = moved;
     busy = true;
     root.dataset.pressing = '';
     await up();
@@ -290,8 +297,9 @@ export function startReach(layer: SVGSVGElement): void {
       full: () => {
         thud();
         if (!a) return void document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'press' }));
+        if (was !== moved) return;
         light(a.dataset.sec ?? '');
-        setTimeout(() => on() && travel(a), time('--thud-hold'));
+        setTimeout(() => on() && was === moved && travel(a), time('--thud-hold'));
       },
     });
     if (!on()) return;
@@ -304,7 +312,8 @@ export function startReach(layer: SVGSVGElement): void {
   /** A section's button, pushed home: its lamp. */
   const press = (a: HTMLAnchorElement): Push | null => {
     const svg = a.querySelector<SVGSVGElement>('[data-button]');
-    return svg && pushButton(svg, BUTTON.latch, () => light(a.dataset.sec ?? ''));
+    const was = moved;
+    return svg && pushButton(svg, BUTTON.latch, () => was === moved && light(a.dataset.sec ?? ''));
   };
   /** Press a section's switch, or (none) Kill's. */
   function work(a: HTMLAnchorElement | null | undefined): void {
@@ -320,7 +329,8 @@ export function startReach(layer: SVGSVGElement): void {
       // The section you are in: its button is down already, and the page only goes back to its top.
       if (id === view) return void scrollTo({ top: 0, behavior: 'smooth' });
       const p = press(a);
-      if (p) void reach(p, () => travel(a));
+      const was = moved;
+      if (p) void reach(p, () => was === moved && travel(a));
       return;
     }
     const s = kill?.dataset.state;

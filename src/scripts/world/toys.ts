@@ -74,6 +74,8 @@ const clear = (t: Toy): void => {
   t.g.fillStyle = GROUND;
   t.g.fillRect(0, 0, t.w, t.h);
 };
+/** The words, or fewer of them where there is no room (px, at that size). */
+const fits = (long: string, short: string, size: number, room: number): string => (long.length * size * 0.62 <= room ? long : short);
 const word = (t: Toy, s: string, x: number, y: number, size: number, align: CanvasTextAlign = 'left'): void => {
   t.g.font = `700 ${size}px ${MONO}`;
   t.g.textAlign = align;
@@ -155,7 +157,7 @@ const swing: Make = (t, wake) => {
     const f = Math.max(12, 5 * s);
     g.fillStyle = INK;
     word(t, `${Math.max(0, Math.round(x / 8))} m`, 5 * s, 9 * s, f);
-    word(t, go ? (best ? `Best ${best} m` : '') : 'Hold to swing', t.w - 5 * s, 9 * s, f, 'right');
+    word(t, go ? (best ? `Best ${best} m` : '') : fits('Hold to swing', 'Hold', f, t.w - 15 * s - f * 3), t.w - 5 * s, 9 * s, f, 'right');
     return go;
   };
 };
@@ -221,9 +223,9 @@ const orbit: Make = (t, wake) => {
     g.fillStyle = INK;
     if (down) { g.lineWidth = 1.6; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(sx - 6, sy - 6 * q); g.lineTo(sx + 6, sy + 6 * q); } g.stroke(); } else { g.beginPath(); g.arc(sx, sy, 5, 0, TURN); g.fill(); }
     word(t, `${v.toFixed(2)} km/s`, m, f * 1.6, f);
-    word(t, 'Earth, 400 km up', t.w - m, f * 1.6, f, 'right');
+    word(t, fits('Earth, 400 km up', 'Earth', f, t.w - m * 3 - f * 5.6), t.w - m, f * 1.6, f, 'right');
     if (fly) word(t, verdict(), m, t.h - m, f);
-    else if (!held) word(t, 'Drag to set the speed', m, t.h - m, f);
+    else if (!held) word(t, fits('Drag, then let go to launch', 'Drag, let go', f, t.w - m * 2), m, t.h - m, f);
     return fly && !still && !down && !out;
   };
 };
@@ -245,7 +247,7 @@ const pen: Make = (t, wake) => {
   });
   return () => {
     const { g } = t;
-    clear(t);
+    g.clearRect(0, 0, t.w, t.h); // on whatever paper it lies
     g.save(); g.translate(t.w / 2, t.h / 2); g.scale(t.h, t.h); g.lineCap = g.lineJoin = 'round';
     g.strokeStyle = INK; g.lineWidth = 1.7 / t.h;
     for (let i = 0; i < n; i++) for (const m of [1, -1]) {

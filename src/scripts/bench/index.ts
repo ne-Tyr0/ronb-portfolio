@@ -1,9 +1,10 @@
 // The Lab bench (components/Lab.astro): the whole screen under the bar, a mat you move about to look. Drag it
 // (it glides on a little when let go), or the wheel and the trackpad move it every way, or the arrow keys; a link on it
 // that takes focus is brought into view. The pieces are things on a table (src/scripts/world/bodies.ts): they slide, knock
-// each other and turn back until their words read; a click opens a piece's window. The page itself never scrolls.
-import { World, nums } from '../world/bodies';
-import { openWindow } from '../world/windows';
+// each other and turn back until their words read; a click picks a piece up (held.ts). The page itself never scrolls.
+import { World, nums, type Body } from '../world/bodies';
+import { drawBench } from './draw';
+import { startHand, type Hand } from './held';
 import { startPlayer } from './player';
 
 /** Circles to fill a box with. */
@@ -13,36 +14,53 @@ const fill = (w: number, h: number): [number, number, number][] => {
   const ny = Math.max(2, Math.round(h / (2 * r)));
   return Array.from({ length: nx * ny }, (_, i) => [-w / 2 + r + ((i % nx) * (w - 2 * r)) / (nx - 1), -h / 2 + r + (Math.floor(i / nx) * (h - 2 * r)) / (ny - 1), r]);
 };
-/** Upright and not wide, the console lies over the title, not beside it (Lab.astro data-small). */
-const tall = (): boolean => innerWidth < 900 && innerHeight >= 600;
-function lay(mat: HTMLElement): void {
+/** The first look at the mat, for each shape of screen: what is in it, whole (Lab.astro has where the pieces lie in each), px
+ *  of the mat. Beside the title where there is room for that; upright, the console over it and the logbook under; on a
+ *  short phone without the logbook; on a phone's side without it too, and on a small one only the console. */
+type Look = 'rest' | 'small' | 'short' | 'low' | 'lean';
+const LOOKS: Record<Look, [x0: number, y0: number, x1: number, y1: number]> = {
+  rest: [672, 625, 1960, 1284],
+  small: [1070, 258, 1530, 1282],
+  short: [1070, 258, 1530, 1012],
+  low: [660, 684, 1955, 1128],
+  lean: [1060, 684, 1955, 1128],
+};
+function lay(mat: HTMLElement, hand: Hand): (look: Look) => void {
   let front = 1;
-  const console = mat.querySelector<HTMLElement>('[data-plays]')!;
-  const plays = startPlayer(console);
+  startPlayer(mat.querySelector<HTMLElement>('[data-plays]')!);
   const table = new World(mat, {
     g: 0,
     took: (b) => void (b.el.style.zIndex = String(++front)),
-    click: (b) => void ((b.el === console && plays()) || openWindow(b.el.dataset.piece!, b.el)),
+    click: (b) => hand.pick(b.el),
   });
   table.w = mat.offsetWidth;
   table.floor = mat.offsetHeight;
   // Its title stays clear.
   const t = mat.querySelector<HTMLElement>('[data-keep]')!;
   table.solids = [{ x0: t.offsetLeft + 60, y0: t.offsetTop + 20, x1: t.offsetLeft + t.offsetWidth - 60, y1: t.offsetTop + t.offsetHeight - 10 }];
+  const all: [HTMLElement, Body][] = [];
   for (const el of mat.querySelectorAll<HTMLElement>('[data-piece]')) {
     const [w, h] = nums(el.dataset.size) as [number, number];
-    const [px, py, deg] = nums(el.dataset.rest) as [number, number, number];
-    const [x, y] = tall() && el.dataset.small ? (nums(el.dataset.small) as [number, number]) : [px, py];
-    const a = (deg * Math.PI) / 180;
-    Object.assign(table.add(el, fill(w, h), [w, h]), { x, y, a, home: { x, y, a, k: 0, turn: 16 } });
+    all.push([el, table.add(el, fill(w, h), [w, h])]);
   }
-  table.draw();
+  return (look) => {
+    for (const [el, b] of all) {
+      const [px, py, deg] = nums(el.dataset.rest) as [number, number, number];
+      const [x, y] = nums(el.dataset[look] ?? `${px} ${py}`) as [number, number];
+      const a = (deg * Math.PI) / 180;
+      Object.assign(b, { x, y, a, vx: 0, vy: 0, w: 0, home: { x, y, a, k: 0, turn: 16 } });
+    }
+    table.draw();
+  };
 }
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 const still = (): boolean => document.documentElement.dataset.motion === 'still' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function startBench(bench: HTMLElement): void {
   const world = bench.querySelector<HTMLElement>('[data-world]')!;
+  drawBench(bench);
+  const hand = startHand(bench.querySelector<HTMLElement>('[data-hand]')!, world);
+  const put = lay(world, hand);
   const WW = Number(bench.dataset.worldW);
   const WH = Number(bench.dataset.worldH);
 
@@ -53,12 +71,20 @@ export function startBench(bench: HTMLElement): void {
   let tx = 0;
   let ty = 0;
   const PAD = 160;
+  const GAP = 14; // px: the least room round the first look
+  /** The mat has been moved about: where it was looked at stays. Till then it is the first look, whatever the screen. */
+  let moved = false;
+  let look: Look | '' = '';
+  const strip = document.querySelector<HTMLElement>('[data-strip="bar"]');
+  /** How far the bar's hardware hangs over the mat. */
+  const hung = (): number => Math.max(0, ...[...(strip?.querySelectorAll('.ink > *') ?? [])].map((e) => e.getBoundingClientRect()).map((r) => (r.width ? r.bottom - strip!.getBoundingClientRect().top - bench.offsetTop : 0)));
   const place = (): void => void (world.style.transform = `translate(${tx}px, ${ty}px) scale(${k})`);
   const bound = (): void => {
     tx = clamp(tx, Math.min(PAD, W - WW * k - PAD), PAD);
     ty = clamp(ty, Math.min(PAD, H - WH * k - PAD), PAD);
   };
   const moveBy = (dx: number, dy: number): void => {
+    if (dx || dy) moved = true;
     tx += dx;
     ty += dy;
     bound();
@@ -68,22 +94,33 @@ export function startBench(bench: HTMLElement): void {
   function measure(): void {
     // Out of sight (another view behind the door): nothing to fit; back in sight, the mat starts again at its middle.
     if (!bench.clientWidth) return void (W = 0);
-    const fresh = !W;
-    const keep = fresh ? [WW / 2, WH / 2] : [(W / 2 - tx) / k, (H / 2 - ty) / k];
+    if (!W) moved = false;
+    const at = [(W / 2 - tx) / k, (H / 2 - ty) / k];
     W = bench.clientWidth;
     H = bench.clientHeight;
-    k = W < 600 || H < 440 ? 0.72 : 1;
-    // The first look has the console in it: clear of what hangs from the bar, or its far side in view.
-    const c = world.querySelector<HTMLElement>('[data-plays]');
-    if (fresh && c) {
-      const [cw, ch] = nums(c.dataset.size) as [number, number];
-      if (tall()) keep[1] = Math.min(keep[1]!, nums(c.dataset.small)[1]! - ch / 2 + (H / 2 - (W < 600 ? 42 : 64)) / k);
-      else keep[0] = Math.max(keep[0]!, nums(c.dataset.rest)[0]! + cw / 2 + 24 - W / 2 / k);
+    const top = hung() + GAP;
+    const [tall, wide] = [H - top - GAP, W - 2 * GAP];
+    const fits = (l: Look): number => Math.min(wide / (LOOKS[l][2] - LOOKS[l][0]), tall / (LOOKS[l][3] - LOOKS[l][1]));
+    // Its small print is still readable at that size, or there is less in it.
+    const to: Look = H < 456 ? (W < 740 ? 'lean' : 'low') : W < 900 && H > W * 0.9 ? (fits('small') > 0.66 ? 'small' : 'short') : 'rest';
+    // On a big screen the mat is bigger, as everything is (--base).
+    const most = (parseFloat(getComputedStyle(document.documentElement).fontSize) / 16) * (to === 'rest' ? 1.2 : 1.05);
+    k = Math.min(most, fits(to));
+    // Its small print stays readable on it.
+    world.style.setProperty('--k', String(Math.min(1, k)));
+    if (to !== look) put((look = to));
+    if (moved) {
+      tx = W / 2 - at[0]! * k;
+      ty = H / 2 - at[1]! * k;
+    } else {
+      const [x0, y0, x1, y1] = LOOKS[to];
+      // In the middle; where it is wider than the screen, the far side of it, with the console.
+      tx = (x1 - x0) * k > wide ? W - GAP - x1 * k : (W - (x0 + x1) * k) / 2;
+      ty = top + (tall - (y1 - y0) * k) / 2 - y0 * k;
     }
-    tx = W / 2 - keep[0]! * k;
-    ty = H / 2 - keep[1]! * k;
     bound();
     place();
+    hand.fit(top);
   }
 
   // Dragging the mat, and its glide when let go.
@@ -94,7 +131,7 @@ export function startBench(bench: HTMLElement): void {
   bench.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     stopGlide();
-    if ((e.target as Element).closest('[data-piece]')) return;
+    if ((e.target as Element).closest('[data-piece], [data-sheet]')) return;
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: [tx, ty], moved: false, trail: [] };
   });
   bench.addEventListener('pointermove', (e) => {
@@ -107,6 +144,7 @@ export function startBench(bench: HTMLElement): void {
       bench.toggleAttribute('data-drag', true);
     }
     if (!drag.moved) return;
+    moved = true;
     tx = drag.t0[0] + dx;
     ty = drag.t0[1] + dy;
     bound();
@@ -158,11 +196,14 @@ export function startBench(bench: HTMLElement): void {
     true,
   );
 
+  // A click on the mat puts back what is in the hand.
+  bench.addEventListener('click', (e) => void ((e.target as Element).closest('[data-piece], [data-sheet]') || hand.layAll()));
+
   // The wheel and the trackpad move the mat, every way; a pinch stays the browser's.
   bench.addEventListener(
     'wheel',
     (e) => {
-      if (e.ctrlKey) return;
+      if (e.ctrlKey || (e.target as Element).closest('[data-sheet]')) return;
       e.preventDefault();
       stopGlide();
       const m = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1;
@@ -174,7 +215,7 @@ export function startBench(bench: HTMLElement): void {
   // The keyboard: the arrows move the mat; whatever on it takes focus comes into view.
   bench.addEventListener('focusin', (e) => {
     const el = e.target as HTMLElement;
-    if (el === bench) return;
+    if (el === bench || el.closest('[data-sheet]')) return;
     const r = el.getBoundingClientRect();
     const b = bench.getBoundingClientRect();
     const dx = r.left < b.left + 32 ? b.left + 32 - r.left : r.right > b.right - 32 ? b.right - 32 - r.right : 0;
@@ -190,6 +231,7 @@ export function startBench(bench: HTMLElement): void {
   });
 
   new ResizeObserver(() => measure()).observe(bench);
+  // The bar's hardware is sized with the hero's arm, a little later.
+  for (const e of strip?.querySelectorAll('.ink') ?? []) new ResizeObserver(() => measure()).observe(e);
   measure();
-  lay(world);
 }

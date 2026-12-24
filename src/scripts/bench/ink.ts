@@ -1,6 +1,6 @@
 // The Lab bench's drawings (DESIGN.md "Lab bench mockups"), in the hand for paper (src/scripts/rough.ts):
-// every line twice, a little off the true line, hatching on the shaded side. The pieces and the mat are drawn at build
-// time (components/Lab.astro) from a fixed seed each. Units are CSS pixels at the bench's own scale.
+// every line twice, a little off the true line, hatching on the shaded side. The pieces and the mat are drawn as
+// the Lab loads (draw.ts) from a fixed seed each. Units are CSS pixels at the bench's own scale.
 import type { Pt } from '../pen';
 import { rng, rough, ring, hatch } from '../rough';
 
@@ -99,4 +99,32 @@ export function mat(w: number, h: number, seed: number): string {
   for (let x = 50; x < w; x += 50) t += rough(j, [[x, 0], [x, x % 250 ? 8 : 18]], { jit: 0.2 });
   for (let y = 50; y < h; y += 50) t += rough(j, [[0, y], [y % 250 ? 8 : 18, y]], { jit: 0.2 });
   return s + path('fine', t);
+}
+
+/** What is drawn in the hand (held.ts): the back of a piece, or the sheet about the console. */
+export type Held = Kind | 'tray';
+/** One of them at its size, u times a piece's own: its hard shadow, its paper, and what makes it a tag or a page of notes. */
+export function sheet(kind: Held, seed: number, w: number, h: number, u: number): string {
+  const j = rng(seed);
+  const cut = 26 * u;
+  const out: Pt[] = kind === 'tag' ? [[0, cut], [cut, 0], [w, 0], [w, h], [cut, h], [0, h - cut]] : box(0, 0, w, h);
+  const cast = 9 * u;
+  let s = poly('cast', out.map(([x, y]): Pt => [x + cast, y + cast]));
+  if (kind === 'notes')
+    for (const o of [10, 5]) s += poly('fill', box(o, o, w, h)) + path('line', rough(j, box(o, o, w, h), { closed: true }));
+  s += poly('fill', out) + path('line', rough(j, out, { closed: true }));
+  if (kind === 'tag') {
+    const [x, y] = [28 * u, h / 2];
+    s += path('line', ring(j, x, y, 10 * u, 28) + ring(j, x, y, 5.5 * u, 20));
+    s += path('line', rough(j, ([[-4, -4], [-38, -22], [-62, -14], [-80, 8], [-74, 30]] as Pt[]).map(([a, b]): Pt => [x + a * u, y + b * u]), { jit: 0.6 }));
+    s += path('fine', rough(j, [[48 * u, 14 * u], [48 * u, h - 14 * u]], { jit: 0.3 }));
+  } else if (kind === 'notes') {
+    s += path('fine', rough(j, [[38, 12], [38, h - 12]], { jit: 0.3 }));
+    const [cx, q] = [w / 2, Math.min(1, u * 0.7)];
+    const at = (p: Pt[]): Pt[] => p.map(([a, b]): Pt => [cx + a * q, b * q]);
+    const clip = at([[-34, -8], [34, -8], [26, 18], [-26, 18]]);
+    s += poly('plate', clip) + path('line', rough(j, clip, { closed: true }));
+    s += path('line', rough(j, at([[-18, -8], [-22, -30], [-8, -30], [-10, -8]])) + rough(j, at([[18, -8], [22, -30], [8, -30], [10, -8]])));
+  }
+  return s;
 }

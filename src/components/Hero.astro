@@ -38,7 +38,7 @@ import { UNIT } from '../scripts/arm/unit';
       if (hero && top && bench) {
         const w = hero.getBoundingClientRect().width;
         const drawH = Math.max(1, bench.getBoundingClientRect().top - top.getBoundingClientRect().bottom);
-        const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(w * (w < UNIT.narrow ? UNIT.slim : drawH > w ? UNIT.upright : UNIT.wide), drawH / UNIT.tall)));
+        const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(drawH > w ? Math.max(Math.min(w, UNIT.narrow) * UNIT.slim, w * UNIT.upright) : w * UNIT.wide, drawH / UNIT.tall)));
         hero.style.setProperty('--arm-u', String(Math.round(u)));
       }
     </script>
@@ -48,7 +48,7 @@ import { UNIT } from '../scripts/arm/unit';
       <span class="solid" data-arm-solid><Letters word="RON" /></span>
       <span class="glass" data-arm-glass><Letters word="ARANETA" live /></span>
     </h1>
-    <div class="pitch">
+    <div class="pitch" data-arm-over>
       <p class="lede">A high-school builder making software for space science.</p>
       <slot name="call" />
     </div>
@@ -193,7 +193,7 @@ import { UNIT } from '../scripts/arm/unit';
     }
   }
   /* On a tablet upright and a phone: the pitch in a row over the arm. */
-  @media (width < 64rem) and (orientation: portrait), (width < 48rem) {
+  @media (width < 64rem) and (orientation: portrait), (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .pitch {
       inset: calc(var(--bar-h) + var(--space-8) + var(--space-2)) var(--margin) auto;
       inline-size: auto;
@@ -207,33 +207,42 @@ import { UNIT } from '../scripts/arm/unit';
       margin: 0;
     }
   }
-  @media (width < 64rem) and (orientation: portrait), (width < 48rem), (height < 32rem) {
+  @media (width < 64rem) and (orientation: portrait), (width < 35rem), (width < 48rem) and (height >= 32rem), (height < 32rem) {
     .readout {
       display: none;
     }
   }
   /* A phone on its side. */
-  @media (height < 32rem) and (width >= 48rem) {
+  @media (width >= 35rem) and (height < 32rem) {
+    /* As wide as the arm leaves it, out as far as its elbow. */
     .pitch {
-      inline-size: 19rem;
+      inset-block-start: calc(var(--bar-h) + 3.5rem);
+      inline-size: min(19rem, 100vw - var(--margin) - var(--arm-u) * 5.7px);
     }
     .lede {
-      font-size: var(--step-0);
+      font-size: min(var(--step-0), 5svh);
     }
     .pitch :global(.stamp) {
       margin-block-start: var(--space-2);
     }
   }
-  /* The name in two lines, RON the larger, as wide as leaves the claw room. */
-  @media (width < 48rem) {
+  @media (width >= 35rem) and (height <= 22.5rem) {
+    .pitch {
+      inset-block-start: calc(var(--bar-h) + 2.75rem);
+    }
+    .pitch :global(.stamp) {
+      margin-block-start: 0;
+    }
+  }
+  /* Upright: the name in two lines, its letters the same in both, and the claw hangs beside RON. */
+  @media (width < 64rem) and (orientation: portrait), (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .title {
       inset-block-end: calc(var(--arm-u) * 0.66px);
       display: grid;
       gap: calc(var(--name-h) * 0.12);
     }
-    .solid {
-      --lh: calc(var(--name-h) * 1.5);
-    }
+  }
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .lede {
       background: var(--c-ground);
       font-size: var(--step-0);

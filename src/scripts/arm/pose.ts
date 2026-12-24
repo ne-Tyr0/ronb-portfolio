@@ -82,9 +82,15 @@ const roof = (g: Geometry, x: number, m: number): number => {
 };
 /** How far down the stage the arm is mounted. */
 const MOUNT = 0.49;
-export function geometry(w: number, h: number, top: number, bench: number, ceil = 0, hang = 0, block: Vec | null = null): Geometry {
+/** On an upright stage: how far its elbow is over the base as it parks, and its claw's tips under it, u. */
+const OVER = 2.2;
+const UNDER = 1.12;
+/** clear: on an upright stage, the foot of what is written over the arm and the top of the line the claw hangs down to,
+ *  beside RON; it stands midway between them. */
+export function geometry(w: number, h: number, top: number, bench: number, ceil = 0, hang = 0, block: Vec | null = null, clear: readonly [number, number] | null = null): Geometry {
   const u = armUnit(w, Math.max(1, bench - top));
-  return { w, h, u, top, bench, wall: 0, j0: { x: 0.95 * u, y: top + (bench - top) * MOUNT }, ceil, hang, block };
+  const y = clear ? (clear[0] + clear[1]) / 2 + ((OVER - UNDER) / 2) * u : top + (bench - top) * MOUNT;
+  return { w, h, u, top, bench, wall: 0, j0: { x: 0.95 * u, y: Math.round(y) }, ceil, hang, block };
 }
 /** The way the claw should point at t, with the shoulder at j1: straight down near the bench; out at
  *  far or high targets, so the arm reaches with it. Blended as directions, never as raw angles, so it never swings the long way

@@ -5,6 +5,7 @@
 import { cut, Pen, rect } from '../pen';
 import { nums, World, isStill, type Body } from './bodies';
 import { Pixels } from './pixels';
+import { phone } from '../tokens';
 
 const root = document.documentElement;
 // The part of the way the pixels take.
@@ -48,38 +49,42 @@ export function startDesk(desk: HTMLElement): void {
     W = desk.clientWidth;
     H = innerHeight;
     if (!W) return;
-    const slim = W < 768;
+    const slim = phone.matches;
+    // What is laid out here in px grows with the screen as the rest of the page does (--base).
+    const g = parseFloat(getComputedStyle(root).fontSize) / 16;
+    // A phone on its side: all it can spare goes to the screen.
+    const low = H < 512;
     // Clear of what hangs from the bar on Work, for the arm there.
     // Measured from the bar itself, which may still be on its way in.
     const strip = document.querySelector<HTMLElement>('[data-strip="bar"]');
     const barTop = strip?.getBoundingClientRect().top ?? 0;
     const hung = Math.max(0, ...[...(strip?.querySelectorAll('.ink') ?? [])].map((e) => e.getBoundingClientRect()).map((r) => (r.width ? r.bottom - barTop : 0)));
-    Y = slim ? Math.max(92, hung + 23) : Math.max(96, hung + 40);
-    const drop = slim ? 26 : 40; // the monitor's chin
+    Y = slim ? Math.max(92, hung + 23) : low ? Math.max(82, hung + 26) : Math.max(96 * g, hung + 40 * g);
+    const drop = slim || low ? 26 : 40 * g; // the monitor's chin
     const side = Math.max(...signs.map((b) => (b.el.firstElementChild as HTMLElement).offsetWidth));
-    const e = slim ? 13 : 26; // and its rim
+    const e = slim || low ? 14 : 26 * g; // and its rim
     // As big as leaves the keys their room under it and the signs theirs beside it; the window's own shape.
     const typed = kb.offsetParent !== null;
-    const under = typed ? 66 + 3 * (H < 800 ? 50 : 62) : 46;
-    S = slim ? 0.64 : Math.max(0.34, Math.min(0.66, (H - Y - drop - under) / H, (W - 2 * (side + e + 28)) / W));
+    const under = typed ? (66 + 3 * (H < 800 ? 50 : 62)) * g : low ? 30 : 46;
+    S = slim ? 0.64 : Math.max(0.34, Math.min(0.66, (H - Y - drop - under) / H, (W - 2 * (side + e + (low ? 16 : 28 * g))) / W));
     const w = W * S;
     pixels.stale();
-    const foot = Y + S * H + drop + 22;
-    const kw = Math.min(66, (W - 80) / 11.4);
-    const kg = 8;
-    const kh = Math.max(40, Math.min(58, (H - 26 - foot - 18) / 3 - kg));
+    const foot = Y + S * H + drop + 22 * g;
+    const kw = Math.min(66 * g, (W - 80) / 11.4);
+    const kg = 8 * g;
+    const kh = Math.max(40, Math.min(58 * g, (H - 26 * g - foot - 18 * g) / 3 - kg));
     const fx = (W * (1 - S)) / 2;
     front.style.transform = `translate(${-fx / S}px, ${-Y / S}px) scale(${1 / S})`;
-    kb.style.cssText = `--kw:${kw}px;--kh:${kh}px;--kg:${kg}px;inline-size:${kw * 10 + kg * 9}px;left:${(W - (kw * 10 + kg * 9)) / 2}px;top:${foot + 18}px`;
+    kb.style.cssText = `--kw:${kw}px;--kh:${kh}px;--kg:${kg}px;inline-size:${kw * 10 + kg * 9}px;left:${(W - (kw * 10 + kg * 9)) / 2}px;top:${foot + 18 * g}px`;
 
     // The monitor, in the pixels it is finally seen at, and the line the bench ends on behind it.
-    const p = new Pen(311, 'mon', { w: 2.2 });
+    const p = new Pen(311, 'mon', { w: 2.2 * g });
     const h = H * S;
-    let s = p.part([[w / 2 - w * 0.13, h + drop], [w / 2 + w * 0.13, h + drop], [w / 2 + w * 0.17, h + drop + 22], [w / 2 - w * 0.17, h + drop + 22]], 1);
-    s += p.hatch([[w / 2, h + drop], [w / 2 + w * 0.13, h + drop], [w / 2 + w * 0.17, h + drop + 22], [w / 2, h + drop + 22]], -0.8, 6);
+    let s = p.part([[w / 2 - w * 0.13, h + drop], [w / 2 + w * 0.13, h + drop], [w / 2 + w * 0.17, h + drop + 22 * g], [w / 2 - w * 0.17, h + drop + 22 * g]], 1);
+    s += p.hatch([[w / 2, h + drop], [w / 2 + w * 0.13, h + drop], [w / 2 + w * 0.17, h + drop + 22 * g], [w / 2, h + drop + 22 * g]], -0.8, 6);
     s += p.part(cut(-e, -e, w + e, h + drop, 14), 1.4) + p.hatch([[w + 4, -e + 12], [w + e - 2, -e + 14], [w + e - 2, h + drop - 14], [w + 4, h + drop - 4]], -0.8, 6) + p.sides(rect(-6, -6, w + 6, h + 6), 0.9);
     s += p.disc(w - 14, h + drop / 2 + 3, 5, 0.8, 0) + p.line([[6, h + drop / 2 + 3], [w * 0.18, h + drop / 2 + 3]], 0.9);
-    const q = new Pen(313, 'ben', { w: 2 });
+    const q = new Pen(313, 'ben', { w: 2 * g });
     const line = (y: number): string => q.line([[-fx, y], [-fx + W * 0.5, y], [-fx + W, y]], 1.1);
     const box = (html: string): string => `<svg width="${w}" height="${h}" style="transform:scale(${1 / S});transform-origin:0 0" focusable="false">${html}</svg>`;
     monitor.innerHTML = box(s);
@@ -88,16 +93,20 @@ export function startDesk(desk: HTMLElement): void {
     // The signs.
     world.w = W;
     world.floor = H + 400;
+    // Under a phone's screen they hang in a row, the room between them even.
+    const room = (W - signs.reduce((n, b) => n + (b.el.firstElementChild as HTMLElement).offsetWidth, 0)) / (signs.length + 1);
+    let along = 0;
     for (const b of signs) {
       const a = b.el.firstElementChild as HTMLElement;
       const pw = a.offsetWidth;
       const ph = a.offsetHeight;
       const n = Math.max(1, Math.round(pw / ph));
       world.size(b, Array.from({ length: n }, (_, i) => [((i + 0.5) / n - 0.5) * pw, 0, ph / 2] as [number, number, number]), [pw, ph], 1);
-      const [at, len] = nums(!slim ? b.el.dataset.at : b.el.dataset.atSmall) as [number, number];
+      const [at, len] = slim ? [0, 0.03] : (nums(b.el.dataset.at) as [number, number]);
       // Down the middle of the room beside the screen, the lower one's string behind the upper; or from its chin.
       const gap = ((W - w) / 2 - e) / 2;
-      const x = slim ? at * W : at < 0 ? gap : W - gap;
+      along += room + pw;
+      const x = slim ? along - pw / 2 : at < 0 ? gap : W - gap;
       const low = !slim ? Math.max(0, hung + 14 - bar() - 0.1 * H) : 0; // all of them clear of the bar's hardware
       b.ropes = [{ nx: x, ny: !slim ? bar() : Y + h + drop, hx: 0, hy: -ph / 2, len: Math.max(8, len * H + low), p: 0 }];
       b.x = x;

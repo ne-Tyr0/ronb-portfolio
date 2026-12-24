@@ -22,7 +22,7 @@ const { away = false, hw = false } = Astro.props;
   // Away from the home page only: there the strip's own script runs the bar.
   const bar = document.querySelector<HTMLElement>('[data-dbar-away]');
   if (bar) {
-    const phone = matchMedia('(width < 48rem)');
+    const phone = matchMedia('(width < 35rem), (width < 48rem) and (height >= 32rem)');
     let last = scrollY;
     addEventListener(
       'scroll',

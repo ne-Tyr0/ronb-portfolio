@@ -63,6 +63,8 @@ function mount(root: HTMLElement): void {
   const aimOut = root.querySelector<HTMLElement>('[data-aim]');
   const solid = root.querySelector<HTMLElement>('[data-arm-solid]');
   const glass = root.querySelector<HTMLElement>('[data-arm-glass]');
+  // What is written over it on an upright stage.
+  const over = root.querySelector<HTMLElement>('[data-arm-over]');
   const hangs = [...root.querySelectorAll<Element>('[data-arm-hang]')];
   const rec = new URLSearchParams(location.search).has('rec');
   const still = document.documentElement.dataset.motion === 'still';
@@ -195,10 +197,10 @@ function mount(root: HTMLElement): void {
       }
     }
     const s = solid?.getBoundingClientRect();
-    const next = geometry(r.width, r.height, top, bench, ceil, hang, s?.width ? { x: Math.round(s.right - r.left), y: Math.round(s.top - r.top) } : null);
+    const next = geometry(r.width, r.height, top, bench, ceil, hang, s?.width ? { x: Math.round(s.right - r.left), y: Math.round(s.top - r.top) } : null, over && glass && r.width < r.height ? [over.getBoundingClientRect().bottom - r.top, glass.getBoundingClientRect().top - r.top] : null);
     ink.behind(glass ? [...glass.querySelectorAll('svg')].map((e) => e.getBoundingClientRect()).map((b) => ({ x: b.left - r.left, y: b.top - r.top, w: b.width, h: b.height })) : []);
     // The observer also fires for changes that move nothing the arm stands on; only a real change resets it.
-    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.ceil === g.ceil && next.hang === g.hang && next.block?.x === g.block?.x && next.block?.y === g.block?.y) {
+    if (next.w === g.w && next.h === g.h && next.top === g.top && next.bench === g.bench && next.j0.y === g.j0.y && next.ceil === g.ceil && next.hang === g.hang && next.block?.x === g.block?.x && next.block?.y === g.block?.y) {
       draw();
       return;
     }
@@ -212,7 +214,7 @@ function mount(root: HTMLElement): void {
     wake();
   };
   const ro = new ResizeObserver(measure);
-  for (const e of [root, bar, block, solid]) if (e) ro.observe(e);
+  for (const e of [root, bar, block, solid, over]) if (e) ro.observe(e);
   // A letter runs through its shapes (src/scripts/scramble.ts), and what shows of the arm behind it with it.
   glass?.addEventListener('letter', (e) => {
     ink.stir([...glass.querySelectorAll('svg')].indexOf(e.target as SVGSVGElement));

@@ -6,14 +6,11 @@ interface Props {
   title: string;
   inline?: boolean;
   toy?: string;
-  folds?: number;
   /** What the toy is, for a screen reader, and how to play it. */
   what?: string;
-  size?: 'wide' | 'slim' | 'try';
-  /** Another window it opens with it. */
-  with?: string;
+  size?: 'wide' | 'slim' | 'phone';
 }
-const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim', with: also } = Astro.props;
+const { id, title, inline = false, toy, what, size = toy ? 'wide' : 'slim' } = Astro.props;
 ---
 
 <section
@@ -24,7 +21,6 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   tabindex={inline ? undefined : -1}
   data-win={id}
   data-inline={inline ? '' : undefined}
-  data-with={also}
   hidden={!inline}
 >
   <div class="top" data-grip>
@@ -32,10 +28,11 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
     {!inline && <button type="button" class="x label" data-close aria-label={`Close ${title}`}>Close</button>}
   </div>
   <div class="in">
-    {toy && <canvas data-toy={toy} data-folds={folds} tabindex="0" role="img" aria-label={what} />}
+    {toy && <canvas data-toy={toy} tabindex="0" role="img" aria-label={what} />}
     <slot name="live" />
     <div class="body"><slot /></div>
   </div>
+  {!inline && <button type="button" class="more" data-more hidden aria-label={`More of ${title}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M6 13l6 6 6-6" /></svg></button>}
 </section>
 
 <style>
@@ -54,15 +51,27 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
     position: absolute;
     inset: 0 auto auto 0;
     inline-size: min(var(--win-w), 100vw - 2 * var(--space-4));
-    max-block-size: calc(100svh - var(--bar-h) - var(--win-top) - 2 * var(--space-4));
+    max-block-size: calc(100svh - var(--bar-h) - 2 * var(--space-4));
     pointer-events: auto;
   }
+  /* Something to play with: what is said of it is all there, and the picture has the room that is left. */
   .win.wide {
-    --win-w: min(var(--win-wide), max(16rem, (100svh - var(--bar-h) - var(--win-top) - var(--win-rest)) * 16 / 9));
+    --win-w: var(--win-wide);
   }
-  /* Something to try that is not a picture: only as wide as it needs. */
-  .win.try {
-    --win-w: 42rem;
+  .win.wide .in {
+    display: flex;
+    flex-direction: column;
+  }
+  .win.wide canvas {
+    flex: 0 1 auto;
+    min-block-size: var(--toy-least);
+  }
+  .win.wide .body {
+    flex: none;
+  }
+  /* A phone, and what is said beside it. */
+  .win.phone {
+    --win-w: var(--win-phone);
   }
   .win:focus {
     outline: 0;
@@ -132,14 +141,80 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   }
   /* What is in it goes by its own width. */
   .win:not([data-inline]) .in {
-    container-type: inline-size;
+    container: win / inline-size;
+  }
+  /* A phone's app fills it: nothing under it to scroll to. */
+  @container win (width < 34rem) {
+    .win[data-app] .body {
+      min-block-size: var(--app-h, 0);
+    }
+  }
+  .win[data-app] .in {
+    position: relative;
   }
   .body {
     padding: var(--space-4);
   }
-  @media (width < 48rem) {
+  .win[data-long]:not([data-app]) .body {
+    padding-inline-end: calc(var(--touch) + var(--space-2));
+  }
+  /* There is more of it under its edge. */
+  .more {
+    position: absolute;
+    inset: auto 0 0 auto;
+    display: grid;
+    place-items: center;
+    inline-size: var(--touch);
+    block-size: var(--touch);
+    padding: 0;
+    border: 0;
+    background: var(--c-text);
+    color: var(--c-ground);
+    cursor: pointer;
+  }
+  .more[hidden] {
+    display: none;
+  }
+  .more svg {
+    inline-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .more:is(:hover, :active) {
+    background: var(--crash-blue);
+    color: var(--c-text);
+  }
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     canvas {
       aspect-ratio: 3 / 2;
+    }
+  }
+  /* A phone on its side: the picture at the left, the words at its right. */
+  @media (width >= 35rem) and (height < 32rem) {
+    .win.wide .in {
+      flex-direction: row;
+    }
+    .win.wide canvas {
+      flex: 2 1 0;
+      min-inline-size: 0;
+      block-size: auto;
+      aspect-ratio: auto;
+      border-block-end: 0;
+      border-inline-end: var(--win-line) solid var(--c-text);
+    }
+    .win.wide .body {
+      flex: 3 1 0;
+      min-inline-size: 0;
+      padding-block: var(--space-3);
+      overflow: auto;
+      scrollbar-width: none;
+    }
+    @container win (width < 30rem) {
+      .win.wide .body {
+        flex-grow: 4;
+        padding-inline-start: var(--space-3);
+      }
     }
   }
   @media (scripting: none) {
@@ -152,6 +227,7 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
       display: flex;
     }
     .x,
+    .more,
     canvas {
       display: none;
     }

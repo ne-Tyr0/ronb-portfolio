@@ -205,7 +205,7 @@ const box = [Math.floor(open.x0) - pad, -pad, BUTTON.half + pad - (Math.floor(op
   .answer button:active {
     scale: 0.98;
   }
-  @media (width < 48rem) {
+  @media (width < 35rem), (width < 48rem) and (height >= 32rem) {
     .band,
     .body {
       padding-inline: var(--space-4);

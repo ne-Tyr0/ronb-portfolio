@@ -76,6 +76,8 @@ const address = (v: View, at: string): string => {
 
 const frame = (): Promise<number> => new Promise((r) => requestAnimationFrame(r));
 let running = false;
+/** The most the door moves on in one frame (ms). */
+const STEP = 50;
 /** Where the run under way is going. */
 let bound: View = 'top';
 let queued: { v: View; at: string; push: boolean } | null = null;
@@ -107,8 +109,9 @@ async function go(v: View, at: string, push: boolean): Promise<void> {
       land(v, at);
     }
     const now = await frame();
-    // However slow a frame, the door is seen shut before the view changes behind it.
-    t = Math.min(t + (now - last), swapped ? Infinity : Math.max(t, run.swap));
+    // However slow a frame (the view laid out behind it is one), the door goes on from where it was and never skips, and
+    // is seen shut before the view changes.
+    t = Math.min(t + Math.min(now - last, STEP), swapped ? Infinity : Math.max(t, run.swap));
     last = now;
   }
   run.apply(door, run.T);
@@ -181,6 +184,8 @@ export function startViews(list: readonly { id: string; title: string }[]): void
   });
   addEventListener('popstate', () => {
     const t = fromHash();
-    if (t.view !== current) void go(t.view, t.at, false);
+    // With the door under way: from where it is going.
+    if (t.view !== (running ? bound : current)) void go(t.view, t.at, false);
+    else queued = null;
   });
 }

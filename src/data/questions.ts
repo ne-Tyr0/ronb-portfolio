@@ -1,5 +1,5 @@
 // Abante Minds' own questions, from the owner's videos of the app (level 3 of Decimals: add and subtract), for the one to try
-// in its window. Each is worked the way the app works it: from what is taken away up to the next whole number, then on.
+// on its phone. The film opens on the first, so the app comes up where the film left it. Each is worked the way the app works it: from what is taken away up to the next whole number, then on.
 export interface Question {
   ask: string;
   unit?: string;
@@ -17,16 +17,6 @@ export interface Question {
 }
 export const questions: Question[] = [
   {
-    ask: '7 − 2.35 = ?',
-    answer: '4.65',
-    from: 2.35,
-    stop: 3,
-    to: 7,
-    hint: 'Fill the empty places with zeros: write 7 as 7.00.',
-    about: 'It should be a little less than 5.',
-    slips: { '5.35': 'The 2 came off, but the .35 has to come off too.', '4.75': 'Very close. Check the borrowing in the tenths.', '5.65': 'Very close. Check the borrowing from the 7.' },
-  },
-  {
     ask: 'A tank holds 18 L of water. 6.25 L is used for cooking and 5.875 L for washing. How much water is left?',
     unit: 'L',
     answer: '5.875',
@@ -36,6 +26,16 @@ export const questions: Question[] = [
     hint: 'First find how much was used in all.',
     about: 'About 12 L was used, so a little less than 6 L is left.',
     slips: { '11.75': 'That takes off the cooking. The washing used some too.', '12.125': 'That is how much was used. How much is left?' },
+  },
+  {
+    ask: '7 − 2.35 = ?',
+    answer: '4.65',
+    from: 2.35,
+    stop: 3,
+    to: 7,
+    hint: 'Fill the empty places with zeros: write 7 as 7.00.',
+    about: 'It should be a little less than 5.',
+    slips: { '5.35': 'The 2 came off, but the .35 has to come off too.', '4.75': 'Very close. Check the borrowing in the tenths.', '5.65': 'Very close. Check the borrowing from the 7.' },
   },
   {
     ask: 'A store has 20 kg of rice. It sells 9.5 kg in the morning and 2.375 kg in the afternoon. How many kilograms are left?',

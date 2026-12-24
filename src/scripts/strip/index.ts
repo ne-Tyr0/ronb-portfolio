@@ -14,7 +14,7 @@
 // hands every trip to the door ('strip:follow'), and away from the home view the bar's switches go at once: the arm
 // is on the home view. On Work and the Lab, each view's own arm works the bar's switches instead (src/scripts/reach):
 // it hands Kill back here ('kill:reach') once it has swung the guard aside or pressed the armed button.
-import { easing, time } from '../tokens';
+import { easing, phone, time } from '../tokens';
 import { cap, thud, type Cap } from '../weight';
 import type { Hand } from '../crash/cut';
 import type { CanRequest, PressRequest, PrimeRequest } from '../arm/index';
@@ -271,13 +271,19 @@ const press = (b: Barrel, home: () => void): void => {
   setTimeout(over, time('--kill-wait') * 2);
 };
 
+/** Back, forward or an address, while the arm is at a switch: that is where the visitor goes, and the press ends there. */
+let moved = 0;
+addEventListener('popstate', () => void moved++);
+
 /** A section: the arm presses its switch, and once it is home its lamp lights and the page sets off. From the keyboard
  *  at once. */
 const go = (b: Button, arm: boolean): void => {
   busy = true;
+  const was = moved;
   const travel = (): void => {
     busy = false;
-    follow(b.link);
+    if (was === moved) follow(b.link);
+    else sync();
   };
   if (!arm) {
     show(b.id);
@@ -285,7 +291,7 @@ const go = (b: Button, arm: boolean): void => {
     return;
   }
   press(b, () => {
-    show(b.id);
+    if (was === moved) show(b.id);
     setTimeout(travel, time('--thud-hold'));
   });
 };
@@ -777,7 +783,6 @@ if (bar && heroTop) {
   }).observe(heroTop);
   // Backed out of the screen (src/scripts/world/desk.ts), the hero's own header is a picture on it.
   new MutationObserver(place).observe(root, { attributes: true, attributeFilter: ['data-view', 'data-out'] });
-  const phone = matchMedia('(width < 48rem)');
   let last = scrollY;
   addEventListener(
     'scroll',
