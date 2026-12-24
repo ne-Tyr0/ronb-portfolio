@@ -25,6 +25,24 @@ import { UNIT } from '../scripts/arm/unit';
     >
     </div>
 
+    <div class="floor" data-arm-bench></div>
+    <!--
+      The arm's unit before first paint (src/scripts/arm/unit.ts, the same numbers): the nav strip is set out in it, and
+      painted at a stand-in unit it jumped into place when the arm's script arrived on a slow load. It comes before the name, which
+      stands on it: after it, a slow phone painted the name in between, at the top, and then moved it.
+    -->
+    <script is:inline define:vars={{ UNIT }}>
+      const hero = document.querySelector('[data-arm]');
+      const top = hero?.querySelector('[data-arm-top]');
+      const bench = hero?.querySelector('[data-arm-bench]');
+      if (hero && top && bench) {
+        const w = hero.getBoundingClientRect().width;
+        const drawH = Math.max(1, bench.getBoundingClientRect().top - top.getBoundingClientRect().bottom);
+        const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(w * (w < UNIT.narrow ? UNIT.slim : drawH > w ? UNIT.upright : UNIT.wide), drawH / UNIT.tall)));
+        hero.style.setProperty('--arm-u', String(Math.round(u)));
+      }
+    </script>
+
     <h1 class="title" id="hero-name">
       <span class="sr-only">Ron Araneta</span>
       <span class="solid" data-arm-solid><Letters word="RON" /></span>
@@ -40,26 +58,9 @@ import { UNIT } from '../scripts/arm/unit';
     </div>
 
     <slot name="haul" />
-    <div class="floor" data-arm-bench></div>
     <div class="layer" data-arm-layer aria-hidden="true"></div>
   </div>
 </section>
-
-<!--
-  The arm's unit before first paint (src/scripts/arm/unit.ts, the same numbers): the nav strip is set out in it, and
-  painted at a stand-in unit it jumped into place when the arm's script arrived on a slow load.
--->
-<script is:inline define:vars={{ UNIT }}>
-  const hero = document.querySelector('[data-arm]');
-  const top = hero?.querySelector('[data-arm-top]');
-  const bench = hero?.querySelector('[data-arm-bench]');
-  if (hero && top && bench) {
-    const w = hero.getBoundingClientRect().width;
-    const drawH = Math.max(1, bench.getBoundingClientRect().top - top.getBoundingClientRect().bottom);
-    const u = Math.min(UNIT.max, Math.max(UNIT.min, Math.min(w * (w < UNIT.narrow ? UNIT.slim : drawH > w ? UNIT.upright : UNIT.wide), drawH / UNIT.tall)));
-    hero.style.setProperty('--arm-u', String(Math.round(u)));
-  }
-</script>
 
 <script>
   import '../scripts/arm/index';

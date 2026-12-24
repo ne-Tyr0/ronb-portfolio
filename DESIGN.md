@@ -2224,6 +2224,8 @@ everywhere**.
   wordmark is on the console's cartridge only, flat, in the cartridge's violet. On the case it looked "too cartoony" (the
   owner), so the case has the name small in Space Grotesk bold, one dark ink; the two must not share a lettering (the owner).
   The RON cut letters were tried on the case first: at that size their N reads as M.
+- The hero's unit is set just before the name, not after it: with a heavier page a slow phone painted the name in between and
+  then moved it (layout shift 0.243, now 0). Run the full `npm run audit` and `CI=true npm run perf` before every push.
 - **Abante Minds' window** (`components/Quiz.astro`, `scripts/world/quiz.ts`, `data/questions.ts`): the app's own questions, to
   answer by keypad or keyboard, with a hint; a miss is told what slipped and sees the jumps on a line. It replaces the notes
   toy and the made-up line; the line is now the one in the owner's case study.
