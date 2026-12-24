@@ -2343,3 +2343,12 @@ Owner: remove the box when clicking; the O's shaded middle; the arm goes through
 - **The grip.** `letter.ts` now works from the letter's real outline (`graspAt`): the claw comes in open, touching nothing, the R beside the O included, and shuts until the jaws meet the letter. Of all the ways to do that the arm can reach, it takes the one with most of the letter in the jaws' way out (`grasps`). Where the letter is big for the claw it opens wider than usual (`WIDE`), as a real gripper would. With ARANETA right below, on phones and tablets held upright, it prefers a way that stays above that line. The letter then goes with the claw. The N is as it was.
 - **The middle.** The hollow the O leaves is hatched as a ring, its middle clear; the pointer's cross is not drawn while the arm is at a letter; in the Lab bare mat shows through the O.
 - **The box.** The corner marks round the spot clicked are gone, on every click. So are the phone's tap highlight on the hero and the outline round a section's title as it opens.
+
+### Clear of the name, and always home (2026-12-25, not pushed)
+Found on the live site after the grip went out, and on the way to fixing it.
+
+- **A held letter hung in ARANETA**, white on white, when the pointer stayed low or the arm came to rest. With a letter in it the claw now goes by a stricter map (`Field.only`): only the places where the letter's real outline is over the name. Left alone it does not park; it waits over the name, off the words, Say hello and the switches as far as the stage has room.
+- **Stuck on the way home** (an older bug, live before the letters): from some places at the far left, most of all on a tablet on its side, the joints blocked each other turning straight to park. Where that way is blocked the arm now goes round by the map, and if it is ever held up it does the same.
+- **Turned with a letter held**: the arm kept the old stage's waiting place, off the new one, and stood there. It is forgotten with the stage. The maps of the last four stages are kept, so a phone turned back is ready at once; with a click waiting they are built in bigger slices.
+- **No hitch on the first pull**: how to hold the letters is worked out ahead, a few milliseconds at a time.
+- **The Lab**: a letter let go of quickly lands on the place under the pointer; it used to slide past, since the letter trails the hand.

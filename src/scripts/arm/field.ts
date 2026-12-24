@@ -40,6 +40,8 @@ export class Field {
   private readonly near: Int32Array;
   private readonly dist: Float32Array;
   private distTo = -1;
+  /** Whether this map is a stricter cut of another (see only). */
+  private strict = false;
   /** Whether the map is built; until it is, the arm stays parked. */
   ready = false;
   private readonly job: Generator<void, void, void>;
@@ -86,6 +88,13 @@ export class Field {
 
   /** t moved into reach: t itself when it is, else just inside the nearest place in reach, on the side toward t. */
   fit(t: Vec): Vec {
+    const p = this.inside(t);
+    if (!this.strict) return p;
+    // Under the lowest places nothing is let be: no lower than their middle.
+    const i = this.index(p.x, p.y);
+    return this.ok[i] && !this.ok[i + this.cols] ? { x: p.x, y: Math.min(p.y, this.centre(i).y) } : p;
+  }
+  private inside(t: Vec): Vec {
     const i = this.index(t.x, t.y);
     if (this.ok[i]) return t;
     const k = this.near[i];
@@ -94,6 +103,11 @@ export class Field {
     const d = Math.hypot(t.x - p.x, t.y - p.y) || 1;
     const s = Math.min(1, (0.45 * Math.min(this.cx, this.cy)) / d);
     return { x: p.x + (t.x - p.x) * s, y: p.y + (t.y - p.y) * s };
+  }
+
+  /** Whether the place at t is on the map. */
+  has(t: Vec): boolean {
+    return !!this.ok[this.index(t.x, t.y)];
   }
 
   /** Whether t is in reach: on the map, and the places round it all in reach, so the posture there is whole. */
@@ -363,6 +377,12 @@ export class Field {
       this.around(at, (k) => void (bad[k] = misfit(k)));
       yield;
     }
+    yield* this.bound();
+  }
+
+  /** The map's edges, from the places left in it. */
+  private *bound(): Generator<void, void, void> {
+    const n = this.cols * this.rows;
     // Its reach is the biggest set of places left in one piece.
     const group = new Int32Array(n).fill(-1);
     let most: number[] = [];
@@ -398,6 +418,25 @@ export class Field {
         }
       }
     }
+  }
+
+  /** Every place in reach. */
+  places(): Vec[] {
+    return [...this.ok.keys()].filter((i) => this.ok[i]).map((i) => this.centre(i));
+  }
+  /** The same map with only the postures that keep lets be: with its own edges, and its own ways round. null where nothing is
+   *  left of it. */
+  only(keep: (q: readonly number[]) => boolean): Field | null {
+    const f: Field = Object.assign(Object.create(Field.prototype) as Field, this, {
+      ok: this.ok.map((v, i) => (v && keep([...this.q.subarray(i * 4, i * 4 + 4)]) ? 1 : 0)),
+      near: new Int32Array(this.near.length).fill(-1),
+      dist: new Float32Array(this.dist.length),
+      distTo: -1,
+      strict: true,
+    });
+    if (!f.ok.includes(1)) return null;
+    for (const _ of f.bound());
+    return f;
   }
 
   /** Every clear posture that puts the claw at t, pointing within reason of its natural way, five numbers each: the

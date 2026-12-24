@@ -15,9 +15,9 @@ import { PUSH, load, resist } from '../weight';
 import { HOLD, L, ROD_IN } from './parts';
 import { along, basis, clamp, gap, place, smooth, wrap, type Vec } from './math';
 import { Rope, type End } from './rope';
-import { PARK, VMAX, AMAX, FLEX, OMEGA, ZETA, GRAB, type Geometry, geometry, fkq, parkPose, lift, gripEdges, guard, brake, exactly, type Pose } from './pose';
+import { PARK, VMAX, AMAX, FLEX, OMEGA, ZETA, GRAB, type Geometry, clearOf, geometry, fkq, parkPose, postures, lift, edgeAt, gripEdges, guard, brake, exactly, type Pose } from './pose';
 import { SHARE, Field } from './field';
-import { FLUSH, KINDS, WAY, goOf, heave, inClaw, leftBy, plainTake, pried, strain, takeOf, type Off, type Seat, type Take } from './letter';
+import { FLUSH, KINDS, WAY, goOf, ready, heave, inClaw, leftBy, cornersOf, plainTake, pried, strain, takeOf, type Off, type Seat, type Take } from './letter';
 import type { Cut } from '../loose';
 import { ROD_MAX, ROD_OUT, ROD_BACK, ROD_BLEND, ROD_GRIP, type RodAsk, type RodPlan, Rods } from './rod';
 
@@ -79,6 +79,10 @@ const KNOCK = 0.13;
 const FALLS = 26;
 /** The longest it takes to go home after the stage has changed, s. */
 const HOMING = 3;
+/** How many stages' maps it keeps. */
+const MAPS = 4;
+/** Standing still this long short of park, s, something is in its way. */
+const STUCK = 0.2;
 // The posture: the map's own at the claw, followed at FLOW (rad/s, critically damped), so where neighbouring places are
 // reached two different ways, or the arm takes over from parking, the joints pass from one to the other in one calm
 // move while the claw itself keeps to its path (see follow).
@@ -106,6 +110,8 @@ interface Loose {
   /** How the claw takes it, and whether that was worked out for this stage. */
   take: Take | null;
   fresh: boolean;
+  /** Where the claw can carry it, for this take: the map above the name (see over). */
+  carry: { field: Field; wait: Vec } | null;
   at: 'on' | 'held' | 'fall' | 'gone';
   /** Goes had at it so far. */
   goes: number;
@@ -116,6 +122,13 @@ interface Loose {
   slack: Off;
   /** Falling: its speed, px/s. */
   v: number;
+}
+/** px. */
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
 }
 /** What the arm is doing with it. s: how far out along the way the claw is, u; v: its speed there. */
 interface Task {
@@ -208,6 +221,8 @@ export class Arm {
   private was: { q: number[]; rod: number; hoses: Vec[][] } | null = null;
   private field = new Field(this.g);
   private rods = new Rods(this.g, this.field);
+  /** The maps of stages it has stood on, so a phone turned back has its own at once. */
+  private readonly maps = new Map<string, { field: Field; rods: Rods }>();
   /** The posture as it flows, and its speed. */
   private flow = [...PARK];
   private flowV = [0, 0, 0, 0];
@@ -222,12 +237,15 @@ export class Arm {
   /** RON's letters, in the word's order, and the one the arm is at, holds, or was last at. */
   private letters: Loose[] = [];
   private loose: Loose | null = null;
+  private words: Box | null = null;
   private task: Task | null = null;
   /** A click on the word that waits: for the maps, or for this go to end. */
   private wanted: { at: Cut | null } | null = null;
   /** After the stage changes: seconds left to get home in. Where the arm was may now be in the name or over the page's
    *  top, or boxed in between them, so it goes home through them, and takes no orders until it is there. */
   private homing = 0;
+  /** How long it has stood still short of park, s. */
+  private stuck = 0;
   /** The stage without the block: the claw is in its letter. */
   private open: Geometry = this.g;
   /** The letter breaks away, is home on its bolts, or hits the floor. */
@@ -244,6 +262,12 @@ export class Arm {
 
   resize(g: Geometry): void {
     const first = this.g.w === 1;
+    if (!first && this.ready) {
+      const key = JSON.stringify(this.g);
+      this.maps.delete(key);
+      this.maps.set(key, { field: this.field, rods: this.rods });
+      if (this.maps.size > MAPS) this.maps.delete(this.maps.keys().next().value!);
+    }
     this.g = g;
     this.open = { ...g, block: null };
     this.drop();
@@ -264,8 +288,9 @@ export class Arm {
     this.pressing = null;
     this.rod = this.rodT = ROD_IN;
     pressed?.();
-    this.field = new Field(g);
-    this.rods = new Rods(g, this.field);
+    const known = this.maps.get(JSON.stringify(g));
+    this.field = known?.field ?? new Field(g);
+    this.rods = known?.rods ?? new Rods(g, this.field);
     const p = this.pose();
     const [a, b, c, d] = this.ends(p);
     this.cable.reset(a, b, 1.65 * u, u);
@@ -277,6 +302,10 @@ export class Arm {
     }
   }
 
+  /** Whether something asked of it waits for the maps. */
+  get awaited(): boolean {
+    return !this.ready && !!(this.wanted || this.cmd || this.reachAt);
+  }
   /** Whether the arm can move: its reach maps are built. */
   get ready(): boolean {
     return this.field.ready;
@@ -292,17 +321,18 @@ export class Arm {
     this.aim = p;
   }
 
-  /** The loose letters' places on this stage. They keep their state: on, a little off, in the claw, or gone. */
-  setLetters(seats: readonly Seat[]): void {
+  /** The loose letters' places on this stage, and what is written over it, which a letter does not wait in front of. They keep their state: on, a little off, in the claw, or gone. */
+  setLetters(seats: readonly Seat[], words: Box | null): void {
+    this.words = words;
     if (seats.length !== this.letters.length) {
-      this.letters = seats.map((seat) => ({ seat, take: null, fresh: false, at: 'on', goes: 0, off: FLUSH, knock: null, slack: FLUSH, v: 0 }));
+      this.letters = seats.map((seat) => ({ seat, take: null, fresh: false, carry: null, at: 'on', goes: 0, off: FLUSH, knock: null, slack: FLUSH, v: 0 }));
       this.loose = null;
       return;
     }
     this.letters.forEach((l, i) => {
       const seat = seats[i]!;
       const k = seat.h / l.seat.h;
-      Object.assign(l, { seat, fresh: false, knock: null, off: { x: l.off.x * k, y: l.off.y * k, r: l.off.r }, slack: FLUSH });
+      Object.assign(l, { seat, fresh: false, carry: null, knock: null, off: { x: l.off.x * k, y: l.off.y * k, r: l.off.r }, slack: FLUSH });
       if (l.at === 'on') l.off = this.rest(l);
       if (l.at === 'fall') this.gone(l);
     });
@@ -341,21 +371,22 @@ export class Arm {
     // In the claw already, taken another way on the last stage: it turns in it as it goes, and does not jump.
     const p = this.pose();
     const was = l.at === 'held' && l.take ? this.held(l, p) : null;
-    Object.assign(l, { take, fresh: true, slack: FLUSH });
+    Object.assign(l, { take, fresh: true, carry: null, slack: FLUSH });
     if (was) {
       const now = this.held(l, p);
       l.slack = { x: was.x - now.x, y: was.y - now.y, r: was.r - now.r };
     }
     return l.take;
   }
-  /** Work that out ahead of a click: for the letter in the claw, and the next. */
-  plan(): void {
-    if (!this.ready) return;
+  /** Work that out ahead of a click: for the letter in the claw, and the next. A few milliseconds at a time; true once done. */
+  plan(): boolean {
+    if (!this.ready || !this.letters.every((l) => ready(l.seat, this.g.u))) return !this.ready;
     const { next, loose } = this;
     if (loose?.at === 'held') this.takeFor(loose);
-    if (!next) return;
-    this.takeFor(next);
+    if (!next) return true;
+    if (this.takeFor(next)) this.carry(next);
     if (!this.task) next.off = this.rest(next);
+    return true;
   }
   /** The letters as they lie: on their bolts (off their place by off), or away from them. */
   get lying(): { c: Cut; on: boolean; off: Off }[] {
@@ -396,6 +427,7 @@ export class Arm {
       this.grip = this.gripT = 0;
       if (!this.letters.some((l) => l.seat.c === at && l.at === 'on')) {
         Object.assign(held, { at: 'on', off: FLUSH });
+        this.stand();
         return;
       }
       this.gone(held);
@@ -409,6 +441,7 @@ export class Arm {
       this.grip = this.gripT = l.take.grip;
     }
     l.off = this.rest(l);
+    this.stand();
   }
   /** Behind the shut door: what was off, or on its way down, is gone, and what is left is straight. all: every one is back on its
    *  bolts, as if never touched. */
@@ -791,12 +824,80 @@ export class Arm {
     return Math.max(0, (k.tcp.x - p.tcp.x) * Math.cos(p.a[3]) + (k.tcp.y - p.tcp.y) * Math.sin(p.a[3])) / this.g.u;
   }
 
+  /** Whether the letter is over the name with the arm at p: any lower and it would hang in it, white on white. */
+  private over(l: Loose, p: Pose): boolean {
+    return Math.max(...cornersOf(l.seat, inClaw(l.seat, l.take!, p.tcp, p.a[3]!)).map((v) => v.y)) < l.seat.y - 0.05 * this.g.u;
+  }
+  /** How much of what is on the stage the letter and the claw would cover with the arm at p, u: the words, and the switches. */
+  private covers(l: Loose, p: Pose): number {
+    const { u, w, ceil, hang } = this.g;
+    const b = basis(p.j[3]!, p.a[3]!, u);
+    const all = [...cornersOf(l.seat, inClaw(l.seat, l.take!, p.tcp, p.a[3]!)), p.j[3]!, ...edgeAt(l.take!.grip).map((e) => place(b, e.x, e.y))];
+    const xs = all.map((v) => v.x);
+    const ys = all.map((v) => v.y);
+    const pad = 0.1 * u;
+    const box = { x0: Math.min(...xs) - pad, y0: Math.min(...ys) - pad, x1: Math.max(...xs) + pad, y1: Math.max(...ys) + pad };
+    const over = (b: Box): number => Math.max(0, Math.min(Math.min(box.x1, b.x1) - Math.max(box.x0, b.x0), Math.min(box.y1, b.y1) - Math.max(box.y0, b.y0)));
+    return (over({ x0: hang, y0: 0, x1: w, y1: ceil }) + (this.words ? over(this.words) : 0)) / u;
+  }
+  /** Where the claw can carry this letter, and where it waits with it: it does not park, but stays over the name, clear of the
+   *  words and the switches where there is room for that, and near the middle. */
+  private carry(l: Loose): NonNullable<Loose['carry']> {
+    if (l.carry) return l.carry;
+    this.takeFor(l);
+    const field = this.field.only((q) => this.over(l, this.fk(q))) ?? this.field;
+    const { u, w } = this.g;
+    const mid = this.clampT({ x: 0.45 * w, y: l.seat.y - 0.6 * l.seat.h });
+    let wait = mid;
+    let least = Infinity;
+    const q = [0, 0, 0, 0];
+    for (const at of field.places()) {
+      field.pose(at, q);
+      const cost = gap(at, mid) / u + 20 * this.covers(l, this.fk(q));
+      if (cost < least) {
+        least = cost;
+        wait = at;
+      }
+    }
+    l.carry = { field, wait };
+    return l.carry;
+  }
+  /** The map the claw goes by: with a letter in it, only what is above the name, but for putting it back. */
+  private get map(): Field {
+    const l = this.loose;
+    return l?.at === 'held' && l.take && !this.pressing && !this.task ? this.carry(l).field : this.field;
+  }
+  /** At rest, there and then: parked; with a letter in the claw, as near that as keeps it clear (see carry; still, there is no map). */
+  private stand(): void {
+    const { g, park, loose: l } = this;
+    let q = park;
+    if (l?.at === 'held' && l.take) {
+      const edges = gripEdges(l.take.grip);
+      const mid = { x: 0.45 * g.w, y: l.seat.y - 0.3 * l.seat.h };
+      let least = Infinity;
+      for (let dx = -2; dx <= 2; dx += 0.4)
+        for (const up of [0, 0.3, 0.6, 0.9, 1.2])
+          for (let a = 0; a < 6; a += 0.5)
+            for (const v of postures(g, { x: mid.x + dx * g.u, y: mid.y - up * g.u }, a, 0.15)) {
+              const p = fkq(g, v);
+              if (!clearOf(g, p, 0, 0, edges) || !this.over(l, p)) continue;
+              const cost = v.reduce((s, x, i) => s + (x - park[i]!) ** 2, 0) + 20 * this.covers(l, p);
+              if (cost < least) {
+                least = cost;
+                q = v;
+              }
+            }
+    }
+    this.q = [...q];
+    this.qT = [...q];
+  }
   /** Keep targets where the claw can work: off the wall, under the sheet's top, above the bench. */
   private clampT(p: Vec): Vec {
     const { u, j0, w, bench } = this.g;
-    // The letter in the claw reaches past it: lower, clear of the switches.
+    const x = clamp(p.x, j0.x + 0.5 * u, w - 0.1 * u);
+    // The letter in the claw reaches past it: clear of the switches. (Over the name its map keeps it.)
     const least = this.loose?.at === 'held' ? this.g.ceil + 0.75 * u : 0.15 * u;
-    return { x: clamp(p.x, j0.x + 0.5 * u, w - 0.1 * u), y: clamp(p.y, least, bench - GRAB * u) };
+    return { x, y: clamp(p.y, Math.min(least, bench - GRAB * u), bench - GRAB * u) };
   }
 
   /** Where to go now: a queued grip, a switch, the pointer; else park. */
@@ -810,7 +911,25 @@ export class Arm {
     if (this.cmd) return this.cmd.at;
     if (this.reachAt) return this.reachAt;
     if (this.aim && this.idle < this.idleAfter) return this.clampT(this.aim);
-    return null;
+    if (this.loose?.at === 'held') return this.carry(this.loose).wait;
+    return this.home();
+  }
+  /** On the way to park: null where the joints can turn straight there, all together; else over the map toward it, till they can. */
+  private home(): Vec | null {
+    if (this.mode === 'park' && this.stuck < STUCK) return null;
+    const at = this.fk(this.park).tcp;
+    const near = gap(this.fk(this.q).tcp, at) < 0.3 * this.g.u;
+    if (near || (this.stuck < STUCK && this.straight())) {
+      this.stuck = 0;
+      return null;
+    }
+    return at;
+  }
+  /** Whether nothing is in the way of the joints turning from where they are to park. */
+  private straight(): boolean {
+    const edges = gripEdges(this.grip);
+    for (let k = 1; k < 16; k++) if (!clearOf(this.g, this.fk(this.q.map((v, i) => v + ((this.park[i]! - v) * k) / 16)), 0.04, 0, edges)) return false;
+    return true;
   }
 
   private fk(q: readonly number[]): Pose {
@@ -924,7 +1043,8 @@ export class Arm {
     if (t && this.mode === 'track' && t.turn === 0 && gap(this.c, this.goalAt) < 0.02 * u && gap(this.goalAt, target!) < 0.05 * u && this.speed() < 0.5) t.turn = 1e-6;
     if (t && t.turn > 0) this.ride(t, l!, l!.take!, dt);
     else if (target) {
-      const { field } = this;
+      // Where to by the one map, and the way there too once the claw is on it; until then, and how the arm stands, by the whole one.
+      const { field, map } = this;
       if (this.mode === 'park') {
         // Take over from wherever the joints are: the glide starts at the claw.
         this.mode = 'track';
@@ -934,8 +1054,8 @@ export class Arm {
       }
       // On the lift, straight along it; else by the map, round what it cannot reach.
       const lift = this.lifting && this.plumb > 0.98;
-      this.goalAt = this.lifting ? target : field.fit(target);
-      const way = lift ? { at: target, left: gap(this.c, target) } : field.route(this.c, this.goalAt);
+      this.goalAt = this.lifting ? target : map.fit(target);
+      const way = lift ? { at: target, left: gap(this.c, target) } : (map.has(this.c) ? map : field).route(this.c, this.goalAt);
       left = way.left;
       // No faster than the joints can follow, here and a little ahead.
       let top = VLIN * u * (this.hoist?.held ? this.haulPace : 1);
@@ -976,7 +1096,10 @@ export class Arm {
       this.lag = 1;
     }
     this.stagger(dt, left);
+    const was = [...this.q];
     this.servos(dt);
+    // Held up on its way to park, it goes round (see home). Pushed against a stop, a joint has a speed and does not turn.
+    if (free && !target && !this.settled() && this.q.every((v, i) => Math.abs(v - was[i]!) < 0.02 * dt)) this.stuck += dt;
     for (const l of this.letters) this.letterStep(l, dt);
     // The letter in it, the claw stays shut on it.
     if (l?.at === 'held' && !this.pressing) this.gripT = l.take!.grip;

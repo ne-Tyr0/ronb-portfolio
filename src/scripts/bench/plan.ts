@@ -18,7 +18,8 @@ const SPRING = 62;
 export interface Plan {
   /** It is one of the letters, and was clicked. */
   click(b: Body): boolean;
-  freed(b: Body, far: boolean): void;
+  /** Let go of, on its way to `to`. */
+  freed(b: Body, far: boolean, to: { x: number; y: number }): void;
   before(): void;
   /** Letters have come since the Lab was last looked at: it opens on them. */
   readonly news: boolean;
@@ -123,10 +124,10 @@ export function startPlan(mat: HTMLElement, table: () => World, show: (y: number
       send(p, p.slot === null ? free : null);
       return true;
     },
-    freed(b, far) {
+    freed(b, far, to) {
       const p = of(b);
       if (!p || !far || solved) return;
-      const near = spots.map((_, i) => Math.hypot(b.x - at(i).x, b.y - at(i).y));
+      const near = spots.map((_, i) => Math.hypot(to.x - at(i).x, to.y - at(i).y));
       const i = near.indexOf(Math.min(...near));
       if (near[i]! > NEAR) {
         p.slot = null;
@@ -141,7 +142,8 @@ export function startPlan(mat: HTMLElement, table: () => World, show: (y: number
     },
     before() {
       const held = table().held;
-      const over = held && of(held) ? spots.findIndex((_, i) => Math.hypot(held.x - at(i).x, held.y - at(i).y) < NEAR) : -1;
+      const to = held && of(held) ? table().bound(held) : null;
+      const over = to ? spots.findIndex((_, i) => Math.hypot(to.x - at(i).x, to.y - at(i).y) < NEAR) : -1;
       spots.forEach((s, i) => s.toggleAttribute('data-over', i === over));
       for (const p of pieces)
         if (p.back && Math.hypot(p.b.x - p.b.home!.x, p.b.y - p.b.home!.y) < 4) {

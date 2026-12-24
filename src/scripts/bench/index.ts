@@ -35,7 +35,7 @@ function lay(mat: HTMLElement, hand: Hand, show: (y: number) => void): { put: (l
     g: 0,
     took: (b) => void (b.el.style.zIndex = String(++front)),
     click: (b) => plan.click(b) || hand.pick(b.el),
-    freed: (b, far) => plan.freed(b, far),
+    freed: (b, far, to) => plan.freed(b, far, to),
     before: () => plan.before(),
   });
   const all: [HTMLElement, Body][] = [];

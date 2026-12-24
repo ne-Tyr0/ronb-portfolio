@@ -132,27 +132,38 @@ function graspAt(ring: ReturnType<typeof ringsOf>[number], beside: { ring: typeo
   return { aim, on, grip: n * STEP_G, open: Math.max(wide, Math.min(open, n - 2)) * STEP_G, score: score - 0.25 * deep };
 }
 const worked = new Map<string, Grasp[]>();
+/** The ways round the O or the R there are to be tried, degrees. */
+const ROUND = [140, 150, 160, 170, 180, 190, 200, 210, 220];
+/** Every way to have the O or the R in both talons with the claw pointing along d, worked out once for a size. */
+function round({ c, y, h, under: next }: Seat, u: number, d: number): Grasp[] {
+  const scale = (100 * u) / h;
+  const under = ((next - y) * 100) / h;
+  const key = `${c}${scale.toFixed(1)} ${under.toFixed(0)} ${d}`;
+  let all = worked.get(key);
+  if (!all) {
+    const ring = ringsOf(c)[0]!;
+    const { beside, spots } = KINDS[c];
+    const by = beside && { ring: ringsOf(beside.c)[0]!, x: beside.x };
+    all = spots.map((on) => graspAt(ring, by, scale, under, (d * Math.PI) / 180, on)).filter((v) => v !== null);
+    worked.set(key, all);
+  }
+  return all;
+}
+/** Work some of that out ahead of time, a few milliseconds of it. True once it is all done. */
+export function ready(seat: Seat, u: number): boolean {
+  if (seat.c === 'N') return true;
+  const n = worked.size;
+  return ROUND.every((d) => (round(seat, u, d), worked.size === n));
+}
 /** Every way to have the letter in both talons, the firmest first. */
-function grasps({ c, y, h, under: next }: Seat, u: number): Grasp[] {
-  if (c === 'N') {
+function grasps(seat: Seat, u: number): Grasp[] {
+  if (seat.c === 'N') {
     const [likes, from, to] = [140, 95, 205];
     return Array.from({ length: (to - from) / 5 + 1 }, (_, i) => from + i * 5)
       .sort((a, b) => Math.abs(a - likes) - Math.abs(b - likes))
       .map((d) => ({ aim: (d * Math.PI) / 180, on: shoulder(d), grip: BITE, open: 0, score: 0 }));
   }
-  const scale = (100 * u) / h;
-  const under = ((next - y) * 100) / h;
-  const ring = ringsOf(c)[0]!;
-  const { beside, spots } = KINDS[c];
-  const by = beside && { ring: ringsOf(beside.c)[0]!, x: beside.x };
-  const key = `${c}${scale.toFixed(1)} ${under.toFixed(0)}`;
-  const known = worked.get(key);
-  if (known) return known;
-  const all: Grasp[] = [];
-  for (let d = 140; d <= 220; d += 10) for (const on of spots) all.push(...[graspAt(ring, by, scale, under, (d * Math.PI) / 180, on)].filter((v) => v !== null));
-  all.sort((a, b) => b.score - a.score);
-  worked.set(key, all);
-  return all;
+  return ROUND.flatMap((d) => round(seat, u, d)).sort((a, b) => b.score - a.score);
 }
 interface Go {
   /** How long it takes, s, how far it gets the letter and how far off it is left, in the letter's units. */
@@ -281,6 +292,13 @@ export function inClaw(seat: Seat, take: Take, p: Vec, a: number): Off {
   const r = a - take.aim;
   const foot = place(basis(p, r, k), w - take.on.x, 100 - take.on.y);
   return { x: foot.x - (seat.x + w * k), y: foot.y - (seat.y + 100 * k), r };
+}
+/** Where a letter's corners are, px, lying at `at`. */
+export function cornersOf(seat: Seat, at: Off): Vec[] {
+  const k = seat.h / 100;
+  const { w } = KINDS[seat.c];
+  const b = basis({ x: seat.x + w * k + at.x, y: seat.y + 100 * k + at.y }, at.r, k);
+  return ringsOf(seat.c)[0]!.map(([x, y]) => place(b, x - w, y - 100));
 }
 /** How it is held where nothing moves (still mode). */
 export const plainTake = (seat: Seat, u: number): Take => {

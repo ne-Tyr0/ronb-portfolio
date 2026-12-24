@@ -202,8 +202,9 @@ function mount(root: HTMLElement): void {
   let building = false;
   slices.port1.onmessage = (e): void => {
     // The maps are done, or a letter is off: how the claw takes the next one, in a task of its own.
-    if (e.data === 1) return arm.plan();
-    if (arm.work(6)) {
+    if (e.data === 1) return void (arm.plan() || slices.port2.postMessage(1));
+    // With a click waiting and the arm standing still, there is less to hold up, and more of a hurry.
+    if (arm.work(arm.awaited ? 20 : 6)) {
       building = false;
       slices.port2.postMessage(1);
       draw();
@@ -258,6 +259,7 @@ function mount(root: HTMLElement): void {
     let x = s ? s.left - r.left : 0;
     const line = glass?.getBoundingClientRect().top ?? 0;
     const under = s && line >= s.bottom - 1 ? line - r.top : Infinity;
+    const words = over?.getBoundingClientRect() ?? null;
     arm.setLetters(
       s && h
         ? cuts.map((e, i) => {
@@ -266,6 +268,7 @@ function mount(root: HTMLElement): void {
             return { c: 'RON'[i] as Cut, x: at, y: s.top - r.top, h, under };
           })
         : [],
+      words && { x0: words.left - r.left, y0: words.top - r.top, x1: words.right - r.left, y1: words.bottom - r.top },
     );
     build();
     root.style.setProperty('--arm-u', String(Math.round(g.u)));

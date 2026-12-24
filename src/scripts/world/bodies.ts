@@ -49,7 +49,8 @@ export interface Rules {
   /** Taken hold of, moved while held, and let go; far: it was dragged, not clicked. */
   took?(b: Body): void;
   pull?(b: Body, x: number, y: number): void;
-  freed?(b: Body, far: boolean): void;
+  /** to: where the hand had it going (it trails behind a quick one). */
+  freed?(b: Body, far: boolean, to: { x: number; y: number }): void;
   click?(b: Body, e: MouseEvent): void;
   /** What the pointer brushes past, it nudges, this much. */
   brush?: number;
@@ -132,6 +133,13 @@ export class World {
   get held(): Body | null {
     return this.hand.b;
   }
+  /** Where the hand is taking the thing in it. */
+  bound(b: Body): { x: number; y: number } {
+    const { x, y, hx, hy } = this.hand;
+    const c = Math.cos(b.a);
+    const s = Math.sin(b.a);
+    return { x: x - hx * c + hy * s, y: y - hx * s - hy * c };
+  }
 
   private moved(e: PointerEvent): void {
     const [x, y] = this.local(e);
@@ -184,7 +192,7 @@ export class World {
       if (hand.b !== b) return;
       hand.b = null;
       delete b.el.dataset.held;
-      this.rules.freed?.(b, hand.far);
+      this.rules.freed?.(b, hand.far, this.bound(b));
       this.wake();
     };
     b.el.addEventListener('pointerup', off);
