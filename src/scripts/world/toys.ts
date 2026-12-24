@@ -1,5 +1,5 @@
 // The live toys in the windows (src/components/Windows.astro): each a canvas you can play with, in the site's own ink.
-// They are stand-ins until the real projects are in. A toy only runs while its window is open, and with reduced motion
+// Small toys after the owner's projects, not the projects themselves. A toy only runs while its window is open, and with reduced motion
 // only while you play it.
 import type { Pt } from '../pen';
 import { isStill } from './bodies';
@@ -160,210 +160,71 @@ const swing: Make = (t, wake) => {
   };
 };
 
-/** Notes that pull on the ones they belong with. */
-const notes: Make = (t, wake) => {
-  const words = ['idea', 'why', 'sketch', 'space', 'test', 'maybe', 'later', 'game'];
-  const link = [[0, 1], [0, 2], [2, 4], [0, 3], [3, 5], [5, 6], [2, 7], [4, 7]] as const;
-  const n = words.map((w, i) => ({ w, x: 0.5 + Math.cos(i * 0.9 + 0.4) * (i ? 0.33 : 0), y: 0.5 + Math.sin(i * 0.9 + 0.4) * (i ? 0.33 : 0), vx: 0, vy: 0 }));
-  let hold = -1, over = -1, px = 0, py = 0;
-  const near = (p: Pt): [number, number] => n.map((a, i) => [Math.hypot(a.x * t.w - p[0], a.y * t.h - p[1]), i] as [number, number]).sort((a, b) => a[0] - b[0])[0]!;
-  touch(t, wake, {
-    down: (p) => { [px, py] = p; hold = near(p)[1]; },
-    move: (p) => { [px, py] = p; const [d, i] = near(p); over = d < t.h * 0.14 ? i : -1; },
-    up: () => { hold = -1; },
-  });
-  return (dt) => {
-    let e = 0;
-    const far = t.h * 0.42;
-    n.forEach((a, i) => {
-      let fx = (0.5 - a.x) * t.w * 1.4, fy = (0.5 - a.y) * t.h * 2;
-      n.forEach((b, j) => {
-        if (i === j) return;
-        const dx = (a.x - b.x) * t.w, dy = (a.y - b.y) * t.h, d = Math.max(20, Math.hypot(dx, dy)), f = (far * far * 7) / (d * d);
-        fx += (dx / d) * f * 30; fy += (dy / d) * f * 22;
-      });
-      for (const [p, q] of link) {
-        if (p !== i && q !== i) continue;
-        const b = n[p === i ? q : p]!, dx = (b.x - a.x) * t.w, dy = (b.y - a.y) * t.h, d = Math.hypot(dx, dy) || 1, f = (d - far) * 9;
-        fx += (dx / d) * f; fy += (dy / d) * f;
-      }
-      if (i === hold) { fx = (px - a.x * t.w) * 260; fy = (py - a.y * t.h) * 260; a.vx *= Math.exp(-dt * 22); a.vy *= Math.exp(-dt * 22); }
-      a.vx = (a.vx + fx * dt) * Math.exp(-dt * 3.2); a.vy = (a.vy + fy * dt) * Math.exp(-dt * 3.2);
-    });
-    for (const a of n) {
-      a.x = Math.max(0.09, Math.min(0.91, a.x + (a.vx * dt) / t.w));
-      a.y = Math.max(0.1, Math.min(0.9, a.y + (a.vy * dt) / t.h));
-      e += Math.abs(a.vx) + Math.abs(a.vy);
-    }
-    const { g } = t, f = Math.max(12, t.h * 0.062);
-    clear(t);
-    g.lineWidth = 1.5;
-    for (const [p, q] of link) {
-      const lit = over === p || over === q || hold === p || hold === q;
-      g.strokeStyle = lit ? INK : DIM;
-      g.beginPath(); g.moveTo(n[p]!.x * t.w, n[p]!.y * t.h); g.lineTo(n[q]!.x * t.w, n[q]!.y * t.h); g.stroke();
-    }
-    g.strokeStyle = INK;
-    g.font = `700 ${f}px ${MONO}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    n.forEach((a, i) => {
-      const w = g.measureText(a.w).width / 2 + f * 0.7, x = a.x * t.w, y = a.y * t.h, lit = i === hold || i === over;
-      g.fillStyle = lit ? BLUE : i ? GROUND : INK; g.fillRect(x - w, y - f, w * 2, f * 2); g.strokeRect(x - w, y - f, w * 2, f * 2);
-      g.fillStyle = i === 0 && !lit ? GROUND : INK; g.fillText(a.w, x, y + 1);
-    });
-    return hold >= 0 || e > 8;
+/** ORBIT's first mission: the Earth, 400 km up, and a launch speed to pick. Its numbers and its verdicts are the game's own;
+    only the height is drawn larger, to be seen. */
+const orbit: Make = (t, wake) => {
+  const BEST = Math.sqrt((6.6743e-11 * 5.972e24) / (6.371e6 + 4e5)) / 1000;
+  const LOW = 5, HIGH = 11, UP = 1.6; // km/s, and the launch height in Earths
+  let v = 6.5, from = 0, was = v, held = false;
+  // Flying: place and speed, with the launch height and the speed of a circle there as 1.
+  let fly = false, down = false, x = 0, y = -1, vx = 0, vy = 0, path: Pt[] = [], gone = 0;
+  const set = (n: number): void => { v = Math.round(Math.max(LOW, Math.min(HIGH, n)) * 20) / 20; fly = false; path = []; };
+  const step = (d: number): void => {
+    const pull = (): Pt => { const r = Math.hypot(x, y) ** 3; return [-x / r, -y / r]; };
+    let [ax, ay] = pull();
+    vx += (ax * d) / 2; vy += (ay * d) / 2; x += vx * d; y += vy * d;
+    [ax, ay] = pull();
+    vx += (ax * d) / 2; vy += (ay * d) / 2;
+    gone += d;
+    down = Math.hypot(x, y) < 1 / UP;
+    path.push([x, y]);
+    if (path.length > 900) path.shift();
   };
-};
-
-/** The Earth and what goes round it. */
-const globe: Make = (t, wake) => {
-  let a = 0.4, b = 0.38, va = 0, held = false, last: Pt = [0, 0], seen: Pt = [-1e3, -1e3], T = 0;
+  const launch = (): void => {
+    fly = true; down = false; x = 0; y = -1; vx = v / BEST; vy = 0; path = [[x, y]]; gone = 0;
+    if (still) while (!down && gone < TURN * 1.4 && Math.hypot(x, y) < 4) step(0.012);
+  };
   touch(t, wake, {
-    down: (p) => { held = true; last = p; },
-    move: (p, on) => {
-      seen = p;
-      if (!on) return;
-      va = (p[0] - last[0]) * 0.6; a += (p[0] - last[0]) * 0.008; b = Math.max(-1.2, Math.min(1.2, b + (p[1] - last[1]) * 0.008)); last = p;
-    },
-    up: () => { held = false; },
+    down: (p) => { held = true; from = p[0]; was = v; set(v); },
+    move: (p, on) => { if (on) set(was + ((p[0] - from) / t.w) * 8); },
+    up: () => { held = false; launch(); },
   });
+  button(t, wake, () => undefined, launch);
   t.c.addEventListener('keydown', (e) => {
-    const k = { ArrowLeft: -0.15, ArrowRight: 0.15 }[e.key];
+    const k = { ArrowLeft: -0.1, ArrowDown: -0.1, ArrowRight: 0.1, ArrowUp: 0.1 }[e.key];
     if (!k) return;
-    e.preventDefault(); a += k; wake();
+    e.preventDefault(); set(v + k); wake();
   });
-  const sats = [{ r: 1.35, i: 0.9, s: 0.7, n: 'SAT 1' }, { r: 1.6, i: -0.5, s: 0.5, n: 'SAT 2' }, { r: 1.95, i: 0.15, s: 0.34, n: 'SAT 3' }];
+  const verdict = (): string => {
+    const off = (Math.abs(v - BEST) / BEST) * 100;
+    const say = off <= 2 ? 'Perfect orbit' : off <= 5 ? 'Stable orbit' : off <= 10 ? 'Unstable orbit' : 'Mission failed';
+    return `${say}, ${off.toFixed(1)}% ${v < BEST ? 'too slow' : 'too fast'}`;
+  };
   return (dt) => {
-    if (!still) T += dt;
-    if (!held) { a += va * dt; va *= Math.exp(-dt * 1.6); }
-    const { g } = t, R = t.h * 0.25, cx = t.w / 2, cy = t.h / 2;
-    type P3 = [number, number, number];
-    const put = (x: number, y: number, z: number): P3 => {
-      const X = x * Math.cos(a) + z * Math.sin(a), Z = -x * Math.sin(a) + z * Math.cos(a);
-      return [cx + X * R, cy + (y * Math.cos(b) - Z * Math.sin(b)) * R, y * Math.sin(b) + Z * Math.cos(b)];
-    };
+    const out = Math.hypot(x, y) > 6;
+    if (fly && !still && !down && !out) for (let k = 0; k < 6; k++) if (!down) step((dt * 1.5) / 6);
+    const { g } = t, L = t.h * 0.27, R = L / UP, cx = t.w / 2, cy = t.h * 0.52;
+    const at = (a: number, b: number): Pt => [cx + a * L, cy + b * L];
     clear(t);
-    const path = (f: (k: number) => P3, front: boolean): void => {
-      g.beginPath();
-      let pen = false;
-      for (let k = 0; k <= 72; k++) {
-        const [x, y, z] = f(k / 72), hid = z < 0 && Math.hypot(x - cx, y - cy) < R;
-        if ((front ? z >= 0 : z < 0) && !hid) { if (pen) g.lineTo(x, y); else g.moveTo(x, y); pen = true; } else pen = false;
-      }
-      g.stroke();
-    };
-    const ring = (s: (typeof sats)[number]) => (k: number): P3 => { const q = k * TURN; return put(Math.cos(q) * s.r, Math.sin(q) * Math.sin(s.i) * s.r, Math.sin(q) * Math.cos(s.i) * s.r); };
-    g.lineWidth = 1.1; g.strokeStyle = DIM;
-    for (const s of sats) path(ring(s), false);
-    g.strokeStyle = INK; g.fillStyle = GROUND; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, R, 0, TURN); g.fill(); g.stroke();
+    g.lineWidth = 1; g.strokeStyle = DIM; g.setLineDash([2, 5]); g.beginPath(); g.arc(cx, cy, L, 0, TURN); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = INK; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, R, 0, TURN); g.stroke();
     g.lineWidth = 0.9;
-    for (let m = 0; m < 6; m++) path((k) => { const q = k * TURN, l = (m / 6) * Math.PI; return put(Math.cos(q) * Math.cos(l), Math.sin(q), Math.cos(q) * Math.sin(l)); }, true);
-    for (const l of [-1, -0.5, 0, 0.5, 1]) path((k) => { const q = k * TURN; return put(Math.cos(q) * Math.cos(l), Math.sin(l), Math.sin(q) * Math.cos(l)); }, true);
-    for (const s of sats) path(ring(s), true);
-    for (const s of sats) {
-      const [x, y, z] = ring(s)(((T * s.s) / 6 + 0.05) % 1);
-      if (z < 0 && Math.hypot(x - cx, y - cy) < R) continue;
-      const on = Math.hypot(seen[0] - x, seen[1] - y) < 40, q = on ? 6 : 4;
-      g.fillStyle = on ? BLUE : INK; g.fillRect(x - q, y - q, q * 2, q * 2);
-      if (on) g.strokeRect(x - q, y - q, q * 2, q * 2);
-      g.fillStyle = INK; word(t, s.n, x + 11, y + 4, Math.max(11, t.h * 0.045));
+    for (const k of [0.35, 0.75]) { g.beginPath(); g.ellipse(cx, cy, R * k, R, 0, 0, TURN); g.stroke(); }
+    for (const k of [-0.5, 0, 0.5]) { const q = Math.sqrt(1 - k * k) * R; g.beginPath(); g.moveTo(cx - q, cy + k * R); g.lineTo(cx + q, cy + k * R); g.stroke(); }
+    if (path.length > 1) { g.lineWidth = 1.8; g.strokeStyle = BLUE; g.beginPath(); for (const [a, b] of path) g.lineTo(...at(a, b)); g.stroke(); g.strokeStyle = INK; }
+    const [sx, sy] = fly ? at(x, y) : at(0, -1);
+    const f = Math.max(12, t.h * 0.05), m = f * 0.9;
+    if (!fly) {
+      const e = sx + (v / BEST) * L * 0.55;
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(sx, sy); g.lineTo(e, sy); g.moveTo(e - 6, sy - 5); g.lineTo(e, sy); g.lineTo(e - 6, sy + 5); g.stroke();
     }
-    return !still || held || Math.abs(va) > 0.02;
-  };
-};
-
-/** Pull the probe back and let go: the planet bends its way. */
-const sling: Make = (t, wake) => {
-  let p: { x: number; y: number; vx: number; vy: number } | null = null, pull: Pt | null = null, rest = 0, best = 0, turns = 0, was = 0;
-  let trail: Pt[] = [];
-  const start = (): Pt => [t.w * 0.2, t.h * 0.62], sun = (): Pt => [t.w * 0.56, t.h * 0.48];
-  const M = (): number => t.h ** 3 * 0.32;
-  const fling = (to: Pt): void => {
-    const [x, y] = start();
-    p = { x, y, vx: (x - to[0]) * 3.4, vy: (y - to[1]) * 3.4 };
-    trail = []; turns = 0; was = Math.atan2(y - sun()[1], x - sun()[0]);
-  };
-  touch(t, wake, { down: (q) => { p = null; pull = q; }, move: (q, on) => { if (on) pull = q; }, up: (q) => { pull = null; fling(q); } });
-  button(t, wake, () => { p = null; pull = [start()[0] - t.h * 0.03, start()[1] + t.h * 0.27]; }, () => { if (pull) fling(pull); pull = null; });
-  const fall = (q: { x: number; y: number; vx: number; vy: number }, d: number): number => {
-    const [sx, sy] = sun(), dx = sx - q.x, dy = sy - q.y, r = Math.hypot(dx, dy) || 1, f = M() / (r * r * r);
-    q.vx += dx * f * d; q.vy += dy * f * d; q.x += q.vx * d; q.y += q.vy * d;
-    return r;
-  };
-  return (dt) => {
-    const { g } = t, [sx, sy] = sun(), R = t.h * 0.12;
-    if (p) for (let i = 0; i < 6 && p; i++) {
-      const r = fall(p, dt / 6), a = Math.atan2(p.y - sy, p.x - sx);
-      let d = a - was;
-      if (d > Math.PI) d -= TURN; if (d < -Math.PI) d += TURN;
-      was = a; turns += Math.abs(d) / TURN;
-      if (r < R + 3 || r > t.w * 1.4) { best = Math.max(best, turns); p = null; rest = 0.5; }
-    }
-    if (p) { trail.push([p.x, p.y]); if (trail.length > 700) trail.shift(); best = Math.max(best, turns); }
-    else if (rest > 0) rest -= dt;
-    clear(t);
-    g.lineWidth = 1.5; g.strokeStyle = DIM;
-    for (const k of [2, 3, 4.2]) { g.setLineDash([2, 7]); g.beginPath(); g.arc(sx, sy, R * k, 0, TURN); g.stroke(); }
-    g.setLineDash([]); g.strokeStyle = INK;
-    if (trail.length > 1) { g.beginPath(); trail.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
-    g.fillStyle = BLUE; g.beginPath(); g.arc(sx, sy, R, 0, TURN); g.fill(); g.stroke();
-    g.save(); g.clip();
-    for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(sx + R * (0.05 + i * 0.2), sy - R * 0.1); g.lineTo(sx + R * (i * 0.2 - 0.75), sy + R); g.stroke(); }
-    g.restore();
-    const [x0, y0] = start();
-    if (pull) {
-      const q = { x: x0, y: y0, vx: (x0 - pull[0]) * 3.4, vy: (y0 - pull[1]) * 3.4 };
-      g.setLineDash([3, 6]); g.beginPath(); g.moveTo(x0, y0);
-      for (let i = 0; i < 90; i++) { if (fall(q, 1 / 60) < R) break; g.lineTo(q.x, q.y); }
-      g.stroke(); g.setLineDash([]);
-      g.beginPath(); g.moveTo(x0 - 12, y0); g.lineTo(pull[0], pull[1]); g.lineTo(x0 + 12, y0); g.stroke();
-    }
-    const [px, py] = pull ?? (p ? [p.x, p.y] : [x0, y0]);
-    g.beginPath(); g.arc(x0, y0, 15, 0, TURN); g.stroke();
-    g.fillStyle = INK; g.beginPath(); g.arc(px, py, 7, 0, TURN); g.fill();
-    const f = Math.max(12, t.h * 0.05);
-    word(t, `${turns.toFixed(1)} orbits`, f, f * 1.8, f);
-    word(t, p || pull ? `Best ${best.toFixed(1)}` : 'Pull back, let go', t.w - f, f * 1.8, f, 'right');
-    return !!p || !!pull || rest > 0;
-  };
-};
-
-/** Hold to burn; come down soft on the pad. */
-const lander: Make = (t, wake) => {
-  let x = 0.5, y = 0.1, v = 0, fuel = 1, burn = false, go = false, end = '', wait = 0, wins = 0;
-  const pad = 0.86;
-  const again = (): void => { y = 0.1; v = 0; fuel = 1; end = ''; go = false; wait = 0; };
-  const down = (): void => { if (end) { if (wait <= 0) again(); return; } go = burn = true; };
-  const up = (): void => { burn = false; };
-  touch(t, wake, { down, up });
-  button(t, wake, down, up);
-  return (dt) => {
-    const lit = burn && fuel > 0 && go && !end;
-    if (go && !end) {
-      v += (lit ? -0.62 : 0.4) * dt; if (lit) fuel = Math.max(0, fuel - dt * 0.42);
-      y += v * dt;
-      if (y < 0.06) { y = 0.06; v = Math.max(0, v); }
-      if (y >= pad) { y = pad; end = v < 0.16 ? 'Soft landing' : 'Too fast'; if (v < 0.16) wins++; v = 0; wait = 0.5; }
-    }
-    if (wait > 0) wait -= dt;
-    const { g } = t, s = t.h / 100, X = x * t.w, Y = y * t.h, bad = end === 'Too fast';
-    clear(t);
-    g.strokeStyle = DIM; g.lineWidth = 1.4;
-    for (let i = 0; i < 40; i++) { g.fillStyle = DIM; g.fillRect(noise(i) * t.w, noise(i + 50) * t.h * 0.8, 2, 2); }
-    g.strokeStyle = INK; g.beginPath(); g.moveTo(0, 95 * s);
-    for (let i = 0; i <= 16; i++) { const px = (i / 16) * t.w, mid = Math.abs(px - X) < 22 * s; g.lineTo(px, (mid ? 95 : 88 + noise(i + 11) * 10) * s); }
-    g.stroke();
-    g.strokeRect(X - 18 * s, 95 * s, 36 * s, 2 * s);
-    g.save(); g.translate(X, Y); if (bad) g.rotate(0.5); g.fillStyle = GROUND; g.lineWidth = 1.6;
-    const line = (...pts: number[]): void => { g.beginPath(); for (let i = 0; i < pts.length; i += 2) g.lineTo(pts[i]! * s, pts[i + 1]! * s); g.stroke(); };
-    if (lit) { g.fillStyle = BLUE; g.beginPath(); g.moveTo(-2.4 * s, 3 * s); g.lineTo(0, (9 + noise(Math.floor(fuel * 90)) * 5) * s); g.lineTo(2.4 * s, 3 * s); g.fill(); g.stroke(); g.fillStyle = GROUND; }
-    line(-4, 1, -8, 8.6); line(4, 1, 8, 8.6); line(-10, 8.6, -6, 8.6); line(6, 8.6, 10, 8.6);
-    g.fillRect(-5.5 * s, -8 * s, 11 * s, 11 * s); g.strokeRect(-5.5 * s, -8 * s, 11 * s, 11 * s); g.beginPath(); g.arc(0, -3 * s, 2.6 * s, 0, TURN); g.stroke();
-    g.restore();
-    const f = Math.max(12, 5 * s);
     g.fillStyle = INK;
-    word(t, `${Math.round(v * 100)} m/s`, f, f * 1.8, f);
-    word(t, end ? `${end}. Again?` : go ? `Fuel ${Math.round(fuel * 100)}` : wins ? `Landed ${wins}. Hold to burn` : 'Hold to burn', t.w - f, f * 1.8, f, 'right');
-    return (go && !end) || wait > 0;
+    if (down) { g.lineWidth = 1.6; g.beginPath(); for (const q of [-1, 1]) { g.moveTo(sx - 6, sy - 6 * q); g.lineTo(sx + 6, sy + 6 * q); } g.stroke(); } else { g.beginPath(); g.arc(sx, sy, 5, 0, TURN); g.fill(); }
+    word(t, `${v.toFixed(2)} km/s`, m, f * 1.6, f);
+    word(t, 'Earth, 400 km up', t.w - m, f * 1.6, f, 'right');
+    if (fly) word(t, verdict(), m, t.h - m, f);
+    else if (!held) word(t, 'Drag to set the speed', m, t.h - m, f);
+    return fly && !still && !down && !out;
   };
 };
 
@@ -398,7 +259,7 @@ const pen: Make = (t, wake) => {
   };
 };
 
-const MAKE: Record<string, Make> = { swing, notes, globe, sling, lander, pen };
+const MAKE: Record<string, Make> = { swing, orbit, pen };
 export function toy(c: HTMLCanvasElement, wake: Wake): Toy {
   const t: Toy = { c, g: c.getContext('2d')!, w: 1, h: 1, run: () => false };
   t.run = MAKE[c.dataset.toy!]!(t, wake);

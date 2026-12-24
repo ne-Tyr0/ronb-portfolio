@@ -1,0 +1,155 @@
+---
+// Ronsole's cartridges, in its window (DESIGN.md "A console for Ronsole"): each in its own shape,
+// and each a link to its game. Pointed at, one comes up and its own moving parts go, as on Ronsole.
+import { cartridges, ronsole } from '../data/ronsole';
+---
+
+<div class="shelf">
+  <ul role="list">
+    {
+      cartridges.map((c) => (
+        <li>
+          <a href={`${ronsole.href}play/${c.slug}/`} target="_blank" rel="noopener">
+            <span class="cart" aria-hidden="true" data-art={c.art} />
+            <span class="name">{c.title}<span class="sr-only">, opens in a new tab</span></span>
+            <span class="line">{c.line}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>
+
+<style>
+  .shelf {
+    padding: var(--space-5) var(--space-5) 0;
+    background: var(--toy-glass);
+    border-block-end: var(--win-line) solid var(--c-text);
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    display: grid;
+    gap: var(--space-1);
+    padding-block-end: var(--space-5);
+    color: var(--c-text);
+    text-decoration: none;
+  }
+  .cart {
+    display: block;
+    margin-block-end: var(--space-2);
+    aspect-ratio: 240 / 300;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .cart :global(svg) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .cart :global(:is(.ink, .shade)) {
+    fill: var(--toy-day);
+    stroke: var(--toy-day);
+    stroke-width: 7;
+    stroke-linejoin: round;
+  }
+  .cart :global(.shade) {
+    fill: var(--toy-night);
+    stroke: var(--toy-night);
+    transform: translate(9px, 11px);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .cart :global(:is(.a-lit, .c-on)) {
+    opacity: 0;
+  }
+  .cart :global(.a-lit) {
+    transition: opacity var(--dur-fast);
+  }
+  .cart :global(:is(.c-lift, .c-press)) {
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  a:is(:hover, :focus-visible) {
+    .cart {
+      transform: translateY(calc(-1 * var(--space-2)));
+    }
+    .cart :global(.shade) {
+      transform: translate(15px, 21px);
+    }
+    .cart :global(:is(.a-lit, .c-on)) {
+      opacity: 1;
+    }
+    .cart :global(.c-off) {
+      opacity: 0;
+    }
+    .cart :global(.c-lift) {
+      transform: translateY(-12px);
+    }
+    .cart :global(.c-press) {
+      transform: translateY(7px);
+    }
+  }
+  a:active .cart {
+    transform: scale(0.97);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    a:is(:hover, :focus-visible) .cart :global(.a-sway) {
+      animation: sway 0.9s ease-in-out infinite alternate;
+    }
+    a:is(:hover, :focus-visible) .cart :global(.c-hand) {
+      animation: hand 1.6s linear infinite;
+    }
+  }
+  @keyframes sway {
+    from {
+      transform: skew(-4deg);
+    }
+    to {
+      transform: skew(5deg);
+    }
+  }
+  @keyframes hand {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  .name {
+    font-weight: var(--weight-strong);
+    text-decoration: underline transparent;
+    text-underline-offset: 0.2em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+  a:is(:hover, :focus-visible) .name {
+    text-decoration-color: currentColor;
+  }
+  .line {
+    font-size: var(--step--1);
+    line-height: var(--lh-snug);
+    color: var(--c-muted);
+  }
+  /* On a phone, two by two, by name alone. */
+  @container (width < 34rem) {
+    .shelf {
+      padding: var(--space-4) var(--space-4) 0;
+    }
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 var(--space-5);
+    }
+    a {
+      padding-block-end: var(--space-3);
+    }
+    .line {
+      display: none;
+    }
+    .cart {
+      inline-size: 72%;
+      margin-inline: auto;
+    }
+  }
+</style>

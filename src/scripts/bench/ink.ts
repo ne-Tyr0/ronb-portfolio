@@ -17,10 +17,9 @@ const poly = (cls: string, pts: Pt[]): string => `<path class="${cls}" d="M${pts
 const turn = (pts: Pt[], cx: number, cy: number, a: number): Pt[] =>
   pts.map(([x, y]) => [cx + (x - cx) * Math.cos(a) - (y - cy) * Math.sin(a), cy + (x - cx) * Math.sin(a) + (y - cy) * Math.cos(a)]);
 
-export type Kind = 'print' | 'cartridge' | 'tag' | 'notes';
+export type Kind = 'print' | 'tag' | 'notes';
 export const SIZE: Record<Kind, { w: number; h: number }> = {
   print: { w: 200, h: 252 },
-  cartridge: { w: 184, h: 214 },
   tag: { w: 236, h: 112 },
   notes: { w: 244, h: 206 },
 };
@@ -28,15 +27,6 @@ export const SIZE: Record<Kind, { w: number; h: number }> = {
 /** A piece's outline: what its paper or shell fills, and what its shadow is. */
 function outline(kind: Kind): Pt[] {
   const { w, h } = SIZE[kind];
-  if (kind === 'cartridge')
-    return [
-      [0, 14],
-      [14, 0],
-      [w - 14, 0],
-      [w, 14],
-      [w, h],
-      [0, h],
-    ];
   if (kind === 'tag')
     return [
       [0, 26],
@@ -76,14 +66,6 @@ export function piece(kind: Kind, seed: number, id: string): { body: string; sha
       const tape = turn(box(cx - 26, -8, 52, 16), cx, 0, a);
       s += poly('plate', tape) + path('fine', rough(j, tape, { closed: true, jit: 0.3 }));
     }
-  } else if (kind === 'cartridge') {
-    // Ribs to grip it by, a label let into its face, and the contacts along its foot.
-    for (let i = 0; i < 6; i++) s += path('fine', rough(j, [[w / 2 - 34, 12 + i * 4.5], [w / 2 + 34, 12 + i * 4.5]], { jit: 0.25 }));
-    s += path('line', rough(j, box(16, 48, w - 32, h - 104), { closed: true }));
-    s += path('fine', rough(j, box(20, 52, w - 40, h - 112), { closed: true, jit: 0.3 }));
-    s += path('line', rough(j, box(18, h - 38, w - 36, 26), { closed: true }));
-    for (let x = 26; x < w - 24; x += 9) s += path('fine', rough(j, [[x, h - 34], [x, h - 16]], { jit: 0.2 }));
-    s += hatch(j, `${id}-c`, w - 12, 16, 12, h - 16, 4);
   } else if (kind === 'tag') {
     // An eyelet, and its string trailing off the end.
     s += path('line', ring(j, 28, h / 2, 10) + ring(j, 28, h / 2, 5.5, 12));

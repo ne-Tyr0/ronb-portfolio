@@ -1,0 +1,127 @@
+---
+// The Ronsole, lying on the Lab's mat (DESIGN.md "A console for Ronsole"). Pointed at, its cartridge goes home and its screen
+// plays a tour of the Ronsole site (src/scripts/bench/player.ts). In colour, always: the owner's pick.
+import { handheld } from '../scripts/bench/console';
+import { url } from '../lib/url';
+
+const m = handheld();
+const pc = (a: number, b: number): string => `${((a / b) * 100).toFixed(3)}%`;
+const { x, y, w, h, r } = m.screen;
+---
+
+<span class="handheld" data-player>
+  <svg viewBox={`0 0 ${m.w} ${m.h}`} aria-hidden="true" focusable="false" set:html={m.ink} />
+  <span class="glass" style={`left: ${pc(x, m.w)}; top: ${pc(y, m.h)}; width: ${pc(w, m.w)}; height: ${pc(h, m.h)}; border-radius: ${pc(r, w)} / ${pc(r, h)};`}>
+    <video src={url('film/ronsole.mp4')} poster={url('film/ronsole.webp')} muted loop playsinline preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture></video>
+  </span>
+  <span class="again label" aria-hidden="true">Tap again to open</span>
+</span>
+
+<style>
+  .handheld {
+    --ink: var(--toy-ink);
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    fill: none;
+  }
+  svg :global(.a) {
+    fill: var(--toy-shell);
+  }
+  svg :global(.b) {
+    fill: var(--toy-slate);
+  }
+  svg :global(.c) {
+    fill: var(--toy-violet);
+  }
+  svg :global(.d) {
+    fill: var(--toy-red);
+  }
+  svg :global(.e) {
+    fill: var(--toy-blue);
+  }
+  svg :global(.dark) {
+    fill: var(--toy-dark);
+  }
+  svg :global(.paper) {
+    fill: var(--toy-paper);
+  }
+  svg :global(:is(.line, .fine, .hatch)) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: var(--arm-ink-w);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  svg :global(.fine) {
+    stroke-width: var(--arm-ink-echo);
+  }
+  svg :global(.hatch) {
+    stroke-width: var(--arm-ink-hatch);
+    opacity: 0.6;
+  }
+  svg :global(.name) {
+    fill: var(--toy-dark);
+    font-family: var(--font-sans);
+    font-weight: 700;
+  }
+  svg :global(.title .letters) {
+    fill: var(--toy-violet);
+  }
+  svg :global(.title .slits) {
+    stroke: var(--toy-paper);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  svg :global(.led) {
+    fill: var(--toy-dark);
+    transition: fill var(--dur-base) var(--ease-out);
+  }
+  .handheld[data-on] svg :global(.led) {
+    fill: var(--toy-red);
+  }
+
+  /* The cartridge goes home with some weight, then the screen opens from a line; off, it closes to one and the cartridge
+     comes up again. */
+  svg :global([data-cart]) {
+    transition: transform var(--cart-in) var(--ease-in-out);
+  }
+  .handheld[data-on] svg :global([data-cart]) {
+    transform: translateY(var(--in));
+  }
+  .glass {
+    position: absolute;
+    overflow: hidden;
+    background: var(--toy-glass);
+  }
+  video {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    clip-path: inset(50% 0);
+    transition: clip-path var(--dur-base) var(--ease-out);
+  }
+  .handheld[data-on] video {
+    clip-path: inset(0);
+    transition-delay: var(--cart-in);
+  }
+  /* Touch has no pointing: the first tap plays it, the second opens it. */
+  .again {
+    position: absolute;
+    inset: calc(100% + var(--space-4)) 0 auto;
+    text-align: center;
+    color: var(--c-text);
+    visibility: hidden;
+  }
+  .handheld[data-tapped] .again {
+    visibility: visible;
+  }
+</style>

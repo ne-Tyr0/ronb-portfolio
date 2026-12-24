@@ -9,7 +9,7 @@ export const endpoint: string | undefined = undefined;
 // posts), LinkedIn and a CV. Links stay out until supplied.
 export const channels: { name: string; href?: string }[] = [
   { name: 'GitHub', href: 'https://github.com/ne-Tyr0' },
-  { name: 'LinkedIn' },
-  { name: 'Instagram' },
-  { name: 'CV' },
+  { name: 'LinkedIn', href: 'https://www.linkedin.com/in/ron-araneta/' },
+  { name: 'Instagram', href: 'https://www.instagram.com/ne_tyr0/' },
+  // Not ready yet (owner, 2026-12-24): { name: 'CV' }
 ];

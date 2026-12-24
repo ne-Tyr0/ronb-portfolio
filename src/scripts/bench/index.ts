@@ -4,6 +4,7 @@
 // each other and turn back until their words read; a click opens a piece's window. The page itself never scrolls.
 import { World, nums } from '../world/bodies';
 import { openWindow } from '../world/windows';
+import { startPlayer } from './player';
 
 /** Circles to fill a box with. */
 const fill = (w: number, h: number): [number, number, number][] => {
@@ -12,12 +13,16 @@ const fill = (w: number, h: number): [number, number, number][] => {
   const ny = Math.max(2, Math.round(h / (2 * r)));
   return Array.from({ length: nx * ny }, (_, i) => [-w / 2 + r + ((i % nx) * (w - 2 * r)) / (nx - 1), -h / 2 + r + (Math.floor(i / nx) * (h - 2 * r)) / (ny - 1), r]);
 };
+/** Upright and not wide, the console lies over the title, not beside it (Lab.astro data-small). */
+const tall = (): boolean => innerWidth < 900 && innerHeight >= 600;
 function lay(mat: HTMLElement): void {
   let front = 1;
+  const console = mat.querySelector<HTMLElement>('[data-plays]')!;
+  const plays = startPlayer(console);
   const table = new World(mat, {
     g: 0,
     took: (b) => void (b.el.style.zIndex = String(++front)),
-    click: (b) => void openWindow(b.el.dataset.piece!, b.el),
+    click: (b) => void ((b.el === console && plays()) || openWindow(b.el.dataset.piece!, b.el)),
   });
   table.w = mat.offsetWidth;
   table.floor = mat.offsetHeight;
@@ -26,7 +31,8 @@ function lay(mat: HTMLElement): void {
   table.solids = [{ x0: t.offsetLeft + 60, y0: t.offsetTop + 20, x1: t.offsetLeft + t.offsetWidth - 60, y1: t.offsetTop + t.offsetHeight - 10 }];
   for (const el of mat.querySelectorAll<HTMLElement>('[data-piece]')) {
     const [w, h] = nums(el.dataset.size) as [number, number];
-    const [x, y, deg] = nums(el.dataset.rest) as [number, number, number];
+    const [px, py, deg] = nums(el.dataset.rest) as [number, number, number];
+    const [x, y] = tall() && el.dataset.small ? (nums(el.dataset.small) as [number, number]) : [px, py];
     const a = (deg * Math.PI) / 180;
     Object.assign(table.add(el, fill(w, h), [w, h]), { x, y, a, home: { x, y, a, k: 0, turn: 16 } });
   }
@@ -62,10 +68,18 @@ export function startBench(bench: HTMLElement): void {
   function measure(): void {
     // Out of sight (another view behind the door): nothing to fit; back in sight, the mat starts again at its middle.
     if (!bench.clientWidth) return void (W = 0);
-    const keep = W ? [(W / 2 - tx) / k, (H / 2 - ty) / k] : [WW / 2, WH / 2];
+    const fresh = !W;
+    const keep = fresh ? [WW / 2, WH / 2] : [(W / 2 - tx) / k, (H / 2 - ty) / k];
     W = bench.clientWidth;
     H = bench.clientHeight;
-    k = W < 600 ? 0.72 : 1;
+    k = W < 600 || H < 440 ? 0.72 : 1;
+    // The first look has the console in it: clear of what hangs from the bar, or its far side in view.
+    const c = world.querySelector<HTMLElement>('[data-plays]');
+    if (fresh && c) {
+      const [cw, ch] = nums(c.dataset.size) as [number, number];
+      if (tall()) keep[1] = Math.min(keep[1]!, nums(c.dataset.small)[1]! - ch / 2 + (H / 2 - (W < 600 ? 42 : 64)) / k);
+      else keep[0] = Math.max(keep[0]!, nums(c.dataset.rest)[0]! + cw / 2 + 24 - W / 2 / k);
+    }
     tx = W / 2 - keep[0]! * k;
     ty = H / 2 - keep[1]! * k;
     bound();

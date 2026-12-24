@@ -2,7 +2,7 @@
 // Lab as a bench (DESIGN.md "Lab bench, full screen"). The owner liked a canvas you move about to find things, and wanted
 // it in their own style; then "the entire page be scrollable except the navbar". So Lab is the whole screen under the
 // bar: a workbench seen from above, a cutting mat bigger than the screen, moved by dragging, the wheel or the trackpad.
-// The pieces lie on it as things (a game a cartridge, a post a taped print, a skill a tag, the logbook a stack of notes),
+// The pieces lie on it as things (the web games a console, a post a taped print, a skill a tag, the logbook a stack of notes),
 // the title in the middle, where you start, and the name and date in a corner. The pieces have weight (DESIGN.md "The
 // machine on the bench"): pick one up, throw it across the mat, knock the others; a click opens its window, with
 // something in it to play. No arm on the bench: the owner would rather move about themselves. The bar's switches here
@@ -12,8 +12,11 @@
 // [PLACEHOLDER].
 import Mark from './Mark.astro';
 import { piece, mat, SIZE, type Kind } from '../scripts/bench/ink';
-import { games, skills } from '../data/experiments';
+import Handheld from './Handheld.astro';
+import { handheld } from '../scripts/bench/console';
+import { skills } from '../data/experiments';
 import { entries } from '../data/logbook';
+import { ronsole } from '../data/ronsole';
 
 const WORLD = { w: 2600, h: 1700 };
 const TITLE = { w: 760, h: 300 };
@@ -27,18 +30,21 @@ interface Piece {
   type: string;
   title: string;
   meta: string;
+  /** Where it lies on a phone, if not there. */
+  small?: [number, number];
 }
 const pieces: Piece[] = [
   { id: 'post-1', kind: 'print', x: 790, y: 600, r: -4, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
-  { id: 'game-1', kind: 'cartridge', x: 1300, y: 545, r: 3, type: 'Web game', title: games[0]?.title ?? '[PLACEHOLDER]', meta: '[YEAR]' },
-  { id: 'post-2', kind: 'print', x: 1810, y: 600, r: 2, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
-  { id: 'skill-1', kind: 'tag', x: 2260, y: 840, r: -5, type: 'Claude skill', title: `${skills[0]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
+  { id: 'post-2', kind: 'print', x: 1300, y: 520, r: 2, small: [1900, 850], type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
+  { id: 'skill-1', kind: 'tag', x: 2260, y: 840, r: -5, type: 'Claude skill', title: skills[0]!.name, meta: 'In progress' },
   { id: 'log', kind: 'notes', x: 1300, y: 1165, r: 2, type: 'Logbook', title: 'Logbook', meta: `${entries.length} entries` },
-  { id: 'game-2', kind: 'cartridge', x: 1880, y: 1090, r: -2, type: 'Web game', title: games[1]?.title ?? '[PLACEHOLDER]', meta: '[YEAR]' },
-  { id: 'skill-2', kind: 'tag', x: 700, y: 1060, r: 3, type: 'Claude skill', title: `${skills[1]?.name ?? '[PLACEHOLDER]'} Skill name`, meta: 'Planned' },
+  { id: 'skill-2', kind: 'tag', x: 700, y: 1060, r: 3, type: 'Claude skill', title: skills[1]!.name, meta: 'Planned' },
   { id: 'post-3', kind: 'print', x: 340, y: 820, r: -3, type: 'Creative post', title: '[PLACEHOLDER] Post', meta: 'Instagram' },
 ];
 const drawn = pieces.map((p, i) => ({ ...p, ...SIZE[p.kind], ink: piece(p.kind, 7100 + i * 37, `bp-${p.id}`) }));
+// The Ronsole: where the first look at the mat finds it, beside the title, or over it on a phone.
+const m = handheld();
+const play = { x: 1850, y: 850, r: 4, small: [1300, 480], w: Math.round(m.w * 0.8), h: Math.round(m.h * 0.8) };
 const ticks = [...Array(Math.floor(WORLD.w / 250)).keys()].map((i) => (i + 1) * 250).filter((n) => n < WORLD.w);
 const built = new Date().toISOString().slice(0, 10);
 ---
@@ -65,6 +71,21 @@ const built = new Date().toISOString().slice(0, 10);
     </div>
 
     <ul class="pieces" aria-label="On the bench">
+      <li>
+        <button
+          type="button"
+          class="piece console"
+          data-piece="ronsole"
+          data-plays
+          data-rest={`${play.x} ${play.y} ${play.r}`}
+          data-small={play.small.join(' ')}
+          data-size={`${play.w} ${play.h}`}
+          style={`width: ${play.w}px; height: ${play.h}px; margin: ${-play.h / 2}px 0 0 ${-play.w / 2}px; transform: translate(${play.x}px, ${play.y}px) rotate(${play.r}deg);`}
+        >
+          <span class="sr-only">Web games: {ronsole.name}. {ronsole.line}</span>
+          <span class="lift"><Handheld /></span>
+        </button>
+      </li>
       {
         drawn.map((p) => (
           <li>
@@ -73,6 +94,7 @@ const built = new Date().toISOString().slice(0, 10);
               class:list={['piece', p.kind]}
               data-piece={p.id}
               data-rest={`${p.x} ${p.y} ${p.r}`}
+              data-small={p.small?.join(' ')}
               data-size={`${p.w} ${p.h}`}
               style={`width: ${p.w}px; height: ${p.h}px; margin: ${-p.h / 2}px 0 0 ${-p.w / 2}px; transform: translate(${p.x}px, ${p.y}px) rotate(${p.r}deg);`}
             >
@@ -177,6 +199,12 @@ const built = new Date().toISOString().slice(0, 10);
   .how {
     color: var(--c-muted);
   }
+  @media (width < 48rem) {
+    .how {
+      max-inline-size: 38ch;
+      text-wrap: balance;
+    }
+  }
 
   /* The name and the date, stamped in the mat's far corner. */
   .end {
@@ -274,9 +302,6 @@ const built = new Date().toISOString().slice(0, 10);
   }
   .print .txt > .label:first-child {
     display: none;
-  }
-  .cartridge .txt {
-    inset: 60px 28px auto;
   }
   .tag .txt {
     inset: 16px 14px auto 60px;

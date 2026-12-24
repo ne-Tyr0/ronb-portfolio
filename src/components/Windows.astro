@@ -1,45 +1,55 @@
 ---
 // Every window of the site (DESIGN.md "The machine on the bench"): the projects, opened from Work's icons, and the Lab's
-// pieces. They are on the machine's screen, over the page and under the bar. Facts the owner has not given yet are placeholders;
-// a line marked [DRAFT] is a stand-in, to be replaced before the site is published.
+// pieces. They are on the machine's screen, over the page and under the bar. Facts the owner has not given yet are placeholders.
 import Window from './Window.astro';
 import { missions } from '../data/missions';
-import { games, skills } from '../data/experiments';
+import Film from './Film.astro';
+import Quiz from './Quiz.astro';
+import Shelf from './Shelf.astro';
+import { skills } from '../data/experiments';
 import { entries } from '../data/logbook';
+import { ronsole } from '../data/ronsole';
 
-const gameToys = [
-  { toy: 'sling', what: 'A small game. Pull the probe back and let go, and the planet bends its way. Space or Enter does it too.', play: 'Pull the probe back, let go.' },
-  { toy: 'lander', what: 'A small game. Hold to burn, and come down softly on the pad. Space or Enter does it too.', play: 'Hold to burn. Land softly.' },
-];
+const QUIZ = 'abante-minds';
 const folds = [6, 4, 10];
 ---
 
 <div class="windows" data-windows>
   {
     missions.map((m) => (
-      <Window id={m.id} title={m.name} toy={m.toy} what={`A stand-in toy for ${m.name}. ${m.play}`}>
+      <Window id={m.id} title={m.name} toy={m.toy} what={`A small toy after ${m.name}. ${m.play}`} size={m.toy ? 'wide' : 'try'} with={m.id === QUIZ ? `${QUIZ}-film` : undefined}>
+        {m.id === QUIZ && <Quiz slot="live" />}
         <div class="top">
-          <p class="line">{m.line} <span class="label soft">[DRAFT]</span></p>
-          <p class="label soft play">{m.play}</p>
+          <p class="line">{m.line}</p>
+          {m.links ? (
+            <p class="links">
+              {m.links.map((l) => <a class="open" href={l.href} target="_blank" rel="noopener">{l.name}<span class="sr-only">, opens in a new tab</span></a>)}
+            </p>
+          ) : <p class="label soft play">{m.play}</p>}
         </div>
+        <p class="say about">{m.about}</p>
         <dl class="facts label">
           <div><dt>Status</dt><dd>{m.status}</dd></div>
           <div><dt>Role</dt><dd>{m.role}</dd></div>
           <div><dt>Made with</dt><dd>{m.stack}</dd></div>
           <div><dt>Result</dt><dd>{m.outcome}</dd></div>
         </dl>
-        {m.repo && <a class="label" href={m.repo}>See the code</a>}
       </Window>
     ))
   }
-  {
-    games.map((g, i) => (
-      <Window id={`game-${i + 1}`} title="Web game" toy={gameToys[i % 2]!.toy} what={gameToys[i % 2]!.what}>
-        <div class="top"><p class="line">{g.title}</p><p class="label soft play">{gameToys[i % 2]!.play}</p></div>
-        <p class="label soft">Stand-in, until the real game is here</p>
-      </Window>
-    ))
-  }
+  <Film
+    id={`${QUIZ}-film`}
+    src={QUIZ}
+    title="Abante Minds on a phone"
+    what="The app on a phone: a question is answered, a hint is opened, a miss is explained, a lesson is worked through, a level is cleared, a week's streak is reached, and the rewards go by."
+  />
+  <Window id="ronsole" title={ronsole.name} size="try">
+    <Shelf slot="live" />
+    <div class="top">
+      <p class="line">{ronsole.line}</p>
+      <a class="open" href={ronsole.href} target="_blank" rel="noopener">Open {ronsole.name}<span class="sr-only">, opens in a new tab</span></a>
+    </div>
+  </Window>
   {
     folds.map((n, i) => (
       <Window id={`post-${i + 1}`} title="Creative post" toy="pen" folds={n} what="A sheet to draw on. Each line is repeated all round.">
@@ -51,9 +61,9 @@ const folds = [6, 4, 10];
   {
     skills.map((s, i) => (
       <Window id={`skill-${i + 1}`} title="Claude skill">
-        <p class="line">{s.name} Skill name</p>
+        <p class="line">{s.name}</p>
         <p class="say">{s.description}</p>
-        <p class="label soft">Planned, open source</p>
+        <p class="label soft">{s.state}</p>
       </Window>
     ))
   }
@@ -103,6 +113,32 @@ const folds = [6, 4, 10];
   .play {
     flex: none;
   }
+  .about {
+    margin-block-end: 0;
+    max-inline-size: 60ch;
+    text-wrap: pretty;
+  }
+  .links {
+    flex: none;
+    display: flex;
+    gap: var(--space-3);
+  }
+  .open {
+    flex: none;
+    display: grid;
+    place-items: center;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-5);
+    background: var(--c-text);
+    color: var(--c-ground);
+    font-weight: var(--weight-strong);
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+  }
+  .open:is(:hover, :active) {
+    background: var(--crash-blue);
+    color: var(--c-text);
+  }
   .facts {
     display: grid;
     grid-template-columns: repeat(4, auto);
@@ -128,7 +164,7 @@ const folds = [6, 4, 10];
   .log .say {
     margin-block-end: 0;
   }
-  @media (width < 48rem) {
+  @container (width < 34rem) {
     .top {
       display: grid;
       gap: var(--space-2);

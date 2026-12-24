@@ -168,6 +168,29 @@
   --icon-play: 1500ms;
   --am-blue: oklch(0.496 0.185 263);    /* Abante Minds' own two, out of the owner's logo: only on it, pointed at */
   --am-orange: oklch(0.749 0.178 57);
+  /* Its window: the app's dark blue, its keys, their sides, and the hint's gold. */
+  --am-ground: oklch(0.262 0.084 268);
+  --am-key: oklch(0.36 0.106 268);
+  --am-key-lit: oklch(0.42 0.115 268);
+  --am-side: oklch(0.19 0.06 268);
+  --am-orange-side: oklch(0.54 0.14 50);
+  --am-gold: oklch(0.85 0.155 87);
+  --am-gold-side: oklch(0.62 0.12 80);
+  --am-round: 0.5rem;
+  --film-h: min(38rem, 100svh - var(--bar-h) - var(--win-top) - 2 * var(--space-4)); /* the phone beside it */
+  /* The Ronsole and its cartridges: Ronsole's own purple, blue, red and yellow, on a pale shell. In colour, always. */
+  --toy-shell: oklch(0.878 0.01 90);
+  --toy-slate: oklch(0.44 0.037 277);
+  --toy-dark: oklch(0.295 0.022 276);
+  --toy-ink: oklch(0.21 0.014 280);
+  --toy-paper: oklch(0.97 0.008 90);
+  --toy-glass: oklch(0.17 0.02 270);
+  --toy-violet: oklch(0.52 0.21 293);
+  --toy-blue: oklch(0.52 0.215 266);
+  --toy-red: oklch(0.63 0.21 16);
+  --toy-day: oklch(0.955 0 0);            /* Ronsole's light, round a cartridge */
+  --toy-night: oklch(0.12 0 0);           /* and the shadow it stands on */
+  --cart-in: 380ms;                   /* its cartridge goes home */
   /* A window: its line, its hard shadow, its sizes; what is under a wide one's picture; out of its thing and back in. */
   --win-line: 1.5px;
   --win-cast: 0.6rem;
@@ -345,6 +368,7 @@
     --cap-spring: 0ms;
     --dur-roll: 0ms;
     --win-open: 0ms;
+    --cart-in: 0ms;
     --win-shut: 0ms;
   }
 }

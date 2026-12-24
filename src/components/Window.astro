@@ -9,9 +9,11 @@ interface Props {
   folds?: number;
   /** What the toy is, for a screen reader, and how to play it. */
   what?: string;
-  size?: 'wide' | 'slim';
+  size?: 'wide' | 'slim' | 'try';
+  /** Another window it opens with it. */
+  with?: string;
 }
-const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim' } = Astro.props;
+const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim', with: also } = Astro.props;
 ---
 
 <section
@@ -22,6 +24,7 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   tabindex={inline ? undefined : -1}
   data-win={id}
   data-inline={inline ? '' : undefined}
+  data-with={also}
   hidden={!inline}
 >
   <div class="top" data-grip>
@@ -30,6 +33,7 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   </div>
   <div class="in">
     {toy && <canvas data-toy={toy} data-folds={folds} tabindex="0" role="img" aria-label={what} />}
+    <slot name="live" />
     <div class="body"><slot /></div>
   </div>
 </section>
@@ -55,6 +59,10 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   }
   .win.wide {
     --win-w: min(var(--win-wide), max(16rem, (100svh - var(--bar-h) - var(--win-top) - var(--win-rest)) * 16 / 9));
+  }
+  /* Something to try that is not a picture: only as wide as it needs. */
+  .win.try {
+    --win-w: 42rem;
   }
   .win:focus {
     outline: 0;
@@ -121,6 +129,10 @@ const { id, title, inline = false, toy, folds, what, size = toy ? 'wide' : 'slim
   }
   canvas:focus-visible {
     outline-offset: calc(var(--focus-offset) * -2);
+  }
+  /* What is in it goes by its own width. */
+  .win:not([data-inline]) .in {
+    container-type: inline-size;
   }
   .body {
     padding: var(--space-4);

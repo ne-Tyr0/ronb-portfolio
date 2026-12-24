@@ -27,6 +27,12 @@ interface Win {
   /** Where it was before a smaller screen pushed it in: it goes back there as the room does. */
   home: { x: number; y: number } | null;
   toy: Toy | null;
+  /** A film in it plays while it is open. */
+  film: HTMLVideoElement | null;
+  /** The window it opens with it. */
+  also: string | undefined;
+  /** Opened for the visitor, and not touched since. */
+  given: boolean;
   from: HTMLElement | null;
 }
 const FLING = 2300; // px/s: let go faster than this towards an edge, it leaves
@@ -125,49 +131,130 @@ function done(w: Win): void {
   w.gone = false;
   w.open = false;
   w.el.hidden = true;
+  w.film?.pause();
   delete w.el.dataset.top;
   lamp(w);
 }
 /** The lowest part of what hangs from the bar over the page. */
 const hung = (): number => Math.max(bar(), ...[...document.querySelectorAll('[data-strip="bar"] .ink')].map((e) => e.getBoundingClientRect()).map((r) => (r.width ? r.bottom : 0)));
 
+const GAP = 24; // px between two that open together
+/** Where the second of two goes: at the first's side, over its far side where there is no room for both; on a phone, low and
+ *  in the middle, over it. */
+function beside(a: Win, b: Win, y0: number): void {
+  const phone = innerWidth < 700;
+  b.x = phone ? (innerWidth - b.w) / 2 : Math.min(a.x + a.w + GAP, innerWidth - 16 - b.w);
+  b.y = clamp(phone ? innerHeight : a.y + (a.h - b.h) / 2, y0, Math.max(y0, innerHeight - b.h - 14));
+}
+function size(w: Win): void {
+  w.el.hidden = false;
+  w.w = w.el.offsetWidth;
+  w.h = w.el.offsetHeight;
+}
+
 /** Open a window out of an element. quick: it is there at once; without focus the page keeps it. */
 export function openWindow(id: string, from: HTMLElement | null, { focus = true, quick = false } = {}): void {
   const w = wins.get(id);
   if (!w) return;
   const was = w.open && !w.gone;
+  const b = w.also ? wins.get(w.also) : undefined;
   w.from = from;
   w.open = true;
   w.gone = false;
-  w.el.hidden = false;
-  w.w = w.el.offsetWidth;
-  w.h = w.el.offsetHeight;
+  w.given = quick;
+  if (!was) {
+    w.el.style.removeProperty('--win-w');
+    w.el.style.maxBlockSize = '';
+  }
+  size(w);
+  if (b && !b.open) {
+    size(b);
+    // Two at once want the screen: one nobody asked for goes back where it came from.
+    for (const o of wins.values()) if (o.given && o.open && o !== w) close(o);
+  }
   if (!was) {
     // The middle of the room there is, each new one a step down and along: clear of the icons and the page's big word,
     // beside or under them; or of the thing it came from, where there is room.
     const n = [...wins.values()].filter((o) => o.open && !o.inline && o !== w).length;
     const icons = from?.closest('[data-icons]')?.getBoundingClientRect();
     const r = from?.getBoundingClientRect();
-    const beside = icons && innerWidth - icons.right - 40 >= w.w;
-    const word = beside ? from!.closest('section')!.querySelector('.big')!.getBoundingClientRect() : null;
-    const x0 = beside ? icons.right + 24 : 8;
-    const y0 = (icons && !beside ? icons.bottom : hung()) + 14;
+    const aside = icons && innerWidth - icons.right - 40 >= w.w;
+    const word = aside ? from!.closest('section')!.querySelector('.big')!.getBoundingClientRect() : null;
+    const x0 = aside ? icons.right + 24 : 8;
+    // A phone on its side has no room under the icons: over them.
+    const under = icons && !aside && (quick || innerHeight - icons.bottom > 260);
+    let y0 = (under ? icons.bottom : hung()) + 14;
+    // Room for the one that opens with it, this one narrower if it must be.
+    if (b && innerWidth >= 700) {
+      const room = innerWidth - 16 - x0 - GAP - b.w;
+      if (room < w.w) {
+        w.el.style.setProperty('--win-w', `${Math.max(340, room)}px`);
+        size(w);
+      }
+      // Under the page's big word, where there is height for that.
+      if (word && x0 < word.right && innerHeight - word.bottom > 500) y0 = Math.max(y0, word.bottom + 8);
+    }
+    // No taller than the room it has.
+    const tall = innerHeight - y0 - 14;
+    if (w.h > tall && tall > 240) {
+      w.el.style.maxBlockSize = `${tall}px`;
+      size(w);
+    }
     const side = !icons && r && innerWidth > 1000 ? (r.left + r.width / 2 > innerWidth / 2 ? -0.36 : 0.36) : 0;
-    const x1 = innerWidth - w.w - (beside ? 24 : 8);
+    const x1 = innerWidth - w.w - (aside ? 24 : 8);
     const y1 = innerHeight - w.h - 14;
     const left = word && x1 > word.width ? word.left + word.width + 16 : x0;
     w.x = clamp((left + x1) / 2 + side * (x1 - x0) + n * 34, Math.min(x0, x1), Math.max(8, x1));
-    w.y = clamp((icons && !beside ? y0 : (y0 + y1) / 2) + n * 30, y0, Math.max(y0, y1));
+    w.y = clamp((under ? y0 : (y0 + y1) / 2) + n * 30, y0, Math.max(y0, y1));
     w.vx = w.vy = w.tilt = 0;
     w.home = null;
+    if (b && innerWidth >= 700) w.x = x0 + Math.max(0, (innerWidth - 16 - x0 - w.w - GAP - b.w) / 2);
   }
   lamp(w);
   front(w);
   place(w);
   if (w.toy) fit(w.toy);
   if (!was && !quick) grow(w, true);
+  if (b && !b.open) join(b, w);
   if (focus) w.el.focus({ preventScroll: true });
   wake();
+}
+/** The old screen's lines (Screen.astro) keep off a film, or small words in it are hard to read: a hole in them, where it is,
+ *  for as long as it is there. */
+function clear(w: Win): void {
+  const lines = document.querySelector<HTMLElement>('[data-lines]');
+  let was = '';
+  const look = (): void => {
+    let hole = '';
+    if (!w.el.hidden) {
+      const r = w.film!.getBoundingClientRect();
+      const c = r.width * 0.143;
+      const n = (v: number): string => v.toFixed(1);
+      const turn = (dx: number, dy: number): string => `a${n(c)} ${n(c)} 0 0 1 ${n(dx)} ${n(dy)}`;
+      hole = `path(evenodd, "M0 0H${innerWidth}V${innerHeight}H0ZM${n(r.left + c)} ${n(r.top)}H${n(r.right - c)}${turn(c, c)}V${n(r.bottom - c)}${turn(-c, c)}H${n(r.left + c)}${turn(-c, -c)}V${n(r.top + c)}${turn(c, -c)}Z")`;
+      requestAnimationFrame(look);
+    }
+    if (hole !== was) lines?.style.setProperty('clip-path', hole);
+    was = hole;
+  };
+  look();
+}
+/** The second of two, out of the same thing. */
+function join(b: Win, a: Win): void {
+  b.from = a.from;
+  b.open = true;
+  b.gone = false;
+  b.vx = b.vy = b.tilt = 0;
+  b.home = null;
+  beside(a, b, hung() + 14);
+  b.el.style.zIndex = String(++top);
+  place(b);
+  grow(b, true);
+  if (!b.film) return;
+  clear(b);
+  if (slow) return;
+  b.film.currentTime = 0;
+  void b.film.play().catch(() => {});
 }
 function close(w: Win): void {
   if (!w.open) return;
@@ -230,9 +317,12 @@ export function startWindows(): void {
   for (const el of document.querySelectorAll<HTMLElement>('[data-win]')) {
     const inline = 'inline' in el.dataset;
     const c = el.querySelector<HTMLCanvasElement>('canvas');
-    const w: Win = { el, id: el.dataset.win!, inline, x: 0, y: 0, vx: 0, vy: 0, w: 0, h: 0, tilt: 0, open: inline, held: false, gone: false, tx: 0, ty: 0, home: null, toy: c && toy(c, wake), from: null };
+    const w: Win = { el, id: el.dataset.win!, inline, x: 0, y: 0, vx: 0, vy: 0, w: 0, h: 0, tilt: 0, open: inline, held: false, gone: false, tx: 0, ty: 0, home: null, toy: c && toy(c, wake), film: el.querySelector('video'), also: el.dataset.with, given: false, from: null };
     wins.set(w.id, w);
-    el.addEventListener('pointerdown', () => front(w), true);
+    el.addEventListener('pointerdown', () => {
+      w.given = false;
+      front(w);
+    }, true);
     el.querySelector('[data-close]')?.addEventListener('click', () => close(w));
     grip(w);
   }

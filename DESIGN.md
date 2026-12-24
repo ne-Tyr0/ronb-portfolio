@@ -2204,3 +2204,38 @@ Tried and dropped: bright rings round the inside of the bowl. On a pedestal they
 
 Fixed on the way: a project window that a smaller screen had pushed in stayed there when the screen grew again. It now goes back
 to where it was (`home` in `src/scripts/world/windows.ts`).
+
+## A console for Ronsole; Abante Minds, for real (2026-12-24)
+
+The owner asked for a cartridge console in the Lab, after the retro Nintendo ones, that plays through the Ronsole site (not
+the games) when pointed at; and for Abante Minds to open two windows: its own, and a see-through one of the app on a phone.
+Drafted three ways (handheld, top-loading, front-loading) and in three uses of colour. Picked: **the handheld, in colour
+everywhere**.
+
+- **The console** (`components/Handheld.astro`, drawn by `scripts/bench/console.ts`): our own machine, with no Nintendo name,
+  logo or exact shape. It replaces the two empty game cartridges, beside the Lab's title, or over it on an upright phone or
+  tablet. Pointed at, the cartridge goes home and the screen opens from a line on the tour (`scripts/bench/player.ts`). By
+  touch the first tap plays and the second opens. With reduced motion the screen shows a still picture.
+- **The tour** is a recording: `node scripts/ronsole-tour.mjs` films Ronsole's home page again (gameplay blocked) into
+  `public/film/ronsole.mp4`, about 1.7 MB. The camera goes in on each cartridge as it comes alive, and back for the light switch.
+  It is fetched only when the Lab opens.
+- **Its window** (`components/Shelf.astro`): Ronsole's four cartridges in their own shapes, each a link to its game. Pointed at,
+  one comes up and its own moving parts go. Art and wordmark are from the live page (its redesign of the same day); the
+  wordmark is on the console's cartridge only, flat, in the cartridge's violet. On the case it looked "too cartoony" (the
+  owner), so the case has the name small in Space Grotesk bold, one dark ink; the two must not share a lettering (the owner).
+  The RON cut letters were tried on the case first: at that size their N reads as M.
+- **Abante Minds' window** (`components/Quiz.astro`, `scripts/world/quiz.ts`, `data/questions.ts`): the app's own questions, to
+  answer by keypad or keyboard, with a hint; a miss is told what slipped and sees the jumps on a line. It replaces the notes
+  toy and the made-up line; the line is now the one in the owner's case study.
+- **The phone** (`components/Film.astro`): an mp4 cannot be see-through, so the film holds only the phone and is cut to the
+  phone's outline. 32 s, 1.6 MB, from the owner's four videos: an answer, a hint, a miss, a worked example, a level cleared, the
+  7-day streak, the emerald tier, the reward road. Screens with a place name or the exam were left out. Fetched when opened.
+- **Two windows at once** (`windows.ts`): side by side, the first narrower where it must be; on a phone the film lies over it.
+  The window Work opens by itself goes back into its icon, if it was not touched. The old screen's lines keep off the film.
+- The console, the cartridges and Abante Minds' window have their own colours in tokens.css (`--toy-*`, `--am-*`).
+- **The owner's facts** (2026-12-24): each project window has its line, a few sentences on what is behind it, and its facts, from
+  the owner's answers and repositories. No [DRAFT] lines are left. Thwip links to Ronsole and its code. Not linked: ORBIT's
+  repository and Abante Minds' app and code (not answered yet).
+- **ORBIT's toy** is its first mission: pick a launch speed for 400 km above the Earth, let go, and the game's own verdict comes
+  back. The height is drawn larger than it is. It replaces the globe and its made-up satellites.
+- LinkedIn and Instagram hang in the footer. Awards and the CV are left out until they exist, and the form still cannot send.
