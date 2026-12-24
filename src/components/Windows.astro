@@ -17,7 +17,7 @@ const folds = [6, 4, 10];
 <div class="windows" data-windows>
   {
     missions.map((m) => (
-      <Window id={m.id} title={m.name} toy={m.toy} what={`A small toy after ${m.name}. ${m.play}`} size={m.toy ? 'wide' : 'try'} with={m.id === QUIZ ? `${QUIZ}-film` : undefined}>
+      <Window id={m.id} title={m.name} toy={m.toy} what={`A small toy after ${m.after ?? m.name}. ${m.play}`} size={m.toy ? 'wide' : 'try'} with={m.id === QUIZ ? `${QUIZ}-film` : undefined}>
         {m.id === QUIZ && <Quiz slot="live" />}
         <div class="top">
           <p class="line">{m.line}</p>

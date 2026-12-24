@@ -157,7 +157,8 @@ export function openWindow(id: string, from: HTMLElement | null, { focus = true,
   const w = wins.get(id);
   if (!w) return;
   const was = w.open && !w.gone;
-  const b = w.also ? wins.get(w.also) : undefined;
+  // Nobody asked for the first, and on a phone the second would lie over it.
+  const b = w.also && !(quick && innerWidth < 700) ? wins.get(w.also) : undefined;
   w.from = from;
   w.open = true;
   w.gone = false;
@@ -167,11 +168,9 @@ export function openWindow(id: string, from: HTMLElement | null, { focus = true,
     w.el.style.maxBlockSize = '';
   }
   size(w);
-  if (b && !b.open) {
-    size(b);
-    // Two at once want the screen: one nobody asked for goes back where it came from.
-    for (const o of wins.values()) if (o.given && o.open && o !== w) close(o);
-  }
+  if (b && !b.open) size(b);
+  // What nobody asked for, and nobody touched, goes back where it came from.
+  if (!quick) for (const o of wins.values()) if (o.given && o.open && o !== w && o !== b) close(o);
   if (!was) {
     // The middle of the room there is, each new one a step down and along: clear of the icons and the page's big word,
     // beside or under them; or of the thing it came from, where there is room.
@@ -215,7 +214,11 @@ export function openWindow(id: string, from: HTMLElement | null, { focus = true,
   place(w);
   if (w.toy) fit(w.toy);
   if (!was && !quick) grow(w, true);
-  if (b && !b.open) join(b, w);
+  if (b && !b.open) join(b, w, quick);
+  else if (b && !quick) {
+    b.given = false;
+    film(b);
+  }
   if (focus) w.el.focus({ preventScroll: true });
   wake();
 }
@@ -240,22 +243,26 @@ function clear(w: Win): void {
   look();
 }
 /** The second of two, out of the same thing. */
-function join(b: Win, a: Win): void {
+function join(b: Win, a: Win, quick: boolean): void {
   b.from = a.from;
   b.open = true;
   b.gone = false;
+  b.given = quick;
   b.vx = b.vy = b.tilt = 0;
   b.home = null;
   beside(a, b, hung() + 14);
   b.el.style.zIndex = String(++top);
   place(b);
-  grow(b, true);
+  if (!quick) grow(b, true);
   if (!b.film) return;
   clear(b);
-  if (slow) return;
   b.film.currentTime = 0;
-  void b.film.play().catch(() => {});
+  // Nothing moves that nobody asked for: there with the page, it waits to be pointed at.
+  if (!quick) film(b);
 }
+const film = (w: Win): void => {
+  if (w.film?.paused && !slow) void w.film.play().catch(() => {});
+};
 function close(w: Win): void {
   if (!w.open) return;
   const back = w.from;
@@ -324,6 +331,7 @@ export function startWindows(): void {
       front(w);
     }, true);
     el.querySelector('[data-close]')?.addEventListener('click', () => close(w));
+    if (w.film) el.addEventListener('pointerenter', () => film(w));
     grip(w);
   }
   addEventListener('keydown', (e) => {

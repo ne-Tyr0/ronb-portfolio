@@ -1,12 +1,15 @@
 // Mission files: the owner's projects. Owner-supplied facts only; anything missing stays [PLACEHOLDER]
-// (AGENTS.md content rule). From the owner's answers of 2026-12-24 and
-// their own repositories: Thwip's readme, Abante Minds' case study, and ORBIT's proposal and code. The first entry leads the section; Thwip leads because the hero's "Now building" names it.
+// (AGENTS.md content rule). From the owner's answers of 2026-12-24 and their own repositories: Abante Minds' case study,
+// ORBIT's proposal and code, Ronsole's readme. The first entry is open as Work opens. Work is what the owner can explain, the
+// Lab what they play with: so Ronsole the site is here, and Ronsole the console is there. The owner works with Claude Code,
+// and the roles say so (ORBIT's not asked yet).
 export interface Mission {
   id: string; // anchor: #m-<id>
   name: string;
   line: string; // one line: what it is and who it is for
   about: string; // what is behind it, in a few sentences
   toy?: 'swing' | 'orbit'; // the small toy after it in its window (src/scripts/world/toys.ts)
+  after?: string; // what the toy is after, if not the project itself
   play: string; // how to play it
   year: string;
   status: string;
@@ -19,33 +22,15 @@ export interface Mission {
 
 export const missions: Mission[] = [
   {
-    id: 'thwip',
-    name: 'Thwip',
-    line: 'Swing across the city on a web. The trick is letting go.',
-    about: 'One button does everything: it webs a ring to swing from, or pins an enemy to a wall. Each web is a real pendulum, so the speed you carry in is the speed you fly out with. The art and the sound are all made in code, with no asset files.',
-    toy: 'swing',
-    play: 'Hold to swing. Let go to fly.',
-    status: 'Playable, still in development',
-    live: true,
-    role: 'Solo, design and code',
-    stack: 'JavaScript, HTML canvas, Web Audio',
-    outcome: 'Three modes, 20 speedrun maps',
-    year: '2026',
-    links: [
-      { name: 'Play Thwip', href: 'https://ne-tyr0.github.io/ronsole/play/thwip/' },
-      { name: 'See the code', href: 'https://github.com/ne-Tyr0/Thwip' },
-    ],
-  },
-  {
     id: 'abante-minds',
     name: 'Abante Minds',
     line: 'Grade 6 math practice that installs from the browser and works offline.',
-    about: 'Learners preparing for an entrance exam need short practice on a phone, often without a reliable connection. So each topic is a path of small levels, and every answer gets a reply: a drawing when it is right, a hint when you are stuck, the steps when it is wrong. There is no account. Progress stays on the phone.',
+    about: 'Short practice for learners on a phone, often without a reliable connection. Each topic is a path of small levels, and every answer gets a reply: a drawing when it is right, a hint when you are stuck, the steps when it is wrong.',
     play: 'Try a question.',
-    status: 'In beta testing with a first group',
-    role: 'Solo, design and code',
-    stack: 'JavaScript, a service worker for offline use',
-    outcome: '13 topics, from decimals to probability',
+    status: 'In beta with a first group',
+    role: 'Solo, with Claude Code',
+    stack: 'JavaScript, a service worker',
+    outcome: '13 topics, no account needed',
     year: '2026',
   },
   {
@@ -60,5 +45,24 @@ export const missions: Mission[] = [
     stack: 'Python, with Pygame next',
     outcome: 'Four missions: Earth, the Moon, Mars, Venus',
     year: '2026',
+  },
+  {
+    id: 'ronsole-site', // the Lab's console opens a window of its own, 'ronsole'
+    name: 'Ronsole',
+    line: 'A site of small games, each one its own cartridge.',
+    about: 'Every game has its own shape, lettering and colours, and the site around them stays black, white and grey. Adding a game means adding one folder. The toy above is after Thwip, one of the games, where each web is a real pendulum.',
+    toy: 'swing',
+    after: 'Thwip, one of its games',
+    play: 'Hold to swing. Let go to fly.',
+    status: 'Live, still growing',
+    live: true,
+    role: 'Solo, with Claude Code',
+    stack: 'Astro, JavaScript, some React',
+    outcome: 'Thwip has 20 speedrun maps',
+    year: '2026',
+    links: [
+      { name: 'Open Ronsole', href: 'https://ne-tyr0.github.io/ronsole/' },
+      { name: 'See the code', href: 'https://github.com/ne-Tyr0/ronsole' },
+    ],
   },
 ];

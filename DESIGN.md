@@ -2241,3 +2241,14 @@ everywhere**.
 - **ORBIT's toy** is its first mission: pick a launch speed for 400 km above the Earth, let go, and the game's own verdict comes
   back. The height is drawn larger than it is. It replaces the globe and its made-up satellites.
 - LinkedIn and Instagram hang in the footer. Awards and the CV are left out until they exist, and the form still cannot send.
+
+**Work and Lab, told apart (2026-12-24)** (owner: "Wouldn't that mean thwip should be off? Since its just a fun little side project?", then "Update Work").
+
+- Work is what the owner can explain; the Lab is what they play with. So Thwip leaves Work and Ronsole, the site it is part of, comes in; the
+  console in the Lab stays the toy. Order: Abante Minds, ORBIT, Ronsole.
+- Ronsole's icon is the Lab's console as a line drawing: pointed at, its cartridge goes in and its screen lights. Its window keeps the
+  swinging toy, after Thwip, so it is not the Lab's shelf again.
+- The owner works with Claude Code, and the roles say so. ORBIT's says only that it is a team of two, until they answer for it.
+- Abante Minds' window is open as Work opens, with its phone beside it (not on a phone, where it would lie over it). The film waits, still,
+  until it is pointed at or asked for. What opened by itself goes away when another project is opened.
+- No count of games: Ronsole is still growing. Facts are kept short enough that the last row shows at 1440 by 900.
