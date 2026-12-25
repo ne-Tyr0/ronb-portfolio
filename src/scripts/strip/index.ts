@@ -633,6 +633,22 @@ if (guardSvg && plateG && depthG) {
     e.preventDefault();
     answer(false);
   });
+  // Back or forward while it asks, or is about to: No, or it would go on asking over another page.
+  let due = 0;
+  addEventListener('popstate', () => {
+    if (due) {
+      clearTimeout(due);
+      due = 0;
+      busy = false;
+    }
+    answer(false);
+  });
+  const askSoon = (): void => {
+    due = window.setTimeout(() => {
+      due = 0;
+      ask();
+    }, time('--thud-hold') * 2);
+  };
   // Closed some other way (a browser may close it on Esc without asking the page): No.
   askEl?.addEventListener('close', () => {
     if (!asking) return;
@@ -676,7 +692,7 @@ if (guardSvg && plateG && depthG) {
     busy = true;
     void loadCrash().catch(() => void 0);
     const pressIt = (): void => {
-      if (arm) press(killButton, () => setTimeout(ask, time('--thud-hold') * 2));
+      if (arm) press(killButton, askSoon);
       else ask();
     };
     const step = ks === 'open' ? pressIt : arm ? nudgeOpen : () => fly(armed);
@@ -697,8 +713,10 @@ if (guardSvg && plateG && depthG) {
       armed();
     } else if (what === 'press' && ks === 'open') {
       busy = true;
+      // Taken: whatever was clicked meanwhile gives way to the prompt.
+      e.preventDefault();
       void loadCrash().catch(() => void 0);
-      setTimeout(ask, time('--thud-hold') * 2);
+      askSoon();
     }
   });
   // Kill on a page without the arm comes here (?kill): once the intro is over and the arm is ready, the arm swings

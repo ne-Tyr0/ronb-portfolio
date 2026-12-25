@@ -52,15 +52,14 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
     <meta name="twitter:card" content={shareImage ? 'summary_large_image' : 'summary'} />
     <link rel="preload" href={groteskLatin} as="font" type="font/woff2" crossorigin />
     <!--
-      Before first paint: the motion level. Save-Data, a 2G connection or reduced motion give data-motion="still":
-      the arm drawn on demand only, nothing breathing.
+      Before first paint: the motion level. Save-Data or reduced motion, both asked for by the visitor, give
+      data-motion="still": the arm drawn on demand only, nothing breathing. Not the browser's guess at the connection
+      (effectiveType): it falls to 2g for a moment on good ones, and the site then stood frozen for the whole visit.
     -->
     <script is:inline define:vars={{ intro }}>
       const root = document.documentElement;
       const query = new URLSearchParams(location.search);
-      const net = navigator.connection;
-      const lowData = net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''));
-      if (query.get('motion') === 'still' || lowData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (query.get('motion') === 'still' || navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches) {
         root.dataset.motion = 'still';
       }
       // The logo intro (DESIGN.md "Logo intro: Seam"): on every load of the home page with full motion, a

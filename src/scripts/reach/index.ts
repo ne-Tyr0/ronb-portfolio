@@ -170,11 +170,19 @@ export function startReach(layer: SVGSVGElement): void {
   addEventListener('popstate', () => {
     moved++;
     next = null;
+    asks = false;
   });
   /** The page sets off for the section: the blast door takes the trip (src/scripts/views.ts). */
   const travel = (a: HTMLAnchorElement): void => void document.dispatchEvent(new CustomEvent('strip:follow', { detail: a, cancelable: true }));
 
   // ---- Kill: its guard nudged aside, or its armed button pressed. The strip keeps the state and asks.
+  /** The prompt is on its way: a switch clicked while the arm was at Kill is not pressed under it. */
+  let asks = false;
+  const killPressed = (): void => {
+    asks = !document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'press', cancelable: true }));
+    if (asks) next = null;
+  };
+  if (kill) new MutationObserver(() => (asks = false)).observe(kill, { attributes: true, attributeFilter: ['data-state'] });
   let nudgeKill: (() => Push) | null = null;
   let pressKill: (() => Push) | null = null;
   let settleKill = (): void => {};
@@ -236,7 +244,7 @@ export function startReach(layer: SVGSVGElement): void {
         };
       };
       pressKill = (): Push =>
-        pushButton(guard, 0, () => void document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'press' })));
+        pushButton(guard, 0, killPressed);
       // Should the strip not have taken it, the plate falls back.
       settleKill = follow;
     }
@@ -253,7 +261,7 @@ export function startReach(layer: SVGSVGElement): void {
       if (!a && !k) return;
       e.preventDefault();
       e.stopPropagation();
-      if ('door' in root.dataset) return;
+      if ('door' in root.dataset || asks) return;
       if (busy) {
         // Kill only once its cover is open: a double click on the cover is not a press on the button under it.
         if (a || kill?.dataset.state === 'open') next = () => work(a);
@@ -296,7 +304,7 @@ export function startReach(layer: SVGSVGElement): void {
       opened: () => void document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'open' })),
       full: () => {
         thud();
-        if (!a) return void document.dispatchEvent(new CustomEvent('kill:reach', { detail: 'press' }));
+        if (!a) return killPressed();
         if (was !== moved) return;
         light(a.dataset.sec ?? '');
         setTimeout(() => on() && was === moved && travel(a), time('--thud-hold'));

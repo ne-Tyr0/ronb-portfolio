@@ -168,6 +168,8 @@ export function genie(el: HTMLElement, from: Box, to: Mouth, k: number, end: (ou
   let dir = k ? -1 : 1;
   let raf = 0;
   let last = 0;
+  /** How long the frame before took, ms. */
+  let slow = 0;
   let wait = 2;
 
   /** Where a line of it, u along it (0 the near edge, 1 the far one), is by now. */
@@ -239,7 +241,11 @@ export function genie(el: HTMLElement, from: Box, to: Mouth, k: number, end: (ou
   };
   const frame = (now: number): void => {
     // The strips are first painted in the first two frames, which are long: it sets off after them.
-    const dt = wait-- > 0 ? 0 : Math.min(50, now - last);
+    // One slow frame does not make it jump; where they all are slow, it keeps to its time.
+    const took = now - last;
+    const early = wait-- > 0;
+    const dt = early ? 0 : Math.min(took, Math.max(50, slow));
+    slow = early ? 0 : took;
     last = now;
     // It starts at once: out of the thing it is quickest at first.
     k = hold(k + ((dir * dt) / (dir < 0 ? open : shut)) * (dir < 0 ? mix(0.85, 1.75, smooth(k)) : 1));

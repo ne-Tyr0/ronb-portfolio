@@ -2352,3 +2352,11 @@ Found on the live site after the grip went out, and on the way to fixing it.
 - **Turned with a letter held**: the arm kept the old stage's waiting place, off the new one, and stood there. It is forgotten with the stage. The maps of the last four stages are kept, so a phone turned back is ready at once; with a click waiting they are built in bigger slices.
 - **No hitch on the first pull**: how to hold the letters is worked out ahead, a few milliseconds at a time.
 - **The Lab**: a letter let go of quickly lands on the place under the pointer; it used to slide past, since the letter trails the hand.
+
+### Not frozen by a guess, and the prompt has the floor (2026-12-25, not pushed)
+Owner: "fix any bugs, but first my localhost website isn't responding properly".
+
+- **The frozen site.** The page went into still mode (no arm, no motion) whenever the browser put the connection at "2g". That is only its guess, it falls that low for a moment on good connections, on localhost too, and the page then stayed frozen until it was loaded again. Now only what a visitor asks for gives still mode: Save-Data or reduced motion.
+- **Kill asks alone.** On About, a section clicked while the dish was at Kill opened under the prompt; so did Back. A click made meanwhile now gives way to the prompt, and Back or forward is a No.
+- **Slow computers.** The Lab's pieces and Work's windows move by a capped step a frame, so one slow frame does not make them jump. Where every frame is slow they now keep to their time, instead of crawling with no way back shown.
+- **Looked at and left:** of several sections clicked in a hurry from the front page, the first wins, as designed.

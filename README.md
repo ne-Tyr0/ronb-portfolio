@@ -14,7 +14,7 @@ extreme, and the greys between them. No accent colour.
 
 - **Hero.** A robot arm bolted to the left wall, drawn live in ink from the owner's sketch. It follows the
   pointer joint by joint, grips on a click, picks up the SIM card on its bench, and reaches for the links in
-  the header. Arrow keys and Space drive it too. Save-Data, a 2G connection or reduced motion get the arm
+  the header. Arrow keys and Space drive it too. Save-Data or reduced motion get the arm
   drawn once, at rest.
 - **Work, About, and the footer** with the message form.
 

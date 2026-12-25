@@ -43,6 +43,8 @@ export function startHand(hand: HTMLElement, world: HTMLElement): Hand {
   let over = 0;
   let raf = 0;
   let last = 0;
+  /** How long the frame before took, ms. */
+  let slow = 0;
 
   /** Where its piece is, in the hand's px. */
   const spot = (s: Sheet): { x: number; y: number; a: number; k: number } => {
@@ -138,7 +140,10 @@ export function startHand(hand: HTMLElement, world: HTMLElement): Hand {
   }
   function frame(now: number): void {
     raf = 0;
-    const dt = Math.min(33, last ? now - last : 16);
+    // One slow frame does not make it jump; where they all are slow, it keeps to its time.
+    const took = last ? now - last : 16;
+    const dt = Math.min(took, Math.max(33, slow));
+    slow = took;
     last = now;
     let busy = false;
     for (const s of all.values()) {
@@ -151,7 +156,7 @@ export function startHand(hand: HTMLElement, world: HTMLElement): Hand {
       }
     }
     if (busy) raf = requestAnimationFrame(frame);
-    else last = 0;
+    else last = slow = 0;
   }
   function go(s: Sheet, up: boolean): void {
     s.up = up;
