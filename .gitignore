@@ -4,6 +4,8 @@
 # build output
 /dist
 /.astro
+/engine/target
+/engine/models/target
 
 # screenshots are regenerated, never committed
 /design/shots

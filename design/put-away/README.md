@@ -1,0 +1,22 @@
+# Put away
+
+What the owner had taken off the bench draft (/drafts/bench/), kept so any of it can come back.
+
+## 2026-12-25
+
+`bench-before-2026-12-25.tar.gz` is the whole draft as it was just before (page, scripts, engine source, meshes, surfaces, checks, tokens); `bench-before-2026-12-25.png` is how it looked. To bring one thing back, unpack the archive somewhere else and copy its part over: do not unpack it over the working files.
+
+| Taken off | What it was | What it did for the site | Where it is in the archive |
+|---|---|---|---|
+| ORBIT | A globe on a stand with a luggage tag | The third Work project, its facts on the tag | things.ts `globe3`; words in src/data/missions.ts, unchanged |
+| Kill switch | A red button on a black box | Looks only: Kill was not connected here yet | things.ts `extras` |
+| Pyraminx, Megaminx, 7x7, Corner Helicopter 2x2 | Four puzzles before Cael | Cael held each one up | puzzles.ts `puzzle`; layout.js `PUZZLES`, `packCael` |
+| The drink | A can, [your drink] | A placeholder for a favourite thing | things.ts `can3` |
+| Say hello | A stamp, and the letter it stamped | The way to the message form (not connected yet) | things.ts `stamp3`, `letter3`; layout.js `pressed` |
+| Logbook | A leather book that opened | The first entries were still to come | things.ts `book3` |
+| Cael's info pad | A clipboard Cael held up | Who Cael is, and three posts from Ron Archive | things.ts `notes`; words in bench.astro `posts`, `CAEL` |
+| Four robot colourings | Black arm, both silver, and so on | The arm is white now; only Cael's colour changes | paint.ts `ways` |
+
+The engine (Rust) can still stamp and hold puzzles up; nothing asks it to.
+
+The site at large is not changed by any of this: ORBIT, Kill and the message form are all still on the live site.

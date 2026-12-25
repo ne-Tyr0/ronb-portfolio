@@ -8,6 +8,9 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "engine": "node scripts/engine.mjs",
+    "models": "node scripts/models.mjs",
+    "engine-check": "node scripts/engine-check.mjs && node scripts/cael-check.mjs && node scripts/phase-check.mjs",
     "contrast": "node scripts/check-contrast.mjs",
     "shoot": "node scripts/shoot.mjs",
     "audit": "node scripts/audit.mjs",
@@ -17,11 +20,13 @@
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/space-mono": "5.3.1",
-    "astro": "7.4.13"
+    "astro": "7.4.13",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@types/node": "24.19.4",
+    "@types/three": "0.188.0",
     "axe-core": "4.14.1",
     "playwright-core": "1.65.2",
     "typescript": "6.0.3"

@@ -1,0 +1,647 @@
+---
+// Draft: the whole site as one bench in 3D, with the arm, Cael, and the owner's switch to compare Cael's colours by (DESIGN.md
+// "The bench"). Not linked from the site, and kept out of search.
+import Base from '../../layouts/Base.astro';
+import Mark from '../../components/Mark.astro';
+import { url } from '../../lib/url';
+import { missions } from '../../data/missions';
+import { cartridges, ronsole } from '../../data/ronsole';
+import { sheet } from '../../data/profile';
+import { channels } from '../../data/transmit';
+import { COLOURS } from '../../scripts/bench3d/colours';
+
+const by = (id: string) => missions.find((m) => m.id === id)!;
+const facts = (id: string) => {
+  const m = by(id);
+  return [['Status', m.status], ['Role', m.role], ['Made with', m.stack], ['Result', m.outcome]] as [string, string][];
+};
+interface Card { kind: string; tag: string; name: string; line: string; facts?: [string, string][]; link?: { name: string; href: string }; hint: string }
+const AGAIN = 'Tap its screen for the film or the page.';
+const cards: Card[] = [
+  { kind: 'folder', tag: 'Portfolio', name: 'Portfolio', line: 'Four sheets: a personal file, projects, skills, and what Ron is learning.', hint: 'Scroll to spread the papers.' },
+  { kind: 'laptop', tag: 'Work', name: 'Work', line: 'Three projects, a tab each: Abante Minds, ORBIT and Ronsole.', hint: 'Scroll the page, or pick another tab.' },
+  { kind: 'phone', tag: 'Contact', name: 'Contact', line: 'Ways to reach Ron.', hint: 'Touch one to open it.' },
+  { kind: 'console', tag: 'Work', name: 'Ronsole', line: by('ronsole-site').line, facts: facts('ronsole-site'), link: { name: 'Open Ronsole', href: ronsole.href }, hint: AGAIN },
+  { kind: 'card', tag: 'About', name: 'Ron Araneta', line: 'A high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills.', facts: sheet.map((s) => [s.label, s.value] as [string, string]), hint: 'From the bench, drag it to swing it.' },
+  { kind: 'tools', tag: 'About', name: 'Tools', line: 'What Ron works with.', hint: 'It lies under the phone.' },
+];
+const all = [
+  ...cards,
+  { kind: 'cube', tag: 'Cael', name: '3x3', line: 'Cael is a robot, and holds the cube. It can mix the cube up, or solve it.', hint: 'Drag a tile to turn its layer.' },
+] as Card[];
+/** What is set on the things themselves (scripts/bench3d/things.ts). */
+const paper = (kind: string) => { const c = cards.find((x) => x.kind === kind)!; return { name: c.name, line: c.line, facts: c.facts ?? [] }; };
+const about = cards.find((c) => c.kind === 'card')!.line;
+const value = (label: string) => sheet.find((s) => s.label === label)!.value;
+const portfolio = {
+  role: 'BUILDER',
+  line: about,
+  facts: [['Education', value('Education')], ['Mission', value('Long mission')], ['Résumé', '[PLACEHOLDER]'], ['Links', '[PLACEHOLDER]']] as [string, string][],
+  projects: [{ name: 'Abante Minds', line: by('abante-minds').line, facts: facts('abante-minds') }, paper('console')],
+  skills: ['Python', 'HTML and CSS', 'C++', 'Java'],
+  how: 'Still learning all of them. Projects are built with Claude Code.',
+  learning: [['NOW', value('Learning').split(', ').map((s) => s[0]!.toUpperCase() + s.slice(1))], ['SCHOOL', [value('Education')]], ['AWARDS', ['[PLACEHOLDER]']], ['CERTIFICATES', ['[PLACEHOLDER]']]] as [string, string[]][],
+};
+/** The laptop's tabs, the phone's notes, the list under it. */
+const FILM: Record<string, string> = { 'abante-minds': 'abante-minds', 'ronsole-site': 'ronsole' };
+const sites = missions.map((m) => ({
+  id: m.id, name: m.name, status: m.status, line: m.line,
+  // On this page there is no toy to point at.
+  about: m.about.replace('The toy above is after Thwip, one of the games, where each web is a real pendulum.', 'In Thwip, one of the games, each web is a real pendulum.'),
+  facts: [['Role', m.role], ['Made with', m.stack], ['Result', m.outcome]] as [string, string][],
+  links: m.links ?? [],
+  film: FILM[m.id],
+  parts: m.id === 'ronsole-site' ? { name: 'CARTRIDGES', all: cartridges.map((c) => [c.title, c.line] as [string, string]) } : undefined,
+}));
+const reach = [
+  ...channels.map((c) => ({ ...c, who: c.name === 'GitHub' ? 'ne-Tyr0' : c.name === 'Instagram' ? 'ne_tyr0' : 'Ron Araneta', line: c.name === 'GitHub' ? 'The code behind my projects' : c.name === 'Instagram' ? 'Creative posts' : 'Connect with me' })),
+  { name: 'Say hello', who: 'Message form', line: 'Write to me from this site', href: url('#contact') },
+];
+const tools: [string, string[]][] = [['BUILT WITH', ['Claude Code', 'Astro', 'React']], ['LANGUAGES', ['Python', 'HTML and CSS', 'JavaScript', 'C++', 'Java']], ['NEXT', ['Pygame']]];
+const words = { sites, channels: reach, tools, console: paper('console'), card: paper('card'), folder: portfolio };
+---
+
+<Base title="Bench, draft" description="Draft of the bench." noindex>
+  <main id="main" class="stage" data-stage>
+    <canvas data-canvas aria-hidden="true"></canvas>
+    <header>
+      <a class="home" href={url('')} aria-label="Ron Araneta, the site as it is now"><Mark /></a>
+      <p class="label read" data-read aria-live="polite">Setting up the bench</p>
+      <button type="button" class="again" data-again>Play the opening</button>
+    </header>
+    <div class="lede" data-lede>
+      <h1>A high-school builder making software for space science.</h1>
+      <p class="label">Drag to look round. Click things to open them.</p>
+    </div>
+    <p class="label by-hand" aria-hidden="true">Drag to look.<br />Tap to open.</p>
+    <p class="label chip" data-chip hidden></p>
+
+    {/* What is written on the things, as text: for whoever cannot see the picture. */}
+    <div class="said" aria-live="polite">
+      {all.map((c) => (
+        <section data-card={c.kind} aria-label={c.name} hidden>
+          <p>{c.tag}</p>
+          <h2>{c.name}</h2>
+          <p>{c.line}</p>
+          {c.kind === 'folder' && (
+            <>
+              <h3>Personal file</h3>
+              <p>{portfolio.line}</p>
+              <dl>{portfolio.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+              <h3>Projects</h3>
+              {portfolio.projects.map((q) => <><h4>{q.name}</h4><p>{q.line}</p><dl>{q.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>)}
+              <h3>Skills</h3>
+              <ul>{portfolio.skills.map((s) => <li>{s}</li>)}</ul>
+              <p>{portfolio.how}</p>
+              <h3>Learning</h3>
+              <dl>{portfolio.learning.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}</dd>)}</div>)}</dl>
+            </>
+          )}
+          {c.kind === 'laptop' && sites.map((s) => <><h3>{s.name}</h3><p>{s.line} {s.about}</p><dl><div><dt>Status</dt><dd>{s.status}</dd></div>{s.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>)}
+          {c.kind === 'tools' && <dl>{tools.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}</dd>)}</div>)}</dl>}
+          {c.facts && <dl>{c.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        </section>
+      ))}
+    </div>
+
+    <div class="acts" data-acts>
+      <button type="button" class="act" data-back><i aria-hidden="true"></i>Back to the bench</button>
+      {cards.filter((c) => c.link).map((c) => <a class="act full" href={c.link!.href} data-for={c.kind} hidden>{c.link!.name}</a>)}
+      <button type="button" class="act full" data-turn data-for="folder" hidden>Spread them</button>
+      <button type="button" class="act" data-scramble data-for="cube" hidden>Scramble</button>
+      <button type="button" class="act full" data-solve data-for="cube" hidden>Solve</button>
+      <p class="hint"><b data-name></b><span data-hint></span></p>
+    </div>
+
+    <nav class="list" aria-label="On the bench">
+      {cards.map((c) => <button type="button" data-pick={c.kind}>{c.name}</button>)}
+      <button type="button" data-pick="cube">Cael and the 3x3</button>
+    </nav>
+
+    {/* What is on the lit screens, for the keyboard and screen readers. */}
+    <nav class="list" aria-label="Projects" data-for="laptop" hidden>
+      {sites.map((s, i) => <button type="button" data-site={i}>{s.name}</button>)}
+      {sites.flatMap((s) => s.links).map((l) => <a href={l.href} target="_blank" rel="noopener">{l.name}</a>)}
+    </nav>
+    <nav class="list" aria-label="Ways to reach Ron" data-for="phone" hidden>
+      {reach.map((c) => <a href={c.href} target="_blank" rel="noopener">{c.name}</a>)}
+    </nav>
+
+    <button type="button" class="home-view" data-home hidden>Reset view</button>
+
+    <div class="strip" data-strip>
+      <fieldset>
+        <legend class="label">Cael's colour</legend>
+        <div class="set swatches">
+          {COLOURS.map(([name, token], i) => <label title={name}><input type="radio" name="cael" value={i} checked={i === 0} aria-label={name} /><span><i style={`--c: var(${token})`} data-metal={name === 'Silver' || name === 'Bronze' ? '' : undefined}></i></span></label>)}
+        </div>
+      </fieldset>
+    </div>
+    <script type="application/json" data-words is:inline set:html={JSON.stringify({ words, hints: Object.fromEntries(all.map((c) => [c.kind, [c.name, c.hint]])) }).replace(/</g, '\\u003c')} />
+  </main>
+</Base>
+
+<style is:global>
+  :root {
+    --screen-lines: 0.025;
+  }
+</style>
+<style>
+  .stage {
+    /* The things have their own surfaces here, so the old screen's lines are only a hint. */
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--b3-air);
+    color: var(--mono-text);
+    touch-action: none;
+    user-select: none;
+  }
+  canvas {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+  }
+  /* The bench draws the old screen itself (pane.ts): one picture for the browser to show, not two to lay together. */
+  :global(body:has(.stage[data-ready]) .screen) {
+    display: none;
+  }
+  .stage[data-ready] canvas {
+    opacity: 1;
+  }
+  header {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    block-size: var(--bar-h);
+    padding-inline: var(--margin);
+    pointer-events: none;
+  }
+  .home {
+    display: grid;
+    place-items: center start;
+    min-inline-size: var(--touch);
+    min-block-size: var(--touch);
+    color: var(--mono-text);
+    pointer-events: auto;
+  }
+  .read {
+    margin: 0;
+    margin-inline-start: auto;
+    padding: var(--space-1) var(--space-2);
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+  }
+  /* What this is, in the dark over the bench. */
+  .lede {
+    position: absolute;
+    inset-block-start: var(--bar-h);
+    inset-inline-end: var(--margin);
+    max-inline-size: calc(100% - var(--margin) * 2);
+    pointer-events: none;
+    transition: transform var(--dur-slow, 500ms) var(--ease-in-out);
+  }
+  .lede h1 {
+    max-inline-size: 17em;
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-sans);
+    font-size: clamp(1.25rem, 0.85rem + 0.85vw, 2rem);
+    font-weight: var(--weight-display);
+    line-height: var(--lh-head);
+    letter-spacing: var(--track-head);
+    color: var(--mono-text);
+  }
+  .lede p {
+    margin: 0;
+    color: var(--mono-muted);
+  }
+  .stage:is([data-out], [data-with], [data-away]) .lede {
+    transform: translateX(calc(100% + var(--margin) * 2));
+  }
+  .by-hand {
+    position: absolute;
+    /* Over the colours. */
+    inset-block-end: calc(var(--space-3) + var(--touch) + var(--space-4));
+    inset-inline-start: var(--margin);
+    display: none;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+    pointer-events: none;
+    transition: transform 620ms var(--ease-in-out);
+  }
+  .stage:is([data-out], [data-with]) .by-hand {
+    transform: translateY(calc(100% + var(--space-6) * 3));
+  }
+  .chip {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    background: var(--mono-text);
+    color: var(--mono-ground);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  /* Read out, not shown: it is on the things. */
+  .said {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .acts {
+    position: absolute;
+    inset-inline: var(--margin);
+    inset-block-end: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    transform: translateY(calc(100% + var(--space-3) * 2));
+    visibility: hidden;
+    transition: transform 620ms var(--ease-in-out), visibility 0s 620ms;
+  }
+  .stage[data-with] .acts {
+    transform: none;
+    visibility: visible;
+    transition: transform 620ms var(--ease-out) 420ms, visibility 0s;
+  }
+  .act {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.6em;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-5);
+    border: var(--border-strong);
+    border-radius: 99rem;
+    background: var(--mono-ground);
+    color: var(--mono-text);
+    font: 600 1rem/1 var(--font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-base) linear, color var(--dur-base) linear;
+  }
+  .act[hidden] {
+    display: none;
+  }
+  .act i {
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    rotate: 45deg;
+  }
+  .act.full {
+    background: var(--mono-text);
+    color: var(--mono-ground);
+  }
+  @media (hover: hover) {
+    .act:hover {
+      background: var(--mono-text);
+      color: var(--mono-ground);
+    }
+    .act.full:hover {
+      background: var(--mono-ground);
+      color: var(--mono-text);
+    }
+  }
+  .act:active {
+    transform: translateY(1px);
+  }
+  .act:disabled {
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+    pointer-events: none;
+  }
+  .hint {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7em;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0.8rem var(--space-5);
+    border-radius: 99rem;
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+    font: 500 0.9375rem/1.2 var(--font-sans);
+    white-space: nowrap;
+  }
+  .hint b {
+    font-weight: 600;
+    color: var(--mono-text);
+  }
+  /* Everything on the bench by name, for the keyboard and screen readers. */
+  .list {
+    position: absolute;
+    inset-block-start: var(--bar-h);
+    inset-inline-start: var(--margin);
+    display: flex;
+    gap: var(--space-2);
+    clip-path: inset(50%);
+  }
+  .list[hidden] {
+    display: none;
+  }
+  .list :is(a, button) {
+    min-block-size: var(--touch);
+    padding: 0.8rem var(--space-3);
+    color: var(--mono-text);
+  }
+  .list:focus-within {
+    clip-path: none;
+    background: var(--mono-ground);
+  }
+  .strip {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline: var(--margin);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2) var(--space-5);
+    inline-size: max-content;
+    max-inline-size: calc(100% - var(--margin) * 2);
+    margin-inline-start: auto;
+    transition: transform 620ms var(--ease-in-out);
+  }
+  /* What can be done with the thing takes its place. */
+  .stage:is([data-out], [data-with]) :is(.strip, .home-view) {
+    transform: translateY(calc(100% + var(--space-6) * 3));
+  }
+  .strip fieldset {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .strip legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .home-view {
+    position: absolute;
+    inset-block-end: calc(var(--space-3) + var(--space-6) + var(--touch));
+    inset-inline-end: var(--margin);
+    min-block-size: var(--touch);
+    padding-inline: var(--space-4);
+    border: var(--border-strong);
+    background: var(--mono-ground);
+    color: var(--mono-text);
+    font: 600 0.9375rem/1 var(--font-sans);
+    cursor: pointer;
+    border-radius: 99rem;
+    animation: up 420ms var(--ease-out) both;
+  }
+  .home-view:hover {
+    background: var(--mono-text);
+    color: var(--mono-ground);
+  }
+  @keyframes up {
+    from { clip-path: inset(0 0 100% 0); translate: 0 100%; }
+  }
+  .swatches span {
+    align-items: center;
+    gap: 0;
+  }
+  .swatches i {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border: var(--border);
+    border-radius: 50%;
+    background: var(--c);
+  }
+  .swatches [data-metal] {
+    background: linear-gradient(120deg, var(--c) 25%, var(--b3-white) 48%, var(--c) 70%);
+  }
+  .set {
+    display: flex;
+    overflow: hidden;
+    border: var(--border-strong);
+    border-radius: 99rem;
+    background: var(--mono-ground);
+  }
+  .set label {
+    position: relative;
+    display: block;
+    cursor: pointer;
+  }
+  .set input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .set span {
+    display: flex;
+    align-items: baseline;
+    gap: 0.3em;
+    min-block-size: var(--touch);
+    padding: 0.6rem var(--space-3);
+    font: 500 0.875rem/1.3 var(--font-sans);
+    color: var(--mono-muted);
+    white-space: nowrap;
+  }
+  .set small {
+    font: 400 var(--label-size) / 1 var(--font-mono);
+  }
+  .set input:checked + span {
+    background: var(--mono-text);
+    color: var(--mono-ground);
+  }
+  .set input:focus-visible + span {
+    outline: var(--focus-width) solid var(--mono-text);
+    outline-offset: var(--focus-offset);
+  }
+  .again {
+    min-block-size: var(--touch);
+    border: 0;
+    background: none;
+    color: var(--mono-muted);
+    font: 500 0.875rem/1 var(--font-sans);
+    pointer-events: auto;
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset);
+    cursor: pointer;
+    transition: transform 620ms var(--ease-in-out);
+  }
+  .stage:is([data-out], [data-with]) .again {
+    transform: translateY(calc(var(--bar-h) * -1));
+  }
+  .again:hover {
+    color: var(--mono-text);
+  }
+  @media (width < 48rem) and (height >= 32rem), (width < 35rem), (max-aspect-ratio: 23/25) {
+    /* Beside the arm, in the dark over Cael; how to look round is by the thumb. */
+    .lede {
+      max-inline-size: 11rem;
+    }
+    .lede h1 {
+      margin: 0;
+      font-size: 1.0625rem;
+    }
+    .lede p {
+      display: none;
+    }
+    .by-hand {
+      display: block;
+    }
+    .acts {
+      flex-wrap: wrap;
+      padding-block-end: env(safe-area-inset-bottom);
+    }
+    .hint {
+      order: -1;
+      flex: 0 0 100%;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+    .hint span {
+      padding: 0.6rem var(--space-4);
+      border-radius: 99rem;
+      background: var(--mono-ground);
+      font-size: 0.8125rem;
+    }
+    .hint b {
+      display: none;
+    }
+    .act {
+      flex: 1;
+      justify-content: center;
+      padding-inline: var(--space-3);
+    }
+    .again {
+      display: none;
+    }
+    .set span {
+      padding-inline: var(--space-3);
+    }
+    .swatches span {
+      padding-inline: var(--space-2);
+    }
+  }
+  /* A phone on its side: the thing, its name and its line. */
+  @media (height < 32rem) and (min-aspect-ratio: 23/25) {
+    .lede {
+      inset-block-start: var(--bar-h);
+      max-inline-size: 9.5rem;
+    }
+    .lede h1 {
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+    .lede p,
+    .again,
+    .hint span {
+      display: none;
+    }
+    .set span {
+      padding-inline: var(--space-3);
+    }
+  }
+</style>
+
+<script>
+  import { startBench } from '../../scripts/bench3d';
+  import type { Words } from '../../scripts/bench3d/print';
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+  const $ = <T extends HTMLElement>(q: string): T => stage.querySelector<T>(q)!;
+  const [read, chip] = [$('[data-read]'), $('[data-chip]')];
+  const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string]> };
+  const names: Record<string, string> = { ...Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name])), cael: 'Cael' };
+  const press = (i: number): void => stage.querySelectorAll('[data-site]').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  const card = (kind: string | null): void => {
+    for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;
+    stage.toggleAttribute('data-with', !!kind);
+    if (!kind) return;
+    for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = c.dataset.for !== kind;
+    [$('[data-name]').textContent, $('[data-hint]').textContent] = hints[kind]!;
+  };
+  // Which looks the owner had on last: this is a draft to compare by.
+  const kept = (k: string, or: string): string => sessionStorage.getItem(`bench ${k}`) ?? or;
+  const radios = (n: string): HTMLInputElement[] => [...stage.querySelectorAll<HTMLInputElement>(`[name=${n}]`)];
+  for (const i of radios('cael')) i.checked = i.value === kept('cael', '0');
+  // What the visitor has gone up to, with the arm not busy.
+  let at = 0;
+  let by: string | null = null;
+  const near = (): void => void (read.textContent = by ? `Close up: ${names[by]}` : says[0]!);
+  const says = ['Tracking', 'Reaching for', 'Reaching for', 'Gripping', 'Lifting', 'Bringing', 'Holding', 'Putting back', 'Putting back', 'Letting go of', 'Ready', 'Pressing', 'Pressing', 'Putting back'];
+  addEventListener('pointermove', (e) => (chip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`));
+  startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
+    ready: () => (stage.dataset.ready = ''),
+    state(phase, kind, took) {
+      const name = kind ? ` ${names[kind]}` : '';
+      at = phase;
+      read.textContent = `${says[phase]}${phase && phase !== 10 && phase < 11 ? name : ''}${phase === 6 && took ? `, ${took.toFixed(1)} s` : ''}`;
+      if (!phase) near();
+      stage.toggleAttribute('data-out', phase >= 4 && phase <= 7);
+      if (phase) chip.hidden = true;
+    },
+    focus(kind) {
+      card(kind);
+      by = kind;
+      if (!at) near();
+      chip.hidden = true;
+      if (kind) $('[data-home]').hidden = true;
+    },
+    away(on) {
+      $('[data-home]').hidden = !on;
+      stage.toggleAttribute('data-away', on);
+    },
+    folder(i, of) {
+      $('[data-turn]').textContent = i >= of - 1 ? 'Stack them again' : i ? 'Next papers' : 'Spread them';
+      $('[data-hint]').textContent = i >= of - 1 ? 'That is all of them.' : matchMedia('(hover: none)').matches ? 'Swipe up to spread the papers.' : 'Scroll to spread the papers.';
+    },
+    site: press,
+    cube(c) {
+      const busy = c.mode !== 'yours';
+      if (stage.querySelector<HTMLElement>('[data-card=cube]')!.hidden) return;
+      $('[data-hint]').textContent = c.mode === 'yours' && c.solved ? 'Solved. Drag a tile to turn its layer.' : c.mode === 'yours' ? 'Drag a tile to turn its layer.' : c.mode === 'thinking' ? 'Cael is working it out' : busy ? `Cael is ${c.mode} it, turn ${Math.min(c.step + 1, c.total)} of ${c.total}` : '';
+      $<HTMLButtonElement>('[data-scramble]').disabled = busy;
+      $<HTMLButtonElement>('[data-solve]').disabled = busy || c.solved;
+    },
+    over(kind) {
+      chip.hidden = !kind || matchMedia('(hover: none)').matches;
+      if (kind) chip.textContent = names[kind]!;
+    },
+  }, { paint: Number(kept('cael', '0')), words }).then(
+    (b) => {
+      stage.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('[data-back]')) b.back();
+        else if (t.closest('[data-again]')) b.opening();
+        else if (t.closest('[data-home]')) b.home();
+        else if (t.closest('[data-turn]')) b.turn(1);
+        else if (t.closest('[data-site]')) b.site(Number(t.closest<HTMLElement>('[data-site]')!.dataset.site));
+        else if (t.closest('[data-scramble]')) b.scramble();
+        else if (t.closest('[data-solve]')) b.solve();
+        const p = t.closest<HTMLElement>('[data-pick]');
+        if (p) b.pick(p.dataset.pick!);
+      });
+      for (const i of radios('cael')) i.addEventListener('change', () => {
+        sessionStorage.setItem('bench cael', i.value);
+        if (!at && !by) read.textContent = `Cael in ${i.getAttribute('aria-label')!.toLowerCase()}`;
+        b.paint(Number(i.value));
+      });
+    },
+    (err) => {
+      read.textContent = 'This browser cannot draw the bench';
+      console.error(err);
+    },
+  );
+</script>

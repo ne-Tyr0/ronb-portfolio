@@ -1,0 +1,58 @@
+// How the things that open by themselves move, as plain numbers: the page draws by them (opens.ts) and the phasing test
+// (scripts/phase-check.mjs) asks the same ones. Each is a place and a turn for how far along it is, 0 (at rest) to 1.
+import { CLOTH, LAYOUTS, laid, mul, shown, THINGS, tip, turned } from './layout.js';
+
+/** @param {number} x */
+const unit = (x) => Math.max(0, Math.min(1, x));
+/** @param {number} t */
+const soft = (t) => { const x = unit(t); return x * x * x * (x * (6 * x - 15) + 10); };
+/** @param {number} a @param {number} b @param {number} k */
+const mix = (a, b, k) => a + (b - a) * k;
+/** @param {number[]} a @param {number[]} b @param {number} k @returns {number[]} */
+const slerp = (a, b, k) => {
+  let d = a.reduce((s, v, i) => s + v * (b[i] ?? 0), 0);
+  const s = d < 0 ? -1 : 1;
+  d = Math.min(1, d * s);
+  const t = Math.acos(d);
+  const [u, w] = t < 1e-4 ? [1 - k, k] : [Math.sin((1 - k) * t) / Math.sin(t), Math.sin(k * t) / Math.sin(t)];
+  return a.map((v, i) => v * u + (b[i] ?? 0) * w * s);
+};
+/** @typedef {'wide'|'tall'} Which @typedef {{ p: number[], q: number[] }} Pose */
+/** @param {Which} which @param {string} kind */
+const at = (which, kind) => /** @type {import('./layout.js').Place} */ (LAYOUTS[which].stay.find((p) => p.kind === kind));
+
+/** The laptop's lid turns on its near edge, so it opens to whoever stands behind the bench: how far, in degrees; where the
+ * hinge is in the laptop's own place; the lid's own thickness and how far it runs past the hinge. */
+export const LID = { open: 118, y: 0.295, z: 2.21, thick: 0.125, past: 0.06 };
+/** The screen on the lid's inner side: across, down, its middle from the hinge. A 14 inch 16:10. */
+export const SCREEN = { w: 6.03, h: 3.77, z: -2.455 };
+/** @param {number} t radians */
+export const lid = (t) => (soft(t) * LID.open * Math.PI) / 180;
+
+/** The folder slips off the laptop: up a little, over, and down flat beside it. @param {Which} which @param {number} t @returns {Pose} */
+export function slid(which, t) {
+  const f = at(which, 'folder');
+  const b = LAYOUTS[which].slid;
+  const k = soft((t - 0.04) / 0.72);
+  const a = tip(f) * (1 - soft(t / 0.55));
+  const up = b.lift * soft(t / 0.3) * (1 - soft((t - 0.64) / 0.36));
+  const half = (THINGS.folder.size[0] ?? 0) / 2;
+  return { p: [mix(f.x, b.x, k), CLOTH + half * Math.sin(a) + up, mix(f.z, b.z, k)], q: mul(turned(mix(f.turn, b.turn, k)), [0, 0, -Math.sin(a / 2), Math.cos(a / 2)]) };
+}
+/** Up to the visitor's eyes: off the mat at once, then over and round. @param {Which} which @param {Pose} from @param {number} t @returns {Pose} */
+function lifted(which, from, t) {
+  const to = shown(LAYOUTS[which].show);
+  const [k, up] = [soft(t), 1 - (1 - soft(t * 1.12)) ** 1.35];
+  return { p: from.p.map((v, i) => mix(v, to.p[i] ?? 0, i === 1 ? up : k)), q: slerp(from.q, to.q, soft((t - 0.08) / 0.92)) };
+}
+/** The phone: up to be read (t), or out of the list's way (off). @param {Which} which @param {number} t @param {number} off @returns {Pose} */
+export function phone(which, t, off) {
+  const f = at(which, 'phone');
+  const rest = laid(f);
+  if (off <= 0) return lifted(which, rest, t);
+  const b = LAYOUTS[which].off;
+  const k = soft((off - 0.08) / 0.84);
+  return { p: [mix(f.x, b.x, k), mix(rest.p[1] ?? 0, CLOTH, k) + 0.4 * Math.sin(Math.PI * unit(off)) ** 1.5, mix(f.z, b.z, k)], q: turned(mix(f.turn, b.turn, k)) };
+}
+/** The list under it. @param {Which} which @param {number} t @returns {Pose} */
+export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t);

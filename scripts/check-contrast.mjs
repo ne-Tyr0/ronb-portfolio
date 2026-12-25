@@ -5,8 +5,8 @@ import { parsePrimitives, contrast, hex, inGamut } from '../src/lib/oklch.mjs';
 
 const css = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const tokens = parsePrimitives(css);
-// The nav strip's red lamp and the crash screen's blue, which are not mono-* primitives.
-for (const m of css.matchAll(/--((?:signal|crash)[\w-]*):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
+// The nav strip's red lamp, the crash screen's blue and the bench draft's colours, which are not mono-* primitives.
+for (const m of css.matchAll(/--((?:signal|crash|b3)[\w-]*):\s*oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)\)/g)) {
   tokens[m[1]] = { L: +m[2], C: +m[3], H: +m[4] };
 }
 const ratio = (a, b) => contrast(tokens[a], tokens[b]);
@@ -23,6 +23,9 @@ const pairs = [
   ['signal', 'signal-off', 3, 'the kill lamp lit, against it unlit (non-text)'],
   ['mono-text', 'mono-rule', 3, 'a section lamp lit, against it unlit (non-text)'],
   ['mono-text', 'crash-blue', 4.5, 'text on the crash screen and the band of the kill prompt'],
+  ['b3-black', 'b3-leaf', 4.5, 'words on the bench draft\'s paper'],
+  ['b3-black', 'b3-paint', 4.5, 'words on the bench draft\'s pass'],
+  ['b3-black', 'b3-tag', 4.5, 'a machine\'s small notes in the bench draft'],
   ['crash-soft', 'crash-blue', 4.5, 'secondary text on the crash screen and the band of the kill prompt'],
 ];
 

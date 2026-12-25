@@ -140,6 +140,50 @@
   --ask-dim: oklch(0 0 0 / 0.62);     /* the page behind it */
   --ask-wait: 120ms;                  /* the page dims first, the prompt comes up this much later */
 
+  /* The bench (DESIGN.md "The bench", src/scripts/bench3d): what its things are made of. Dark metal and white paint; the
+     mat keeps the Lab's blue, and only the projects bring colours of their own (--toy-*). */
+  --b3-air: oklch(0.175 0.002 270);     /* where the felt goes out of sight */
+  --b3-felt: oklch(0.45 0.004 265);     /* the felt, under its own photograph */
+  --b3-white: oklch(0.86 0.003 90);     /* the robots: cast shells, painted */
+  --b3-silver: oklch(0.78 0.008 260);   /* or bare metal */
+  --b3-satin: oklch(0.27 0.005 265);    /* or black */
+  --b3-blue: oklch(0.44 0.115 258);     /* Cael's other coats: the mat's blue, */
+  --b3-sage: oklch(0.62 0.045 155);     /* and quiet ones for window light */
+  --b3-sand: oklch(0.79 0.045 80);
+  --b3-clay: oklch(0.56 0.115 40);
+  --b3-bronze: oklch(0.7 0.075 65);     /* bare metal, warm */
+  --b3-gun: oklch(0.47 0.007 260);      /* the laptop's grey metal */
+  --b3-wood: oklch(0.47 0.085 48);      /* a coaster */
+  --b3-coffee: oklch(0.27 0.055 48);
+  --b3-latte: oklch(0.55 0.085 58);
+  --b3-milk: oklch(0.87 0.045 76);
+  --b3-board: oklch(0.42 0.09 155);     /* a circuit board */
+  --b3-stick-green: oklch(0.74 0.19 130); /* two stickers' own */
+  --b3-stick-red: oklch(0.55 0.21 27);
+  --b3-dark: oklch(0.29 0.006 265);     /* their joints */
+  --b3-grey: oklch(0.55 0.005 260);
+  --b3-rubber: oklch(0.19 0.001 260);
+  --b3-glass: oklch(0.1 0.004 270);
+  --b3-glow: oklch(0.98 0.01 250);      /* Cael's light */
+  --b3-cord: oklch(0.47 0.11 257);      /* the cable that shows */
+  --b3-paint: oklch(0.93 0.004 90);
+  --b3-black: oklch(0.24 0.003 260);    /* housings and rubber */
+  --b3-steel: oklch(0.82 0.004 250);    /* pins, bolts, rods */
+  --b3-mat: oklch(0.275 0.082 260);
+  --b3-leaf: oklch(0.9 0.02 90);        /* paper */
+  --b3-tag: oklch(0.85 0.13 92);         /* a machine's small warning notes */
+  --b3-key: oklch(0.95 0.038 74);       /* the afternoon through the window */
+  --b3-fill: oklch(0.86 0.02 255);      /* what comes in from the room */
+  --b3-warm: oklch(0.72 0.13 55);       /* a lamp somewhere in it */
+  /* The puzzles' plastics. */
+  --cube-white: oklch(0.94 0.003 90);
+  --cube-yellow: oklch(0.87 0.17 98);
+  --cube-red: oklch(0.52 0.2 25);
+  --cube-orange: oklch(0.69 0.18 48);
+  --cube-blue: oklch(0.47 0.17 260);
+  --cube-green: oklch(0.6 0.17 148);
+  --cube-body: oklch(0.2 0.002 260);
+
   /* The old screen (DESIGN.md "Old screen", src/components/Screen.astro): how dark its lines are, its grain, the light
      on its glass, how dark its rim is; and how far the colours of what is drawn in light sit apart. */
   --screen-lines: 0.18;

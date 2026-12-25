@@ -1,0 +1,20 @@
+# The two robots' parts, sculpted as solids (DESIGN.md "The bench"): rounded shapes joined and cut, turned into light
+# meshes with their shade worked out. Run by `npm run models`, which writes src/scripts/bench3d/robots.bin; that file is
+# committed, so the site's own build needs no Rust. No crates, so nothing to download.
+[package]
+name = "models"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

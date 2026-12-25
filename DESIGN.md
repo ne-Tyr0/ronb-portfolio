@@ -2344,7 +2344,7 @@ Owner: remove the box when clicking; the O's shaded middle; the arm goes through
 - **The middle.** The hollow the O leaves is hatched as a ring, its middle clear; the pointer's cross is not drawn while the arm is at a letter; in the Lab bare mat shows through the O.
 - **The box.** The corner marks round the spot clicked are gone, on every click. So are the phone's tap highlight on the hero and the outline round a section's title as it opens.
 
-### Clear of the name, and always home (2026-12-25, not pushed)
+### Clear of the name, and always home (2026-12-25, pushed 6bdd6b4)
 Found on the live site after the grip went out, and on the way to fixing it.
 
 - **A held letter hung in ARANETA**, white on white, when the pointer stayed low or the arm came to rest. With a letter in it the claw now goes by a stricter map (`Field.only`): only the places where the letter's real outline is over the name. Left alone it does not park; it waits over the name, off the words, Say hello and the switches as far as the stage has room.
@@ -2353,10 +2353,79 @@ Found on the live site after the grip went out, and on the way to fixing it.
 - **No hitch on the first pull**: how to hold the letters is worked out ahead, a few milliseconds at a time.
 - **The Lab**: a letter let go of quickly lands on the place under the pointer; it used to slide past, since the letter trails the hand.
 
-### Not frozen by a guess, and the prompt has the floor (2026-12-25, not pushed)
+### Not frozen by a guess, and the prompt has the floor (2026-12-25, pushed a1bbe82)
 Owner: "fix any bugs, but first my localhost website isn't responding properly".
 
 - **The frozen site.** The page went into still mode (no arm, no motion) whenever the browser put the connection at "2g". That is only its guess, it falls that low for a moment on good connections, on localhost too, and the page then stayed frozen until it was loaded again. Now only what a visitor asks for gives still mode: Save-Data or reduced motion.
 - **Kill asks alone.** On About, a section clicked while the dish was at Kill opened under the prompt; so did Back. A click made meanwhile now gives way to the prompt, and Back or forward is a No.
 - **Slow computers.** The Lab's pieces and Work's windows move by a capped step a frame, so one slow frame does not make them jump. Where every frame is slow they now keep to their time, instead of crawling with no way back shown.
 - **Looked at and left:** of several sections clicked in a hurry from the front page, the first wins, as designed.
+
+## The bench (2026-12-25, draft)
+Owner: "I am content with the current portfolio. But I want to take it up 1000 notches", with the current site and rmikaella.vercel.app as the two references; then "rebuild/use Rust for a faster site". Draft at /drafts/bench/.
+
+- **Picked by the owner.** The whole site becomes one 3D bench with the arm bolted to it, the bar still jumping to Work, Lab and About. It opens as the ink sketch and turns real. All three ways of bringing things to be tried: A the arm in about 2.5 s, B the arm in about 6 s, C by itself in about 1 s. Placeholders for the owner's own things. three.js may be installed; Rust runs the motion.
+- **What the reference teaches.** One real place instead of pages; things a person owns, seen from above, each a section; a way back that is always in the same spot; its own arrangement on a phone. Where it is weak: about 6.7 MB, and a black bar for 12 seconds and more on this computer. Ours has what it has not: a machine that does the handing over, and an opening worth watching.
+- **The engine** (`engine/`, Rust, no dependencies; `npm run engine` builds `src/scripts/bench3d/engine.wasm`, which is committed, as the site's own build has no Rust). Six joints solved in closed form, so the claw lands exactly; straight lines where it takes and lays; a thing goes with the claw, never on its own. About 2 millionths of a second a frame. Rust does not make the page load or draw faster by itself; it makes the motion exact and next to free. `npm run engine-check` runs every thing, both layouts, all three ways, against the same file the page loads: it holds without slipping, touches nothing, lays back in place.
+- **Held from the top.** Flat things hang from the claw by their far end, so nothing crosses them; the first try took them from below and the forearm hid them. Standing things lean back to show their front. The rest of the bench goes dark by height, so the words beside a thing read.
+- **The mat** has each thing's place drawn on it: lift one and its drawing stays.
+- **Drawn, then real** (`ink.ts`): only for the opening the picture is made of the real one, which way each surface faces, and how far it is; lines are drawn where those change, hatching where the light falls off. The lamp comes on and the real spreads from under it. After that the scene is drawn straight to the page.
+- **Speed.** Parts that never move apart are fused (`fuse`), the shadow map is 1024 (its size was half of every frame), every shader is ready before the opening, nothing is drawn while nothing moves, and a slow computer gets a softer picture instead of a slower one. The built page: first picture about 2 s on a first visit here, 60 frames a second, about 325 kB packed. All surfaces are drawn by code; no models or pictures are loaded but the two films' stills.
+- **Open.** Which way of bringing; the owner's things (list in PROGRESS.md). Then: the bar and the blast door on it, Kill, the message form, the letters' secret, a sling that hangs, what a browser without WebGL and still mode get.
+
+### Two robots, one homelab (2026-12-25, same draft)
+Owner, with ten reference pictures: "Two robots, one is the arm the other is Cael"; a pace "in between quick and heavy"; free to look round as on rmikaella's site; a real six-axis arm and a Cael that look "really good, not humanistic"; smooth, premium, wires neatly shown; no orange; a bigger blueprint mat with no outlines on it; a homelab; twisty puzzles. RON ARANETA off for now. This replaces the three ways (A, B, C), the name plate and the outlines above.
+
+- **Picked by the owner.** Cael is a bench partner: it watches what you point at and the arm at work, fiddles with a cube when nothing happens, and tells who it is when clicked. Upper body only, a smooth head with a dark glass front. Colours and room on switches, to compare: white arm and silver Cael (first), black and silver, both silver, both white; dark lab or light studio. The homelab: rack, monitors on arms, electronics corner, 3D printer. Puzzles, the owner to finalise: 3x3, Pyraminx, Megaminx, 7x7, YuXin Corner Helicopter 2x2.
+- **The robots are sculpted, not modelled** (`engine/models`, Rust; `npm run models` writes `robots.bin`): solids given as distances, so every joint, seam and window has a soft edge the light runs along, and how shut in each spot is comes with it. 41 parts, 150,000 triangles, 870 kB packed. No maker's shape or logo is copied.
+- **One pace.** A thing is in front of you 3.4 to 4.3 s after the click and back in 2.5 s.
+- **Cael really solves.** A two-phase solver in Rust, on its own thread: 60 scrambles out of 60, 20.6 turns on average, about 30 s to turn. Its hands take each face, hand the cube over when they must, and one always has it. Turn a layer by hand and Cael solves from there.
+- **The camera is the visitor's** (`OrbitControls`, the reference's gentle glide): drag, zoom, move along; Reset view and a double click go back. Picking something flies to it; putting it back returns to the visitor's own view.
+- **Everything still comes from somewhere.** New paint rises over a robot from the bench up; a room's lamps go down before the other's come up; the opening is white ink on black, or black ink on white in the studio.
+- **Speed, measured on this laptop's built-in graphics.** The first build ran at 20 pictures a second. Shadows are thrown by one plain shape for each part that moves as one (227 draws to 44, `shade.ts`); plain colours share a mesh (`fuse`); points are shared (`weld`); floor, bench and mat are drawn last, so what is covered costs nothing; cables and poses are worked out only when something moved. Now 47 to 60 a second at 1600 by 900; at full HD the arm's first trip is still about 33, the rest about 50. Where the computer cannot keep up the picture is a little softer while it moves and sharp again once it rests.
+- **Checks.** `npm run engine-check` runs the arm (nothing touched on the way, in either layout) and Cael (solves, holds, reaches). Looked at from 360 to 2560 across, sideways, in both rooms and in still mode.
+- **Open.** The owner finalises the puzzles, the colours and the room. Then the owner's own things, and the rest of the site on the bench as listed above.
+
+### On dark felt, by a window (2026-12-25, same draft)
+Owner, with three pictures of arms: "dont put a table", take away the monitors, keyboard, 3D printer and the rest of the homelab, study rmikaella.vercel.app closely (its feel, its details, its surroundings), "the six-axis arm is not behaving as a six axis arm and only follows the mouse when Im up top", "the graphics are also mid". This replaces the table, the homelab, the two rooms and the floating panel above.
+
+- **Picked by the owner.** The arm is a mix of all three pictures: a heavy white cast body on a toothed base, a big curved reach with black hoses in clips, an open wrist of thin cables, a dark three-finger hand. It reaches for the pointer and turns to face it from any side. An endless dark felt ground. Cael, the puzzles and the owner's things stay, close together. The blue mat is real cloth. Free photographed surfaces may be downloaded (all CC0; src/assets/bench/SOURCES.md). The first view is low and close. From the reference's feel: smooth flow, words on the things themselves, things to touch, handmade details, light and shadow.
+- **What makes the reference look real**, taken as method, never as code or pictures: a long lens, one plane of felt into the dark, warm window light from behind the side, soft shadows that darken where things touch, photographed surfaces, few things seen close.
+- **Why it did not behave as six axes**: the pointer was only followed where it met the table, so from low down it was nowhere. Now the pointer is a point in the room at the arm's own depth, and all six joints are solved for a hand that reaches it and looks at it: the heavy joints set off first, the wrist settles last.
+- **Read it on the thing.** No panel. The console and the phone play their film, then a page comes up on their own screen; the globe's facts are on its luggage tag, Cael's posts on a clipboard, the logbook opens, SAY HELLO stamps a letter. The same words are on the page as text for screen readers.
+- **The pass can be swung.** Card and sling are a rope of points in Rust (engine/src/sling.rs): taken by the card or anywhere on the loop, heavy and damped, back in its place 2 s after it is let go.
+- **Speed.** 53 to 60 pictures a second at 1600 by 900 on this laptop's built-in graphics (the first build of this scene: 44, and much softer), 59 to 60 at full HD after the first trip, softer while it moves. How: one mesh and one material for each robot, all contact shades in one draw, soft shadows from points worked out before, the old-screen texture drawn by the bench instead of laid over it, a held screen drawn only when its film has a new picture and then fully sharp.
+- **Memory.** On a computer short of it, frames stopped for 2 to 3 s with nothing working: the graphics share the computer's memory. The page's own copy of each print goes once the graphics have it, the opening's surfaces are half as large, the biggest prints smaller; the worst gap is now under 0.1 s.
+- **Two faults the checks now catch.** The open logbook went through the stamp; and an empty hand going straight in or out could turn half round in one picture (axis 6 at 188 rad/s). Which way up it goes in is settled before it sets off; engine-check fails on any joint over 12 rad/s and on a cover that meets anything.
+- **Loading.** First picture about 3 s here, built. The opening and the page share one set of shaders; everything is drawn once, unseen, before the opening starts.
+- **Open.** The owner's things (list in PROGRESS.md), robot colours, the final five puzzles. Then the rest of the site on the bench: the bar, blast door, Kill, the message form, the letters' secret, what a browser without WebGL gets.
+
+### Fewer things, a white arm, Cael in eight colours (2026-12-25, same draft)
+Owner: take off ORBIT, the kill switch, every puzzle but the 3x3, the drink, Say hello, the logbook and Cael's info pad, "also take note of what is being removed"; "I also prefer the robot arm in both white and prefer to see more color suggestions for Cael".
+
+- **What stays.** The arm, Cael with the 3x3, Ronsole, Abante Minds, the pass on its sling, the mat, a pencil, one sticker to come. All that came off is listed, with where to find it, in design/put-away/README.md, beside a copy of the draft as it was.
+- **Closer together.** The mat is smaller and the robots stand nearer, so what is left is larger in the picture and the felt round it is quiet. Clicking Cael now goes up to the cube in its hands.
+- **Colours.** The arm is always white with grey joints. Cael: White (the default, the pair the owner preferred), Silver, Black, Mat blue, Sage, Sand, Clay, Bronze. Still a switch, for the owner to pick from; src/scripts/bench3d/colours.ts.
+- **Speed.** Mostly 56 to 60 pictures a second at 1600 by 900 with one single stall, 49 to 60 at full HD, now at 0.84 sharpness there while moving (0.59 before).
+- **Open.** Cael's colour. Where ORBIT, Kill, contact and the logbook go once the whole site moves here: they have no place on the bench now.
+
+### A bigger mat, a desk that is lived on (2026-12-26, same draft)
+Owner: "fix phasing problems and make the blueprint desk mat bigger then put the phone and gameboy to the side and try to reverse engineer rmika's portfolio onto the desk mat"; then "include the TUF laptop and its stickers and the ziplock bag and coffee. It also doesn't need to be arranged properly ... just make sure the dimensions are correct".
+
+- **A portfolio in a folder**: four sheets (personal file, projects, skills, learning) under a cover, spread by scrolling. Motion in leaves.js.
+- **Real sizes** (layout.js; a unit is 5 cm): an ASUS TUF A14 31.1 by 22.7 by 1.8 cm; a glass 10 cm high on a 10.5 cm coaster; a zip bag 10 by 15 cm; a folder 28 by 18.5 cm; the phone 7.8 by 16.5 cm; the pass 7.8 by 11.5 cm; the mat 80 by 46 cm.
+- **Stickers.** NVIDIA, OPENAI, ANTHROPIC, SPACEX and NASA were asked for as fan stickers: the names in the site's own cut letters, nobody's logo drawn. With them the owner's own: the TA mark, Ronsole, Abante Minds, ORBIT, THWIP.
+- **Phasing is measured** (`scripts/phase-check.mjs`, part of `npm run engine-check`): the robots' real meshes and every thing on the mat, at every step of what they do, on both layouts. It fails when one is inside another by more than 3 mm.
+
+### Things that open by themselves (2026-12-26, same draft, on the live site as a hidden page)
+Owner: "Interact with rmikaella's entire site and have mine react the same way like the laptop interactions the phone the ID etc. also don't put the folder on top lay it on the side like it's tipping off from the laptop".
+
+- **Picked by the owner.** A mix of both: laptop, folder, phone and pass open by themselves, smooth and quick; the arm still brings Ronsole and Cael keeps the cube. The laptop holds the Work projects in a working browser. The phone is contacts only. On the live site at /drafts/bench/: nothing links to it, and it is kept out of search.
+- **The folder** leans off the laptop's side, its right edge on the mat and its left up on the lid, about five degrees: as steep as a laptop 1.8 cm high allows. Opened, it slips off and lies flat first.
+- **The laptop**: the folder slips off, the lid turns up on the edge nearest the visitor, and the camera goes round behind the bench to face the screen (about 2.4 s). A browser with a tab each for Abante Minds, ORBIT and Ronsole: scroll, tabs, films, links that open. On small screens the page is a narrow one with larger words, as any page is. browser.ts, laptop.ts.
+- **The phone** comes up off a slip of paper and lights on its lock screen: the real date and time, and a note each for GitHub, LinkedIn, Instagram and Say hello. Say hello goes to the site's own message form, which does not send yet. Under the phone lies a list of tools. handset.ts.
+- **One at a time** (opens.ts): nothing sets off until the last thing is back where it lay and the arm's hand is out of the way; changing one's mind halfway turns it round where it is. Where each thing is comes from plain numbers (moves.js) that the page and the phasing test share.
+- **The arm stands aside** while a screen is read, further round than it goes for a pointer; its free hand is kept higher over what lies about.
+- **What was not taken from the reference**: its code, pictures, words, handwriting and people.
+- **Checked** by mouse and by finger at 1920x1080, 1440x900, 768x1024, 844x390 and 390x844: every tab, note and link, opening one thing from another, turning back halfway.
+- **Open.** ORBIT is on the laptop and contact on the phone now; Kill and the logbook still have no place on the bench.

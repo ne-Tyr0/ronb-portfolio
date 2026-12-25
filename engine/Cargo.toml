@@ -1,0 +1,15 @@
+# The bench's machine: how the arm bends, grips, carries and lays down (DESIGN.md "The bench"). No crates, so nothing to
+# download. Built to src/scripts/bench3d/engine.wasm by `npm run engine`; the built file is committed, so the site's own
+# build needs no Rust.
+[package]
+name = "engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
