@@ -10,7 +10,7 @@
     "check": "astro check",
     "engine": "node scripts/engine.mjs",
     "models": "node scripts/models.mjs",
-    "engine-check": "node scripts/engine-check.mjs && node scripts/cael-check.mjs && node scripts/phase-check.mjs",
+    "engine-check": "node scripts/engine-check.mjs && node scripts/cael-check.mjs && node scripts/beads-check.mjs && node scripts/phase-check.mjs",
     "contrast": "node scripts/check-contrast.mjs",
     "shoot": "node scripts/shoot.mjs",
     "audit": "node scripts/audit.mjs",

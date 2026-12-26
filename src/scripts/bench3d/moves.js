@@ -22,10 +22,11 @@ const slerp = (a, b, k) => {
 const at = (which, kind) => /** @type {import('./layout.js').Place} */ (LAYOUTS[which].stay.find((p) => p.kind === kind));
 
 /** The laptop's lid turns on its near edge, so it opens to whoever stands behind the bench: how far, in degrees; where the
- * hinge is in the laptop's own place; the lid's own thickness and how far it runs past the hinge. */
-export const LID = { open: 118, y: 0.295, z: 2.21, thick: 0.125, past: 0.06 };
+ * hinge is in the laptop's own place; the lid's own thickness, how deep it is (it stops short of the back edge, where the vents
+ * are), and how far it runs past the hinge. */
+export const LID = { open: 118, y: 0.295, z: 2.06, thick: 0.125, deep: 4.36, past: 0.03 };
 /** The screen on the lid's inner side: across, down, its middle from the hinge. A 14 inch 16:10. */
-export const SCREEN = { w: 6.03, h: 3.77, z: -2.455 };
+export const SCREEN = { w: 6.03, h: 3.77, z: -2.35 };
 /** @param {number} t radians */
 export const lid = (t) => (soft(t) * LID.open * Math.PI) / 180;
 

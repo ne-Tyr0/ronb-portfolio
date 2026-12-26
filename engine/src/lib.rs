@@ -1,6 +1,7 @@
 //! The bench's machine. The page hands it the bench as it is laid out, the pointer and what was clicked; it gives back the
 //! arm's joints and where each thing is. Numbers go through one buffer, so nothing is copied twice or thrown away.
 pub mod arm;
+pub mod beads;
 pub mod cael;
 pub mod cube;
 pub mod math;
@@ -211,6 +212,50 @@ pub extern "C" fn cael_put() {
 pub extern "C" fn cael_step(dt: f32) {
     cael().step(dt);
     cael().write(&mut io()[THEIRS..]);
+}
+
+// ---- The two jars of beads, with room of their own to write in: the jar, then its beads, seven numbers each.
+const JAR: usize = 64 * 7;
+static mut JARS: [Option<beads::Jar>; 2] = [None, None];
+static mut SEEN: [f32; JAR * 2] = [0.0; JAR * 2];
+#[allow(static_mut_refs)]
+fn jars() -> &'static mut [Option<beads::Jar>; 2] {
+    unsafe { &mut JARS }
+}
+#[allow(static_mut_refs)]
+fn seen() -> &'static mut [f32; JAR * 2] {
+    unsafe { &mut SEEN }
+}
+/// Fills this jar with n beads: how wide it is inside (half), its floor, its stopper, half its foot.
+#[no_mangle]
+pub extern "C" fn jar_setup(i: u32, n: u32, r: f32, floor: f32, top: f32, foot: f32) {
+    let k = (i as usize).min(1);
+    let j = beads::Jar::new((n as usize).min(63), r, floor, top, foot, 77 + i * 31);
+    j.write(&mut seen()[k * JAR..(k + 1) * JAR]);
+    jars()[k] = Some(j);
+}
+#[no_mangle]
+pub extern "C" fn jar_shake(i: u32) {
+    if let Some(j) = &mut jars()[(i as usize).min(1)] {
+        j.shake();
+    }
+}
+/// Whether this one moved.
+#[no_mangle]
+pub extern "C" fn jar_step(i: u32, dt: f32) -> u32 {
+    let k = (i as usize).min(1);
+    match &mut jars()[k] {
+        Some(j) if j.moves => {
+            j.step(dt);
+            j.write(&mut seen()[k * JAR..(k + 1) * JAR]);
+            1
+        }
+        _ => 0,
+    }
+}
+#[no_mangle]
+pub extern "C" fn jar_out(i: u32) -> *const f32 {
+    seen()[(i as usize).min(1) * JAR..].as_ptr()
 }
 
 // ---- The pass on its sling.

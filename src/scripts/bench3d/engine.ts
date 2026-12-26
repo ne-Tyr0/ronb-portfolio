@@ -25,6 +25,17 @@ export interface Engine {
   step(dt: number): void;
   cael: Cael;
   pass: Pass;
+  jars: Jars;
+}
+/** The two jars of beads (engine/src/beads.rs). */
+export interface Jars {
+  /** How many beads; how wide it is inside (half), its floor, its stopper, half its foot. */
+  fill(i: number, n: number, r: number, floor: number, top: number, foot: number): void;
+  shake(i: number): void;
+  /** Whether it moved. */
+  step(i: number, dt: number): boolean;
+  /** The jar, then its beads, from where it stands: three for the place, four for the turn. */
+  out(i: number, n: number): Float32Array;
 }
 /** The pass on its sling (engine/src/sling.rs). */
 export interface Pass {
@@ -81,6 +92,10 @@ interface Raw {
   sling_take(k: number): void;
   sling_pull(x: number, y: number, z: number, rx: number, rz: number): void;
   sling_drop(): void;
+  jar_setup(i: number, n: number, r: number, floor: number, top: number, foot: number): void;
+  jar_shake(i: number): void;
+  jar_step(i: number, dt: number): number;
+  jar_out(i: number): number;
 }
 /** Where Cael's part of the buffer starts (engine/src/lib.rs, THEIRS). */
 const THEIRS = 200;
@@ -154,6 +169,12 @@ export async function engine(): Promise<Engine> {
       take: (k) => x.sling_take(k),
       pull: (a, b, c, u, v) => x.sling_pull(a, b, c, u, v),
       drop: () => x.sling_drop(),
+    },
+    jars: {
+      fill: (...a) => x.jar_setup(...a),
+      shake: (i) => x.jar_shake(i),
+      step: (i, dt) => x.jar_step(i, dt) > 0,
+      out: (i, n) => new Float32Array(x.memory.buffer, x.jar_out(i), (n + 1) * 7),
     },
   };
   const read = (): void => {

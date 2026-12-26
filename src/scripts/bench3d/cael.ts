@@ -1,7 +1,7 @@
 // Cael: its sculpted parts (models.ts) where the engine puts them, its fingers as wide as the engine says, its light.
 import { Group, Mesh, type Object3D, Vector3 } from 'three';
 import { bolts, bone, round } from './arm';
-import { alone, Cord, Loom } from './cords';
+import { alone, Cord, Loom, type Pin } from './cords';
 import { stuff } from './make';
 import type { Models } from './models';
 import type { Coated } from './paint';
@@ -51,7 +51,12 @@ export function buildCael(all: Models, c: Coated, holds: number): Cael3 {
   const nape = [-1, 0, 1].map((i) => new Cord([[chest, i * 0.12, 1.95, -0.3], [chest, i * 0.13, 2.14, -0.44], [chest, i * 0.12, 2.3, -0.46], [head, i * 0.11, 0.18, -0.42], [head, i * 0.1, 0.34, -0.36]], 0.03, i ? dark : blue, 18, 6));
   const back = [-1, 0, 1].map((i) => new Cord([[mount, i * 0.16, 0.9, -0.5], [mount, i * 0.17, 1.2, -0.78], [mount, i * 0.17, 1.75, -0.82], [chest, i * 0.17, 0.0, -0.62], [chest, i * 0.16, 0.34, -0.42]], 0.045, i ? dark : blue, 26, 7));
   const wires = new Loom([...cords, ...nape, ...back]);
-  root.add(wires);
+  // Its own feed: out at the back of the mount, down over the flange, and off across the floor the other way from the arm's.
+  const off = ([[2.6, -3.4], [5.6, -3.6], [10, -5.2], [17, -5.4], [30, -10], [54, -14], [105, -30]] as const).map(([x, z]) => [0.913 * x + 0.407 * z, 0.913 * z - 0.407 * x] as const);
+  const trail = new Loom([-1, 0, 1].map((i) => new Cord([[root, i * 0.2, 0.62, -0.9], [root, i * 0.21, 0.61, -1.3], [root, i * 0.24, 0.42, -1.78], [root, i * 0.27 + 0.03, 0.12, -2.25], [root, i * 0.27 + 0.2, 0.09, -2.9], ...off.map(([x, z]): Pin => [root, x + i * 0.11, 0.09, z + i * 0.27])], i ? 0.085 : 0.072, i ? stuff('--b3-rubber', 0.72) : blue, 280, 8)));
+  trail.castShadow = true;
+  root.add(wires, trail);
+  let first = true;
 
   const line = head.children.find((o) => o.name === 'light') as Mesh;
   line.castShadow = false;
@@ -98,6 +103,8 @@ export function buildCael(all: Models, c: Coated, holds: number): Cael3 {
       hold.forEach((o, i) => pose(o, b, 8 + i));
       fresh();
       wires.lay(root);
+      if (first) trail.lay(root);
+      first = false;
     },
   };
 }

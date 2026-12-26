@@ -169,7 +169,8 @@ export function buildArm(all: Models, c: Coated): Arm3 {
       [upper, 4.35, 1.0, z], [fore, -0.9, 1.75, z * 0.62], [fore, -0.35, 1.75 + Math.abs(i) * 0.02, -0.14 + i * 0.262], [fore, 0.2, 1.4, -0.14 + i * 0.262], [fore, 0.5, 1.39, -0.14 + i * 0.262], [fore, 0.86, 1.36, -0.14 + i * 0.24], [fore, 1.05, 1.06, -0.12 + i * 0.2], [fore, 1.0, 0.98, -0.12 + i * 0.18],
     ], i ? 0.105 : 0.098, i ? rubber : blue, 110, 9);
   });
-  const feeds = [-1, 0, 1].map((i) => new Cord([[root, -2.1, 0.5, i * 0.27], [root, -2.5, 0.44, i * 0.28], [root, -3.2, 0.13, i * 0.3 - 0.1], [root, -4.4, 0.1, i * 0.3 - 0.7], [root, -6.2, 0.1, i * 0.32 - 1.4], [root, -9.5, 0.1, i * 0.32 - 1.2], [root, -15, 0.1, i * 0.32 - 3]], i ? 0.1 : 0.085, i ? rubber : blue, 48, 8));
+  // What feeds it lies on the floor and goes off into the dark, further than anyone can see.
+  const feeds = [-1, 0, 1].map((i) => new Cord([[root, -2.1, 0.5, i * 0.27], [root, -2.5, 0.44, i * 0.28], [root, -3.2, 0.13, i * 0.3 - 0.1], [root, -4.4, 0.1, i * 0.3 - 0.7], [root, -6.2, 0.1, i * 0.32 - 1.4], [root, -9.5, 0.1, i * 0.32 - 1.2], [root, -15, 0.1, i * 0.34 - 2.6], [root, -24, 0.1, i * 0.4 - 6.4], [root, -38, 0.1, i * 0.36 - 9], [root, -62, 0.1, i * 0.42 - 19], [root, -110, 0.1, i * 0.4 - 34]], i ? 0.1 : 0.085, i ? rubber : blue, 300, 8));
   const lines = [-1, 1].flatMap((s) => [-1, 1].map((i) => new Cord([[roll, 3.6, i * 0.1, s * 0.27], [roll, 3.86, i * 0.12, s * 0.45], [roll, 4.2, i * 0.13, s * 0.5], [wrist, 0.12, i * 0.12, s * 0.44], [wrist, 0.36, i * 0.1, s * 0.34], [wrist, 0.44, i * 0.09, s * 0.28]], 0.02, i * s > 0 ? bolt : dark, 26, 6)));
   const [cords, trail] = [new Loom([...hoses, ...lines]), new Loom(feeds)];
   cords.castShadow = trail.castShadow = true;

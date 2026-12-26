@@ -18,39 +18,49 @@ export interface Handset {
   press(x: number, y: number): string | null;
 }
 const [PX, PY] = [780, 1716];
-/** A small sign for each: its own drawing, not the company's. */
-const signs: Record<string, (c: C) => void> = {
-  GitHub(c) {
-    c.beginPath();
-    c.moveTo(-10, -13); c.lineTo(-23, 0); c.lineTo(-10, 13);
-    c.moveTo(10, -13); c.lineTo(23, 0); c.lineTo(10, 13);
-    c.stroke();
+/** Each one's own mark, as its app has it: the tile behind it, and the mark, from the tile's middle (104 across). */
+const mark = (d: string, size: number, k: number) => (c: C): void => {
+  c.scale(k, k);
+  c.translate(-size / 2, -size / 2);
+  c.fill(new Path2D(d));
+};
+const signs: Record<string, { tile: (c: C) => string | CanvasGradient; sign: (c: C) => void }> = {
+  GitHub: {
+    tile: () => css('--social-github'),
+    sign: mark('M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z', 16, 4.5),
   },
-  LinkedIn(c) {
-    c.beginPath();
-    c.arc(-9, -9, 7, 0, 7);
-    c.moveTo(-22, 17);
-    c.quadraticCurveTo(-21, 3, -9, 3);
-    c.quadraticCurveTo(3, 3, 4, 17);
-    c.moveTo(16, -8); c.lineTo(16, 12);
-    c.moveTo(6, 2); c.lineTo(26, 2);
-    c.stroke();
+  LinkedIn: {
+    tile: () => css('--social-linkedin'),
+    sign: mark('M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452z', 24, 3.6),
   },
-  Instagram(c) {
-    c.beginPath();
-    c.roundRect(-20, -20, 40, 40, 11);
-    c.moveTo(9, 0);
-    c.arc(0, 0, 9, 0, 7);
-    c.stroke();
-    c.beginPath();
-    c.arc(12, -12, 2.6, 0, 7);
-    c.fill();
+  Instagram: {
+    tile(c) {
+      // From its lower left: yellow, orange, pink, purple, and blue in the far corner.
+      const g = c.createRadialGradient(-26, 56, 0, -26, 56, 138);
+      [0, 0.24, 0.55, 0.8, 1].forEach((at, i) => g.addColorStop(at, css(`--social-insta-${i + 1}`)));
+      return g;
+    },
+    sign(c) {
+      c.lineWidth = 7;
+      c.beginPath();
+      c.roundRect(-32, -32, 64, 64, 19);
+      c.moveTo(15.5, 0);
+      c.arc(0, 0, 15.5, 0, 7);
+      c.stroke();
+      c.beginPath();
+      c.arc(18.5, -18.5, 4.4, 0, 7);
+      c.fill();
+    },
   },
-  'Say hello'(c) {
-    c.beginPath();
-    c.roundRect(-23, -16, 46, 32, 5);
-    c.moveTo(-21, -13); c.lineTo(0, 4); c.lineTo(21, -13);
-    c.stroke();
+  'Say hello': {
+    tile: () => css('--print-ground'),
+    sign(c) {
+      c.lineWidth = 5.4;
+      c.beginPath();
+      c.roundRect(-31, -22, 62, 44, 7);
+      c.moveTo(-28, -17); c.lineTo(0, 5); c.lineTo(28, -17);
+      c.stroke();
+    },
   },
 };
 export function buildHandset(channels: readonly Channel[], wake: () => void): Handset {
@@ -98,17 +108,16 @@ export function buildHandset(channels: readonly Channel[], wake: () => void): Ha
       c.beginPath();
       c.roundRect(34, r.y, PX - 68, 190, 42);
       c.fill();
-      c.fillStyle = css('--print-ground');
-      c.beginPath();
-      c.roundRect(62, r.y + 43, 104, 104, 26);
-      c.fill();
+      const { tile, sign } = signs[r.name] ?? signs['Say hello']!;
       c.save();
       c.translate(114, r.y + 95);
-      c.scale(1.3, 1.3);
-      c.strokeStyle = c.fillStyle = css('--print-paper');
-      c.lineWidth = 4;
+      c.fillStyle = tile(c);
+      c.beginPath();
+      c.roundRect(-52, -52, 104, 104, 25);
+      c.fill();
+      c.strokeStyle = c.fillStyle = '#fff';
       c.lineCap = c.lineJoin = 'round';
-      signs[r.name]?.(c);
+      sign(c);
       c.restore();
       c.fillStyle = css('--b3-black');
       c.font = sans(43, 700);

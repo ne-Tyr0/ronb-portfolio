@@ -1,6 +1,9 @@
 // Drawn, then real (the owner's pick): the bench opens as the site's ink sketch, drawn on from the arm's side, then the lamp
-// comes on and what is drawn becomes real, outwards from under it. Only while that lasts is the picture made in three passes
-// (the real one, which way each surface faces, and the two put together); after it the scene is drawn straight to the page.
+// comes on and its light goes out over the bench: where it comes the hatching turns to shade, then the shade to the real
+// surface, and the line that was drawn round it sinks in. Nothing on the bench stirs meanwhile, so the picture is made in
+// three passes (the real one, which way each surface faces, and the two put together) of which the first two are drawn once:
+// what is left to do for each picture is next to nothing, and it goes evenly on any computer. After it the scene is drawn
+// straight to the page, dot for dot the same.
 import { DepthTexture, type Camera, type Material, Mesh, MeshNormalMaterial, NearestFilter, OrthographicCamera, type PerspectiveCamera, PlaneGeometry, type Scene, SRGBColorSpace, ShaderMaterial, UnsignedIntType, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
 import { rgb } from '../color';
 import { pane, PANE } from './pane';
@@ -56,10 +59,17 @@ void main() {
   float pen = smoothstep(reach - 0.015, reach + 0.05, drawn);
   vec3 sketch = mix(ground, ink, clamp(line + shade * smoothstep(reach + 0.1, reach + 0.34, drawn), 0.0, 1.0) * pen);
   vec3 col = pic.rgb;
-  float d = length(pos - lamp) + ragged * 5.0;
-  float on = smoothstep(d - 0.05, d + 0.7, lit);
-  float rim = smoothstep(d - 0.5, d + 0.05, lit) * (1.0 - smoothstep(d + 0.1, d + 1.5, lit));
-  gl_FragColor = vec4(mix(sketch, col, on) + rim * vec3(1.0, 0.94, 0.82) * (0.1 + line * 0.5) * step(0.001, lit), 1.0);
+  // How far the light is past here, from its first touch (0) to all there (1): a broad edge, broader the further it is out.
+  float d = length(pos - lamp) + (noise(p * 0.012) - 0.5) * 0.7;
+  float on = max(clamp((lit - d) / (2.3 + d * 0.16), 0.0, 1.0), smoothstep(100.0, 145.0, lit));
+  float body = smoothstep(0.0, 0.5, on), hue = smoothstep(0.28, 0.95, on);
+  // First its shade, as a pencil would lay it, over the hatching; then its own colours.
+  vec3 grey = mix(ground, ink, clamp(tone * 1.06, 0.0, 1.0));
+  vec3 made = mix(mix(sketch, grey, body), col, hue);
+  made = mix(made, ink, line * pen * (1.0 - hue) * body * 0.85);
+  // The light is warm where it has only just come.
+  float warm = smoothstep(0.02, 0.3, on) * (1.0 - smoothstep(0.35, 1.0, on));
+  gl_FragColor = vec4(made + warm * vec3(1.0, 0.78, 0.5) * (0.035 + col * 0.22), 1.0);
   gl_FragColor.rgb = glassy(gl_FragColor.rgb);
 }`;
 
@@ -69,10 +79,11 @@ export interface Ink {
   ready(scene: Scene, camera: PerspectiveCamera): Promise<unknown>;
   /** fresh: something has moved since the last one, so the bench itself is drawn again. */
   draw(scene: Scene, camera: PerspectiveCamera, drawn: number, lit: number, fresh: boolean): void;
-  free(): void;
+  /** Not needed for now: its pictures go, what it has worked out stays. */
+  rest(): void;
 }
 export function sketch(r: WebGLRenderer, lamp: Vector3): Ink {
-  const real = new WebGLRenderTarget(4, 4, { samples: 2, colorSpace: SRGBColorSpace, internalFormat: 'RGBA8' });
+  const real = new WebGLRenderTarget(4, 4, { samples: 4, colorSpace: SRGBColorSpace, internalFormat: 'RGBA8' });
   // Made just as the page itself is (three.js does that for a headset's), so what is made ready for one is ready for both.
   (real as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true;
   const faces = new WebGLRenderTarget(4, 4, { minFilter: NearestFilter, magFilter: NearestFilter, depthTexture: new DepthTexture(4, 4, UnsignedIntType) });
@@ -97,9 +108,11 @@ export function sketch(r: WebGLRenderer, lamp: Vector3): Ink {
     size(w, h) {
       made = false;
       const k = r.getPixelRatio();
-      real.setSize(w * k, h * k);
-      faces.setSize(w * k, h * k);
-      u.size!.value.set(w * k, h * k);
+      // As many dots as the page has, to the dot.
+      const [x, y] = [Math.floor(w * k), Math.floor(h * k)];
+      real.setSize(x, y);
+      faces.setSize(x, y);
+      u.size!.value.set(x, y);
       u.px!.value = k;
     },
     async ready(scene, camera) {
@@ -145,13 +158,10 @@ export function sketch(r: WebGLRenderer, lamp: Vector3): Ink {
       u.lit!.value = lit;
       r.render(page as unknown as Scene, flat);
     },
-    free() {
-      real.dispose();
-      faces.depthTexture?.dispose();
-      faces.dispose();
-      normal.dispose();
-      mat.dispose();
-      page.geometry.dispose();
+    rest() {
+      made = false;
+      real.setSize(4, 4);
+      faces.setSize(4, 4);
     },
   };
 }

@@ -8,11 +8,12 @@ import { buildCael, type Cael3 } from './cael';
 import { alone } from './cords';
 import { type Engine, FREE, HOLD, LOOP, OFFER, WORK, engine } from './engine';
 import { sketch, type Ink } from './ink';
-import { CLOTH, type Kind, laid, LAYOUTS, LOOK, MATS, swing, THINGS } from './layout.js';
-import { buildBrowser } from './browser';
+import { CLOTH, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS } from './layout.js';
+import { buildBrowser, SHUT } from './browser';
 import { desk } from './desk';
 import { buildFolder } from './folder';
 import { buildHandset, buildTools } from './handset';
+import { buildJars } from './jars';
 import { buildLaptop, mount } from './laptop';
 import { desks, OPENS, type Opens } from './opens';
 import { LID, SCREEN } from './moves.js';
@@ -121,10 +122,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
   const tools: Thing3 = { root: buildTools(first.words.tools) };
-  const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
+  const things: Record<Kind, Thing3> = { ...buildThings(wake, first.words), folder, laptop: lap, phone: handset, tools };
   const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root }, still);
   const cube = cube3(0.57);
   const pass = sling(look);
+  const jars = buildJars(e);
   for (const t of Object.values(things)) shades(t.root, 0.04);
   mark('things');
   const hits = new MeshBasicMaterial({ visible: false });
@@ -182,7 +184,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     shades(lying, 0.05);
     alone(lying)();
     for (const o of [arm.root, cael.root]) shades(o, 0.05);
-    set.add(lying, arm.root, cael.root, pass.root);
+    jars.lay(w);
+    set.add(lying, arm.root, cael.root, pass.root, jars.root);
     // What the arm carries, then the laptop and the phone.
     blots = contacts([...l.places, ...l.stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone')].map((p) => {
       const [x, , z] = THINGS[p.kind].size as [number, number, number];
@@ -206,6 +209,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const o = hit(h.on, h.size, h.mid, 'folder');
       o.userData.sheet = h.sheet;
       return o;
+    }));
+    targets.push(...jars.touch.map((j) => {
+      j.on.children.filter((c) => c.userData.what).forEach((c) => j.on.remove(c));
+      const [x, y, z] = LOOSE.jar as [number, number, number];
+      return hit(j.on, [x + 0.1, y + 0.06, z + 0.1], [0, y / 2, 0], j.kind);
     }));
     cael.hold[0]!.add(cube.root);
     const c = cube.half * 2 + 0.04;
@@ -346,6 +354,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const [y, z, t] = [LID.y - SCREEN.z * Math.sin(a), LID.z + SCREEN.z * Math.cos(a), rad(p.turn)];
       return { at: new Vector3(p.x + z * Math.sin(t), CLOTH + y, p.z + z * Math.cos(t)), d: near3(), down: which === 'wide' ? LID.open - 88 : LID.open - 76, side: p.turn + 180, shift: s };
     }
+    if (jars.has(what)) {
+      // Leant in to, a little from over it, with the other one still in the picture.
+      const { x, z } = jars.at(what);
+      return { at: new Vector3(x, 0.62, z), d: fill(1.02, 1.12), down: 21, side: 7, shift: s };
+    }
     const lies = l.stay.find((p) => p.kind === what && what === 'card');
     if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...SEEN[what as Kind]), down: 80, side: lies.turn, shift: s };
     // On a phone on its side, the whole of it would be too small to read: its screen fills the picture instead.
@@ -397,7 +410,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     fog.far = d * 3.3;
     camera.updateProjectionMatrix();
     lens();
-    ink?.size(w, h);
+    if (play >= 0) ink?.size(w, h);
     wake();
   };
   /** As sharp as the screen, up to about two million dots. Where the computer cannot keep up, less so while anything moves:
@@ -459,7 +472,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let focus: string | null = null;
   let held = '';
   /** Not brought by the arm: Cael, who holds the cube, and the pass, which is read where it lies. */
-  const own = (what: string): boolean => what === 'cube' || what === 'card' || OPENS.includes(what);
+  const own = (what: string): boolean => what === 'cube' || what === 'card' || jars.has(what) || OPENS.includes(what);
   /** How many of the page's dots the laptop's screen will be across. */
   const across = (): number => (size.h * SCREEN.w) / (2 * T * near3());
   /** What the arm is to bring once the bench is as it was. */
@@ -484,8 +497,13 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wake();
   };
   const pick = (what: string): void => {
+    if (play >= 0) rate = 4;
     // Going up to Cael is going up to the cube in its hands.
     if (what === 'cael') what = 'cube';
+    if (jars.has(what)) {
+      jars.rattle(what);
+      wake();
+    }
     if (what === focus && own(what)) return;
     if (!own(what)) {
       const i = LAYOUTS[which].places.findIndex((p) => p.kind === what);
@@ -611,14 +629,25 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wake();
   };
 
-  // ---- The opening: drawn, then real.
+  // ---- The opening: drawn, then real (ink.ts). By its own clock, which waits when a picture is late: so it never skips.
   let put1 = 0;
-  const t0 = { at: -1 };
+  /** Seconds into it, or -1; and how fast it goes: a visitor who already picks something does not wait for all of it. */
+  let play = -1;
+  let rate = 1;
+  /** The pen, the pause, the light over the bench, and over what is far behind it. */
+  const [PEN, LAMP, SPREAD, REST] = [1.7, 1.85, 2.9, 0.75];
+  const OVER = LAMP + SPREAD + REST;
+  /** How far the light has come: evenly over the bench, then quicker and quicker into the dark. */
+  const reached = (t: number): number => {
+    const [a, b] = [clamp((t - LAMP) / SPREAD), clamp((t - LAMP - SPREAD) / REST)];
+    return t < LAMP ? -1 : 15.5 * a * (0.55 + 0.45 * a) + 135 * b * b + 5.8 * b;
+  };
   const opening = (): void => {
     if (still) return;
     ink ??= sketch(r, new Vector3(0.6, 0, 1.2));
+    sharp();
     ink.size(size.w, size.h);
-    t0.at = performance.now();
+    [play, rate] = [0, 1];
     wake();
   };
 
@@ -636,10 +665,16 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const frame = (now: number): void => {
     raf = 0;
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
-    if (last && !ink && !calm) pace(now - last);
+    if (last && play < 0 && !calm) pace(now - last);
     last = now;
-    // While it is still only a drawing, nothing on it stirs: it comes to life with the light.
-    const drawing = ink && t0.at >= 0 && now - t0.at < 1950;
+    // Until the light is everywhere nothing on the bench stirs; then it comes to life.
+    if (play >= 0 && begun) play += Math.min(dt, 0.034) * rate;
+    if (play > OVER) {
+      play = -1;
+      dirty = true;
+      window.setTimeout(() => void (play < 0 && ink?.rest()), 900);
+    }
+    const drawing = play >= 0;
     // Cael looks at the claw while the arm works, else at what the visitor points at.
     tip.copy(e.phase !== FREE ? claw() : gaze);
     tip.applyMatrix4(caelBack);
@@ -652,6 +687,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     arm.set(e.joints, e.jaw);
     cael.set(o);
     if (!drawing) moving = follow(dt) || moving;
+    if (!drawing) for (let i = still ? 90 : 1; i; i--) moving = jars.tick(dt) || moving;
     if (coats.tick(still ? 9 : dt)) moving = true;
     shade ||= moving;
     LAYOUTS[which].places.forEach((p, i) => {
@@ -731,9 +767,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     // Held up to be read, with only its film going: as sharp as it gets again.
     calm = moving ? 0 : calm + 1;
     if ((shade && !moving) || (calm === 8 && ease < 1)) dirty = true;
-    if (moving || film || dirty || t0.at >= 0) {
+    if (moving || film || dirty || drawing) {
       clearTimeout(clear);
-      if (!ink) sharp(calm < 8 ? ease : 1);
+      if (!drawing) sharp(calm < 8 ? ease : 1);
       const fresh = dirty;
       dirty = false;
       // Where the computer is slow, shadows are drawn for every other picture while things move: they are soft, and nobody sees.
@@ -741,22 +777,15 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         r.shadowMap.needsUpdate = true;
         shade = false;
       }
-      const t = t0.at >= 0 ? (now - t0.at) / 1000 : 99;
-      if (ink && t < 4.3) {
-        ink.draw(scene, camera, clamp(t / 1.7) * 1.35, t < 1.95 ? 0 : inOut(clamp((t - 1.95) / 2.2)) * 24, moving || fresh);
-      } else {
-        t0.at = -1;
-        ink?.free();
-        ink = null;
-        r.render(scene, camera);
-      }
+      if (ink && drawing) ink.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), moving || fresh);
+      else r.render(scene, camera);
       if (!begun) {
         begun = true;
         mark('first picture');
         say.ready();
       }
     }
-    if (moving || dirty || t0.at >= 0 || e.phase !== FREE || focus === 'laptop' || twist || tugged) raf ||= requestAnimationFrame(frame);
+    if (moving || dirty || drawing || e.phase !== FREE || focus === 'laptop' || twist || tugged) raf ||= requestAnimationFrame(frame);
     else {
       last = 0;
       if (ease < 1) clear = window.setTimeout(() => {
@@ -837,7 +866,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (!on && focus === 'laptop') browser.over(null);
     if (!on && focus === 'phone') handset.over(null);
     const h = on ? null : under();
-    const what = on ? null : h && !(h.what === focus && own(focus) && focus !== 'cube') && !(h.what === 'cael' && focus === 'cube') ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
+    const what = on ? null : h && !(h.what === focus && own(focus) && focus !== 'cube' && !jars.has(focus)) && !(h.what === 'cael' && focus === 'cube') ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
     if (what !== over) {
       over = what;
       say.over(what === focus ? null : what);
@@ -1045,6 +1074,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const on = lit3();
     if (on) {
       const to = focus === 'laptop' ? browser.press(on.x, on.y) : handset.press(on.x, on.y);
+      if (to === SHUT) return back();
       if (to) window.open(to, '_blank', 'noopener');
       if (focus === 'laptop') say.site(browser.tab());
       return wake();
@@ -1108,7 +1138,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if ((o as Mesh).isMesh) o.frustumCulled = false;
   });
   r.shadowMap.needsUpdate = true;
-  if (ink) ink.draw(scene, camera, 0, 0, true);
+  if (ink) ink.draw(scene, camera, 0, -1, true);
   else r.render(scene, camera);
   for (const o of culled) o.frustumCulled = true;
   const done = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -1159,6 +1189,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     },
     opening,
   };
-  if (rec) Object.assign(window, { __bench: { folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : 1.43), 0, (0.5 - v) * (l ? SCREEN.h : 3.17))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
+  if (rec) Object.assign(window, { __bench: { hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : 1.43), 0, (0.5 - v) * (l ? SCREEN.h : 3.17))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
   return api;
 }

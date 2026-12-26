@@ -23,6 +23,8 @@ const cards: Card[] = [
   { kind: 'phone', tag: 'Contact', name: 'Contact', line: 'Ways to reach Ron.', hint: 'Touch one to open it.' },
   { kind: 'console', tag: 'Work', name: 'Ronsole', line: by('ronsole-site').line, facts: facts('ronsole-site'), link: { name: 'Open Ronsole', href: ronsole.href }, hint: AGAIN },
   { kind: 'card', tag: 'About', name: 'Ron Araneta', line: 'A high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills.', facts: sheet.map((s) => [s.label, s.value] as [string, string]), hint: 'From the bench, drag it to swing it.' },
+  { kind: 'beads2025', tag: 'On the bench', name: 'Beads, 2025', line: 'A small corked jar of beads in nine colours. Its label says 2025.', hint: 'Touch it again to rattle it.' },
+  { kind: 'beads2026', tag: 'On the bench', name: 'Beads, 2026', line: 'A small corked jar of beads in eight colours. Its label says 2026.', hint: 'Touch it again to rattle it.' },
   { kind: 'tools', tag: 'About', name: 'Tools', line: 'What Ron works with.', hint: 'It lies under the phone.' },
 ];
 const all = [
@@ -43,7 +45,7 @@ const portfolio = {
   learning: [['NOW', value('Learning').split(', ').map((s) => s[0]!.toUpperCase() + s.slice(1))], ['SCHOOL', [value('Education')]], ['AWARDS', ['[PLACEHOLDER]']], ['CERTIFICATES', ['[PLACEHOLDER]']]] as [string, string[]][],
 };
 /** The laptop's tabs, the phone's notes, the list under it. */
-const FILM: Record<string, string> = { 'abante-minds': 'abante-minds', 'ronsole-site': 'ronsole' };
+const FILM: Record<string, string> = { 'abante-minds': 'abante-minds', 'ronsole-site': 'ronsole-site' };
 const sites = missions.map((m) => ({
   id: m.id, name: m.name, status: m.status, line: m.line,
   // On this page there is no toy to point at.
@@ -51,7 +53,7 @@ const sites = missions.map((m) => ({
   facts: [['Role', m.role], ['Made with', m.stack], ['Result', m.outcome]] as [string, string][],
   links: m.links ?? [],
   film: FILM[m.id],
-  parts: m.id === 'ronsole-site' ? { name: 'CARTRIDGES', all: cartridges.map((c) => [c.title, c.line] as [string, string]) } : undefined,
+  parts: m.id === 'ronsole-site' ? { name: 'CARTRIDGES', all: [...cartridges.map((c) => [c.title, c.line] as [string, string]), ['Roofed!', 'One-tap volleyball. Hit where they aren\'t.'] as [string, string]] } : undefined,
 }));
 const reach = [
   ...channels.map((c) => ({ ...c, who: c.name === 'GitHub' ? 'ne-Tyr0' : c.name === 'Instagram' ? 'ne_tyr0' : 'Ron Araneta', line: c.name === 'GitHub' ? 'The code behind my projects' : c.name === 'Instagram' ? 'Creative posts' : 'Connect with me' })),

@@ -53,9 +53,21 @@ export const THINGS = {
   laptop: { size: [6.22, 0.36, 4.54], half: 0 },
   tools: { size: [1.95, 0.014, 3.9], half: 0 },
 };
-/** What only lies about (desk.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5 across; a zip
- * bag of 10 by 15 cm, 1.1 where it is fullest. @type {Record<'coffee'|'bag', number[]>} */
-export const LOOSE = { coffee: [2.1, 2.1, 2.1], bag: [2, 0.22, 3] };
+/** What only lies about (desk.ts, jars.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5
+ * across; a zip bag of 10 by 15 cm, 1.6 where it is fullest; a jar 3.9 cm across and 6 high.
+ * @type {Record<'matcha'|'bag'|'jar', number[]>} */
+export const LOOSE = { matcha: [2.1, 2.1, 2.1], bag: [2, 0.32, 3], jar: [0.76, 1.17, 0.76] };
+/** A jar, from the middle of its foot: half as wide as it is inside, its floor, how far up the beads may go, half the foot it
+ * rocks on; and how large a bead is (8 mm). */
+export const JAR = { r: 0.33, floor: 0.05, top: 0.86, foot: 0.34, bead: 0.16 };
+/** The owner's two packs of beads: the year on each, and how many of each colour (tokens.css), counted from their photos.
+ * @type {{ kind: 'beads2025'|'beads2026', year: number, beads: [string, number][] }[]} */
+export const JARS = [
+  { kind: 'beads2025', year: 2025, beads: [['--bead-sky', 10], ['--bead-yellow', 6], ['--bead-orange', 5], ['--bead-green', 4], ['--bead-red', 4], ['--bead-white', 3], ['--bead-pink', 3], ['--bead-magenta', 2], ['--bead-purple', 2]] },
+  { kind: 'beads2026', year: 2026, beads: [['--bead-green', 14], ['--bead-yellow', 11], ['--bead-mist', 9], ['--bead-blush', 6], ['--bead-magenta', 3], ['--bead-orange', 3], ['--bead-purple', 2], ['--bead-red', 1]] },
+];
+/** The pencil (things.ts, extras): its middle on the cloth, x and z, and its turn in radians; its length and how thick. */
+export const PENCIL = { wide: [-2.42, 6.1, 1.68], tall: [-4.5, 12.4, 1.5], long: 3.5, thick: 0.148 };
 /** How far over the pass' top its hook is. */
 export const HOOK = 0.3;
 /** The foot of a dock: a thing leaning in one stands this far off the ground, its near edge in a lip this deep. */
@@ -73,7 +85,7 @@ let whichMat = 'wide';
 export const lay = (w) => { whichMat = w; };
 
 /** lean: in a dock, its far end up this many degrees; up: on something else, this high; on: leaning against that. @typedef {{ kind: Kind, x: number, z: number, turn: number, lean?: number, up?: number, on?: Kind }} Place */
-/** @typedef {{ kind: 'coffee'|'bag', x: number, z: number, turn: number }} Loose */
+/** jar: which of the two. @typedef {{ kind: 'matcha'|'bag'|'jar', x: number, z: number, turn: number, jar?: number }} Loose */
 /** How far a thing leaning on another is tipped, in radians: its right edge on the mat, its left up on the other's lid. As much
  * as clears the lid wherever it is over it, and no more. @param {Place} p @returns {number} */
 export function tip(p) {
@@ -130,8 +142,10 @@ export const LAYOUTS = {
     off: { x: 1.75, z: 6.25, turn: -9 },
     /** @type {Loose[]} */
     loose: [
-      { kind: 'coffee', x: 6.95, z: -0.13, turn: -4 },
+      { kind: 'matcha', x: 6.95, z: -0.13, turn: -4 },
       { kind: 'bag', x: -3.85, z: 6.1, turn: 12 },
+      { kind: 'jar', jar: 0, x: 2.35, z: -0.3, turn: 6 },
+      { kind: 'jar', jar: 1, x: 3.4, z: -0.52, turn: -9 },
     ],
   },
   tall: {
@@ -159,8 +173,10 @@ export const LAYOUTS = {
     off: { x: 1.9, z: 9.4, turn: 6 },
     /** @type {Loose[]} */
     loose: [
-      { kind: 'coffee', x: -4.1, z: 9.4, turn: 3 },
+      { kind: 'matcha', x: -4.1, z: 9.4, turn: 3 },
       { kind: 'bag', x: 4.05, z: 12.8, turn: -4 },
+      { kind: 'jar', jar: 0, x: -0.35, z: 0.8, turn: 8 },
+      { kind: 'jar', jar: 1, x: 0.8, z: 0.5, turn: -5 },
     ],
   },
 };
@@ -174,7 +190,7 @@ export function packSling(which) {
   const [w, , h] = /** @type {[number, number, number]} */ (THINGS.card.size);
   const a = rad(at.turn);
   const way = l.sling.flatMap(([x = 0, z = 0]) => [at.x + x * Math.cos(a) + z * Math.sin(a), at.z - x * Math.sin(a) + z * Math.cos(a)]);
-  const posts = [[l.base[0] ?? 0, 2.05, l.base[2] ?? 0], ...l.places.map((p) => [p.x, (THINGS[p.kind].size[0] ?? 0) * (p.lean ? 0.62 : 0.6) + 0.1, p.z]), ...l.loose.filter((p) => p.kind === 'coffee').map((p) => [p.x, 1.15, p.z])];
+  const posts = [[l.base[0] ?? 0, 2.05, l.base[2] ?? 0], ...l.places.map((p) => [p.x, (THINGS[p.kind].size[0] ?? 0) * (p.lean ? 0.62 : 0.6) + 0.1, p.z]), ...l.loose.filter((p) => p.kind !== 'bag').map((p) => [p.x, p.kind === 'jar' ? 0.5 : 1.15, p.z])];
   return [...r.p, ...r.q, w, h, HOOK, CLOTH + 0.02, l.sling.length, ...way, posts.length, ...posts.flat()];
 }
 /** Where the hand that swings the pass may be, near where it is asked to: the card hangs from it, so the nearer the folder,

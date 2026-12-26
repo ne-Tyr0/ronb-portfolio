@@ -17,6 +17,8 @@ What the owner had taken off the bench draft (/drafts/bench/), kept so any of it
 | Cael's info pad | A clipboard Cael held up | Who Cael is, and three posts from Ron Archive | things.ts `notes`; words in bench.astro `posts`, `CAEL` |
 | Four robot colourings | Black arm, both silver, and so on | The arm is white now; only Cael's colour changes | paint.ts `ways` |
 
+On 2026-12-26 the iced coffee became an iced matcha (desk.ts `matcha`); the coffee is in commit f8acb14.
+
 The engine (Rust) can still stamp and hold puzzles up; nothing asks it to.
 
 The site at large is not changed by any of this: ORBIT, Kill and the message form are all still on the live site.

@@ -152,10 +152,41 @@
   --b3-sand: oklch(0.79 0.045 80);
   --b3-clay: oklch(0.56 0.115 40);
   --b3-bronze: oklch(0.7 0.075 65);     /* bare metal, warm */
-  --b3-gun: oklch(0.47 0.007 260);      /* the laptop's grey metal */
+  --b3-gun: oklch(0.41 0.005 262);      /* the laptop's grey metal */
   --b3-wood: oklch(0.47 0.085 48);      /* a coaster */
-  --b3-coffee: oklch(0.27 0.055 48);
-  --b3-latte: oklch(0.55 0.085 58);
+  --b3-cork: oklch(0.68 0.07 68);       /* a stopper */
+  --b3-matcha: oklch(0.56 0.115 128);   /* the drink: as whisked, */
+  --b3-matcha-deep: oklch(0.43 0.095 131); /* where it is thick, */
+  --b3-matcha-foam: oklch(0.76 0.1 122); /* and its froth */
+  --win-bar: oklch(0.235 0.008 262);    /* the laptop's Windows, in its dark dress: bars, */
+  --win-tab: oklch(0.325 0.009 262);    /* the tab in front, */
+  --win-sky: oklch(0.8 0.115 225);      /* and its own blues and yellows */
+  --win-blue: oklch(0.58 0.17 252);
+  --win-amber: oklch(0.74 0.15 70);
+  --win-yellow: oklch(0.87 0.14 88);
+  --ron-ground: oklch(0.2 0 0);         /* Ronsole's own page, lights off */
+  --ron-raised: oklch(0.25 0 0);
+  --ron-ink: oklch(0.955 0 0);
+  --ron-soft: oklch(0.73 0 0);
+  --social-github: oklch(0.254 0.011 254);  /* each company's own colour behind its own mark */
+  --social-linkedin: oklch(0.516 0.163 255);
+  --social-insta-1: oklch(0.899 0.127 90);
+  --social-insta-2: oklch(0.723 0.179 51);
+  --social-insta-3: oklch(0.584 0.212 0);
+  --social-insta-4: oklch(0.525 0.218 314);
+  --social-insta-5: oklch(0.532 0.186 274);
+  --bead-yellow: oklch(0.84 0.165 88);  /* the owner's beads, as in their photos */
+  --bead-sky: oklch(0.7 0.105 262);
+  --bead-mist: oklch(0.8 0.03 250);
+  --bead-orange: oklch(0.63 0.2 38);
+  --bead-red: oklch(0.56 0.205 24);
+  --bead-green: oklch(0.6 0.145 148);
+  --bead-white: oklch(0.94 0.006 90);
+  --bead-pink: oklch(0.74 0.15 0);
+  --bead-blush: oklch(0.87 0.055 12);
+  --bead-magenta: oklch(0.55 0.21 350);
+  --bead-purple: oklch(0.45 0.16 300);
+  --b3-coffee: oklch(0.27 0.055 48);    /* a brown band on a resistor */
   --b3-milk: oklch(0.87 0.045 76);
   --b3-board: oklch(0.42 0.09 155);     /* a circuit board */
   --b3-stick-green: oklch(0.74 0.19 130); /* two stickers' own */

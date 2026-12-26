@@ -3,7 +3,8 @@
 import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, type Object3D, Shape, SphereGeometry, Vector2, VideoTexture, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import type { Look } from './arm';
 import scratches from '../../assets/bench/scratches.webp?url';
-import { CLOTH, THINGS } from './layout.js';
+import { rimmed } from './clear';
+import { CLOTH, PENCIL, THINGS } from './layout.js';
 import { box, css, fuse, grain, kin, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
 import { filled, mono, sans, sheet, type Words } from './print';
 import { surface } from './room';
@@ -101,7 +102,7 @@ totalEmissiveRadiance *= lit.rgb;`);
   };
 }
 
-export function buildThings(m: Look, wake: () => void, words: Words): Record<'console' | 'card', Thing3> {
+export function buildThings(wake: () => void, words: Words): Record<'console' | 'card', Thing3> {
   const cast = tiled(relief(256, 256, (c) => grain(c, 256, 256, 23, 90), 0.5), 2);
   const moulded = kin({ normalMap: cast, normalScale: new Vector2(0.12, 0.12) });
   const plastic = (name: string, rough = 0.5): MeshStandardMaterial => {
@@ -220,8 +221,7 @@ export function buildThings(m: Look, wake: () => void, words: Words): Record<'co
     const [W, T, H] = THINGS.card.size as [number, number, number];
     const hole = box(W, H, 0.12);
     hole.holes.push(box(0.42, 0.09, 0.044, 0, H / 2 - 0.12));
-    const clear = new MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, roughness: 0.1, metalness: 0 });
-    clear.roughnessMap = null;
+    const clear = rimmed({ color: 0xffffff, opacity: 0.1, roughness: 0.1 }, 0.55);
     g.add(put(slab(hole, T, 0.03, 14), clear));
     const [w, h] = [W - 0.12, H - 0.34];
     const front = put(plate(box(w, h, 0.05), w, h), new MeshStandardMaterial({ roughness: 0.42, map: picture(1000, Math.round((1000 * h) / w), (c, cw, ch) => {
@@ -283,7 +283,6 @@ export function buildThings(m: Look, wake: () => void, words: Words): Record<'co
     film_.castShadow = film_.receiveShadow = false;
     film_.renderOrder = 12;
     g.add(film_);
-    g.add(put(slab(box(0.2, 0.3, 0.05), 0.045, 0.015), m.steel, 0, T - 0.02, -H / 2 + 0.02));
     return { root: g };
   };
 
@@ -298,8 +297,9 @@ export function extras(m: Look, wide: boolean): Group {
   const pencil = new Group();
   const body = put(new CylinderGeometry(0.07, 0.07, 2.9, 6).rotateZ(Math.PI / 2), m.paint);
   pencil.add(body, put(new CylinderGeometry(0.0, 0.068, 0.32, 6).rotateZ(-Math.PI / 2), stuff('--b3-leaf', 0.8), 1.61), put(new CylinderGeometry(0.0, 0.02, 0.08, 6).rotateZ(-Math.PI / 2), m.black, 1.74), put(new CylinderGeometry(0.074, 0.074, 0.2, 16).rotateZ(Math.PI / 2), m.steel, -1.5), put(new CylinderGeometry(0.068, 0.068, 0.16, 16).rotateZ(Math.PI / 2), m.rubber, -1.66));
-  pencil.position.set(...((wide ? [-2.42, CLOTH + 0.07, 6.1] : [-4.5, CLOTH + 0.07, 12.4]) as [number, number, number]));
-  pencil.rotation.y = wide ? 1.68 : 1.5;
+  const [x, z, turn] = (wide ? PENCIL.wide : PENCIL.tall) as [number, number, number];
+  pencil.position.set(x, CLOTH + 0.07, z);
+  pencil.rotation.y = turn;
   g.add(pencil);
 
   return g;
