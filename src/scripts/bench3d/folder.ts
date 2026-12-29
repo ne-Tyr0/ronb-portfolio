@@ -24,8 +24,8 @@ export interface Folder {
 }
 
 // ---- What is printed.
-/** A word in the site's own cut letters, this high, from its top left. */
-export function letters(c: C, word: string, x: number, y: number, high: number): void {
+/** A word in the site's own cut letters, this high, from its top left. How wide it came out. */
+export function letters(c: C, word: string, x: number, y: number, high: number): number {
   const k = high / 100;
   let at = 0;
   [...word].forEach((l, i, all) => {
@@ -38,6 +38,7 @@ export function letters(c: C, word: string, x: number, y: number, high: number):
     c.restore();
     at += w;
   });
+  return at * k;
 }
 const H = Math.round((1000 * SHEET.h) / SHEET.w);
 /** A sheet's head, which looks out of the shut folder, and the small print at its foot. */

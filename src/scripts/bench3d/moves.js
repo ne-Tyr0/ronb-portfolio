@@ -1,6 +1,6 @@
 // How the things that open by themselves move, as plain numbers: the page draws by them (opens.ts) and the phasing test
 // (scripts/phase-check.mjs) asks the same ones. Each is a place and a turn for how far along it is, 0 (at rest) to 1.
-import { CLOTH, LAYOUTS, laid, mul, shown, THINGS, tip, turned } from './layout.js';
+import { CLOTH, KEEPS, LAYOUTS, laid, LOOK, mul, shown, THINGS, tip, turned } from './layout.js';
 
 /** @param {number} x */
 const unit = (x) => Math.max(0, Math.min(1, x));
@@ -58,3 +58,22 @@ export function phone(which, t, off) {
 }
 /** The list under it. @param {Which} which @param {number} t @returns {Pose} */
 export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t, 0.16);
+
+// ---- What stands for the blog. Each of these is in the thing's own place: x right, y up, z out towards the visitor.
+/** @param {number} a radians @returns {number[]} */
+const nod = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
+const EYE = (-LOOK * Math.PI) / 180;
+/** The card box: how far its drawer comes out, a card's size, how high the cards stand over the ground and how far they lean
+ * back, where in the drawer each kind's cards are (from its front), and where one is held up. */
+export const BOX = { out: 1.5, card: [1.9, 1.16], foot: 0.15, lean: -0.07, slots: { yap: -0.36, progress: -0.84, fail: -1.26 }, show: [0, 2.32, 2.3] };
+/** @param {number} t */
+export const drawer = (t) => soft(t) * BOX.out;
+/** A card, up out of the drawer and over to the eye; over: to its other side. @param {'yap'|'progress'|'fail'} kind
+ * @param {number} out how far the drawer is @param {number} t @param {number} over @returns {Pose} */
+export function index(kind, out, t, over = 0) {
+  const [X = 0, Y = 0, Z = 0] = BOX.show;
+  const [y, z] = [BOX.foot + (BOX.card[1] ?? 0) / 2, KEEPS.cards[2] / 2 + BOX.slots[kind] + out];
+  const [up, k] = [1.34 * soft(t / 0.52), soft((t - 0.4) / 0.6)];
+  const a = (Math.PI * soft(over)) / 2;
+  return { p: [X * k, mix(y + up, Y, k), mix(z, Z, k) + 0.25 * Math.sin(2 * a)], q: mul(nod(mix(BOX.lean, EYE, k)), [0, Math.sin(a), 0, Math.cos(a)]) };
+}

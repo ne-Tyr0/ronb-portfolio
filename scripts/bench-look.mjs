@@ -1,6 +1,6 @@
 // Pictures of the bench as it is now, all on one sheet, for looking at while something on it is being made.
 //   node scripts/bench-look.mjs out.png [WxH] shot ...      (after npm run build)
-// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing. After a colon, how
+// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing, or +2 for two posts on. After a colon, how
 // many seconds to wait. "laptop:5" is the laptop, five seconds on.
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
@@ -23,6 +23,7 @@ for (const shot of rest) {
   if (what[0] === '~') await p.mouse.move(...(what[1] ? await p.evaluate((k) => window.__bench.at(k), what.slice(1)) : [2, 2]), { steps: 4 });
   else await p.evaluate((what) => {
     const t = window.__bench;
+    if (what[0] === '+') { for (let i = 0; i < Number(what); i++) t.api.next(1); return; }
     if (what[0] !== '@') return what === 'home' ? t.api.home() : t.api.pick(what);
     const [x, y, z, d, down, side] = what.slice(1).split(',').map(Number);
     t.orbit.minDistance = 1;

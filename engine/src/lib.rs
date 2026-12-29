@@ -49,7 +49,8 @@ pub extern "C" fn buffer() -> *mut f32 {
 }
 /// The bench: the arm's foot, its bones (arm.rs), where it may point when free and whom it keeps clear of; how many things;
 /// then for each where it lies, where it is gripped (from itself), half its width there, where it is shown, how high it
-/// stands, and whether it is pressed down there (the stamp) and not held up.
+/// stands, and whether it is pressed down there (the stamp) and not held up. Then how many tall things it only keeps its hand
+/// over, and for each where its top is.
 #[no_mangle]
 pub extern "C" fn setup() {
     let b = io();
@@ -62,7 +63,9 @@ pub extern "C" fn setup() {
             Thing::new(pose(o), pose(&o[7..]), o[14], pose(&o[15..]), o[22], o[23] > 0.0)
         })
         .collect();
-    unsafe { BENCH = Some(Bench::new(arm, room, things)) }
+    let o = &b[16 + n * 24..];
+    let posts = (0..(o[0] as usize).min(8)).map(|i| v3(o[1 + i * 3], o[2 + i * 3], o[3 + i * 3])).collect();
+    unsafe { BENCH = Some(Bench::new(arm, room, things, posts)) }
     write();
 }
 /// Where the pointer is in the room, and the thing under it (or -1; -2: nowhere, stand aside there).

@@ -9,6 +9,7 @@ import { url } from '../../lib/url';
 import { missions } from '../../data/missions';
 import { ronsole } from '../../data/ronsole';
 import { sheet } from '../../data/profile';
+import { archive, posts } from '../../data/archive';
 import { channels } from '../../data/transmit';
 import { COLOURS } from '../../scripts/bench3d/colours';
 import { HOLDS, STILLS } from '../../scripts/bench3d/stills.js';
@@ -28,8 +29,11 @@ const cards: Card[] = [
   { kind: 'card', tag: 'About', name: 'Ron Araneta', line: 'A high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills.', facts: sheet.map((s) => [s.label, s.value] as [string, string]), hint: 'From the bench, drag it to swing it.' },
   { kind: 'beads2025', tag: 'On the bench', name: 'Beads, 2025', line: 'A small corked jar of beads in nine colours. Its label says 2025.', hint: 'Touch it again to rattle it.' },
   { kind: 'beads2026', tag: 'On the bench', name: 'Beads, 2026', line: 'A small corked jar of beads in eight colours. Its label says 2026.', hint: 'Touch it again to rattle it.' },
+  { kind: 'cards', tag: 'Ron Archive', name: 'Card box', line: `Ron Archive, Ron’s blog, as a box of index cards: a card for every post.`, link: { name: 'Open Ron Archive', href: archive.href }, hint: 'Touch the card for more.' },
   { kind: 'tools', tag: 'About', name: 'Tools', line: 'What Ron works with.', hint: 'It lies under the phone.' },
 ];
+/** What stands for the blog on the bench (scripts/bench3d/keeps.ts): each shows its newest posts. */
+const KEEPS = ['cards'];
 const all = [
   ...cards,
   { kind: 'cube', tag: 'Cael', name: '3x3', line: 'Cael is a 3D model of a robot, made for this site. It holds the cube, and can mix it up or solve it.', hint: 'Drag a tile to turn its layer.' },
@@ -74,7 +78,7 @@ const place = (s: Drawn) => `.drawing img { inline-size: calc(${unit(s.which)} *
 const placed = [place(wide), ...[...shapes].reverse().map(([q, s]) => `@media ${q} { ${place(s)} }`)].join('\n');
 /** The pen's edge, not quite straight, from the top left down: across and down, in hundredths of the sheet that is drawn off. */
 const edge = Array.from({ length: 41 }, (_, i) => `${(22.9 * (1 - i / 40) + Math.sin(i * 2.4) * 0.8 + Math.sin(i * 5.1) * 0.5 + 1.3).toFixed(2)}% ${(i * 2.5).toFixed(1)}%`).join(', ');
-const words = { channels: reach, tools, console: paper('console'), card: paper('card'), folder: portfolio };
+const words = { channels: reach, tools, console: paper('console'), card: paper('card'), folder: portfolio, archive: posts };
 ---
 
 <Base title="Bench, draft" description="Draft of the bench." noindex>
@@ -124,6 +128,13 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
           )}
           {c.kind === 'laptop' && sites.map((s) => <><h3>{s.name}</h3><p>{s.line} {s.about}</p><dl><div><dt>Status</dt><dd>{s.status}</dd></div>{s.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>)}
           {c.kind === 'tools' && <dl>{tools.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}</dd>)}</div>)}</dl>}
+          {KEEPS.includes(c.kind) && posts.map((p) => (
+            <article>
+              <h3><a href={p.href}>{p.title || `${p.kind[0]!.toUpperCase()}${p.kind.slice(1)}, ${p.day}`}</a></h3>
+              <p>{p.title && `${p.kind}, ${p.day}, `}{p.by === 'Cael' ? 'by Cael, Ron’s Claude' : `by ${p.by}`}</p>
+              {p.text.map((x) => <p>{x}</p>)}
+            </article>
+          ))}
           {c.facts && <dl>{c.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         </section>
       ))}
@@ -135,6 +146,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       <button type="button" class="act full" data-turn data-for="folder" hidden>Spread them</button>
       <button type="button" class="act" data-scramble data-for="cube" hidden>Scramble</button>
       <button type="button" class="act full" data-solve data-for="cube" hidden>Solve</button>
+      <button type="button" class="act" data-next data-for={KEEPS.join(' ')} hidden>Next post</button>
       <p class="hint"><b data-name></b><span data-hint></span></p>
     </div>
 
@@ -638,7 +650,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;
     stage.toggleAttribute('data-with', !!kind);
     if (!kind) return;
-    for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = c.dataset.for !== kind;
+    for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = !c.dataset.for!.split(' ').includes(kind);
     [$('[data-name]').textContent, $('[data-hint]').textContent] = hints[kind]!;
   };
   // Which looks the owner had on last: this is a draft to compare by.
@@ -703,6 +715,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
         else if (t.closest('[data-again]')) b.opening();
         else if (t.closest('[data-home]')) b.home();
         else if (t.closest('[data-turn]')) b.turn(1);
+        else if (t.closest('[data-next]')) b.next(1);
         else if (t.closest('[data-scramble]')) b.scramble();
         else if (t.closest('[data-solve]')) b.solve();
         const p = t.closest<HTMLElement>('[data-pick]');

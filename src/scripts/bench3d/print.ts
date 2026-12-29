@@ -1,6 +1,8 @@
 // The words on the things themselves: set on small canvases that become their paper, their screens, their labels. The same
 // words are on the page as text (bench.astro), for whoever cannot see the canvas.
 
+import type { Post } from '../../data/archive';
+
 export interface Paper {
   name: string;
   line: string;
@@ -14,6 +16,8 @@ export interface Words {
   console: Paper;
   card: Paper;
   folder: Portfolio;
+  /** The blog's newest posts (data/archive.ts). */
+  archive: readonly Post[];
 }
 /** What is on the folder's four papers (folder.ts). */
 export interface Portfolio {

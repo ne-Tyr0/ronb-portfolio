@@ -11,7 +11,7 @@ import type { Which } from './room';
 export type Opens = 'laptop' | 'folder' | 'phone' | 'tools';
 export const OPENS: readonly string[] = ['laptop', 'folder', 'phone', 'tools'];
 /** One part of it: how far along (0 to 1), how fast, how long it takes. */
-class Part {
+export class Part {
   at = 0;
   private v = 0;
   constructor(private long: number) {}

@@ -86,6 +86,10 @@ export const lay = (w) => { whichMat = w; };
 
 /** lean: in a dock, its far end up this many degrees; up: on something else, this high; on: leaning against that. @typedef {{ kind: Kind, x: number, z: number, turn: number, lean?: number, up?: number, on?: Kind }} Place */
 /** jar: which of the two. @typedef {{ kind: 'matcha'|'jar', x: number, z: number, turn: number, jar?: number }} Loose */
+/** What stands for the owner's blog, each opening where it stands (moves.js says how).
+ * @typedef {{ kind: 'cards', x: number, z: number, turn: number }} Keep */
+/** How large they are, shut: across, high, deep. @type {Record<Keep['kind'], [number, number, number]>} */
+export const KEEPS = { cards: [2.2, 1.65, 2.15] };
 /** How far a thing leaning on another is tipped, in radians: its right edge on the mat, its left up on the other's lid. As much
  * as clears the lid wherever it is over it, and no more. @param {Place} p @returns {number} */
 export function tip(p) {
@@ -147,11 +151,15 @@ export const LAYOUTS = {
       { kind: 'jar', jar: 0, x: 3.05, z: -0.3, turn: 6 },
       { kind: 'jar', jar: 1, x: 4.1, z: -0.52, turn: -9 },
     ],
+    /** @type {Keep[]} */
+    keeps: [
+      { kind: 'cards', x: -1.35, z: -3.95, turn: 3 },
+    ],
   },
   tall: {
-    base: [-2.9, 0, -4.9],
+    base: [-2.9, 0, -5.9],
     room: [-2.0, -0.35, 8.4],
-    cael: { x: 2.7, z: -5.1, turn: -17 },
+    cael: { x: 2.7, z: -6.1, turn: -17 },
     shy: 3.0,
     /** @type {Place[]} */
     places: [
@@ -176,6 +184,10 @@ export const LAYOUTS = {
       { kind: 'matcha', x: -4.1, z: 9.4, turn: 3 },
       { kind: 'jar', jar: 0, x: -0.35, z: 0.8, turn: 8 },
       { kind: 'jar', jar: 1, x: 0.8, z: 0.5, turn: -5 },
+    ],
+    /** @type {Keep[]} */
+    keeps: [
+      { kind: 'cards', x: -0.6, z: -2.9, turn: 4 },
     ],
   },
 };
@@ -221,5 +233,6 @@ export function pack(which) {
     const r = laid(p);
     out.push(...r.p, ...r.q, ...grip.p, ...grip.q, t.half, ...s.p, ...s.q, (t.size[2] ?? 0) * Math.sin(rad(p.lean ?? 0)) + (t.size[1] ?? 0), 0);
   }
+  out.push(l.keeps.length, ...l.keeps.flatMap((k) => [k.x, KEEPS[k.kind][1], k.z]));
   return out;
 }

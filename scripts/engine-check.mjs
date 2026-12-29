@@ -98,8 +98,8 @@ for (const [which, l] of Object.entries(LAYOUTS)) {
     now = 'following';
     const span = Array(6).fill(0).map(() => [9e9, -9e9]), seen = { near: 9, who: '', low: 9, cael: 99 };
     let [far, off, n, jerk, v0] = [0, 0, 0, 0, null];
-    const spots = [];
-    for (let k = 0; k < 60; k++) { const r = (a) => { const v = Math.sin(k * a + 1) * 43758.5; return v - Math.floor(v); }; spots.push([(r(12.9) * 2 - 1) * (which === 'wide' ? 8 : 4.2), r(78.2) * 7, -2 + r(39.4) * 7]); }
+    const spots = []; // About as wide as the felt in the picture.
+    for (let k = 0; k < 60; k++) { const r = (a) => { const v = Math.sin(k * a + 1) * 43758.5; return v - Math.floor(v); }; spots.push([(r(12.9) * 2 - 1) * (which === 'wide' ? 8 : 5.2), r(78.2) * 7, -2 + r(39.4) * 7]); }
     let q0 = q;
     for (const sp of spots) {
       x.point(...sp, -1);

@@ -87,6 +87,8 @@ enum Move {
 pub struct Bench {
     pub arm: Arm,
     pub things: Vec<Thing>,
+    /// What stands tall and is never carried: where, its y how high its top is.
+    posts: Vec<V3>,
     room: Room,
     q: J,
     v: J,
@@ -117,10 +119,11 @@ pub struct Bench {
 }
 
 impl Bench {
-    pub fn new(arm: Arm, room: Room, things: Vec<Thing>) -> Bench {
+    pub fn new(arm: Arm, room: Room, things: Vec<Thing>, posts: Vec<V3>) -> Bench {
         let mut b = Bench {
             arm,
             things,
+            posts,
             room,
             q: [-0.2, 1.75, -1.9, 0.0, -1.2, 0.0],
             v: [0.0; 6],
@@ -379,11 +382,12 @@ impl Bench {
             let mut lift = 0.0f32;
             for back in [-0.5f32, 0.4, 1.3, self.arm.d] {
                 let s = p - look * back;
-                for t in &self.things {
-                    let q = t.rest.p - s;
+                let tall = self.things.iter().map(|t| v3(t.rest.p.x, t.top, t.rest.p.z)).chain(self.posts.iter().copied());
+                for t in tall {
+                    let q = t - s;
                     // Its fingers reach out to the sides, so well before it is over it.
                     let near = 1.0 - smooth(((q.x * q.x + q.z * q.z).sqrt() - 1.75) / 1.7);
-                    lift = lift.max((t.top + 2.05 + self.up) * near - s.y);
+                    lift = lift.max((t.y + 2.05 + self.up) * near - s.y);
                 }
                 // The folder, tipped up on the laptop, is the highest that lies about.
                 lift = lift.max(1.62 - s.y);

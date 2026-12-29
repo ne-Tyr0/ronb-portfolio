@@ -14,6 +14,7 @@ import { desk } from './desk';
 import { buildFolder } from './folder';
 import { buildHandset, buildTools, GLASS, NOTES } from './handset';
 import { buildJars } from './jars';
+import { buildKeeps } from './keeps';
 import { buildLaptop, mount } from './laptop';
 import { desks, OPENS, type Opens } from './opens';
 import { HOLDS, STILLS } from './stills.js';
@@ -63,6 +64,8 @@ export interface Bench3 {
   paint(way: number): void;
   /** The folder's papers: on to the next stop (1), back one (-1); past the last, the pile again. */
   turn(by: number): void;
+  /** What stands for the blog: on to its next post (1), or back one (-1). */
+  next(by: number): void;
   scramble(): void;
   solve(): void;
   stop(): void;
@@ -131,6 +134,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const cube = cube3(0.57);
   const pass = sling(look);
   const jars = buildJars(e);
+  const keeps = buildKeeps(first.words.archive, still);
   for (const t of Object.values(things)) shades(t.root, 0.04);
   mark('things');
   const hits = new MeshBasicMaterial({ visible: false });
@@ -189,7 +193,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     alone(lying)();
     for (const o of [arm.root, cael.root]) shades(o, 0.05);
     jars.lay(w);
-    set.add(lying, arm.root, cael.root, pass.root, jars.root);
+    keeps.lay(w);
+    set.add(lying, arm.root, cael.root, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
     // What the arm carries, then the laptop and the phone.
     blots = contacts([...l.places, ...l.stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone')].map((p) => {
       const [x, , z] = THINGS[p.kind].size as [number, number, number];
@@ -219,6 +224,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const [x, y, z] = LOOSE.jar as [number, number, number];
       return hit(j.on, [x + 0.1, y + 0.06, z + 0.1], [0, y / 2, 0], j.kind);
     }));
+    for (const k of keeps.all) {
+      for (const h of k.touch) h.on.children.filter((c) => c.userData.what).forEach((c) => h.on.remove(c));
+      targets.push(...k.touch.map((h) => hit(h.on, h.size, h.mid, k.kind)));
+    }
     cael.hold[0]!.add(cube.root);
     const c = cube.half * 2 + 0.04;
     targets.push(hit(cael.hold[0]!, [c, c, c], [0, 0, 0], 'cube'));
@@ -360,6 +369,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const [y, z, t] = [LID.y - SCREEN.z * Math.sin(a), LID.z + SCREEN.z * Math.cos(a), rad(p.turn)];
       return { at: new Vector3(p.x + z * Math.sin(t), CLOTH + y, p.z + z * Math.cos(t)), d: near3(), down: which === 'wide' ? LID.open - 88 : LID.open - 76, side: p.turn + 180, shift: s };
     }
+    if (keeps.has(what)) {
+      const v = keeps.seen(what);
+      return { at: v.at, d: fill(v.tall, v.wide), down: v.down, side: v.side, shift: s };
+    }
     if (jars.has(what)) {
       // Leant in to, a little from over it, with the other one still in the picture.
       const { x, z } = jars.at(what);
@@ -479,7 +492,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let focus: string | null = null;
   let held = '';
   /** Not brought by the arm: Cael, who holds the cube, and the pass, which is read where it lies. */
-  const own = (what: string): boolean => what === 'cube' || what === 'card' || jars.has(what) || OPENS.includes(what);
+  const own = (what: string): boolean => what === 'cube' || what === 'card' || jars.has(what) || keeps.has(what) || OPENS.includes(what);
   /** How many of the page's dots the laptop's screen will be across. */
   const across = (): number => (size.h * SCREEN.w) / (2 * T * near3());
   /** What the arm is to bring once the bench is as it was. */
@@ -487,6 +500,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const leave = (): void => {
     if (focus === 'cube') e.cael.play(false);
     desk3.want(null);
+    keeps.want(null);
     handset.over(null);
     focus = null;
     say.focus(null);
@@ -502,6 +516,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     wake();
   };
+  const next = (by: number): void => {
+    if (!focus || !keeps.has(focus)) return;
+    keeps.turn(focus, by);
+    wake();
+  };
   const pick = (what: string): void => {
     if (play >= 0) rate = 4;
     // Going up to Cael is going up to the cube in its hands.
@@ -510,6 +529,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       jars.rattle(what);
       wake();
     }
+    // Touched again: its next post.
+    if (what === focus && keeps.has(what)) return next(1);
     if (what === focus && own(what)) return;
     if (!own(what)) {
       const i = LAYOUTS[which].places.findIndex((p) => p.kind === what);
@@ -536,6 +557,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     if (was !== what) say.focus(what);
     if (OPENS.includes(what)) desk3.want(what as Opens);
+    if (keeps.has(what)) keeps.want(what);
     if (what === 'folder') {
       told = '';
       folderSays();
@@ -723,7 +745,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       // The dark under it stays on the ground, and pales as it is lifted.
       blots.pale(i, 0.62 * (1 - clamp((a[1]! - rests[i]!) / 1.3)));
     });
-    if (later >= 0 && desk3.calm()) {
+    if (later >= 0 && desk3.calm() && keeps.calm()) {
       e.pick(later);
       later = -1;
       moving = true;
@@ -733,6 +755,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const clear = e.phase === FREE && later < 0 && arm.claw.getWorldPosition(off).y > 4.4;
       for (let i = still ? 24 : 1; i; i--) {
         if (desk3.tick(dt, clear || still)) moving = shade = true;
+        if (keeps.tick(dt, clear || still)) moving = shade = true;
         if (folder.tick?.(dt)) moving = shade = true;
       }
       blots.pale(LAYOUTS[which].places.length + LAYOUTS[which].stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone').findIndex((p) => p.kind === 'phone'), 0.62 * (1 - clamp((handset.root.position.y - 0.06) / 0.5)));
@@ -889,7 +912,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const hot = !!on && handset.over(on);
     if (!on && focus === 'phone') handset.over(null);
     const h = on ? null : under();
-    const what = on ? null : h && !(h.what === focus && own(focus) && focus !== 'cube' && !jars.has(focus)) && !(h.what === 'cael' && focus === 'cube') ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
+    const what = on ? null : h && !(h.what === focus && own(focus) && focus !== 'cube' && !jars.has(focus) && !keeps.has(focus)) && !(h.what === 'cael' && focus === 'cube') ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
     if (what !== over) {
       over = what;
       say.over(what === focus ? null : what);
@@ -1102,8 +1125,12 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   });
   addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') back();
-    if (focus !== 'folder') return;
     const by = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(ev.key) ? 1 : ['ArrowUp', 'ArrowLeft', 'PageUp'].includes(ev.key) ? -1 : 0;
+    if (by && focus && keeps.has(focus)) {
+      ev.preventDefault();
+      return next(by);
+    }
+    if (focus !== 'folder') return;
     if (by > 0 ? folder.at().to < 1 : by && folder.at().to > 0) {
       ev.preventDefault();
       turn(by);
@@ -1182,6 +1209,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       wake();
     },
     turn,
+    next,
     stop() {
       e.cael.stop();
       wake();
@@ -1208,6 +1236,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     r.shadowMap.needsUpdate = true;
     ink!.draw(scene, camera, 1.7, -1, true);
     return canvas.toDataURL('image/png');
-  }, hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : GLASS.w), 0, (0.5 - v) * (l ? SCREEN.h : GLASS.h))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
+  }, hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, keeps, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : GLASS.w), 0, (0.5 - v) * (l ? SCREEN.h : GLASS.h))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
   return api;
 }

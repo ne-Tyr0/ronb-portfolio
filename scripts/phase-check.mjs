@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { Box3, Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
-import { ARM, CLOTH, HAND, LAYOUTS, LOOSE, lean, laid, pack, PENCIL, packSling, swing, THINGS } from '../src/scripts/bench3d/layout.js';
-import { LID, lid, phone, slid, tools } from '../src/scripts/bench3d/moves.js';
+import { ARM, CLOTH, HAND, KEEPS, LAYOUTS, LOOSE, lean, laid, pack, PENCIL, packSling, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
+import { BOX, drawer, index, LID, lid, phone, slid, tools } from '../src/scripts/bench3d/moves.js';
 import { part } from '../src/scripts/bench3d/unpack.ts';
 
 const all = process.argv.includes('-v');
@@ -109,10 +109,11 @@ function scene(which) {
   const things = l.places.map((p) => { const [x, y, z] = THINGS[p.kind].size; return add(p.kind, node(room), block(x, y, z, [0, y / 2, 0])); });
   const stay = l.stay.map((p) => { const [x, y, z] = THINGS[p.kind].size, o = add(p.kind, node(room), block(x, y, z, [0, y / 2, 0])), r = laid(p); o.position.set(...r.p); o.quaternion.set(...r.q); return o; });
   for (const p of l.loose) { const [x, y, z] = LOOSE[p.kind], o = add(p.kind === 'jar' ? `jar ${p.jar}` : p.kind, node(room, p.x, CLOTH, p.z), block(x, y, z, [0, y / 2, 0]), p.kind); o.rotation.y = (p.turn * Math.PI) / 180; }
+  for (const p of l.keeps) { const [x, y, z] = KEEPS[p.kind]; add(p.kind, node(room, p.x, under(p.x, p.z, which), p.z), block(x, y, z, [0, y / 2, 0]), 'keep').rotation.y = (p.turn * Math.PI) / 180; }
   { const [x, z, turn] = PENCIL[which]; add('pencil', node(room, x, CLOTH, z), block(PENCIL.long, PENCIL.thick, PENCIL.thick, [0, PENCIL.thick / 2, 0])).rotation.y = turn; }
   const pose = (o, b, i) => { o.position.set(b[i], b[i + 1], b[i + 2]); o.quaternion.set(b[i + 3], b[i + 4], b[i + 5], b[i + 6]); };
   return {
-    l, parts, stay,
+    l, parts, stay, room,
     set(b) {
       yaw.rotation.y = b[0]; upper.rotation.z = b[1]; fore.rotation.z = b[2]; roll.rotation.x = b[3]; wrist.rotation.z = b[4]; claw.rotation.x = b[5];
       const a = lean(b[6]); for (const { near, tip } of fingers) { near.rotation.z = a; tip.rotation.z = -a; }
@@ -169,7 +170,7 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
         if (d > (worst.get(id)?.d ?? 0.02)) worst.set(id, { d, now, phase: b()[7], more: `cube ${[...b().subarray(272, 279)].map((v) => v.toFixed(2)).join(' ')} left ${[...b().subarray(244, 251)].map((v) => v.toFixed(2)).join(' ')} ${b()[205].toFixed(0)} ${b()[206].toFixed(2)} open ${b()[209].toFixed(2)} ${b()[210].toFixed(2)}` });
       }
       // Into the ground, where it is not meant to stand in it.
-      for (const A of s.parts) if (!['foot', 'mount', 'card', 'folder', 'console', 'phone', 'tools', 'laptop', 'matcha', 'jar', 'pencil', 'yaw', 'waist'].includes(A.like)) {
+      for (const A of s.parts) if (!['foot', 'mount', 'card', 'folder', 'console', 'phone', 'tools', 'laptop', 'matcha', 'jar', 'keep', 'pencil', 'yaw', 'waist'].includes(A.like)) {
         const e = A.o.matrixWorld.elements, p = A.s.pts; let low = 9; for (let i = 0; i < p.length; i += 3) low = Math.min(low, e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13]);
         if (low < CLOTH - 0.02 && CLOTH - low > (worst.get(`${A.name} / ground`)?.d ?? 0)) worst.set(`${A.name} / ground`, { d: CLOTH - low, now, phase: b()[7] });
       }
@@ -241,6 +242,16 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
       }
       for (const p of mine) { const e = p.o.matrixWorld.elements, q = p.s.pts; let low = 9; for (let j = 0; j < q.length; j += 3) low = Math.min(low, e[1] * q[j] + e[5] * q[j + 1] + e[9] * q[j + 2] + e[13]); if (low < CLOTH - 0.012) worst.set(`${p.name} / ground`, { d: 1, now: what, phase: i }); }
     }
+  }
+  // What stands for the blog, opening where it stands: each of its parts that moves, against everything else on the bench.
+  now = 'the blog'; {
+    const others = s.parts.filter((p) => !/^(yaw|upper|fore|roll|wrist|claw|finger|nail)/.test(p.name)), room = s.room, set = (o, at) => { o.position.set(...at.p); o.quaternion.set(...at.q); };
+    const try3 = (what, i, mine, but) => { room.updateMatrixWorld(true); for (const p of mine) p.inv = new Matrix4().copy(p.o.matrixWorld).invert(); for (const p of mine) for (const B of others) { if (B.name === but) continue; const d = Math.max(into(p, B), into(B, p)), id = `${p.name} / ${B.name}`; if (d > (worst.get(id)?.d ?? 0.005)) worst.set(id, { d, now: what, phase: i }); } };
+    const on = (kind) => s.parts.find((p) => p.name === kind).o, [w, h, d] = KEEPS.cards, box = on('cards');
+    const tray = { name: 'drawer', o: node(box), s: block(w - 0.14, 1.3, d - 0.1, [0, 0.8, 0]) }, card = { name: 'index card', o: node(box), s: block(...BOX.card, 0.02) };
+    for (let i = 0; i <= 60; i++) { tray.o.position.z = drawer(i / 60); try3('the drawer comes out', i, [tray], 'cards'); }
+    for (const kind of ['yap', 'progress', 'fail']) for (let i = 0; i <= 60; i++) { set(card.o, index(kind, BOX.out, i / 60)); try3(`a ${kind} comes up`, i, [card]); }
+    for (let i = 0; i <= 60; i++) { set(card.o, index('yap', BOX.out, 1, i / 60)); try3('the card turns over', i, [card]); }
   }
   const list = [...worst].sort((a, c) => c[1].d - a[1].d), LET = (id) => (/(cube|console|phone)/.test(id) && /(near|tip|nail|finger|hand)/.test(id) ? 0.07 : 0.06);
   const out = list.filter(([id, w]) => w.d > LET(id));
