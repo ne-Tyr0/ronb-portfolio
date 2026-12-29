@@ -2479,3 +2479,9 @@ hinges with worn stickers, and over like new).
   taken off on 2026-12-29 stay off.
 - The folder now leans on the lid's one empty corner, so it hides no sticker; jars, list and phone moved to make room.
 - scripts/bench-look.mjs: pictures of the bench on one sheet, to look at once.
+
+## Bench: a new Ronsole, on while it is pointed at (2026-12-30)
+
+The owner sent a picture of a machined pocket arcade they like: "heavily reference the handheld but not copy it". Taken from it: metal plates with a screw at each corner, a coloured seam round a dark body, a wheel and keys on its sides, a dial, pill keys, a cartridge that stands out, stickers. Our own: the layout, the violet seams, red and blue keys, Ronsole's letter on the dial, its name on a plate, and its own games as the stickers.
+It is dark at rest. Pointed at with a mouse it comes on as the Lab's does: the cartridge goes in, the dial turns, the light comes on, the screen opens from its middle and the film plays from its start. Pointed away it goes back, the screen first. Held up (a click, a touch, the keyboard) it is on until it is laid back. In still mode it is on or off at once, with a still picture.
+The film's colours were washed out: a film's texture and a still's reach the shader in different colour spaces, so the shader is told which it has (`live`).

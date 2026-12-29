@@ -334,7 +334,9 @@ export function dock(p: Place): Group {
   tilt.position.y = CLOTH + (h / 2) * Math.sin(a) + DOCK.up;
   tilt.rotation.x = a;
   tilt.add(put(slab(box(wide * 0.8, h * 0.62, 0.1), 0.06, 0.018), alu, 0, -0.075, h * 0.19), put(slab(box(wide * 0.6, h * 0.4, 0.06), 0.016, 0.004), dark, 0, -0.016, h * 0.16));
-  tilt.add(put(slab(box(wide, 0.11, 0.03), DOCK.lip + 0.075, 0.018), alu, 0, -0.075, h / 2 + 0.065));
+  // Two short prongs, so what stands out of its foot between them has room.
+  for (const s of [-1, 1]) tilt.add(put(slab(box(0.24, 0.11, 0.03), DOCK.lip + 0.075, 0.018), alu, s * (w / 2 - 0.2), -0.075, h / 2 + 0.065));
+  tilt.add(put(slab(box(w - 0.16, 0.2, 0.03), 0.05, 0.016), alu, 0, -0.075, h / 2 - 0.02));
   g.add(tilt);
   g.position.set(p.x, 0, p.z);
   g.rotation.y = (p.turn * Math.PI) / 180;

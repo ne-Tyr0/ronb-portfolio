@@ -352,7 +352,7 @@ function deck(d: number): Group {
     c.font = plain(52, 600);
     c.fillText('i9', W - 62, H - 22);
   });
-  small(0.78, 0.14, THINGS.laptop.size[0]! / 2 - 0.58, top + 2.5, 624, (c, W, H) => {
+  small(0.78, 0.14, THINGS.laptop.size[0]! / 2 - 0.58, top + 2.5, 624, (c, _, H) => {
     for (const [dy, ink] of [[2, css('--b3-steel', 0.28)], [0, css('--b3-rubber', 0.95)]] as const) {
       c.fillStyle = ink;
       c.font = plain(74, 500);

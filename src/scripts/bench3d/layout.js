@@ -45,7 +45,7 @@ const pads = (g, half) => {
 /** Each thing: its size (across, thick or tall, down), and, if the arm carries it, how it is gripped, half its width there. */
 /** @type {Record<Kind, { size: number[], grip?: {p:number[],q:number[]}, half: number }>} */
 export const THINGS = {
-  console: { size: [2.1, 0.42, 3.36], grip: pads(flat(-1.32, 0.22, 10), 1.05), half: 1.05 },
+  console: { size: [2.1, 0.46, 2.68], grip: pads(flat(-0.98, 0.23, 10), 1.05), half: 1.05 },
   phone: { size: [1.56, 0.19, 3.3], half: 0 },
   card: { size: [1.55, 0.1, 2.3], half: 0 },
   folder: { size: [5.6, 0.24, 3.7], half: 0 },

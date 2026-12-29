@@ -130,7 +130,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
   const tools: Thing3 = { root: buildTools(first.words.tools) };
-  const things: Record<Kind, Thing3> = { ...buildThings(wake, first.words), folder, laptop: lap, phone: handset, tools };
+  const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
   const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root }, still);
   const cube = cube3(0.57);
   const pass = sling(look);
@@ -305,7 +305,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** The bar's share of the picture. */
   const bar = (): number => clamp(84 / size.h, 0, 0.2);
   /** How large each thing is to the eye, held up or from above: half its height, half its width. */
-  const SEEN: Record<Kind, [number, number]> = { console: [1.9, 1.32], phone: [1.8, 0.95], card: [1.26, 0.86], folder: [1.95, 2.9], laptop: [SCREEN.h / 2 + 0.12, SCREEN.w / 2 + 0.1], tools: [2.25, 1.15] };
+  const SEEN: Record<Kind, [number, number]> = { console: [1.56, 1.24], phone: [1.8, 0.95], card: [1.26, 0.86], folder: [1.95, 2.9], laptop: [SCREEN.h / 2 + 0.12, SCREEN.w / 2 + 0.1], tools: [2.25, 1.15] };
   // ---- The folder is read from above, a stop at a time: two papers beside one another where they are large enough to read
   // so, half of them at once on a low screen, and one by one on a phone.
   interface Stop { x: number; z: number; d: number }
@@ -710,6 +710,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     else if (!drawing) e.step(dt);
     const o = e.cael.out();
     let film = false;
+    let busy = false;
     let moving = !drawing && (e.moved || o[0]! > 0);
     arm.set(e.joints, e.jaw);
     cael.set(o);
@@ -723,6 +724,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       t.position.set(a[0]!, a[1]!, a[2]!);
       t.quaternion.set(a[3]!, a[4]!, a[5]!, a[6]!);
       if (things[p.kind].tick?.(dt)) film = true;
+      busy ||= !!things[p.kind].busy?.();
       // The dark under it stays on the ground, and pales as it is lifted.
       blots.pale(i, 0.62 * (1 - clamp((a[1]! - rests[i]!) / 1.3)));
     });
@@ -812,7 +814,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         say.ready();
       }
     }
-    if (moving || dirty || drawing || e.phase !== FREE || focus === 'laptop' || twist || tugged) raf ||= requestAnimationFrame(frame);
+    if (moving || dirty || drawing || e.phase !== FREE || busy || focus === 'laptop' || twist || tugged) raf ||= requestAnimationFrame(frame);
     else {
       last = 0;
       if (ease < 1) clear = window.setTimeout(() => {
@@ -898,6 +900,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       over = what;
       say.over(what === focus ? null : what);
     }
+    // It comes on while it is pointed at, and goes off when it is not.
+    things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
     canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : what ? 'pointer' : '';
     reach(h);
     gaze.copy(h ? h.p : place(null));
@@ -1111,6 +1115,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     else if (e.phase === HOLD || e.phase === 5 || focus) back();
     if (ev.pointerType !== 'mouse') over = null;
   };
+  canvas.addEventListener('pointerleave', () => {
+    things.console.near?.(false);
+    if (over) say.over((over = null));
+  });
   canvas.addEventListener('pointerup', let_go);
   canvas.addEventListener('pointercancel', let_go);
   canvas.addEventListener('dblclick', (ev) => {

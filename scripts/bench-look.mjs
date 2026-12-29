@@ -1,6 +1,6 @@
 // Pictures of the bench as it is now, all on one sheet, for looking at while something on it is being made.
 //   node scripts/bench-look.mjs out.png [WxH] shot ...      (after npm run build)
-// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side. After a colon, how
+// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing. After a colon, how
 // many seconds to wait. "laptop:5" is the laptop, five seconds on.
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
@@ -15,12 +15,13 @@ const bad = [];
 p.on('pageerror', (e) => bad.push(e.message));
 p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
 await p.goto(`${url.replace(/\/$/, '')}/drafts/bench/?rec`);
-await p.waitForFunction(() => window.__bench, null, { timeout: 40_000 });
+await Promise.race([p.waitForFunction(() => window.__bench, null, { timeout: 40_000 }), p.waitForEvent('pageerror', { timeout: 0 }).then((e) => { console.log(e.stack.slice(0, 600)); process.exit(1); })]);
 await p.waitForTimeout(6500);
 const all = [];
 for (const shot of rest) {
   const [what, wait = '3.5'] = shot.split(':');
-  await p.evaluate((what) => {
+  if (what[0] === '~') await p.mouse.move(...(what[1] ? await p.evaluate((k) => window.__bench.at(k), what.slice(1)) : [2, 2]), { steps: 4 });
+  else await p.evaluate((what) => {
     const t = window.__bench;
     if (what[0] !== '@') return what === 'home' ? t.api.home() : t.api.pick(what);
     const [x, y, z, d, down, side] = what.slice(1).split(',').map(Number);
@@ -28,6 +29,7 @@ for (const shot of rest) {
     t.put({ at: [x, y, z], d, down, side });
   }, what);
   await p.waitForTimeout(Number(wait) * 1000);
+  if (process.env.SAY) console.log(shot, await p.evaluate(process.env.SAY));
   all.push(await p.screenshot());
 }
 await b.close();

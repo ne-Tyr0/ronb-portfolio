@@ -1,13 +1,16 @@
 // What lies on the bench: each a section of the site. Built to THINGS' sizes (layout.js), standing or lying on y 0, its
 // front up. What the owner has not sent yet says so on itself.
-import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, Mesh, MeshStandardMaterial, type Object3D, Shape, SphereGeometry, Vector2, VideoTexture, SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, type Material, Mesh, MeshStandardMaterial, type Object3D, Shape, SphereGeometry, Vector2, VideoTexture, SRGBColorSpace, TextureLoader, type Texture } from 'three';
 import type { Look } from './arm';
 import scratches from '../../assets/bench/scratches.webp?url';
 import { rimmed } from './clear';
 import { CLOTH, PENCIL, THINGS } from './layout.js';
-import { box, css, fuse, grain, kin, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
+import { box, css, fuse, grain, kin, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
 import { filled, mono, sans, sheet, type Words } from './print';
 import { surface } from './room';
+import earth from '../../assets/ronsole/earth-is-full.svg?url';
+import letter from '../../assets/ronsole/favicon.svg?raw';
+import ten from '../../assets/ronsole/stop-at-ten.svg?url';
 import wordmark from '../../assets/ronsole/wordmark.svg?raw';
 import { url } from '../../lib/url';
 
@@ -16,6 +19,10 @@ export interface Thing3 {
   root: Object3D;
   /** Held up to the visitor (or let go): what it does then. */
   held?(on: boolean): void;
+  /** Pointed at where it stands, or no longer. */
+  near?(on: boolean): void;
+  /** Whether it is doing something by itself, so pictures go on. */
+  busy?(): boolean;
   /** Touched while it is held up: the other side of what it shows. */
   tap?(): void;
   /** Its own moving part; true while it still moves. */
@@ -24,6 +31,7 @@ export interface Thing3 {
 const lathe = (pts: readonly (readonly [number, number])[], n = 48): BufferGeometry => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), n);
 const pill = (r: number, h: number, bevel: number, n = 40): BufferGeometry => lathe([[0, 0], [r, 0], [r, h - bevel], [r - bevel * 0.3, h - bevel * 0.3], [r - bevel, h], [0, h]], n);
 
+const STILL = (): boolean => document.documentElement.dataset.motion === 'still';
 /** A film on a screen: a still until it is held up, then it plays. */
 function film(name: string, wake: () => void): { map: Texture; play(on: boolean): void; news(): boolean } {
   const still = new TextureLoader().load(url(`film/${name}.webp`), wake);
@@ -33,6 +41,8 @@ function film(name: string, wake: () => void): { map: Texture; play(on: boolean)
   Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none', src: url(`film/${name}.mp4`) });
   const move = new VideoTexture(v);
   move.colorSpace = SRGBColorSpace;
+  // Fetched before it is asked for, once the bench has settled.
+  if (!STILL()) window.setTimeout(() => void (v.preload = 'auto'), 9000);
   let on = false;
   let seen = -1;
   const f = {
@@ -46,31 +56,37 @@ function film(name: string, wake: () => void): { map: Texture; play(on: boolean)
     play(go: boolean) {
       on = go;
       if (!go) return v.pause();
+      // From the start each time.
+      if (v.readyState) v.currentTime = 0;
       v.play().then(() => (f.map = move), () => {});
     },
   };
   return f;
 }
-/** A screen: its film, and a page that comes up over it from its foot, as far as that page is high. */
-function screens(name: string, w: number, h: number, px: number, high: number, r: number, wake: () => void, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void): { o: Mesh; held(on: boolean): void; tap(): void; tick(dt: number): boolean } {
+/** A screen, dark until it is switched on: then it opens from its middle on its film; and a page that comes up over it from its foot, as far as that page is high. */
+function screens(name: string, w: number, h: number, px: number, high: number, r: number | [number, number, number, number], wake: () => void, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void): { o: Mesh; power(on: boolean): void; read(on: boolean): void; tap(): void; tick(dt: number): boolean } {
   const f = film(name, wake);
   const page = picture(px, Math.round((px * h * high) / w), paint);
   const up = { value: 0 };
-  const m = new MeshStandardMaterial({ color: 0x050506, roughness: 0.16, metalness: 0, emissive: 0xffffff, emissiveMap: f.map, emissiveIntensity: 0.86, roughnessMap: null });
+  /** How far the screen is open, from its middle up and down. */
+  const gate = { value: 0 };
+  /** A film comes as it is stored; a still is made ready by the chip. */
+  const live = { value: 0 };
+  const m = new MeshStandardMaterial({ color: 0x06060f, roughness: 0.12, metalness: 0, emissive: 0xffffff, emissiveMap: f.map, emissiveIntensity: 0.86, roughnessMap: null });
   const marks = surface(scratches, false, 1.4);
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { up, page: { value: page }, marks: { value: marks } });
+    Object.assign(s.uniforms, { up, gate, live, page: { value: page }, marks: { value: marks } });
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float up;\nuniform sampler2D page;\nuniform sampler2D marks;')
+      .replace('#include <common>', '#include <common>\nuniform float up, gate, live;\nuniform sampler2D page;\nuniform sampler2D marks;')
       // Fine scratches, seen only where the light catches them.
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(0.8, roughnessFactor + texture2D(marks, vEmissiveMapUv * vec2(1.3, 1.7)).g * 1.1);')
       .replace('#include <emissivemap_fragment>', `vec4 lit = texture2D(emissiveMap, vEmissiveMapUv);
-#ifdef DECODE_VIDEO_TEXTURE_EMISSIVE
-lit = sRGBTransferEOTF(lit);
-#endif
+if (live > 0.5) lit = sRGBTransferEOTF(lit);
 float top = up * ${high.toFixed(4)};
 if (vEmissiveMapUv.y < top) lit = texture2D(page, vec2(vEmissiveMapUv.x, 1.0 - (top - vEmissiveMapUv.y) / ${high.toFixed(4)}));
 else lit.rgb *= 1.0 - 0.45 * up * smoothstep(top + 0.09, top, vEmissiveMapUv.y);
+float slit = abs(vEmissiveMapUv.y - 0.5) * 2.0;
+lit.rgb = mix(lit.rgb, vec3(0.9, 0.93, 1.0), (1.0 - gate) * 0.75) * step(slit, gate) * step(0.001, gate);
 totalEmissiveRadiance *= lit.rgb;`);
   };
   m.customProgramCacheKey = () => `screen ${high}`;
@@ -79,11 +95,15 @@ totalEmissiveRadiance *= lit.rgb;`);
   let [on, want, t, wait] = [false, 0, 0, 0];
   return {
     o,
-    held(v) {
+    power(v) {
       if (v === on) return;
       on = v;
-      f.play(v);
-      wait = v ? 2.1 : 0;
+      f.play(v && !STILL());
+      if (!v) want = wait = 0;
+    },
+    /** In front of the visitor: the film first, then what there is to read about it. */
+    read(v) {
+      wait = v ? 3 : 0;
       if (!v) want = 0;
     },
     tap() {
@@ -92,17 +112,21 @@ totalEmissiveRadiance *= lit.rgb;`);
       wake();
     },
     tick(dt) {
-      if (m.emissiveMap !== f.map) m.emissiveMap = f.map;
-      // The film first, then what there is to read about it.
+      if (m.emissiveMap !== f.map) [m.emissiveMap, live.value] = [f.map, 1];
       if (wait > 0 && (wait -= dt) <= 0) want = 1;
       if (t !== want) t = want > t ? Math.min(1, t + dt / 0.75) : Math.max(0, t - dt / 0.6);
       up.value = 1 - (1 - t) ** 3;
-      return f.news() || t !== want;
+      const was = gate.value;
+      gate.value = STILL() ? Number(on) : Math.max(0, Math.min(1, was + (on ? dt : -dt) / 0.24));
+      return f.news() || t !== want || gate.value !== was;
     },
   };
 }
 
-export function buildThings(wake: () => void, words: Words): Record<'console' | 'card', Thing3> {
+/** Where the cartridge's middle is, from the handheld's left. */
+const CART = 0.86;
+
+export function buildThings(m: Look, wake: () => void, words: Words): Record<'console' | 'card', Thing3> {
   const cast = tiled(relief(256, 256, (c) => grain(c, 256, 256, 23, 90), 0.5), 2);
   const moulded = kin({ normalMap: cast, normalScale: new Vector2(0.12, 0.12) });
   const plastic = (name: string, rough = 0.5): MeshStandardMaterial => {
@@ -111,68 +135,40 @@ export function buildThings(wake: () => void, words: Words): Record<'console' | 
     return m;
   };
 
-  // ---- Ronsole: the handheld, as the Lab's drawing has it (300 by 476 there).
+  // ---- Ronsole: a machined handheld of our own (DESIGN.md "Bench: a new Ronsole, on while it is pointed at"). Two bright plates
+  // hold a dark body between violet seams. Its cartridge stands out of its foot; switched on, that goes in, the dial turns, the
+  // light comes on and the screen opens. Places are from its upper left, in the bench's units.
   const console3 = (): Thing3 => {
     const g = new Group();
-    const [W, , H] = THINGS.console.size as [number, number, number];
-    const u = (x: number): number => (x / 300 - 0.5) * W;
-    const v = (y: number): number => (y / 476 - 0.5) * H;
-    const k = W / 300;
-    const shell = plastic('--toy-shell');
-    const [slate, dark, red, blue, violet] = [plastic('--toy-slate', 0.42), plastic('--toy-dark', 0.38), plastic('--toy-red', 0.32), plastic('--toy-blue', 0.4), plastic('--toy-violet', 0.45)];
-    const corners: [number, number, number, number] = [14 * k, 14 * k, 76 * k, 14 * k];
-    const y0 = 0.4;
-    g.add(put(slab(box(W, H, corners), 0.19, 0.045, 18), shell), put(slab(box(W - 0.02, H - 0.02, corners), 0.03, 0), dark, 0, 0.19), put(slab(box(W, H, corners), y0 - 0.21, 0.06, 18), shell, 0, 0.21));
-    // The cartridge, standing out of its back.
-    const cw = 204 * k;
-    g.add(put(slab(box(cw, 0.62, [0.05, 0.05, 0, 0]), 0.2, 0.03), violet, 0, 0.11, -H / 2 - 0.12));
-    const label = picture(512, 132, (c, w, h) => {
-      c.fillStyle = css('--toy-paper');
-      c.fillRect(0, 0, w, h);
-      const img = new Image();
-      img.onload = () => {
-        const s = (h * 0.74) / img.height;
-        c.drawImage(img, (w - img.width * s) / 2, h * 0.13, img.width * s, h * 0.74);
-        label.needsUpdate = true;
-        wake();
-      };
-      img.src = `data:image/svg+xml,${encodeURIComponent(wordmark.replace(/currentColor/gi, css('--toy-violet')).replace('<svg', `<svg fill="${css('--toy-violet')}"`))}`;
-    }, true, true);
-    // Its picture in one stroke: shoulder line, screw heads, the ring round the cross and the buttons, the maker's name.
-    const marks = picture(1024, Math.round((1024 * 476) / 300), (c, w) => {
-      const s = w / 300;
-      c.scale(s, s);
-      c.strokeStyle = css('--toy-dark', 0.34);
-      c.lineWidth = 1.4;
-      const line = (a: number, b: number, x: number, y: number): void => { c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.stroke(); };
-      line(5, 27, 295, 27);
-      line(26, 4, 26, 26);
-      line(274, 4, 274, 26);
-      c.fillStyle = css('--toy-dark', 0.13);
-      c.beginPath();
-      c.arc(74, 350, 48, 0, 7);
-      c.fill();
-      c.save();
-      c.translate(226, 341);
-      c.rotate(-0.42);
-      c.beginPath();
-      c.roundRect(-63, -30, 126, 60, 30);
-      c.fill();
-      c.restore();
-      c.fillStyle = css('--toy-dark');
-      c.font = sans(16, 700);
-      c.letterSpacing = '2.4px';
-      c.fillText('RONSOLE', 25, 285);
-    });
-    const face = (map: Texture, more = {}): MeshStandardMaterial => new MeshStandardMaterial({ map, roughness: 0.55, transparent: true, ...more });
-    const top = put(plate(box(W - 0.12, H - 0.12, 0.05), W, H), face(marks, { polygonOffset: true, polygonOffsetFactor: -2 }), 0, y0 + 0.001);
-    top.castShadow = false;
-    const lab = put(plate(box(cw * 0.72, 0.24, 0.02), cw * 0.72, 0.24), face(label, { transparent: false }), 0, 0.311, -H / 2 - 0.3);
-    lab.castShadow = false;
-    g.add(top, lab);
-    g.add(put(slab(box(256 * k, 216 * k, [12 * k, 12 * k, 44 * k, 12 * k]), 0.035, 0.015), slate, u(150), y0 - 0.005, v(150)));
-    g.add(put(slab(box(226 * k, 172 * k, 6 * k), 0.02, 0.006), dark, u(150), y0 + 0.022, v(143)));
-    const s3 = screens('ronsole', 216 * k, 162 * k, 960, 1, 4 * k, wake, (c, w, h) => {
+    const [W, T, H] = THINGS.console.size as [number, number, number];
+    const [u, v] = [(x: number): number => x - W / 2, (y: number): number => y - H / 2];
+    const brushed = tiled(relief(256, 256, (c, w, h) => {
+      grain(c, w, h, 23, 36);
+      const r = rng(9);
+      for (let i = 0; i < 420; i++) { c.fillStyle = `rgb(${r() > 0.5 ? '255 255 255' : '0 0 0'} / ${r() * 0.1})`; c.fillRect(r() * w - 60, r() * h, 60 + r() * 200, 1); }
+    }, 0.6), 1.4);
+    const metal = stuff('--b3-white', 0.4, 0.42);
+    metal.color.multiplyScalar(0.8);
+    metal.userData.kin = kin({ normalMap: brushed, normalScale: new Vector2(0.1, 0.1) });
+    const body = plastic('--b3-dark', 0.46);
+    const [dark, red, blue, violet] = [plastic('--toy-dark', 0.38), plastic('--toy-red', 0.34), plastic('--toy-blue', 0.36), plastic('--toy-violet', 0.36)];
+    const add = (o: Mesh, turn = 0): Mesh => { o.rotation.y = turn; g.add(o); return o; };
+    const r = 0.15;
+    add(put(slab(box(W, H, r), 0.06, 0.02, 14), metal));
+    add(put(slab(box(W - 0.02, H - 0.02, r), 0.022, 0, 14), violet, 0, 0.06));
+    add(put(slab(box(W - 0.05, H - 0.05, r), T - 0.21, 0.01, 14), body, 0, 0.08));
+    add(put(slab(box(W - 0.02, H - 0.02, r), 0.022, 0, 14), violet, 0, T - 0.13));
+    const top = T - 0.002;
+    add(put(slab(box(W, H, r), 0.108, 0.028, 14), metal, 0, T - 0.11));
+    /** A hollow in the front: a bright edge, then dark. */
+    const hollow = (shape: (more: number) => Shape, x: number, y: number, inside: Material = dark, turn = 0): void => {
+      add(put(slab(shape(0.03), 0.01, 0.004, 14), m.steel, u(x), top, v(y)), turn).castShadow = false;
+      add(put(slab(shape(0), 0.0125, 0, 14), inside, u(x), top, v(y)), turn).castShadow = false;
+    };
+    // The screen, four by three, one corner rounder than the rest.
+    const [sw, sh, sy] = [1.8, 1.35, 0.15 + 0.675];
+    hollow((e) => box(sw + 0.03 + e, sh + 0.03 + e, [0.1, 0.1, 0.28, 0.1]), W / 2, sy, m.black);
+    const s3 = screens('ronsole', sw, sh, 960, 1, [0.085, 0.085, 0.265, 0.085], wake, (c, w, h) => {
       c.fillStyle = css('--toy-night');
       c.fillRect(0, 0, w, h);
       c.fillStyle = css('--toy-day');
@@ -181,37 +177,181 @@ export function buildThings(wake: () => void, words: Words): Record<'console' | 
       c.font = mono(25, 700);
       c.fillText('RONSOLE', 40, 39);
       c.textAlign = 'right';
-      c.fillText('A: PLAY THE FILM', w - 40, 39);
+      c.fillText('TAP: PLAY THE FILM', w - 40, 39);
       filled(c, words.console, 34, 84, w - 68, h - 14, 2.6, (v) => css('--toy-day', v), 0);
     });
-    s3.o.position.set(u(150), y0 + 0.045, v(143));
+    s3.o.position.set(0, top + 0.015, v(sy));
     g.add(s3.o);
-    const led = put(new SphereGeometry(0.03, 14, 10), new MeshStandardMaterial({ color: 0x220808, emissive: red.color, emissiveIntensity: 0.25, roughness: 0.3 }), u(35), y0 + 0.03, v(112));
+    // Under it: its light, and where its sound comes out.
+    const glow = new MeshStandardMaterial({ color: 0x180606, emissive: red.color, emissiveIntensity: 0.06, roughness: 0.3 });
+    const led = put(new SphereGeometry(0.026, 14, 10), glow, u(0.27), top + 0.004, v(1.645));
+    led.castShadow = false;
     g.add(led);
+    hollow((e) => box(0.46 + e, 0.075 + e, 0.0375 + e / 2), W / 2, 1.645, m.rubber);
+    for (let i = 0; i < 15; i++) add(put(slab(box(0.008, 0.06, 0), 0.003, 0), body, (i - 7) * 0.028, top + 0.012, v(1.645))).castShadow = false;
+    // The cross, in a round dish.
     const cross = new Shape();
-    const [r, t] = [38 * k, 13 * k];
-    ([[-t, -r], [t, -r], [t, -t], [r, -t], [r, t], [t, t], [t, r], [-t, r], [-t, t], [-r, t], [-r, -t], [-t, -t]] as const).forEach(([x, y], i) => (i ? cross.lineTo(x, y) : cross.moveTo(x, y)));
-    g.add(put(slab(cross, 0.1, 0.025), dark, u(74), y0 - 0.01, v(350)));
-    for (const [x, y] of [[200, 353], [252, 330]] as const) g.add(put(pill(21 * k, 0.12, 0.03), red, u(x), y0 - 0.01, v(y)));
-    for (const [x, y] of [[104, 432], [152, 432]] as const) {
-      const b = put(slab(box(36 * k, 11 * k, 5.4 * k), 0.06, 0.015), blue, u(x), y0 - 0.01, v(y));
-      b.rotation.y = 0.42;
-      g.add(b);
+    const [k, t] = [0.215, 0.074];
+    ([[-t, -k], [t, -k], [t, -t], [k, -t], [k, t], [t, t], [t, k], [-t, k], [-t, t], [-k, t], [-k, -t], [-t, -t]] as const).forEach(([x, y], i) => (i ? cross.lineTo(x, y) : cross.moveTo(x, y)));
+    hollow((e) => box(0.54 + e, 0.54 + e, 0.27 + e / 2), 0.45, 1.99, body);
+    add(put(slab(cross, 0.1, 0.03), m.black, u(0.45), top - 0.01, v(1.99)));
+    add(put(new SphereGeometry(0.05, 16, 8), body, u(0.45), top + 0.062, v(1.99))).castShadow = false;
+    // Two keys on a slant, with ridges to feel for.
+    ([[red, 0.9, 1.97], [blue, 1.06, 2.13]] as const).forEach(([ink, x, y]) => {
+      hollow((e) => box(0.33 + e, 0.165 + e, 0.0825 + e / 2), x, y, m.rubber, 0.42);
+      add(put(slab(box(0.31, 0.145, 0.0725), 0.085, 0.035, 14), ink, u(x), top - 0.005, v(y)), 0.42);
+      for (const d of [-0.03, 0, 0.03]) add(put(slab(box(0.12, 0.009, 0.004), 0.004, 0), dark, u(x) + d * Math.sin(0.42), top + 0.0795, v(y) + d * Math.cos(0.42)), 0.42).castShadow = false;
+    });
+    // The dial: ribbed all round, Ronsole's own letter on its cap.
+    const dial = own(new Group());
+    dial.position.set(u(1.62), top, v(2.03));
+    hollow((e) => box(0.64 + e, 0.64 + e, 0.32 + e / 2), 1.62, 2.03, m.rubber);
+    dial.add(put(pill(0.275, 0.19, 0.03, 48), m.black), put(pill(0.247, 0.004, 0.001, 48), m.steel, 0, 0.19));
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
+      const rib = put(slab(box(0.02, 0.024, 0.004), 0.15, 0.004), m.black, Math.cos(a) * 0.277, 0.006, Math.sin(a) * 0.277);
+      rib.rotation.y = -a;
+      dial.add(rib);
     }
-    for (let i = 0; i < 6; i++) {
-      const s = put(slab(box(5.4 * k, 50 * k, 2.6 * k), 0.012, 0), dark, u(198 + i * 13), y0 - 0.004, v(421 + (5 - i) * 3));
-      s.rotation.y = -0.42;
-      s.castShadow = false;
-      g.add(s);
+    const cap = put(plate(box(0.47, 0.47, 0.235), 0.47, 0.47, 24), new MeshStandardMaterial({ roughness: 0.5, map: picture(320, 320, (c, w) => {
+      c.fillStyle = css('--toy-violet');
+      c.fillRect(0, 0, w, w);
+      c.strokeStyle = css('--toy-paper', 0.9);
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(w / 2, 12);
+      c.lineTo(w / 2, 48);
+      c.stroke();
+      // Its letter (favicon.svg): a pale edge, then its line.
+      c.translate(w / 2, w / 2 + 16);
+      c.scale(2.95, 2.95);
+      c.translate(-24.3, -35.8);
+      c.lineJoin = 'round';
+      for (const [, d, line, wide] of letter.matchAll(/ d="([^"]+)"[^>]*stroke="([^"]+)" stroke-width="([^"]+)"/g)) {
+        const p = new Path2D(d);
+        c.fillStyle = css('--toy-paper');
+        c.strokeStyle = line!;
+        c.lineWidth = Number(wide);
+        c.fill(p);
+        c.stroke(p);
+      }
+    }) }), 0, 0.196);
+    cap.castShadow = false;
+    dial.add(cap);
+    g.add(dial);
+    // The maker's plate, let into the front.
+    hollow((e) => box(0.66 + e, 0.13 + e, 0.065 + e / 2), 1.6, 2.5, metal);
+    const print = (x: number, y: number, w: number, h: number, up: number, px: number, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void, late = false): Texture => {
+      const map = picture(px, Math.round((px * h) / w), paint, true, late);
+      const o = put(plate(box(w, h, 0), w, h), new MeshStandardMaterial({ map, transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }), u(x), up, v(y));
+      o.castShadow = false;
+      g.add(o);
+      return map;
+    };
+    print(1.6, 2.5, 0.6, 0.12, top + 0.0135, 480, (c, w, h) => {
+      c.fillStyle = css('--toy-ink');
+      c.font = sans(62, 700);
+      c.letterSpacing = '7px';
+      c.textAlign = 'center';
+      c.fillText('RONSOLE', w / 2 + 3, h * 0.72);
+    });
+    // Its games, as stickers: their own art, cut out round its shape, without the cartridge's foot.
+    const stuck = (src: string, x: number, y: number, size: number, turn: number): void => {
+      const n = 320;
+      const img = new Image();
+      const map = print(x, y, size, size, top + 0.0015, n, () => {}, true);
+      img.onload = () => {
+        const el = map.image as HTMLCanvasElement;
+        const c = el.getContext('2d')!;
+        const [a, b] = [document.createElement('canvas'), document.createElement('canvas')];
+        for (const q of [a, b]) q.width = q.height = n;
+        const s = (n * 0.86) / Math.max(img.width, img.height);
+        const [w, h] = [img.width * s, img.height * s];
+        const p = a.getContext('2d')!;
+        p.translate(n / 2, n / 2);
+        p.rotate(turn);
+        p.beginPath();
+        p.rect(-n, -n, 2 * n, n + h * 0.37);
+        p.clip();
+        p.drawImage(img, -w / 2, -h / 2, w, h);
+        const q = b.getContext('2d')!;
+        q.drawImage(a, 0, 0);
+        q.globalCompositeOperation = 'source-in';
+        q.fillStyle = css('--toy-paper');
+        q.fillRect(0, 0, n, n);
+        for (let i = 0; i < 20; i++) c.drawImage(b, Math.cos(i * 0.314) * 9, Math.sin(i * 0.314) * 9);
+        c.drawImage(a, 0, 0);
+        map.needsUpdate = true;
+        wake();
+      };
+      img.src = src;
+    };
+    stuck(earth, 0.36, 2.43, 0.42, -0.16);
+    stuck(ten, 0.87, 2.46, 0.36, 0.12);
+    // A screw at each corner.
+    for (const x of [0.115, W - 0.115]) for (const y of [0.095, H - 0.115]) {
+      add(put(pill(0.048, 0.006, 0.002, 24), m.steel, u(x), top, v(y))).castShadow = false;
+      for (const a of [0.4, 0.4 + Math.PI / 2]) add(put(slab(box(0.058, 0.013, 0.003), 0.001, 0), m.rubber, u(x), top + 0.0062, v(y)), a + x).castShadow = false;
     }
+    // Its sides: on the left a wheel for the sound, slots, and a switch; on the right two long keys.
+    const [mid, edge] = [0.195, W / 2 - 0.028];
+    const wheel = put(new CylinderGeometry(0.13, 0.13, 0.1, 28), m.steel, -edge + 0.045, mid - 0.0, v(1.42));
+    add(wheel);
+    for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2; add(put(slab(box(0.012, 0.016, 0), 0.1, 0), m.black, -edge + 0.045 + Math.cos(a) * 0.13, mid - 0.05, v(1.42) + Math.sin(a) * 0.13), -a).castShadow = false; }
+    for (let i = 0; i < 9; i++) add(put(slab(box(0.012, 0.03, 0.01), 0.13, 0), m.rubber, -edge, mid - 0.065, v(1.72 + i * 0.062)));
+    add(put(slab(box(0.05, 0.13, 0.02), 0.075, 0.02), red, -edge, mid - 0.037, v(2.42)));
+    for (const [y, long] of [[1.35, 0.42], [1.82, 0.3]] as const) add(put(slab(box(0.05, long, 0.02), 0.085, 0.02), red, edge, mid - 0.042, v(y)));
+    // Its foot: the slot, a plug's place, and one for headphones.
+    const foot = H / 2 - 0.026;
+    add(put(slab(box(1.02, 0.012, 0), 0.17, 0), m.rubber, u(CART), mid - 0.085, foot));
+    add(put(slab(box(0.2, 0.012, 0), 0.06, 0), m.rubber, u(1.72), mid - 0.03, foot));
+    add(put(new CylinderGeometry(0.045, 0.045, 0.012, 18).rotateX(Math.PI / 2), m.rubber, u(1.94), mid, foot));
+    // The cartridge.
+    const cart = own(new Group());
+    cart.add(put(slab(box(0.96, 0.62, [0, 0, 0.1, 0.1]), 0.145, 0.025, 12), violet));
+    const name = put(plate(box(0.7, 0.2, 0.02), 0.7, 0.2), new MeshStandardMaterial({ roughness: 0.5, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, map: picture(560, 160, (c, w) => {
+      const s = (w * 0.94) / 244.1;
+      c.fillStyle = css('--toy-paper');
+      c.translate(w * 0.03, 80 - 34 * s);
+      c.scale(s, s);
+      for (const [, d] of wordmark.matchAll(/\sd="([^"]+)"/g)) c.fill(new Path2D(d), 'evenodd');
+    }) }), 0, 0.147, 0.18);
+    name.castShadow = false;
+    cart.add(name);
+    cart.position.set(u(CART), mid - 0.0725, 0);
+    g.add(cart);
+    fuse(dial);
+    fuse(cart);
+
+    // Off, 0, to on, 1. The cartridge first, then the dial, the light and the screen; off, the screen first.
+    let [near, held, at] = [false, false, 0];
+    const soft = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
+    const pose = (): void => {
+      cart.position.z = H / 2 - 0.31 + 0.27 - 0.17 * soft(at / 0.5);
+      dial.rotation.y = 1.7 - 1.7 * soft((at - 0.3) / 0.7);
+      glow.emissiveIntensity = at > 0.72 ? 1.1 : 0.06;
+    };
+    pose();
+    const set = (): void => wake();
     return {
       root: g,
+      near(on) { if (on !== near) { near = on; set(); } },
       held(on) {
-        s3.held(on);
-        (led.material as MeshStandardMaterial).emissiveIntensity = on ? 2.4 : 0.25;
+        if (on === held) return;
+        held = on;
+        s3.read(on);
+        set();
       },
       tap: s3.tap,
-      tick: s3.tick,
+      busy: () => near || held || at > 0,
+      tick(dt) {
+        const on = near || held;
+        const was = at;
+        at = STILL() ? Number(on) : Math.max(0, Math.min(1, at + (on ? dt / 0.62 : -dt / 0.5)));
+        if (at !== was) pose();
+        s3.power(on && at > 0.8);
+        return s3.tick(dt) || at !== was;
+      },
     };
   };
 
