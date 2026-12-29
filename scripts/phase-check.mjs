@@ -222,7 +222,7 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
     const lap = node(room), hinge = node(lap); { const r = laid(s.l.stay.find((p) => p.kind === 'laptop')); lap.position.set(...r.p); lap.quaternion.set(...r.q); }
     hinge.position.set(0, LID.y, LID.z);
     const D = THINGS.laptop.size;
-    const own = { 'lap base': { o: lap, s: block(D[0], 0.2, D[2], [0, 0.1, 0]) }, 'lap lid': { o: hinge, s: block(D[0], 0.12, LID.deep, [0, 0.0, LID.past - LID.deep / 2]) } };
+    const own = { 'lap base': { o: lap, s: block(D[0], LID.under - 0.01, D[2], [0, (LID.under - 0.01) / 2, 0]) }, 'lap lid': { o: hinge, s: block(D[0], LID.thick, LID.deep, [0, LID.under - LID.y + LID.thick / 2, LID.past - LID.deep / 2]) } };
     for (const k of ['folder', 'phone', 'tools']) own[k] = { o: node(room), s: by(k).s };
     for (const [name, p] of Object.entries(own)) Object.assign(p, { name, like: name });
     const set = (o, at) => { o.position.set(...at.p); o.quaternion.set(...at.q); };

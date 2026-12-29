@@ -19,6 +19,7 @@
     "ship": "node scripts/ship.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/jost": "6.0.0",
     "@fontsource-variable/space-grotesk": "5.3.1",
     "@fontsource/space-mono": "5.3.1",
     "astro": "7.4.13",

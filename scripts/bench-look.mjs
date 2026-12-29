@@ -1,0 +1,39 @@
+// Pictures of the bench as it is now, all on one sheet, for looking at while something on it is being made.
+//   node scripts/bench-look.mjs out.png [WxH] shot ...      (after npm run build)
+// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side. After a colon, how
+// many seconds to wait. "laptop:5" is the laptop, five seconds on.
+import { chromium } from 'playwright-core';
+import sharp from 'sharp';
+import { channel, serve } from './serve.mjs';
+
+const [out, ...rest] = process.argv.slice(2);
+const [w, h] = /^\d+x\d+$/.test(rest[0]) ? rest.shift().split('x').map(Number) : [1280, 800];
+const { url, close } = await serve();
+const b = await chromium.launch({ channel, args: ['--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport: { width: w, height: h } });
+const bad = [];
+p.on('pageerror', (e) => bad.push(e.message));
+p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
+await p.goto(`${url.replace(/\/$/, '')}/drafts/bench/?rec`);
+await p.waitForFunction(() => window.__bench, null, { timeout: 40_000 });
+await p.waitForTimeout(6500);
+const all = [];
+for (const shot of rest) {
+  const [what, wait = '3.5'] = shot.split(':');
+  await p.evaluate((what) => {
+    const t = window.__bench;
+    if (what[0] !== '@') return what === 'home' ? t.api.home() : t.api.pick(what);
+    const [x, y, z, d, down, side] = what.slice(1).split(',').map(Number);
+    t.orbit.minDistance = 1;
+    t.put({ at: [x, y, z], d, down, side });
+  }, what);
+  await p.waitForTimeout(Number(wait) * 1000);
+  all.push(await p.screenshot());
+}
+await b.close();
+await close();
+const across = Math.min(all.length, w > h ? 2 : 4);
+await sharp({ create: { width: across * w, height: Math.ceil(all.length / across) * h, channels: 3, background: '#000' } })
+  .composite(all.map((input, i) => ({ input, left: (i % across) * w, top: Math.floor(i / across) * h }))).png().toFile(out);
+if (bad.length) console.log([...new Set(bad)].slice(0, 6).join('\n'));
+console.log(`${all.length} pictures: ${out}`);

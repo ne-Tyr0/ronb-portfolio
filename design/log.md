@@ -2463,3 +2463,19 @@ Owner: "yes, build the opening that way": the ink drawing shown right away as a 
 - **The pen** is a sheet sliding off the picture, which the browser moves by itself: it goes on evenly while the page is busy building.
 - A picture that has not come by the time the bench is ready, or a window resized meanwhile: the bench draws its own, as before. "Play the opening" does too. Still mode shows the picture whole. Where there is no WebGL the drawing stays.
 - **Checked** on this computer: the drawing is there after about 0.2 s and the bench after 4 to 6 s, where the screen was empty until then. Picture and bench are a dot or less apart at the middle of the range on fourteen sizes. Still mode, no picture, a resize meanwhile, the replay, seven visits in a row: no errors.
+
+## Bench: the owner's own laptop (2026-12-30)
+Asked: "copy my laptop 1 to 1, including the stickers", from eight photographs. Picked: "Exactly as it is today" (over whole
+hinges with worn stickers, and over like new).
+- An ASUS Vivobook 16, X1605VA: 35.87 x 24.95 x 1.99 cm (ASUS' specifications), its 16 inch 16:10 screen. It replaces the TUF A14.
+- The lid's photograph was straightened, and everything on it placed by that: the maker's panel with two letters half rubbed
+  off, the code window, three cats, the bear and the sundae. The five worn ones are cut out of the photograph
+  (assets/bench/stickers.webp), so their wear is the real wear. The code window is drawn again: its small title cannot be read,
+  and is left out rather than made up.
+- The hinge cover is missing, so the barrels, the clips and the gap show. The clip-on stands are folded under it.
+- The keyboard is measured the same way, 17.2 keys to a row; its letters are Jost (OFL), the nearest free face.
+- Left out on purpose: the label under it, which carries a serial number. The photographs stay out of the repository.
+- The owner's other stickers (their mark, Ronsole, Abante Minds, ORBIT, Thwip) lie where those leave room. The company stickers
+  taken off on 2026-12-29 stay off.
+- The folder now leans on the lid's one empty corner, so it hides no sticker; jars, list and phone moved to make room.
+- scripts/bench-look.mjs: pictures of the bench on one sheet, to look at once.

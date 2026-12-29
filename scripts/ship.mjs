@@ -8,7 +8,7 @@
 // private-words in the shared .git folder, where git cannot commit them; without that list nothing is shipped.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { freemem, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const LIVE = 'https://ne-tyr0.github.io/ronb-portfolio/';
@@ -97,7 +97,9 @@ if (ahead.some((f) => /^engine\/|bench3d|^scripts\/(engine|cael|beads|phase)-che
   );
 await all(run('build', 'npm run build'));
 if (push) {
-  await all(run('audit', 'npm run audit'));
+  // In two halves beside one another, where there is memory for two browsers.
+  if (freemem() > 2.5e9) await all(run('audit, first half', 'npm run audit', { AUDIT_ONLY: 'home,work' }), run('audit, second half', 'npm run audit', { AUDIT_ONLY: 'lab,about,specimen,404' }));
+  else await all(run('audit', 'npm run audit'));
   await all(run('speed', 'npm run perf', { CI: 'true' }));
 }
 if (dry) process.exit(0);

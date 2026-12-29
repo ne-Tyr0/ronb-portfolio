@@ -86,7 +86,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const rec = params.has('rec');
   const mark = (s: string): void => void (rec && performance.mark(`bench ${s}`));
   mark('start');
-  const [e, shapes] = (await Promise.all([engine(), models(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'")])) as unknown as [Engine, Awaited<ReturnType<typeof models>>];
+  const [e, shapes] = (await Promise.all([engine(), models(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'"), document.fonts.load("500 40px 'Jost Variable'")])) as unknown as [Engine, Awaited<ReturnType<typeof models>>];
   mark('engine, models and fonts');
   // Nothing shows through it, so the browser need not look.
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
@@ -125,7 +125,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const look: Look = { paint: stuff('--b3-paint', 0.44), black: stuff('--b3-black', 0.42, 0.55), steel: stuff('--b3-steel', 0.26, 1), rubber: stuff('--b3-black', 0.88) };
   const coats = paints(first.paint);
   const folder = buildFolder(look, first.words.folder, still);
-  const lap = buildLaptop(look);
+  const lap = buildLaptop(look, wake);
   const browser = buildBrowser(first.words.sites, wake);
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);

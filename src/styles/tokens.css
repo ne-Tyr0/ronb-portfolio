@@ -152,7 +152,9 @@
   --b3-sand: oklch(0.79 0.045 80);
   --b3-clay: oklch(0.56 0.115 40);
   --b3-bronze: oklch(0.7 0.075 65);     /* bare metal, warm */
-  --b3-gun: oklch(0.41 0.005 262);      /* the laptop's grey metal */
+  --b3-indie: oklch(0.225 0.004 150);     /* the laptop's black shell, */
+  --b3-indie-edge: oklch(0.36 0.004 150); /* where light catches its edges, */
+  --b3-satin-dust: oklch(0.8 0.01 85);  /* and the dust on it */
   --b3-wood: oklch(0.47 0.085 48);      /* a coaster */
   --b3-cork: oklch(0.68 0.07 68);       /* a stopper */
   --b3-matcha: oklch(0.56 0.115 128);   /* the drink: as whisked, */

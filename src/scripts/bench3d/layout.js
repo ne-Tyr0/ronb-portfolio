@@ -49,8 +49,8 @@ export const THINGS = {
   phone: { size: [1.56, 0.19, 3.3], half: 0 },
   card: { size: [1.55, 0.1, 2.3], half: 0 },
   folder: { size: [5.6, 0.24, 3.7], half: 0 },
-  // An ASUS TUF A14, shut: 31.1 by 22.7 cm and 1.8 high (it is 1.69 to 1.99).
-  laptop: { size: [6.22, 0.36, 4.54], half: 0 },
+  // An ASUS Vivobook 16 (X1605VA), shut: 35.87 by 24.95 cm and 1.99 high, on its clip-on stands folded flat.
+  laptop: { size: [7.17, 0.44, 4.99], half: 0 },
   tools: { size: [1.95, 0.014, 3.9], half: 0 },
 };
 /** What only lies about (desk.ts, jars.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5
@@ -126,8 +126,9 @@ export const LAYOUTS = {
     ],
     /** @type {Place[]} */
     stay: [
-      { kind: 'laptop', x: -1.8, z: 1.35, turn: -5 },
-      { kind: 'folder', x: 2.9, z: 2.6, turn: -6, on: 'laptop' },
+      { kind: 'laptop', x: -1.4, z: 1.35, turn: -5 },
+      // Over the lid's one corner with nothing on it.
+      { kind: 'folder', x: 4.3, z: 4.95, turn: -6, on: 'laptop' },
       { kind: 'card', x: -6.3, z: 6.3, turn: -8 },
       { kind: 'tools', x: -1, z: 6.02, turn: 6 },
       { kind: 'phone', x: -0.96, z: 6.17, turn: 3, up: 0.016 },
@@ -138,13 +139,13 @@ export const LAYOUTS = {
     /** Where the hand that has the pass may go: x from and to, z from and to. */
     pull: [-7.4, -6.2, 6.1, 7.2],
     /** Where the folder lies when it has slipped off, and how high it is carried; where the phone waits for the list. */
-    slid: { x: 4.5, z: 3.1, turn: 1.5, lift: 0.46 },
-    off: { x: 1.75, z: 6.25, turn: -9 },
+    slid: { x: 5.1, z: 3.1, turn: 1.5, lift: 0.56 },
+    off: { x: -4.05, z: 6.2, turn: 7 },
     /** @type {Loose[]} */
     loose: [
       { kind: 'matcha', x: 6.95, z: -0.13, turn: -4 },
-      { kind: 'jar', jar: 0, x: 2.35, z: -0.3, turn: 6 },
-      { kind: 'jar', jar: 1, x: 3.4, z: -0.52, turn: -9 },
+      { kind: 'jar', jar: 0, x: 3.05, z: -0.3, turn: 6 },
+      { kind: 'jar', jar: 1, x: 4.1, z: -0.52, turn: -9 },
     ],
   },
   tall: {
@@ -158,18 +159,18 @@ export const LAYOUTS = {
     ],
     /** @type {Place[]} */
     stay: [
-      { kind: 'laptop', x: -1.85, z: 4.3, turn: -4 },
-      { kind: 'folder', x: 2.1, z: 4.5, turn: 5, on: 'laptop' },
+      { kind: 'laptop', x: -1.4, z: 4.3, turn: -4 },
+      { kind: 'folder', x: 1.9, z: 7.6, turn: 4, on: 'laptop' },
       { kind: 'card', x: 3.5, z: 0.6, turn: -6 },
-      { kind: 'tools', x: 4.1, z: 9.2, turn: -3 },
-      { kind: 'phone', x: 4.06, z: 9.35, turn: 2, up: 0.016 },
+      { kind: 'tools', x: 4.1, z: 11.6, turn: -3 },
+      { kind: 'phone', x: 4.06, z: 11.75, turn: 2, up: 0.016 },
     ],
     /** @type {number[][]} */
     sling: [[-0.3, -1.75], [-0.62, -2.35], [-0.2, -2.95], [0.55, -2.9], [1.05, -2.4], [0.85, -1.85], [0.2, -1.95], [-0.35, -2.5], [0.15, -3.15], [0.95, -2.75], [0.7, -2.1], [0.15, -1.65]],
     show: { x: 0, y: 4.3, z: 2.4 },
     pull: [2.6, 4.6, -1, -0.3],
-    slid: { x: 0, z: 8.85, turn: 1, lift: 0.85 },
-    off: { x: 1.9, z: 9.4, turn: 6 },
+    slid: { x: 0, z: 9.12, turn: 1, lift: 1.1 },
+    off: { x: 1.9, z: 11.8, turn: 6 },
     /** @type {Loose[]} */
     loose: [
       { kind: 'matcha', x: -4.1, z: 9.4, turn: 3 },

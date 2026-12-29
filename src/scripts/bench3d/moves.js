@@ -22,11 +22,11 @@ const slerp = (a, b, k) => {
 const at = (which, kind) => /** @type {import('./layout.js').Place} */ (LAYOUTS[which].stay.find((p) => p.kind === kind));
 
 /** The laptop's lid turns on its near edge, so it opens to whoever stands behind the bench: how far, in degrees; where the
- * hinge is in the laptop's own place; the lid's own thickness, how deep it is (it stops short of the back edge, where the vents
- * are), and how far it runs past the hinge. */
-export const LID = { open: 118, y: 0.295, z: 2.06, thick: 0.125, deep: 4.36, past: 0.03 };
-/** The screen on the lid's inner side: across, down, its middle from the hinge. A 14 inch 16:10. */
-export const SCREEN = { w: 6.03, h: 3.77, z: -2.35 };
+ * hinge is in the laptop's own place; the lid's underside when it is shut, its own thickness, how deep it is, and how far its
+ * back runs past the hinge. */
+export const LID = { open: 118, y: 0.355, z: 2.38, under: 0.325, thick: 0.115, deep: 4.94, past: 0.1 };
+/** The screen on the lid's inner side: across, down, its middle from the hinge. A 16 inch 16:10. */
+export const SCREEN = { w: 6.89, h: 4.31, z: -2.495 };
 /** @param {number} t radians */
 export const lid = (t) => (soft(t) * LID.open * Math.PI) / 180;
 
@@ -40,10 +40,11 @@ export function slid(which, t) {
   const half = (THINGS.folder.size[0] ?? 0) / 2;
   return { p: [mix(f.x, b.x, k), CLOTH + half * Math.sin(a) + up, mix(f.z, b.z, k)], q: mul(turned(mix(f.turn, b.turn, k)), [0, 0, -Math.sin(a / 2), Math.cos(a / 2)]) };
 }
-/** Up to the visitor's eyes: off the mat at once, then over and round. @param {Which} which @param {Pose} from @param {number} t @returns {Pose} */
-function lifted(which, from, t) {
+/** Up to the visitor's eyes: off the mat at once, then over and round; first: how much of the way it only rises.
+ * @param {Which} which @param {Pose} from @param {number} t @param {number} first @returns {Pose} */
+function lifted(which, from, t, first = 0) {
   const to = shown(LAYOUTS[which].show);
-  const [k, up] = [soft(t), 1 - (1 - soft(t * 1.12)) ** 1.35];
+  const [k, up] = [soft((t - first) / (1 - first)), 1 - (1 - soft(t * 1.12)) ** 1.35];
   return { p: from.p.map((v, i) => mix(v, to.p[i] ?? 0, i === 1 ? up : k)), q: slerp(from.q, to.q, soft((t - 0.08) / 0.92)) };
 }
 /** The phone: up to be read (t), or out of the list's way (off). @param {Which} which @param {number} t @param {number} off @returns {Pose} */
@@ -56,4 +57,4 @@ export function phone(which, t, off) {
   return { p: [mix(f.x, b.x, k), mix(rest.p[1] ?? 0, CLOTH, k) + 0.4 * Math.sin(Math.PI * unit(off)) ** 1.5, mix(f.z, b.z, k)], q: turned(mix(f.turn, b.turn, k)) };
 }
 /** The list under it. @param {Which} which @param {number} t @returns {Pose} */
-export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t);
+export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t, 0.16);

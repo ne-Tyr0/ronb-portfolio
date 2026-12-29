@@ -20,7 +20,7 @@ const pages = [
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
 ]
   .filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)))
-  // AUDIT_ONLY=work,about: these pages only.
+  // AUDIT_ONLY=work,about: these pages only; the keyboard pass goes with home.
   .filter((p) => !process.env.AUDIT_ONLY || process.env.AUDIT_ONLY.split(',').includes(p.name));
 
 const site = await serve({ base: process.env.BASE ?? '/' });
@@ -175,7 +175,7 @@ try {
   }
 
   // Keyboard pass, home page, both widths.
-  for (const width of [1440, 390]) {
+  for (const width of pages.some((p) => p.name === 'home') ? [1440, 390] : []) {
     const page = await open('', width);
     console.log(`keyboard home ${width}`);
     const stop = () =>
