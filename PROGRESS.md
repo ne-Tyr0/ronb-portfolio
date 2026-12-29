@@ -4,7 +4,7 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 [design/progress-log.md](design/progress-log.md), which holds everything before 2026-12-29. Do not read that file whole.
 
 ## Now
-- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/ (commit 07faba3, pushed 2026-12-29). The owner is testing it by hand; their verdict comes next. Look closely at the opening: small stutters just after it, as the robots start to move.
+- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/ (commit 3653416). On the branch and not pushed yet (2026-12-30): the owner's own laptop, a new Ronsole that comes on when pointed at, an iPhone 13 mini, and a laptop screen that works. Their verdict comes next.
 - The live site itself is unchanged since a1bbe82 (2026-12-25), and the owner is content with it.
 
 ## Next
@@ -14,6 +14,8 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 ## Open, for the owner
 - Which robots they plan to build, for a line marked as planned.
 - Cael's colour: eight on a switch on the draft.
+- The phone's wallpaper is a placeholder until the owner makes theirs: replace `wall-back.webp` and `wall-front.webp` in src/assets/bench (scripts/wallpaper.mjs).
+- The tape over Abante Minds on the laptop comes off when its PC version is ready. A picture of the real crack in the phone's protector would let it be drawn as it is.
 - Where Kill and the logbook go on the bench.
 - A form service: Say hello cannot send yet (then set `endpoint` in src/data/transmit.ts).
 - Things to send: a public photo, what the sling and the pass say (no school name), handwriting, favourite things, CV, awards, certificates, first logbook entries, why they made Ronsole.
@@ -21,5 +23,5 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 - A licence for the code: none yet, so all rights are reserved.
 
 ## Small things left
-- Roofed! is on Ronsole's site and in the laptop's list, but not in src/data/ronsole.ts (the Lab's shelf and the handheld's film).
+- Roofed! and Chismis are on Ronsole's site, but not in src/data/ronsole.ts (the Lab's shelf and the handheld's film).
 - README.md still describes the site as it was on 2026-12-15.

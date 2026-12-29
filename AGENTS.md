@@ -2,7 +2,8 @@
 
 - Stack: Astro 7 (static output), TypeScript strict, plain CSS with tokens. Versions are pinned in package.json.
 - The bench draft (src/scripts/bench3d) draws with three.js; its motion is Rust (engine/). After a change there or in layout.js: `npm run engine`, then `npm run engine-check`. engine-check also looks for things going through one another (scripts/phase-check.mjs): run it after moving anything in layout.js, moves.js or leaves.js. The robots' meshes are sculpted in Rust too (engine/models): `npm run models [part]`. The built engine.wasm and robots.bin are committed: CI has no Rust.
-- Ronsole's films: `node scripts/ronsole-tour.mjs` (the handheld), `--window` (the laptop). They film the live site.
+- Ronsole's films: `node scripts/ronsole-tour.mjs` (the handheld); `--window` films the whole site, which nothing shows now. They film the live site.
+- To look at the bench: `node scripts/bench-look.mjs out.png 1280x800 phone:4 '~console:3'` after a build (its first lines say how). One browser at a time: this computer runs out of memory.
 - Before using an Astro API, check it against the installed version (node_modules/astro types and components), not memory.
 - All design values come from `src/styles/tokens.css`. Do not hardcode colours, sizes, spacing, radii or durations elsewhere.
 - Notes: read PROGRESS.md first when resuming (now, next, open), then DESIGN.md (what holds today). Both stay short. The full decision log is design/log.md and what was done is design/progress-log.md: never read those whole. Find a section with `grep -n "^##" design/log.md` and read only its lines. `DESIGN.md "Title"` in a code comment means that section of design/log.md.
