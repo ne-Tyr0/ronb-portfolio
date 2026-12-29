@@ -669,7 +669,9 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   // What the visitor has gone up to, with the arm not busy.
   let at = 0;
   let by: string | null = null;
-  const near = (): void => void (read.textContent = by ? `Close up: ${names[by]}` : says[0]!);
+  // On a small phone on its side, the name alone: more would lie over what is being read.
+  const small = matchMedia('(height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25)');
+  const near = (): void => void (read.textContent = by ? `${small.matches ? '' : 'Close up: '}${names[by]}` : says[0]!);
   const says = ['Tracking', 'Reaching for', 'Reaching for', 'Gripping', 'Lifting', 'Bringing', 'Holding', 'Putting back', 'Putting back', 'Letting go of', 'Ready', 'Pressing', 'Pressing', 'Putting back'];
   addEventListener('pointermove', (e) => (chip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`));
   // The light waits for the pen: once the picture is here and drawn. One that has not come by the time the bench is ready is let be.
