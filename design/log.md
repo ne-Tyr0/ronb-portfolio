@@ -2443,3 +2443,12 @@ Owner: "study the design of a TUF A14 and make it identical, then improve the wi
 - **Why the opening blipped.** The light went out over the whole bench in about half a second, and in the same moment the robots came to life, so a small computer drew the scene twice a picture and dropped frames; then the picture changed to another smoothing. Now nothing stirs until the light is everywhere, so the bench is drawn once and only the light moves: mostly 60 pictures a second here while the light goes out, with none to two late ones a run. In one of five runs, with memory nearly full, it stood still twice for almost a second; that did not come back. Just after, as the robots come to life, some pictures still take 50 to 80 ms. It goes evenly for about 3 seconds; hatching turns to shade, shade to colour, the line sinks in. At the end the drawn page differs from the last lit picture in 2 dots of 100,000. Picking something meanwhile hurries it.
 - **Cables**: three from each robot, off to either side and beyond what the fog lets anyone see.
 - **Checked**: types, build, contrast, engine and phasing (the pencil is in it now, after it was found in a jar on the phone layout), pictures at 1440x900 and 390x844. Not clicked through: the owner does that.
+
+## Bench: the council, and only what is the owner's (2026-12-29)
+
+The owner asked for a council on the draft, and whether to show robots, or other things, they have not made. Five separate AI reviewers (stills and facts only): a reader with thirty seconds, an art director, a robotics engineer, a performance engineer, a first-time visitor.
+
+- **All five**: the opening takes too long; the robots outshine the work; the owner's name is not in the headline; the placeholders and the colour switch look unfinished; the robots need a line saying what they are; the bag of electronics and the company stickers go. **Planned robot projects**: three would leave them out, two would show them if plainly marked as planned.
+- **Picked by the owner**: the opening first; the bag and all five company stickers off; every adjustment its own commit and push, straight to the live site.
+- **Done**: the bag, which also took about 1.3 s of the wait by itself (a profile, not a stopwatch: the computer was busy); the stickers, with the owner's own five larger; a line under the mark, "The robots are 3D models made for this site. I haven't built one yet.", and the same in Cael's words for screen readers.
+- **Open**: how the opening gets shorter still, the name in the headline, which robots the owner plans to build.

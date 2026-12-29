@@ -31,6 +31,7 @@ what was decided and why, what was checked, what is open. Change this file only 
 - Laptop (Work), folder, phone (contacts) and pass open by themselves. Two bead jars rattle. Real sizes; a unit is 5 cm.
 - three.js draws; the motion is Rust. Nothing may go through anything else, and a held thing is visibly gripped.
 - Opens drawn, then real: the light spreads for about 3 s while nothing stirs.
+- Nothing on it may hint at work or ties the owner does not have; the robots are labelled as 3D models.
 - Taken off, and how to bring it back: design/put-away/README.md.
 
 ## What the owner has turned down

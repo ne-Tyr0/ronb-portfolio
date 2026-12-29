@@ -29,7 +29,7 @@ const cards: Card[] = [
 ];
 const all = [
   ...cards,
-  { kind: 'cube', tag: 'Cael', name: '3x3', line: 'Cael is a robot, and holds the cube. It can mix the cube up, or solve it.', hint: 'Drag a tile to turn its layer.' },
+  { kind: 'cube', tag: 'Cael', name: '3x3', line: 'Cael is a 3D model of a robot, made for this site. It holds the cube, and can mix it up or solve it.', hint: 'Drag a tile to turn its layer.' },
 ] as Card[];
 /** What is set on the things themselves (scripts/bench3d/things.ts). */
 const paper = (kind: string) => { const c = cards.find((x) => x.kind === kind)!; return { name: c.name, line: c.line, facts: c.facts ?? [] }; };
@@ -75,7 +75,7 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
       <h1>A high-school builder making software for space science.</h1>
       <p class="label">Drag to look round. Click things to open them.</p>
     </div>
-    <p class="label by-hand" aria-hidden="true">Drag to look.<br />Tap to open.</p>
+    <p class="label by-hand"><span class="how" aria-hidden="true">Drag to look. Tap to open.</span>The robots are 3D models made for this site.<br />I haven't built one yet.</p>
     <p class="label chip" data-chip hidden></p>
 
     {/* What is written on the things, as text: for whoever cannot see the picture. */}
@@ -225,21 +225,22 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
   .stage:is([data-out], [data-with], [data-away]) .lede {
     transform: translateX(calc(100% + var(--margin) * 2));
   }
+  /* What the robots are, so nobody takes them for real ones; by the thumb, how to look round too. */
   .by-hand {
     position: absolute;
-    /* Over the colours. */
-    inset-block-end: calc(var(--space-3) + var(--touch) + var(--space-4));
+    inset-block-start: var(--bar-h);
     inset-inline-start: var(--margin);
-    display: none;
+    max-inline-size: clamp(9rem, 14vw, 13.5rem);
     margin: 0;
-    padding: var(--space-1) var(--space-2);
-    background: var(--mono-ground);
     color: var(--mono-muted);
     pointer-events: none;
     transition: transform 620ms var(--ease-in-out);
   }
   .stage:is([data-out], [data-with]) .by-hand {
-    transform: translateY(calc(100% + var(--space-6) * 3));
+    transform: translateX(calc(-100% - var(--margin) * 2));
+  }
+  .how {
+    display: none;
   }
   .chip {
     position: absolute;
@@ -498,6 +499,13 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
       display: none;
     }
     .by-hand {
+      /* Over the colours. */
+      inset-block: auto calc(var(--space-3) + var(--touch) + var(--space-4));
+      max-inline-size: 17rem;
+      padding: var(--space-1) var(--space-2);
+      background: var(--mono-ground);
+    }
+    .how {
       display: block;
     }
     .acts {
@@ -545,6 +553,9 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
     .lede h1 {
       margin: 0;
       font-size: 0.9375rem;
+    }
+    .by-hand {
+      max-inline-size: 12rem;
     }
     .lede p,
     .again,
