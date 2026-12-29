@@ -1,6 +1,6 @@
 // The bench (DESIGN.md "The bench"): one real place on dark felt, free to look round. The engine (Rust) moves the arm, Cael and the
 // things; three.js draws them; this file is the pointer, the camera and who gets told what. Drawn only while something moves.
-import { ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, Fog, Group, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, Plane, Raycaster, Scene, Spherical, Vector2, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, Fog, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, Plane, Raycaster, Scene, Spherical, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { phone } from '../tokens';
 import { type Arm3, buildArm, type Look } from './arm';
@@ -16,6 +16,7 @@ import { buildHandset, buildTools } from './handset';
 import { buildJars } from './jars';
 import { buildLaptop, mount } from './laptop';
 import { desks, OPENS, type Opens } from './opens';
+import { HOLDS, STILLS } from './stills.js';
 import { LID, SCREEN } from './moves.js';
 import { SHEET, SHEETS } from './leaves.js';
 import { fuse, stuff, tone } from './make';
@@ -34,6 +35,12 @@ export interface CubeSays {
   step: number;
   total: number;
   solved: boolean;
+}
+/** The ink drawing the page shows while the bench is being built. */
+export interface Drawing {
+  img: HTMLImageElement;
+  /** Asked when the bench is ready; done once the pen is through. False: there is no picture. */
+  drawn(): Promise<boolean>;
 }
 export interface Say {
   /** What is going on: for the readout. */
@@ -73,9 +80,10 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 /** Looking at a place: from how far, how steeply down, from which side; and how far up the picture it is moved, for the bar. */
 interface View { at: Vector3; d: number; down: number; side: number; shift: number }
 
-export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { paint: number; words: Words }): Promise<Bench3> {
+export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { paint: number; words: Words; drawing?: Drawing }): Promise<Bench3> {
   const still = document.documentElement.dataset.motion === 'still';
-  const rec = new URLSearchParams(location.search).has('rec');
+  const params = new URLSearchParams(location.search);
+  const rec = params.has('rec');
   const mark = (s: string): void => void (rec && performance.mark(`bench ${s}`));
   mark('start');
   const [e, shapes] = (await Promise.all([engine(), models(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'")])) as unknown as [Engine, Awaited<ReturnType<typeof models>>];
@@ -390,7 +398,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     sharp();
     camera.aspect = w / h;
     // What the first picture must hold: from side to side, and from the mat's near edge to the arm's elbow.
-    const [half, tallest] = which === 'wide' ? [9.2, 6.7] : [5.3, 8.4];
+    const [half, tallest] = HOLDS[which] as [number, number];
     const strip = stage.querySelector('[data-strip]')?.clientHeight ?? 0;
     const d = Math.max(half / T / camera.aspect, tallest / T / (1 - (which === 'wide' ? 0 : (strip * 1.4) / h)));
     const was = homeView;
@@ -410,6 +418,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     fog.far = d * 3.3;
     camera.updateProjectionMatrix();
     lens();
+    // The picture was for the size it was.
+    drop();
     if (play >= 0) ink?.size(w, h);
     wake();
   };
@@ -642,12 +652,28 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const [a, b] = [clamp((t - LAMP) / SPREAD), clamp((t - LAMP - SPREAD) / REST)];
     return t < LAMP ? -1 : 15.5 * a * (0.55 + 0.45 * a) + 135 * b * b + 5.8 * b;
   };
+  /** The page's own drawing goes on where it is: only the light is still to come. */
+  let given = false;
+  const goOn = async ({ img, drawn }: Drawing): Promise<void> => {
+    if (still || !ink || !(await drawn())) return;
+    const t = new Texture(img);
+    t.minFilter = LinearMipmapLinearFilter;
+    t.needsUpdate = true;
+    r.initTexture(t);
+    const { width, height } = img.getBoundingClientRect();
+    ink.given(t, size.w / width, size.h / height);
+    given = true;
+  };
+  const drop = (): void => {
+    if (given) ink?.given(null);
+    given = false;
+  };
   const opening = (): void => {
     if (still) return;
     ink ??= sketch(r, new Vector3(0.6, 0, 1.2));
     sharp();
     ink.size(size.w, size.h);
-    [play, rate] = [0, 1];
+    [play, rate] = [given ? LAMP - 0.1 : 0, 1];
     wake();
   };
 
@@ -671,6 +697,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (play >= 0 && begun) play += Math.min(dt, 0.034) * rate;
     if (play > OVER) {
       play = -1;
+      drop();
       dirty = true;
       window.setTimeout(() => void (play < 0 && ink?.rest()), 900);
     }
@@ -1149,8 +1176,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   }
   context.deleteSync(done);
   mark('drawn once');
-  open = true;
-  opening();
+  if (first.drawing) await goOn(first.drawing);
+  // While it is being traced nothing on it stirs.
+  open = params.get('rec') !== 'ink';
+  if (open) opening();
   wake();
   rest();
 
@@ -1187,8 +1216,28 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       e.cael.stop();
       wake();
     },
-    opening,
+    opening() {
+      drop();
+      opening();
+    },
   };
-  if (rec) Object.assign(window, { __bench: { hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : 1.43), 0, (0.5 - v) * (l ? SCREEN.h : 3.17))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
+  if (rec) Object.assign(window, { __bench: { trace: (s: (typeof STILLS)[number]): string => {
+    // The bench as it first stands, seen from where fit() stands for that shape of screen, with more of it round the edge.
+    const [half, tallest] = HOLDS[s.which] as [number, number];
+    const d = Math.max(half / s.as, tallest * (s.which === 'tall' ? 1.07 : 1)) / T;
+    const [w, h] = [Math.round(s.reach[0] * 2 * s.px), Math.round(s.reach[1] * 2 * s.px)];
+    r.setPixelRatio(s.k);
+    r.setSize(w, h, false);
+    put({ ...homeView, d });
+    camera.fov = (Math.atan(s.reach[1] / d) * 360) / Math.PI;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    ink!.size(w, h);
+    ink!.bare(true);
+    r.shadowMap.needsUpdate = true;
+    ink!.draw(scene, camera, 1.7, -1, true);
+    return canvas.toDataURL('image/png');
+  }, hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : 1.43), 0, (0.5 - v) * (l ? SCREEN.h : 3.17))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
   return api;
 }

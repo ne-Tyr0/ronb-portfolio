@@ -4,14 +4,16 @@
 // three passes (the real one, which way each surface faces, and the two put together) of which the first two are drawn once:
 // what is left to do for each picture is next to nothing, and it goes evenly on any computer. After it the scene is drawn
 // straight to the page, dot for dot the same.
-import { DepthTexture, type Camera, type Material, Mesh, MeshNormalMaterial, NearestFilter, OrthographicCamera, type PerspectiveCamera, PlaneGeometry, type Scene, SRGBColorSpace, ShaderMaterial, UnsignedIntType, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
+import { DepthTexture, type Camera, type Material, Mesh, MeshNormalMaterial, NearestFilter, OrthographicCamera, type PerspectiveCamera, type Texture, PlaneGeometry, type Scene, SRGBColorSpace, ShaderMaterial, UnsignedIntType, Vector2, Vector3, type WebGLRenderer, WebGLRenderTarget } from 'three';
 import { rgb } from '../color';
 import { pane, PANE } from './pane';
 
 const frag = /* glsl */ `${PANE}
 uniform sampler2D real, faces, deep;
 uniform vec2 size;
-uniform float near, far, drawn, lit, px;
+uniform sampler2D given;
+uniform vec3 fits;
+uniform float near, far, drawn, lit, px, bare;
 uniform vec3 ink, ground, lamp, eye;
 uniform mat4 back;
 varying vec2 at;
@@ -57,7 +59,15 @@ void main() {
   float ragged = (noise(p * 0.03) - 0.5) * 0.16 + (noise(p * 0.12) - 0.5) * 0.05;
   float reach = at.x * 0.72 + (1.0 - at.y) * 0.28 + ragged;
   float pen = smoothstep(reach - 0.015, reach + 0.05, drawn);
-  vec3 sketch = mix(ground, ink, clamp(line + shade * smoothstep(reach + 0.1, reach + 0.34, drawn), 0.0, 1.0) * pen);
+  float ink_ = clamp(line + shade * smoothstep(reach + 0.1, reach + 0.34, drawn), 0.0, 1.0) * pen;
+  // Traced (scripts/ink-stills.mjs): how much ink, and nothing else.
+  if (bare > 0.5) { gl_FragColor = vec4(vec3(ink_), 1.0); return; }
+  // The page has shown the drawing as a picture since it opened: the light goes out from that same picture.
+  if (fits.z > 0.5) {
+    vec2 q = (at - 0.5) * fits.xy + 0.5;
+    ink_ = texture2D(given, q).a * step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5);
+  }
+  vec3 sketch = mix(ground, ink, ink_);
   vec3 col = pic.rgb;
   // How far the light is past here, from its first touch (0) to all there (1): a broad edge, broader the further it is out.
   float d = length(pos - lamp) + (noise(p * 0.012) - 0.5) * 0.7;
@@ -79,6 +89,10 @@ export interface Ink {
   ready(scene: Scene, camera: PerspectiveCamera): Promise<unknown>;
   /** fresh: something has moved since the last one, so the bench itself is drawn again. */
   draw(scene: Scene, camera: PerspectiveCamera, drawn: number, lit: number, fresh: boolean): void;
+  /** The drawing as the page shows it already, and how much of it the page has in it, across and high (1: all of it); null: drawn here. */
+  given(t: Texture | null, x?: number, y?: number): void;
+  /** Only how much ink there is, for tracing. */
+  bare(on: boolean): void;
   /** Not needed for now: its pictures go, what it has worked out stays. */
   rest(): void;
 }
@@ -95,6 +109,7 @@ export function sketch(r: WebGLRenderer, lamp: Vector3): Ink {
     depthWrite: false,
     uniforms: {
       ...pane, real: { value: real.texture }, faces: { value: faces.texture }, deep: { value: faces.depthTexture }, size: { value: new Vector2() },
+      given: { value: null as Texture | null }, fits: { value: new Vector3() }, bare: { value: 0 },
       near: { value: 1 }, far: { value: 100 }, drawn: { value: 0 }, lit: { value: 0 }, px: { value: 1 },
       ink: { value: new Vector3(...rgb('--mono-text')) }, ground: { value: new Vector3(...rgb('--mono-ground')) }, lamp: { value: lamp }, eye: { value: new Vector3() }, back: { value: null },
     },
@@ -157,6 +172,14 @@ export function sketch(r: WebGLRenderer, lamp: Vector3): Ink {
       u.drawn!.value = drawn;
       u.lit!.value = lit;
       r.render(page as unknown as Scene, flat);
+    },
+    given(t, x = 1, y = 1) {
+      if (!t) u.given!.value?.dispose();
+      u.given!.value = t;
+      u.fits!.value.set(x, y, t ? 1 : 0);
+    },
+    bare(on) {
+      u.bare!.value = on ? 1 : 0;
     },
     rest() {
       made = false;

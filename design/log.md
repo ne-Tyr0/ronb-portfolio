@@ -2452,3 +2452,14 @@ The owner asked for a council on the draft, and whether to show robots, or other
 - **Picked by the owner**: the opening first; the bag and all five company stickers off; every adjustment its own commit and push, straight to the live site.
 - **Done**: the bag, which also took about 1.3 s of the wait by itself (a profile, not a stopwatch: the computer was busy); the stickers, with the owner's own five larger; a line under the mark, "The robots are 3D models made for this site. I haven't built one yet.", and the same in Cael's words for screen readers.
 - **Open**: how the opening gets shorter still, the name in the headline, which robots the owner plans to build.
+
+## Bench: drawn at once (2026-12-29)
+
+Owner: "yes, build the opening that way": the ink drawing shown right away as a picture while the 3D loads behind it, then the light spreading as before.
+
+- **The picture** is the bench's own drawing, traced off it (scripts/ink-stills.mjs) in the pose the robots start in: how much ink there is at each dot, 112 to 134 KB, one of five loaded by the shape of the screen (src/scripts/bench3d/stills.js).
+- **It lines up** because the page places it by the camera's own rule (HOLDS). On a screen wider than 1.37 to 1 the camera never moves nearer or further, so there one picture is right for all; the narrower ones each serve a small range.
+- **No jump**: the light goes out from the same picture (ink.ts `given`), not from a second drawing, so nothing changes when the bench takes over from the page.
+- **The pen** is a sheet sliding off the picture, which the browser moves by itself: it goes on evenly while the page is busy building.
+- A picture that has not come by the time the bench is ready, or a window resized meanwhile: the bench draws its own, as before. "Play the opening" does too. Still mode shows the picture whole. Where there is no WebGL the drawing stays.
+- **Checked** on this computer: the drawing is there after about 0.2 s and the bench after 4 to 6 s, where the screen was empty until then. Picture and bench are a dot or less apart at the middle of the range on fourteen sizes. Still mode, no picture, a resize meanwhile, the replay, seven visits in a row: no errors.

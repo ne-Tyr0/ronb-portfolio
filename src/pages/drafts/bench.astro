@@ -9,6 +9,7 @@ import { cartridges, ronsole } from '../../data/ronsole';
 import { sheet } from '../../data/profile';
 import { channels } from '../../data/transmit';
 import { COLOURS } from '../../scripts/bench3d/colours';
+import { HOLDS, STILLS } from '../../scripts/bench3d/stills.js';
 
 const by = (id: string) => missions.find((m) => m.id === id)!;
 const facts = (id: string) => {
@@ -60,11 +61,34 @@ const reach = [
   { name: 'Say hello', who: 'Message form', line: 'Write to me from this site', href: url('#contact') },
 ];
 const tools: [string, string[]][] = [['BUILT WITH', ['Claude Code', 'Astro', 'React']], ['LANGUAGES', ['Python', 'HTML and CSS', 'JavaScript', 'C++', 'Java']], ['NEXT', ['Pygame']]];
+// The ink drawing, there from the first moment: which picture for which shape of screen, and how large a unit of the bench is on
+// it, as fit() in index.ts places the camera (the colours' row takes its share of an upright screen).
+const files = import.meta.glob<string>('../../assets/bench/ink-*.webp', { query: '?url', import: 'default', eager: true });
+const UPRIGHT = '(width < 35rem), (width < 48rem) and (height >= 32rem), (max-aspect-ratio: 23/25)';
+const drawings = STILLS.map((s) => ({ ...s, src: files[`../../assets/bench/ink-${s.name}.webp`]! }));
+const [phone_, tablet, square, squarish, wide] = ['phone', 'tablet', 'square', 'squarish', 'wide'].map((n) => drawings.find((s) => s.name === n)!) as [Drawn, Drawn, Drawn, Drawn, Drawn];
+type Drawn = (typeof drawings)[number];
+const ratio = (n: number) => `${Math.round(n * 100)}/100`;
+const shapes: [string, Drawn][] = [[`(max-aspect-ratio: ${ratio(tablet.from)})`, phone_], [UPRIGHT, tablet], [`(max-aspect-ratio: ${ratio(squarish.from)})`, square], [`(max-aspect-ratio: ${ratio(wide.from)})`, squarish]];
+const unit = (w: 'wide' | 'tall') => { const [a, b] = HOLDS[w] as [number, number]; return `min(100cqw / ${a * 2}, (100cqh${w === 'tall' ? ' - var(--touch) * 1.4' : ''}) / ${b * 2})`; };
+const place = (s: Drawn) => `.drawing img { inline-size: calc(${unit(s.which)} * ${s.reach[0] * 2}); aspect-ratio: ${s.reach.join(' / ')}; }`;
+// Later rules win, so the first that fits goes last.
+const placed = [place(wide), ...[...shapes].reverse().map(([q, s]) => `@media ${q} { ${place(s)} }`)].join('\n');
+/** The pen's edge, not quite straight, from the top left down: across and down, in hundredths of the sheet that is drawn off. */
+const edge = Array.from({ length: 41 }, (_, i) => `${(22.9 * (1 - i / 40) + Math.sin(i * 2.4) * 0.8 + Math.sin(i * 5.1) * 0.5 + 1.3).toFixed(2)}% ${(i * 2.5).toFixed(1)}%`).join(', ');
 const words = { sites, channels: reach, tools, console: paper('console'), card: paper('card'), folder: portfolio };
 ---
 
 <Base title="Bench, draft" description="Draft of the bench." noindex>
   <main id="main" class="stage" data-stage>
+    <div class="drawing" data-drawing aria-hidden="true">
+      <picture>
+        {shapes.map(([media, s]) => <source media={media} srcset={s.src} />)}
+        <img src={wide.src} alt="" fetchpriority="high" onload="this.closest('[data-drawing]').dataset.drawing='on'" />
+      </picture>
+      <i style={`clip-path: polygon(${edge}, 100% 100%, 100% 0%)`}></i>
+    </div>
+    <style is:inline set:html={placed}></style>
     <canvas data-canvas aria-hidden="true"></canvas>
     <header>
       <a class="home" href={url('')} aria-label="Ron Araneta, the site as it is now"><Mark /></a>
@@ -158,6 +182,44 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
     color: var(--mono-text);
     touch-action: none;
     user-select: none;
+  }
+  /* The bench in ink, while it is being built: the pen goes on whatever the page is busy with, as nothing but the sheet moves. */
+  .drawing {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+    background: var(--mono-ground);
+  }
+  .drawing :global(img) {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    max-inline-size: none;
+    block-size: auto;
+    translate: -50% -50%;
+  }
+  .drawing i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 170%;
+    background: var(--mono-ground);
+    transform: translateX(-25%);
+  }
+  .drawing[data-drawing='on'] i {
+    animation: pen 1.5s linear 120ms forwards;
+  }
+  @keyframes pen {
+    to {
+      transform: translateX(60%);
+    }
+  }
+  :global([data-motion='still']) .drawing[data-drawing='on'] i {
+    display: none;
+  }
+  .stage[data-ready] .drawing {
+    display: none;
   }
   canvas {
     position: absolute;
@@ -595,6 +657,14 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
   const near = (): void => void (read.textContent = by ? `Close up: ${names[by]}` : says[0]!);
   const says = ['Tracking', 'Reaching for', 'Reaching for', 'Gripping', 'Lifting', 'Bringing', 'Holding', 'Putting back', 'Putting back', 'Letting go of', 'Ready', 'Pressing', 'Pressing', 'Putting back'];
   addEventListener('pointermove', (e) => (chip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`));
+  // The light waits for the pen: once the picture is here and drawn. One that has not come by the time the bench is ready is let be.
+  const sheet = $('[data-drawing]');
+  const penned = async (): Promise<boolean> => {
+    const img = sheet.querySelector('img')!;
+    if (!img.complete || !img.naturalWidth) return false;
+    await Promise.all(sheet.getAnimations({ subtree: true }).map((a) => a.finished));
+    return true;
+  };
   startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
     ready: () => (stage.dataset.ready = ''),
     state(phase, kind, took) {
@@ -632,7 +702,7 @@ const words = { sites, channels: reach, tools, console: paper('console'), card: 
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
     },
-  }, { paint: Number(kept('cael', '0')), words }).then(
+  }, { paint: Number(kept('cael', '0')), words, drawing: { img: sheet.querySelector('img')!, drawn: penned } }).then(
     (b) => {
       stage.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;

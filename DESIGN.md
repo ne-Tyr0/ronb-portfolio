@@ -30,7 +30,7 @@ what was decided and why, what was checked, what is open. Change this file only 
 - Two robots: a white six-axis arm that reaches and aims with all its joints and brings the Ronsole, and Cael, who keeps the 3x3 cube.
 - Laptop (Work), folder, phone (contacts) and pass open by themselves. Two bead jars rattle. Real sizes; a unit is 5 cm.
 - three.js draws; the motion is Rust. Nothing may go through anything else, and a held thing is visibly gripped.
-- Opens drawn, then real: the light spreads for about 3 s while nothing stirs.
+- Opens drawn, then real: the ink drawing is a picture that is there at once, drawn on while the bench is being built; then the light spreads out of it for about 3 s while nothing stirs. After anything there or the camera moves: `node scripts/ink-stills.mjs` between two builds.
 - Nothing on it may hint at work or ties the owner does not have; the robots are labelled as 3D models.
 - Taken off, and how to bring it back: design/put-away/README.md.
 

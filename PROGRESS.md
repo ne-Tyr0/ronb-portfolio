@@ -8,7 +8,7 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 - The live site itself is unchanged since a1bbe82 (2026-12-25), and the owner is content with it.
 
 ## Next
-1. The council's list for the bench (design/log.md "Bench: the council, and only what is the owner's"): a shorter opening, the name in the headline, the work before the robots, the placeholders and the colour switch gone.
+1. The council's list for the bench (design/log.md "Bench: the council, and only what is the owner's"): the name in the headline, the work before the robots, the placeholders and the colour switch gone.
 2. The rest of the site on the bench: the bar, the blast door, Kill, the message form, the letters' secret, the logbook, and what a browser without WebGL gets.
 
 ## Open, for the owner
