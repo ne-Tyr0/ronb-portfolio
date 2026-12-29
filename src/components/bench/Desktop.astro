@@ -1,16 +1,16 @@
 ---
 // What is on the laptop's screen (DESIGN.md "Bench: the laptop's screen is a real one"): a Windows desktop made of page, not of
-// picture, laid on the 3D glass by scripts/bench3d/desktop.ts. Ronsole runs in it as itself, ORBIT in a terminal, and Abante
-// Minds waits behind tape for its PC version. Its sizes are the real system's, in the laptop's own dots: 48 for the taskbar,
+// picture, laid on the 3D glass by scripts/bench3d/desktop.ts. Ronsole runs in it as itself, and so does Ron Archive,
+// the blog, which lets only the live site show it; ORBIT runs in a terminal, and Abante Minds waits behind tape for its PC version. Its sizes are the real system's, in the laptop's own dots: 48 for the taskbar,
 // 41 for the tabs, 240 for a tab. On a small screen the desktop is only the way in: what is opened there fills the screen.
 import Mark from '../Mark.astro';
 import { logo } from '../../lib/abante';
 import { url } from '../../lib/url';
 import wordmark from '../../assets/ronsole/favicon.svg?raw';
-interface Props { ronsole: string; abante: { line: string; status: string } }
-const { ronsole, abante } = Astro.props;
-const apps = [['ronsole', 'Ronsole'], ['orbit', 'ORBIT'], ['abante', 'Abante Minds']] as const;
-const address = ronsole.replace(/^https?:\/\//, '');
+interface Props { ronsole: string; archive: string; abante: { line: string; status: string } }
+const { ronsole, archive, abante } = Astro.props;
+const apps = [['ronsole', 'Ronsole'], ['orbit', 'ORBIT'], ['abante', 'Abante Minds'], ['archive', 'Ron Archive']] as const;
+const address = (href: string): string => href.replace(/^https?:\/\//, '').replace(/\/$/, '');
 const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
 ---
 
@@ -18,6 +18,7 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
   <canvas class="wall" data-wall width="1280" height="800" aria-hidden="true"></canvas>
 
   <template data-icon="ronsole"><i class="ico ron" aria-hidden="true" set:html={wordmark} /></template>
+  <template data-icon="archive"><i class="ico arc" aria-hidden="true"><Mark size="100%" /></i></template>
   <template data-icon="orbit"><i class="ico orb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4" /><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-24 12 12)" /><circle class="dot" cx="20.6" cy="7.2" r="1.7" /></svg></i></template>
   <template data-icon="abante"><i class="ico aba" aria-hidden="true"><svg viewBox="36 36 440 440">{logo.map(([n, d]) => <path class={n === 'arrow' ? 'arrow' : undefined} d={d} />)}</svg></i></template>
 
@@ -31,6 +32,7 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
       <div class="strip" role="group" aria-label="Tabs">
         <div class="tab" data-tab="ronsole"><button type="button" data-face id="pc-t-ronsole" aria-pressed="false"><span data-ico="ronsole"></span><b>Ronsole</b></button><button type="button" class="x" data-untab="ronsole" aria-label="Close the tab Ronsole"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
         <div class="tab" data-tab="abante"><button type="button" data-face id="pc-t-abante" aria-pressed="false"><span data-ico="abante"></span><b>Abante Minds</b></button><button type="button" class="x" data-untab="abante" aria-label="Close the tab Abante Minds"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+        <div class="tab" data-tab="archive"><button type="button" data-face id="pc-t-archive" aria-pressed="false"><span data-ico="archive"></span><b>Ron Archive</b></button><button type="button" class="x" data-untab="archive" aria-label="Close the tab Ron Archive"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
         <div class="tab" data-tab="new" hidden><button type="button" data-face id="pc-t-new" aria-pressed="false"><b>New Tab</b></button><button type="button" class="x" data-untab="new" aria-label="Close the new tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
         <button type="button" class="plus" data-plus aria-label="New tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" /></svg></button>
       </div>
@@ -42,14 +44,18 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     </div>
     <div class="bar">
       <button type="button" data-reload aria-label="Reload"><svg viewBox="0 0 20 20"><path d="M15.4 8A5.8 5.8 0 1 0 15.6 12M15.8 4v4.2h-4.2" /></svg></button>
-      <p class="omni"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7m4 0h3M3 14h3m4 0h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></svg><span data-address={address}></span></p>
+      <p class="omni"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7m4 0h3M3 14h3m4 0h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></svg><span data-address></span></p>
       <a href={ronsole} target="_blank" rel="noopener" data-out>Open in its own tab</a>
     </div>
-    <div class="page ronsole" role="group" aria-labelledby="pc-t-ronsole" data-page="ronsole">
+    <div class="page live ronsole" role="group" aria-labelledby="pc-t-ronsole" data-page="ronsole" data-at={address(ronsole)} data-href={ronsole}>
       <p class="wait" aria-hidden="true"><span data-ico="ronsole"></span></p>
       <iframe title="Ronsole" data-src={ronsole} allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
     </div>
-    <div class="page abante" role="group" aria-labelledby="pc-t-abante" data-page="abante">
+    <div class="page live archive" role="group" aria-labelledby="pc-t-archive" data-page="archive" data-at={address(archive)} data-href={archive} hidden>
+      <p class="wait" aria-hidden="true"><span data-ico="archive"></span></p>
+      <iframe title="Ron Archive" data-src={archive}></iframe>
+    </div>
+    <div class="page abante" role="group" aria-labelledby="pc-t-abante" data-page="abante" data-at="Abante Minds">
       <div class="under" aria-hidden="true">
         <p class="brand"><span data-ico="abante"></span>Abante Minds</p>
         <img src={url('film/abante-minds.webp')} alt="" loading="lazy" width="480" height="1018" />
@@ -70,6 +76,7 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
       <ul>
         <li><button type="button" data-open="ronsole"><span data-ico="ronsole"></span>Ronsole</button></li>
         <li><button type="button" data-open="abante"><span data-ico="abante"></span>Abante Minds</button></li>
+        <li><button type="button" data-open="archive"><span data-ico="archive"></span>Ron Archive</button></li>
       </ul>
     </div>
   </section>
@@ -187,6 +194,14 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
   .pc :global(.aba .arrow) {
     fill: var(--am-orange);
   }
+  .pc :global(.arc .mark) {
+    inline-size: auto;
+    block-size: 88%;
+    color: var(--b3-paint);
+  }
+  .pc :global(.arc svg) {
+    inline-size: auto;
+  }
   .pc :global(.orb circle) {
     fill: var(--b3-paint);
     stroke: none;
@@ -225,6 +240,9 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     padding: 5px;
     background: var(--win-bar);
     box-shadow: 0 1px 4px rgb(from var(--b3-black) r g b / 0.5);
+  }
+  .icons :global(.arc) {
+    background: var(--ron-ground);
   }
   .icons :global(.aba) {
     background: var(--am-paper);
@@ -395,11 +413,11 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     overflow: hidden;
   }
 
-  /* ---- Ronsole, as itself. */
-  .ronsole {
+  /* ---- Ronsole and Ron Archive, as themselves. */
+  .live {
     background: var(--ron-ground);
   }
-  .ronsole iframe {
+  .live iframe {
     position: absolute;
     inset: 0;
     inline-size: 100%;
@@ -407,7 +425,7 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     border: 0;
     opacity: 0;
   }
-  .ronsole iframe[data-here] {
+  .live iframe[data-here] {
     opacity: 1;
   }
   .wait {
@@ -723,18 +741,18 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     background: rgb(from var(--b3-paint) r g b / 0.1);
   }
 
-  /* ---- On a small screen: three large icons on the glass, and each opens over the whole page. */
+  /* ---- On a small screen: four large icons on the glass, and each opens over the whole page. */
   .pc[data-small] .icons {
     inset: 0 0 48px;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    gap: 4px;
   }
   .pc[data-small] .icons button {
-    --i: 92px;
-    inline-size: 150px;
-    font-size: 20px;
+    --i: 84px;
+    inline-size: 122px;
+    font-size: 18px;
   }
   .pc[data-small]:not([data-full]) .win,
   .pc[data-small] .mid,

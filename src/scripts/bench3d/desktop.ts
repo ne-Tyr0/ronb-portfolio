@@ -10,9 +10,9 @@ import { orbit, type Terminal } from './orbit';
 export const HUSH = `#include <lights_fragment_end>
 reflectedLight.directSpecular *= 0.12;
 reflectedLight.indirectSpecular *= 0.12;`;
-type App = 'ronsole' | 'orbit' | 'abante';
+type App = 'ronsole' | 'orbit' | 'abante' | 'archive';
 type Win = 'web' | 'term';
-type Tab = 'ronsole' | 'abante' | 'new';
+type Tab = 'ronsole' | 'abante' | 'archive' | 'new';
 export interface Desktop {
   screen: Mesh;
   /** Laid out for a screen this many of the page's dots across. */
@@ -69,7 +69,7 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
 
   // ---- The windows.
   const wins = { web: $('[data-win=web]'), term: $('[data-win=term]') };
-  const frame = $<HTMLIFrameElement>('iframe');
+  const frames = all<HTMLIFrameElement>('iframe');
   let [W, H, scale, small, running] = [1280, 800, 1, false, false];
   let front: Win | null = 'web';
   let high = 2;
@@ -108,23 +108,33 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     wins[w].animate([{ transform: 'none', opacity: 1 }, { transform: shut ? 'scale(0.94)' : 'translateY(60px) scale(0.88)', opacity: 0 }], { duration: 130, easing: 'ease-in' }).onfinish = go;
   };
 
-  // ---- The browser's tabs. Ronsole is asked for when it is first looked at, and let go of when the laptop is shut.
+  // ---- The browser's tabs. A site is asked for when it is first looked at, and let go of when the laptop is shut.
   let tab: Tab = 'ronsole';
+  const live = (): HTMLIFrameElement | undefined => frames.find((f) => f.closest<HTMLElement>('[data-page]')!.dataset.page === tab);
   const load = (): void => {
-    if (!running || tab !== 'ronsole' || frame.src) return;
+    const frame = live();
+    if (!running || !frame || frame.src) return;
     frame.src = frame.dataset.src!;
   };
-  frame.addEventListener('load', () => {
+  for (const frame of frames) frame.addEventListener('load', () => {
     if (!frame.src || frame.src === 'about:blank') return;
-    frame.dataset.here = '';
-    // On the live site it is of the same house, so Escape in it can be heard too.
+    // On the live site Ronsole is of the same house, so Escape in it can be heard too.
     try {
-      frame.contentWindow!.addEventListener('keydown', (ev) => {
+      const seen = frame.contentWindow!;
+      // The blog's own way to the portfolio: it is this one, so the laptop is laid back instead of holding a second bench.
+      if (new URL(frame.dataset.src!).origin !== seen.location.origin) {
+        frame.removeAttribute('src');
+        delete frame.dataset.here;
+        home();
+        return back();
+      }
+      seen.addEventListener('keydown', (ev) => {
         if (ev.key === 'Escape' && !ev.defaultPrevented && !frame.contentDocument!.fullscreenElement) out();
       });
     } catch {
       // Elsewhere it is not: the button is there.
     }
+    frame.dataset.here = '';
   });
   const turn = (to: Tab): void => {
     tab = to;
@@ -136,9 +146,10 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
       $('[data-face]', t).setAttribute('aria-pressed', String(on));
     }
     for (const p of all('[data-page]')) p.hidden = p.dataset.page !== to;
-    const at = $('[data-address]');
-    at.textContent = to === 'ronsole' ? at.dataset.address! : to === 'abante' ? 'Abante Minds' : '';
-    for (const q of ['[data-out]', '[data-reload]']) $(q).hidden = to !== 'ronsole';
+    const { at = '', href = '' } = $(`[data-page=${to}]`).dataset;
+    $('[data-address]').textContent = at;
+    $<HTMLAnchorElement>('[data-out]').href = href;
+    for (const q of ['[data-out]', '[data-reload]']) $(q).hidden = !href;
     load();
   };
   const untab = (t: Tab): void => {
@@ -199,7 +210,8 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     if (hit('[data-untab]')) return untab(hit('[data-untab]')!.dataset.untab as Tab);
     if (hit('[data-plus]')) return turn('new');
     if (hit('[data-face]')) return turn(hit('[data-tab]')!.dataset.tab as Tab);
-    if (hit('[data-reload]')) {
+    const frame = live();
+    if (hit('[data-reload]') && frame) {
       delete frame.dataset.here;
       frame.src = frame.dataset.src!;
     }
@@ -218,12 +230,12 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
         wins[w].style.left = `${hold(l + (e.clientX - x) / scale, 120 - wins[w].offsetWidth, W - 120)}px`;
         wins[w].style.top = `${hold(t + (e.clientY - y) / scale, 0, H - 48 - 41)}px`;
       };
-      // Ronsole would take the pointer as it passes over.
-      frame.style.pointerEvents = 'none';
+      // A site would take the pointer as it passes over.
+      for (const f of frames) f.style.pointerEvents = 'none';
       bar.addEventListener('pointermove', move);
       bar.addEventListener('lostpointercapture', () => {
         bar.removeEventListener('pointermove', move);
-        frame.style.pointerEvents = '';
+        for (const f of frames) f.style.pointerEvents = '';
       }, { once: true });
     });
   }
@@ -387,8 +399,10 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
         setTimeout(() => running && (small || load()), still ? 0 : 1300);
       } else {
         menu(false);
-        frame.removeAttribute('src');
-        delete frame.dataset.here;
+        for (const f of frames) {
+          f.removeAttribute('src');
+          delete f.dataset.here;
+        }
       }
     },
     place(camera, w, h) {

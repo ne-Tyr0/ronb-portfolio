@@ -1,16 +1,26 @@
 // Pictures of the bench as it is now, all on one sheet, for looking at while something on it is being made.
 //   node scripts/bench-look.mjs out.png [WxH] shot ...      (after npm run build)
 // A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing, or +2 for two posts on. After a colon, how
-// many seconds to wait. "laptop:5" is the laptop, five seconds on.
+// many seconds to wait. LIVE=1 looks at it under the live site's own address, for what may only be shown there (the blog in the
+// laptop); DO is run in the page before the last picture.  "laptop:5" is the laptop, five seconds on.
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { channel, serve } from './serve.mjs';
 
 const [out, ...rest] = process.argv.slice(2);
 const [w, h] = /^\d+x\d+$/.test(rest[0]) ? rest.shift().split('x').map(Number) : [1280, 800];
-const { url, close } = await serve();
+const local = await serve();
+const { close } = local;
+const live = 'https://ne-tyr0.github.io';
+const url = process.env.LIVE ? `${live}/` : local.url;
 const b = await chromium.launch({ channel, args: ['--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: w, height: h } });
+if (process.env.LIVE) await p.route(`${live}/**`, async (r) => {
+  const { pathname, search } = new URL(r.request().url());
+  const response = await r.fetch({ url: `${local.url.replace(/\/$/, '')}${pathname}${search}` });
+  // What is not of this site, Ronsole's say, is the live one.
+  await (response.status() === 404 ? r.continue() : r.fulfill({ response }));
+});
 const bad = [];
 p.on('pageerror', (e) => bad.push(e.message));
 p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
@@ -30,6 +40,10 @@ for (const shot of rest) {
     t.put({ at: [x, y, z], d, down, side });
   }, what);
   await p.waitForTimeout(Number(wait) * 1000);
+  if (process.env.DO && all.length === rest.length - 1) {
+    await p.evaluate(process.env.DO);
+    await p.waitForTimeout(4000);
+  }
   if (process.env.SAY) console.log(shot, await p.evaluate(process.env.SAY));
   all.push(await p.screenshot());
 }

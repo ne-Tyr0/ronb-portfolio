@@ -23,7 +23,7 @@ interface Card { kind: string; tag: string; name: string; line: string; facts?: 
 const AGAIN = 'Tap its screen for the film or the page.';
 const cards: Card[] = [
   { kind: 'folder', tag: 'Portfolio', name: 'Portfolio', line: 'Four sheets: a personal file, projects, skills, and what Ron is learning.', hint: 'Scroll to spread the papers.' },
-  { kind: 'laptop', tag: 'Work', name: 'Work', line: 'Three projects, running: Ronsole, ORBIT in a terminal, and Abante Minds, taped up until its PC version is ready.', hint: 'It works. Play something.' },
+  { kind: 'laptop', tag: 'Work', name: 'Work', line: 'Ronsole, ORBIT in a terminal, and Ron’s blog, Ron Archive, all running, and Abante Minds, taped up until its PC version is ready.', hint: 'It works. Play something.' },
   { kind: 'phone', tag: 'Contact', name: 'Contact', line: 'Ways to reach Ron.', hint: 'Touch one to open it.' },
   { kind: 'console', tag: 'Work', name: 'Ronsole', line: by('ronsole-site').line, facts: facts('ronsole-site'), link: { name: 'Open Ronsole', href: ronsole.href }, hint: AGAIN },
   { kind: 'card', tag: 'About', name: 'Ron Araneta', line: 'A high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills.', facts: sheet.map((s) => [s.label, s.value] as [string, string]), hint: 'From the bench, drag it to swing it.' },
@@ -95,7 +95,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     </div>
     <style is:inline set:html={placed}></style>
     <canvas data-canvas aria-hidden="true"></canvas>
-    <Desktop ronsole={ronsole.href} abante={by('abante-minds')} />
+    <Desktop ronsole={ronsole.href} archive={archive.href} abante={by('abante-minds')} />
     <header>
       <a class="home" href={url('')} aria-label="Ron Araneta, the site as it is now"><Mark /></a>
       <p class="label read" data-read aria-live="polite">Setting up the bench</p>
