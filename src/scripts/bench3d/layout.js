@@ -1,6 +1,6 @@
 // The bench: where the arm stands and where each thing lies, on a wide screen and on an upright phone. Plain JavaScript,
 // so the engine's own check (scripts/engine-check.mjs) reads the same numbers. A unit is 5 cm: the cube is 5.7 cm, the
-// phone 7.8 by 16.5, the pass 7.8 by 11.5, the mat 80 by 46. The bench is level at
+// phone (an iPhone 13 mini) 6.42 by 13.15, the pass 7.8 by 11.5, the mat 80 by 46. The bench is level at
 // y 0; x goes right, z comes towards you. A flat thing lies face up (its y), its top away from you (its -z).
 /** @typedef {'console'|'phone'|'card'|'folder'|'laptop'|'tools'} Kind */
 
@@ -46,7 +46,7 @@ const pads = (g, half) => {
 /** @type {Record<Kind, { size: number[], grip?: {p:number[],q:number[]}, half: number }>} */
 export const THINGS = {
   console: { size: [2.1, 0.46, 2.68], grip: pads(flat(-0.98, 0.23, 10), 1.05), half: 1.05 },
-  phone: { size: [1.56, 0.19, 3.3], half: 0 },
+  phone: { size: [1.284, 0.153, 2.63], half: 0 },
   card: { size: [1.55, 0.1, 2.3], half: 0 },
   folder: { size: [5.6, 0.24, 3.7], half: 0 },
   // An ASUS Vivobook 16 (X1605VA), shut: 35.87 by 24.95 cm and 1.99 high, on its clip-on stands folded flat.

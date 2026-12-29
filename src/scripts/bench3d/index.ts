@@ -12,7 +12,7 @@ import { CLOTH, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS } fro
 import { buildBrowser, SHUT } from './browser';
 import { desk } from './desk';
 import { buildFolder } from './folder';
-import { buildHandset, buildTools } from './handset';
+import { buildHandset, buildTools, GLASS, NOTES } from './handset';
 import { buildJars } from './jars';
 import { buildLaptop, mount } from './laptop';
 import { desks, OPENS, type Opens } from './opens';
@@ -305,7 +305,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** The bar's share of the picture. */
   const bar = (): number => clamp(84 / size.h, 0, 0.2);
   /** How large each thing is to the eye, held up or from above: half its height, half its width. */
-  const SEEN: Record<Kind, [number, number]> = { console: [1.56, 1.24], phone: [1.8, 0.95], card: [1.26, 0.86], folder: [1.95, 2.9], laptop: [SCREEN.h / 2 + 0.12, SCREEN.w / 2 + 0.1], tools: [2.25, 1.15] };
+  const SEEN: Record<Kind, [number, number]> = { console: [1.56, 1.24], phone: [1.37, 0.72], card: [1.26, 0.86], folder: [1.95, 2.9], laptop: [SCREEN.h / 2 + 0.12, SCREEN.w / 2 + 0.1], tools: [2.25, 1.15] };
   // ---- The folder is read from above, a stop at a time: two papers beside one another where they are large enough to read
   // so, half of them at once on a low screen, and one by one on a phone.
   interface Stop { x: number; z: number; d: number }
@@ -372,8 +372,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     // On a phone on its side, the whole of it would be too small to read: its screen fills the picture instead.
     if (size.h < 480 && what === 'phone') {
       // Its notes, one under the other: the bar's buttons stand to either side of it.
-      const H = THINGS.phone.size[2]!;
-      return { at: new Vector3(l.show.x, l.show.y - 0.143 * H * Math.cos(rad(LOOK)), l.show.z + 0.143 * H * Math.sin(rad(LOOK))), d: (0.262 * H) / T / 0.92, down: LOOK, side: 0, shift: 0.015 };
+      return { at: new Vector3(l.show.x, l.show.y - NOTES.down * Math.cos(rad(LOOK)), l.show.z + NOTES.down * Math.sin(rad(LOOK))), d: NOTES.half / T / 0.92, down: LOOK, side: 0, shift: 0.015 };
     }
     if (size.h < 480 && what === 'console') {
       const H = THINGS[what].size[2]!;
@@ -1246,6 +1245,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     r.shadowMap.needsUpdate = true;
     ink!.draw(scene, camera, 1.7, -1, true);
     return canvas.toDataURL('image/png');
-  }, hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : 1.43), 0, (0.5 - v) * (l ? SCREEN.h : 3.17))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
+  }, hold: (t: number): void => { [play, rate] = [t, 0]; r.shadowMap.needsUpdate = true; ink?.draw(scene, camera, clamp(play / PEN) * 1.35, reached(play), true); }, folder, browser, desk: desk3, lit: () => focus, on: (what: string, u: number, v: number): number[] => { const l = what === 'laptop'; const p = (l ? browser : handset).screen.localToWorld(new Vector3((u - 0.5) * (l ? SCREEN.w : GLASS.w), 0, (0.5 - v) * (l ? SCREEN.h : GLASS.h))).project(camera); return [((p.x + 1) / 2) * size.w, ((1 - p.y) / 2) * size.h]; }, e, r, camera, scene, orbit, api, cube, view: now3, put: (v: Partial<View>) => { put({ ...now3(), ...v, at: v.at ? new Vector3(...(v.at as unknown as [number, number, number])) : now3().at }); wake(); }, at: (what: string): number[] => { const v = targets.find((o) => o.userData.what === what)!.getWorldPosition(new Vector3()).project(camera); return [((v.x + 1) / 2) * size.w, ((1 - v.y) / 2) * size.h]; } } });
   return api;
 }
