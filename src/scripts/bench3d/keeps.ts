@@ -5,6 +5,7 @@ import { type Group, type Object3D, Quaternion, Vector3 } from 'three';
 import type { Kind, Post } from '../../data/archive';
 import { buildCards } from './cards';
 import { letters } from './folder';
+import { buildJournal } from './journal';
 import { KEEPS, LAYOUTS, under } from './layout.js';
 import { css, own, rng } from './make';
 import { buildPrinter } from './printer';
@@ -180,7 +181,7 @@ export const pose = (o: Object3D, at: { p: number[]; q: number[] }): void => {
 
 // ---- All of them.
 export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
-  const all: Keep[] = [buildCards(posts), buildTape(posts), buildPrinter(posts)];
+  const all: Keep[] = [buildCards(posts), buildTape(posts), buildPrinter(posts), buildJournal(posts)];
   const by = (kind: string | null): Keep | undefined => all.find((k) => k.kind === kind);
   for (const k of all) own(k.root);
   let which: Which = 'wide';

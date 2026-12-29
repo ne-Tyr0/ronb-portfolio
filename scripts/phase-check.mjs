@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { Box3, Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
 import { ARM, CLOTH, HAND, KEEPS, LAYOUTS, LOOSE, lean, laid, pack, PENCIL, packSling, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
-import { BOX, drawer, feed, index, LID, lid, phone, PRINTER, slid, TAPE, tools, transcript } from '../src/scripts/bench3d/moves.js';
+import { BOX, bound, drawer, feed, index, JOURNAL, LID, lid, opened, phone, press, PRINTER, slid, strapped, TAPE, tools, transcript } from '../src/scripts/bench3d/moves.js';
 import { part } from '../src/scripts/bench3d/unpack.ts';
 
 const all = process.argv.includes('-v');
@@ -264,6 +264,14 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
       set(head.o, { p: [0, top[0] + 0.1, top[1] - 0.3 * (i / 60)], q: [0, 0, 0, 1] });
       try3('the printer prints', i, [foot, head], 'printer');
     }
+    // The journal: a board with its pages on either side of the spine, its strap, and its stamp on the page of either layout.
+    const [cw, cd] = JOURNAL.cover, half = JOURNAL.half, book = node(on('journal')), spine = node(book, -cw / 2, half, 0), edge = node(book, cw / 2, 0.02, 0), lap = node(edge, JOURNAL.strap.rise, 0, 0);
+    const back = { name: 'journal', o: spine, s: block(cw, half, cd, [cw / 2, -half / 2, 0]) }, front = { name: 'journal cover', o: node(spine), s: block(cw, half, cd, [-cw / 2, -half / 2, 0]) };
+    const strap = { name: 'strap', o: edge, s: block(JOURNAL.strap.rise, 0.03, JOURNAL.strap.band, [JOURNAL.strap.rise / 2, 0, 0]) }, tip = { name: 'strap end', o: lap, s: block(JOURNAL.strap.over, 0.03, JOURNAL.strap.band, [JOURNAL.strap.over / 2, 0, 0]) };
+    const stamp = { name: 'rubber stamp', o: node(book), s: block(JOURNAL.stamp[0], 0.8, JOURNAL.stamp[1], [0, 0.4, 0]) }, spot = which === 'wide' ? [-cw / 2 - 0.98, -0.6] : [-cw / 2 + 0.6, -1.08];
+    const place = (t, ink) => { set(book, bound(which, t)); front.o.rotation.z = opened(t) - Math.PI; const a = strapped(t); edge.rotation.z = a.side; lap.rotation.z = a.flap; set(stamp.o, press(t, ink, spot)); };
+    for (let i = 0; i <= 100; i++) { place(i / 100, 0); try3('the journal opens', i, [back, front, strap, tip, stamp], 'journal'); }
+    for (let i = 0; i <= 60; i++) { place(1, i / 60); try3('the stamp comes down', i, [stamp], 'journal'); }
   }
   const list = [...worst].sort((a, c) => c[1].d - a[1].d), LET = (id) => (/(cube|console|phone)/.test(id) && /(near|tip|nail|finger|hand)/.test(id) ? 0.07 : 0.06);
   const out = list.filter(([id, w]) => w.d > LET(id));

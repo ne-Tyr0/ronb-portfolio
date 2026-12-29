@@ -303,7 +303,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const aside = (): void => {
     const [x, , z] = LAYOUTS[which].base as [number, number, number];
     // The laptop is read from behind the bench, between the arm and Cael, and the phone in front of them: there the arm turns away.
-    if (focus === 'laptop' || focus === 'phone' || focus === 'tools') e.point(x - 12, 6.2, z + 1.4, -2);
+    if (focus === 'laptop' || focus === 'phone' || focus === 'tools' || focus === 'journal') e.point(x - 12, 6.2, z + 1.4, -2);
     else e.point(x + 3.4, 7.4, z - 0.4, -1);
   };
   const cael3 = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyMatrix4(caelAt);

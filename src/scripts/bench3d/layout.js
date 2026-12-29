@@ -87,9 +87,9 @@ export const lay = (w) => { whichMat = w; };
 /** lean: in a dock, its far end up this many degrees; up: on something else, this high; on: leaning against that. @typedef {{ kind: Kind, x: number, z: number, turn: number, lean?: number, up?: number, on?: Kind }} Place */
 /** jar: which of the two. @typedef {{ kind: 'matcha'|'jar', x: number, z: number, turn: number, jar?: number }} Loose */
 /** What stands for the owner's blog, each opening where it stands (moves.js says how).
- * @typedef {{ kind: 'cards'|'tape'|'printer', x: number, z: number, turn: number }} Keep */
+ * @typedef {{ kind: 'cards'|'tape'|'printer'|'journal', x: number, z: number, turn: number }} Keep */
 /** How large they are, shut: across, high, deep. @type {Record<Keep['kind'], [number, number, number]>} */
-export const KEEPS = { cards: [2.2, 1.65, 2.15], tape: [1.95, 0.56, 2.6], printer: [1.6, 1.46, 1.86] };
+export const KEEPS = { cards: [2.2, 1.65, 2.15], tape: [1.95, 0.56, 2.6], printer: [1.6, 1.46, 1.86], journal: [2.3, 1.22, 3.1] };
 /** How far a thing leaning on another is tipped, in radians: its right edge on the mat, its left up on the other's lid. As much
  * as clears the lid wherever it is over it, and no more. @param {Place} p @returns {number} */
 export function tip(p) {
@@ -156,6 +156,7 @@ export const LAYOUTS = {
       { kind: 'cards', x: -1.35, z: -3.95, turn: 3 },
       { kind: 'tape', x: 9, z: 1.9, turn: -5 },
       { kind: 'printer', x: -9.15, z: 1.3, turn: 9 },
+      { kind: 'journal', x: 1.2, z: -3.65, turn: -4 },
     ],
   },
   tall: {
@@ -178,20 +179,21 @@ export const LAYOUTS = {
     /** @type {number[][]} */
     sling: [[-0.3, -1.75], [-0.62, -2.35], [-0.2, -2.95], [0.55, -2.9], [1.05, -2.4], [0.85, -1.85], [0.2, -1.95], [-0.35, -2.5], [0.15, -3.15], [0.95, -2.75], [0.7, -2.1], [0.15, -1.65]],
     show: { x: 0, y: 4.3, z: 2.4 },
-    pull: [2.6, 4.6, -1, -0.3],
+    pull: [3.45, 4.6, -1.15, -0.65],
     slid: { x: 0, z: 9.12, turn: 1, lift: 1.1 },
     off: { x: 1.9, z: 11.8, turn: 6 },
     /** @type {Loose[]} */
     loose: [
-      { kind: 'matcha', x: -4.1, z: 9.4, turn: 3 },
-      { kind: 'jar', jar: 0, x: -0.35, z: 0.8, turn: 8 },
-      { kind: 'jar', jar: 1, x: 0.8, z: 0.5, turn: -5 },
+      { kind: 'matcha', x: -4.1, z: 9.58, turn: 3 },
+      { kind: 'jar', jar: 0, x: -4.35, z: 7.15, turn: 8 },
+      { kind: 'jar', jar: 1, x: -3.35, z: 7.32, turn: -5 },
     ],
     /** @type {Keep[]} */
     keeps: [
-      { kind: 'cards', x: -0.9, z: -2.9, turn: 4 },
-      { kind: 'tape', x: 3.9, z: 3.6, turn: -5 },
+      { kind: 'cards', x: -1.12, z: -2.95, turn: 4 },
+      { kind: 'tape', x: 3.94, z: 3.95, turn: -5 },
       { kind: 'printer', x: 1.16, z: -3.3, turn: -3 },
+      { kind: 'journal', x: 1.225, z: 0.1, turn: 4 },
     ],
   },
 };

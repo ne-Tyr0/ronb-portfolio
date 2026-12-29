@@ -112,3 +112,26 @@ export function feed(long, high, stand = 46, wound = 120) {
   }
   return out;
 }
+/** The journal: its boards and pages, half as thick as it is shut, how thick a board is, how steeply it is read, its strap (up its
+ * edge, over its front, how broad), its stamp, when in its stroke that is down on the page, and where it is held up. */
+export const JOURNAL = { cover: [2.1, 3], page: [1.97, 2.84], half: 0.2, board: 0.045, down: 56, strap: { rise: 0.42, over: 0.66, band: 0.34 }, stamp: [1.06, 0.36], hit: 0.46, show: { wide: [-0.75, 2.3, 1.5], tall: [-0.18, 2, 0.6] } };
+/** The whole of it, up to the eye. @param {Which} which @param {number} t @returns {Pose} */
+export function bound(which, t) {
+  const [X = 0, Y = 0, Z = 0] = JOURNAL.show[which];
+  const [k, go, up] = [soft((t - 0.1) / 0.5), soft((t - 0.06) / 0.36), soft(t / 0.36)];
+  return { p: [X * soft((t - 0.14) / 0.34), Y * up, Z * go], q: nod((k * (90 - JOURNAL.down) * Math.PI) / 180) };
+}
+/** Its front board, about the middle of the spine. @param {number} t */
+export const opened = (t) => Math.PI * soft((t - 0.4) / 0.6);
+/** The strap: off its stud first, then down behind. @param {number} t */
+export const strapped = (t) => ({ flap: mix(Math.PI / 2, 0.2, soft(t / 0.2)), side: mix(Math.PI / 2, -1.8, soft((t - 0.29) / 0.3)) });
+/** The rubber stamp: off the cover to wait below the pages, and from there down on one of them (spot: across, along) and back.
+ * @param {number} t @param {number} ink @param {number[]} spot @returns {Pose} */
+export function press(t, ink, [sx = 0, sz = 0] = []) {
+  const { half } = JOURNAL;
+  const k = soft((t - 0.02) / 0.34);
+  const go = soft(ink / 0.36) - soft((ink - 0.56) / 0.44);
+  const hit = soft((ink - 0.3) / 0.16) - soft((ink - 0.52) / 0.14);
+  const [x, y, z] = [0.04 * (1 - k), mix(half * 2 + 0.004, 1, k) + 0.35 * Math.sin(Math.PI * k), mix(0.98, 2.45, k)];
+  return { p: [mix(x, sx, go), mix(y, half + 0.75, go) - 0.752 * hit, mix(z, sz, go)], q: nod(0.3 * go * (1 - hit)) };
+}
