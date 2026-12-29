@@ -299,12 +299,23 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     return true;
   };
+  /** The arm is out of the way, and not called back yet. */
+  let apart = false;
   /** The arm stands up and out of the way while the visitor reads or is with Cael. */
   const aside = (): void => {
     const [x, , z] = LAYOUTS[which].base as [number, number, number];
+    apart = true;
     // The laptop is read from behind the bench, between the arm and Cael, and the phone in front of them: there the arm turns away.
     if (focus === 'laptop' || focus === 'phone' || focus === 'tools' || focus === 'journal') e.point(x - 12, 6.2, z + 1.4, -2);
     else e.point(x + 3.4, 7.4, z - 0.4, -1);
+  };
+  /** Over the bench again, where it first stood (ready() in engine/src/work.rs), though no pointer calls it there. */
+  const ready = (): void => {
+    const [x, , z] = LAYOUTS[which].base as [number, number, number];
+    const [from, to] = LAYOUTS[which].room as [number, number, number];
+    const a = (from + to) / 2;
+    e.point(x + Math.cos(a) * 6.2, 4.3, z - Math.sin(a) * 6.2, -1);
+    apart = false;
   };
   const cael3 = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyMatrix4(caelAt);
   /** What is looked at, half as high and half as wide as this, fills the picture over the bar. */
@@ -751,6 +762,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       later = -1;
       moving = true;
     } else if (later >= 0) moving = true;
+    // Everything is shut and back in its place: the arm has the room to come round.
+    if (apart && !focus && later < 0 && !tugged && e.pass.out()[0]! <= 0) {
+      if (desk3.calm() && keeps.calm()) ready();
+      moving = true;
+    }
     if (!drawing) {
       // The arm's hand is out of the way when it is high, and nothing is in it.
       const clear = e.phase === FREE && later < 0 && arm.claw.getWorldPosition(off).y > 4.4;
@@ -904,6 +920,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (focus || later >= 0 || !desk3.calm()) return;
     const i = h ? LAYOUTS[which].places.findIndex((p) => p.kind === h.what) : -1;
     const p = place(i < 0 && h ? h.p : null);
+    apart = false;
     e.point(p.x, p.y, p.z, press ? -1 : i);
   };
   let seen = false;
