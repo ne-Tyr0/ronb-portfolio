@@ -4,7 +4,8 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 [design/progress-log.md](design/progress-log.md), which holds everything before 2026-12-29. Do not read that file whole.
 
 ## Now
-- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/ (commit de2fa12, pushed 2026-12-30). New in it: the owner's own laptop, a new Ronsole that comes on when pointed at, an iPhone 13 mini, and a laptop screen that works. Their verdict comes next.
+- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/. New on it: the owner's blog, Ron Archive, as four things side by side (card box, tape recorder, receipt printer, worn journal) and as the real site on the laptop. The owner compares the four and picks; the others then go to design/put-away.
+- Also waiting for their verdict there: their own laptop with a screen that works, the new Ronsole and the iPhone 13 mini.
 - The live site itself is unchanged since a1bbe82 (2026-12-25), and the owner is content with it.
 
 ## Next
@@ -23,5 +24,6 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 - A licence for the code: none yet, so all rights are reserved.
 
 ## Small things left
+- The four things show the blog as it was at the last `npm run archive`: run it after new posts. The laptop always shows the real one.
 - Roofed! and Chismis are on Ronsole's site, but not in src/data/ronsole.ts (the Lab's shelf and the handheld's film).
 - README.md still describes the site as it was on 2026-12-15.

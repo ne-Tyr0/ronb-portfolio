@@ -2501,3 +2501,12 @@ The owner: "improve it 1000x times 10, make the tab dimensions realistic and ins
 - Windows move by their bar, minimise, fill the screen and close; the first button of the taskbar opens a small menu. Escape goes back to the bench.
 - On a phone the glass is 230 px high, too small to use: there it is three large icons, and each opens over the whole page, its cross leading back.
 - The bench rests while the laptop is read: before, its film made every frame be drawn.
+
+## Bench: the blog, as four things and on the laptop (2026-12-30)
+
+The owner wanted their blog, Ron Archive, in the site: things that can stand for it, all there at once to compare, and the blog itself on the laptop. They ticked all four that were offered, "Latest posts on it" for what a click does, and the bench draft only.
+- **One kind of thing, four bodies.** `keeps.ts` holds what they share (where they stand, being touched, the camera, turning to the next post); `cards.ts`, `tape.ts`, `printer.ts` and `journal.ts` are the bodies. To take one off: its size in `KEEPS` and its place in `LAYOUTS` (layout.js), its line in keeps.ts, its card and name in bench.astro.
+- **What each does.** The drawer slides out and a card stands up, turned over for the rest of a post. The play key goes down, the reels turn and a typed sheet comes up. The printer feeds its strip line by line. The journal opens, a rubber stamp says what kind of day it was, and a real leaf turns.
+- **The words** are a copy, `src/data/archive.json`, fetched from the blog's public feed by `npm run archive`. It leaves out paragraphs that name what this repository may not.
+- **Three sizes of type** each: wide, tall, and `low` for a phone on its side, where the thing is held nearer. On the smallest of those the line at the top says only the name, and the one beside the buttons is left out: both lay over something.
+- **On the laptop** the blog is the live one in a frame. The blog's own server allows that for this site's address only, and for its public pages only: its studio and sign-in still refuse every frame. So on localhost it does not show; `LIVE=1 node scripts/bench-look.mjs ...` looks at the build under the live address. Its link to the portfolio would put this site in its own laptop, so that link lays the laptop back.

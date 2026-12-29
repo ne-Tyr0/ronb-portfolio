@@ -31,6 +31,7 @@ what was decided and why, what was checked, what is open. Change this file only 
 - Laptop (Work), folder, phone (contacts) and pass open by themselves. Two bead jars rattle. Real sizes; a unit is 5 cm.
 - The laptop and phone are the owner's own, as they are today, wear and all: a Vivobook 16 (X1605VA) with its stickers, an iPhone 13 mini in Midnight under a cracked protector. The Ronsole is a machine of our own, dark until it is pointed at or held.
 - The laptop's screen is page, not picture, pinned to the glass: Ronsole live, ORBIT playable (`orbit.ts`, the owner's Python line for line), Abante Minds under tape until its PC version is ready. On a phone each opens over the whole page.
+- The owner's blog, Ron Archive: live on the laptop (only under the live address), and as a card box, tape recorder, receipt printer and journal with its newest posts, all four until the owner picks (`keeps.ts`).
 - three.js draws; the motion is Rust. Nothing may go through anything else, and a held thing is visibly gripped.
 - Opens drawn, then real: the ink drawing is a picture that is there at once, drawn on while the bench is being built; then the light spreads out of it for about 3 s while nothing stirs. After anything there or the camera moves: `node scripts/ink-stills.mjs` between two builds.
 - Nothing on it may hint at work or ties the owner does not have; the robots are labelled as 3D models.
