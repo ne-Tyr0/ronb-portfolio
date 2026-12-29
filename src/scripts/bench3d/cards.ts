@@ -24,7 +24,7 @@ const stand = <T extends Mesh>(o: T): T => {
 // ---- What is printed on a card: ruled like the shop's own, the head over a red line, the words on the blue ones.
 const PX = 1400;
 const PY = Math.round((PX * CH) / CW);
-const SET: Record<Which, { px: number; lead: number; head: number }> = { wide: { px: 41, lead: 55, head: 156 }, tall: { px: 51, lead: 67, head: 168 } };
+const SET: Record<Which | 'low', { px: number; lead: number; head: number }> = { wide: { px: 41, lead: 55, head: 156 }, tall: { px: 51, lead: 67, head: 168 }, low: { px: 54, lead: 70, head: 170 } };
 const SIDE = 74;
 const room = (s: (typeof SET)[Which]): number => Math.floor((PY - s.head - 62) / s.lead);
 function face(page: Page | null, s: (typeof SET)[Which]): (c: CanvasRenderingContext2D, w: number, h: number) => void {
@@ -212,11 +212,13 @@ export function buildCards(posts: readonly Post[]): Keep {
   const [out, up, over] = [new Part(0.85), new Part(1.05), new Part(0.62)];
   let all: Page[] = [];
   let which: Which = 'wide';
+  let flat = false;
+  const set = (): (typeof SET)['wide'] => SET[flat ? 'low' : which];
   let [now, to, open] = [0, 0, false];
   const print = (i: number, page: Page | null): void => {
     const t = sides[i]!;
     const el = t.image as HTMLCanvasElement;
-    face(page, SET[which])(el.getContext('2d')!, el.width, el.height);
+    face(page, set())(el.getContext('2d')!, el.width, el.height);
     t.needsUpdate = true;
   };
   /** The two sides of the card that page is on. */
@@ -242,9 +244,13 @@ export function buildCards(posts: readonly Post[]): Keep {
       { on: tray, size: [W, H, D], mid: [0, H / 2, 0] },
       { on: mine, size: [CW, CH, 0.06], mid: [0, 0, 0] },
     ],
+    low(on) {
+      flat = on;
+      this.lay(which);
+    },
     lay(w) {
       which = w;
-      const s = SET[w];
+      const s = set();
       all = pages(posts, { wide: PX - SIDE * 2, lines: room(s), font: sans(s.px, 500), bold: sans(s.px, 700), indent: s.px });
       for (const p of [out, up, over]) p.at = 0;
       [to, open] = [0, false];
@@ -257,7 +263,7 @@ export function buildCards(posts: readonly Post[]): Keep {
     turn(by) {
       to = (to + by + all.length) % all.length;
     },
-    seen: (w) => ({ at: [0, 2.12, 2.24], tall: w === 'wide' ? 0.98 : 1.2, wide: 0.99, down: 24 }),
+    seen: (w) => ({ at: [0, flat ? 2.28 : 2.12, 2.24], tall: flat ? 0.6 : w === 'wide' ? 0.98 : 1.2, wide: 0.99, down: 24 }),
     shut: () => out.at < 0.02,
     tick(dt, still) {
       const same = front(to) === front(now);
