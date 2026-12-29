@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { Box3, Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
 import { ARM, CLOTH, HAND, KEEPS, LAYOUTS, LOOSE, lean, laid, pack, PENCIL, packSling, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
-import { BOX, drawer, index, LID, lid, phone, slid, TAPE, tools, transcript } from '../src/scripts/bench3d/moves.js';
+import { BOX, drawer, feed, index, LID, lid, phone, PRINTER, slid, TAPE, tools, transcript } from '../src/scripts/bench3d/moves.js';
 import { part } from '../src/scripts/bench3d/unpack.ts';
 
 const all = process.argv.includes('-v');
@@ -254,6 +254,16 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
     for (let i = 0; i <= 60; i++) { set(card.o, index('yap', BOX.out, 1, i / 60)); try3('the card turns over', i, [card]); }
     const sheet = { name: 'typed sheet', o: node(on('tape')), s: block(TAPE.sheet[0], 0.01, TAPE.sheet[1]) };
     for (let i = 0; i <= 80; i++) { set(sheet.o, transcript(which, i / 80)); try3('the typed sheet comes up', i, [sheet], i < 40 ? 'tape' : ''); }
+    const [foot, head] = [1, 2].map(() => ({ name: 'printed strip', o: node(on('printer')), s: block(PRINTER.strip, 0.25, 0.01) }));
+    for (let i = 0; i <= 60; i++) {
+      const pts = feed(PRINTER.tab + (i / 60) * 24, PRINTER.high), top = pts[46], a = Math.atan2(PRINTER.slot.z - top[1], top[0] - PRINTER.slot.y);
+      foot.s = block(PRINTER.strip, Math.max(0.05, Math.hypot(top[0] - PRINTER.slot.y, PRINTER.slot.z - top[1]) - 0.2), 0.04);
+      head.s = block(PRINTER.strip, 0.1, 0.1 + 0.6 * Math.min(1, i / 60));
+      const mid = 0.6;
+      set(foot.o, { p: [0, PRINTER.slot.y + (top[0] - PRINTER.slot.y) * mid, PRINTER.slot.z + (top[1] - PRINTER.slot.z) * mid], q: [-Math.sin(a / 2), 0, 0, Math.cos(a / 2)] });
+      set(head.o, { p: [0, top[0] + 0.1, top[1] - 0.3 * (i / 60)], q: [0, 0, 0, 1] });
+      try3('the printer prints', i, [foot, head], 'printer');
+    }
   }
   const list = [...worst].sort((a, c) => c[1].d - a[1].d), LET = (id) => (/(cube|console|phone)/.test(id) && /(near|tip|nail|finger|hand)/.test(id) ? 0.07 : 0.06);
   const out = list.filter(([id, w]) => w.d > LET(id));

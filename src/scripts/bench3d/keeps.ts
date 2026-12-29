@@ -7,6 +7,7 @@ import { buildCards } from './cards';
 import { letters } from './folder';
 import { KEEPS, LAYOUTS, under } from './layout.js';
 import { css, own, rng } from './make';
+import { buildPrinter } from './printer';
 import { contacts, type Which } from './room';
 import { buildTape } from './tape';
 
@@ -179,7 +180,7 @@ export const pose = (o: Object3D, at: { p: number[]; q: number[] }): void => {
 
 // ---- All of them.
 export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
-  const all: Keep[] = [buildCards(posts), buildTape(posts)];
+  const all: Keep[] = [buildCards(posts), buildTape(posts), buildPrinter(posts)];
   const by = (kind: string | null): Keep | undefined => all.find((k) => k.kind === kind);
   for (const k of all) own(k.root);
   let which: Which = 'wide';

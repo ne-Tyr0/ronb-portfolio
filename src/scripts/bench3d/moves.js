@@ -86,3 +86,29 @@ export function transcript(which, t) {
   const [out, k] = [TAPE.clear * soft(t / 0.46), soft((t - 0.36) / 0.64)];
   return { p: [mix(out, X, soft((t - 0.64) / 0.36)), mix(TAPE.pile - 0.0084, Y, k), Z * k], q: nod((k * (90 - TAPE.down) * Math.PI) / 180) };
 }
+/** The receipt printer: how wide its strip is, where that comes out, how much hangs out at rest, how steeply it is read, how far
+ * it stands up before it rolls (low: on a phone on its side), and how much one line pushes out. */
+export const PRINTER = { strip: 1.34, slot: { y: 1, z: 0.4 }, tab: 0.2, down: 22, high: 2.5, low: 1.3, row: 0.1 };
+/** The strip, so much of it out: up from the slot, over to face the eye, and what is past its height wound up behind it.
+ * @param {number} long @param {number} high @param {number} stand steps up to there @param {number} wound and in the roll
+ * @returns {[number, number, number, number][]} height, depth, how far it leans back, how far along it is */
+export function feed(long, high, stand = 46, wound = 120) {
+  const [up, rest] = [Math.min(long, high), Math.max(0, long - high)];
+  // Of what is wound up only the outer turns show.
+  const seen = Math.min(rest, 5);
+  /** @type {[number, number, number, number][]} */
+  const out = [];
+  let [y, z, curl, s] = [PRINTER.slot.y, PRINTER.slot.z, 0, 0];
+  for (let i = 0; i <= stand + wound; i++) {
+    const to = i <= stand ? (up * i) / stand : up + (seen * (i - stand)) / wound;
+    const [d, end] = [to - s, long - to];
+    // Paper off a roll never lies quite flat again: its free end bends back.
+    curl += d * (to > high ? soft((to - high) / 0.12) / Math.sqrt(0.02 + 0.0045 * end) : end < 0.6 ? 1.5 * (1 - end / 0.6) ** 2 : 0);
+    const a = ((PRINTER.down * Math.PI) / 180) * soft(to / 0.7) + curl;
+    y += d * Math.cos(a);
+    z -= d * Math.sin(a);
+    s = to;
+    out.push([y, z, a, s]);
+  }
+  return out;
+}
