@@ -15,7 +15,8 @@
     "shoot": "node scripts/shoot.mjs",
     "audit": "node scripts/audit.mjs",
     "perf": "node scripts/perf.mjs",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "ship": "node scripts/ship.mjs"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.3.1",

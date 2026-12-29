@@ -91,4 +91,4 @@ follows `BASE`, and on GitHub Pages the workflow sets both, so adding a custom d
 ## Process
 
 The design decisions, rejected options and critique notes behind every section are in
-[DESIGN.md](DESIGN.md). Built with [Claude Code](https://claude.com/claude-code).
+[design/log.md](design/log.md), and what holds today is in [DESIGN.md](DESIGN.md). Built with [Claude Code](https://claude.com/claude-code).

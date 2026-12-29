@@ -1,6 +1,6 @@
 // Films the tour the Lab's console plays (DESIGN.md "A console for Ronsole"): Ronsole's own home page, its cartridges
 // pointed at and its lamp switched, with no gameplay. Run it again when Ronsole changes. Writes public/film/ronsole.mp4, and its first frame for reduced motion.
-// With --window it films the same page as the laptop on the bench shows it (DESIGN.md "Windows, and a real recording"): the
+// With --window it films the same page as the laptop on the bench shows it (DESIGN.md "The real laptop, two jars"): the
 // whole of it, as wide as that window, with a pointer to see. Writes public/film/ronsole-site.mp4 and its first frame.
 // Usage: node scripts/ronsole-tour.mjs [--window]
 import { writeFileSync } from 'node:fs';
