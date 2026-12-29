@@ -16,6 +16,7 @@
     "audit": "node scripts/audit.mjs",
     "perf": "node scripts/perf.mjs",
     "og": "node scripts/og.mjs",
+    "archive": "node scripts/archive.mjs",
     "ship": "node scripts/ship.mjs"
   },
   "dependencies": {
