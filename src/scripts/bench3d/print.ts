@@ -6,22 +6,9 @@ export interface Paper {
   line: string;
   facts: readonly (readonly [string, string])[];
 }
-/** A project, as it is told of in words. */
-export interface Site {
-  id: string;
-  name: string;
-  status: string;
-  line: string;
-  about: string;
-  facts: readonly (readonly [string, string])[];
-  links: readonly { name: string; href: string }[];
-  film?: string;
-  parts?: { name: string; all: readonly (readonly [string, string])[] };
-}
 /** A way to reach the owner, on the phone (handset.ts); without an address, not open yet. */
 export interface Channel { name: string; who: string; line: string; href?: string }
 export interface Words {
-  sites: readonly Site[];
   channels: readonly Channel[];
   tools: readonly (readonly [string, readonly string[]])[];
   console: Paper;
