@@ -1,8 +1,7 @@
 // The laptop: an ASUS TUF A14, shut on the mat with its stickers up, until it is opened (moves.js). Then there is a keyboard,
 // and Windows with the owner's projects in a browser (browser.ts). It is the real one's size (layout.js), and is built after
 // photographs of it: the lid short of the back edge, a dark hinge block in a notch at each end, the vents along the back, its
-// own rows of keys, the maker's mark dark on dark in the lid's corner. The company names on it are fan stickers in the site's
-// own cut letters.
+// own rows of keys, the maker's mark dark on dark in the lid's corner. The stickers on it are the owner's own: their mark and their projects.
 import { CylinderGeometry, Group, Mesh, MeshStandardMaterial, type Object3D, Shape, Vector2 } from 'three';
 import ronMark from '../../assets/ta-mark.svg?raw';
 import wordmark from '../../assets/ronsole/wordmark.svg?raw';
@@ -87,25 +86,12 @@ function stickers(w: number, d: number): (c: C, W: number, H: number) => void {
     };
     const lines = (raw: string, ink: string): [string, string][] => [...raw.matchAll(/\sd="([^"]+)"/g)].map((m) => [m[1]!, ink]);
 
-    // Where the folder leaves it free; one peeks out from under it.
-    stick(-2.42, -1.62, -8, () => cutout(lines(ronMark, css('--b3-black')), [0, 0, 473, 512], 0.86));
-    stick(-0.86, -1.72, 3, () => { label(1.9, 0.52, 0.07, css('--b3-clay')); word('ANTHROPIC', 1.6, css('--b3-leaf')); });
-    stick(0.88, -1.66, -6, () => { label(1.24, 0.58, 0.06, css('--b3-paint')); word('NASA', 0.96, css('--b3-stick-red')); });
-    stick(1.96, -0.42, 8, () => { label(1.2, 0.44, 0.22, css('--print-raised')); word('ORBIT', 0.84, css('--print-paper')); });
-    stick(-1.72, -0.46, 5, () => cutout(lines(wordmark, css('--toy-violet')), [0, 0, 244.1, 67.9], 2.05));
-    stick(0.62, -0.52, -7, () => cutout(abante.map(([n, p]) => [p, css(n === 'arrow' ? '--am-orange' : '--am-blue')] as const), [36, 70, 440, 372], 1.25));
-    stick(-2.36, 0.86, -10, () => {
-      label(1.2, 1.2, 0.6, css('--b3-black'));
-      c.strokeStyle = paper;
-      c.lineWidth = 0.02;
-      c.beginPath();
-      c.arc(0, 0, 0.5, 0, 7);
-      c.stroke();
-      word('OPENAI', 0.82, paper);
-    });
-    stick(-0.7, 0.62, 4, () => { label(1.5, 0.56, 0.05, css('--b3-stick-green')); word('NVIDIA', 1.2, css('--b3-black')); });
-    stick(0.9, 0.62, -9, () => { label(1.06, 0.5, 0.25, css('--toy-red')); word('THWIP', 0.76, css('--toy-paper')); });
-    stick(-0.62, 1.6, -3, () => { label(1.56, 0.46, 0.23, css('--print-ground')); word('SPACEX', 1.1, css('--print-paper')); });
+    // The owner's own, and nobody else's, where the folder leaves the lid free.
+    stick(-2.3, -1.38, -8, () => cutout(lines(ronMark, css('--b3-black')), [0, 0, 473, 512], 1.05));
+    stick(0.1, -1.5, 3, () => cutout(lines(wordmark, css('--toy-violet')), [0, 0, 244.1, 67.9], 2.9));
+    stick(0.62, -0.1, -7, () => cutout(abante.map(([n, p]) => [p, css(n === 'arrow' ? '--am-orange' : '--am-blue')] as const), [36, 70, 440, 372], 1.65));
+    stick(-1.75, 0.12, 6, () => { label(1.9, 0.7, 0.35, css('--print-raised')); word('ORBIT', 1.36, css('--print-paper')); });
+    stick(-1.1, 1.36, -5, () => { label(1.7, 0.76, 0.38, css('--toy-red')); word('THWIP', 1.24, css('--toy-paper')); });
     // The maker's mark in its corner, read up the lid: a darker gloss on the same grey.
     stick(2.67, -1.42, -90, () => {
       c.fillStyle = css('--b3-black', 0.8);

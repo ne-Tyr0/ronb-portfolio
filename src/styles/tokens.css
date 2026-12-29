@@ -188,8 +188,7 @@
   --bead-purple: oklch(0.45 0.16 300);
   --b3-coffee: oklch(0.27 0.055 48);    /* the brown in a bead, and its shade */
   --b3-milk: oklch(0.87 0.045 76);
-  --b3-stick-green: oklch(0.74 0.19 130); /* two stickers' own */
-  --b3-stick-red: oklch(0.55 0.21 27);
+  --b3-stick-green: oklch(0.74 0.19 130); /* a maker's label by the laptop's keys */
   --b3-dark: oklch(0.29 0.006 265);     /* their joints */
   --b3-grey: oklch(0.55 0.005 260);
   --b3-rubber: oklch(0.19 0.001 260);

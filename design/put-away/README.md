@@ -25,3 +25,6 @@ done. It is in commit d2dbafe (desk.ts `bag`; layout.js `LOOSE.bag` and its two 
 The engine (Rust) can still stamp and hold puzzles up; nothing asks it to.
 
 The site at large is not changed by any of this: ORBIT, Kill and the message form are all still on the live site.
+
+The same day the five company stickers came off the laptop (ANTHROPIC, NASA, OPENAI, NVIDIA, SPACEX): beside the owner's work they
+could be read as places they had worked with. They are in commit d2dbafe (laptop.ts `stickers`).
