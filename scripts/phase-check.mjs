@@ -169,7 +169,7 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
         if (d > (worst.get(id)?.d ?? 0.02)) worst.set(id, { d, now, phase: b()[7], more: `cube ${[...b().subarray(272, 279)].map((v) => v.toFixed(2)).join(' ')} left ${[...b().subarray(244, 251)].map((v) => v.toFixed(2)).join(' ')} ${b()[205].toFixed(0)} ${b()[206].toFixed(2)} open ${b()[209].toFixed(2)} ${b()[210].toFixed(2)}` });
       }
       // Into the ground, where it is not meant to stand in it.
-      for (const A of s.parts) if (!['foot', 'mount', 'card', 'folder', 'console', 'phone', 'tools', 'laptop', 'matcha', 'bag', 'jar', 'pencil', 'yaw', 'waist'].includes(A.like)) {
+      for (const A of s.parts) if (!['foot', 'mount', 'card', 'folder', 'console', 'phone', 'tools', 'laptop', 'matcha', 'jar', 'pencil', 'yaw', 'waist'].includes(A.like)) {
         const e = A.o.matrixWorld.elements, p = A.s.pts; let low = 9; for (let i = 0; i < p.length; i += 3) low = Math.min(low, e[1] * p[i] + e[5] * p[i + 1] + e[9] * p[i + 2] + e[13]);
         if (low < CLOTH - 0.02 && CLOTH - low > (worst.get(`${A.name} / ground`)?.d ?? 0)) worst.set(`${A.name} / ground`, { d: CLOTH - low, now, phase: b()[7] });
       }

@@ -19,6 +19,9 @@ What the owner had taken off the bench draft (/drafts/bench/), kept so any of it
 
 On 2026-12-26 the iced coffee became an iced matcha (desk.ts `matcha`); the coffee is in commit f8acb14.
 
+On 2026-12-29 the zip bag of electronics came off, after a council of five reviewers: it hinted at hardware work the owner has not
+done. It is in commit d2dbafe (desk.ts `bag`; layout.js `LOOSE.bag` and its two places).
+
 The engine (Rust) can still stamp and hold puzzles up; nothing asks it to.
 
 The site at large is not changed by any of this: ORBIT, Kill and the message form are all still on the live site.

@@ -186,9 +186,8 @@
   --bead-blush: oklch(0.87 0.055 12);
   --bead-magenta: oklch(0.55 0.21 350);
   --bead-purple: oklch(0.45 0.16 300);
-  --b3-coffee: oklch(0.27 0.055 48);    /* a brown band on a resistor */
+  --b3-coffee: oklch(0.27 0.055 48);    /* the brown in a bead, and its shade */
   --b3-milk: oklch(0.87 0.045 76);
-  --b3-board: oklch(0.42 0.09 155);     /* a circuit board */
   --b3-stick-green: oklch(0.74 0.19 130); /* two stickers' own */
   --b3-stick-red: oklch(0.55 0.21 27);
   --b3-dark: oklch(0.29 0.006 265);     /* their joints */

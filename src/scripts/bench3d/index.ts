@@ -179,7 +179,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     caelAt.copy(cael.root.matrix);
     caelBack.copy(caelAt).invert();
     const lying = new Group();
-    lying.add(lay(w), extras(look, w === 'wide'), desk(look, w));
+    lying.add(lay(w), extras(look, w === 'wide'), desk(w));
     fuse(lying);
     shades(lying, 0.05);
     alone(lying)();
