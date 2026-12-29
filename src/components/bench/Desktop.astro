@@ -1,0 +1,802 @@
+---
+// What is on the laptop's screen (DESIGN.md "Bench: the laptop's screen is a real one"): a Windows desktop made of page, not of
+// picture, laid on the 3D glass by scripts/bench3d/desktop.ts. Ronsole runs in it as itself, ORBIT in a terminal, and Abante
+// Minds waits behind tape for its PC version. Its sizes are the real system's, in the laptop's own dots: 48 for the taskbar,
+// 41 for the tabs, 240 for a tab. On a small screen the desktop is only the way in: what is opened there fills the screen.
+import Mark from '../Mark.astro';
+import { logo } from '../../lib/abante';
+import { url } from '../../lib/url';
+import wordmark from '../../assets/ronsole/favicon.svg?raw';
+interface Props { ronsole: string; abante: { line: string; status: string } }
+const { ronsole, abante } = Astro.props;
+const apps = [['ronsole', 'Ronsole'], ['orbit', 'ORBIT'], ['abante', 'Abante Minds']] as const;
+const address = ronsole.replace(/^https?:\/\//, '');
+const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
+---
+
+<div class="pc" data-pc role="group" aria-label="The laptop's screen">
+  <canvas class="wall" data-wall width="1280" height="800" aria-hidden="true"></canvas>
+
+  <template data-icon="ronsole"><i class="ico ron" aria-hidden="true" set:html={wordmark} /></template>
+  <template data-icon="orbit"><i class="ico orb" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4" /><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-24 12 12)" /><circle class="dot" cx="20.6" cy="7.2" r="1.7" /></svg></i></template>
+  <template data-icon="abante"><i class="ico aba" aria-hidden="true"><svg viewBox="36 36 440 440">{logo.map(([n, d]) => <path class={n === 'arrow' ? 'arrow' : undefined} d={d} />)}</svg></i></template>
+
+  <ul class="icons">
+    {apps.map(([id, name]) => <li><button type="button" data-open={id}><span data-ico={id}></span>{name}</button></li>)}
+  </ul>
+
+  {/* ---- The browser. */}
+  <section class="win web" data-win="web" aria-label="Browser">
+    <div class="tabs" data-bar>
+      <div class="strip" role="tablist" aria-label="Tabs">
+        <div class="tab" data-tab="ronsole"><button type="button" role="tab" id="pc-t-ronsole" aria-controls="pc-p-ronsole"><span data-ico="ronsole"></span><b>Ronsole</b></button><button type="button" class="x" data-untab="ronsole" aria-label="Close the tab Ronsole"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+        <div class="tab" data-tab="abante"><button type="button" role="tab" id="pc-t-abante" aria-controls="pc-p-abante"><span data-ico="abante"></span><b>Abante Minds</b></button><button type="button" class="x" data-untab="abante" aria-label="Close the tab Abante Minds"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+        <div class="tab" data-tab="new" hidden><button type="button" role="tab" id="pc-t-new" aria-controls="pc-p-new"><b>New Tab</b></button><button type="button" class="x" data-untab="new" aria-label="Close the new tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+        <button type="button" class="plus" data-plus aria-label="New tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" /></svg></button>
+      </div>
+      <div class="boxes">
+        <button type="button" data-min aria-label="Minimise"><svg viewBox="0 0 16 16"><path d="M3.5 8h9" /></svg></button>
+        <button type="button" data-max aria-label="Maximise"><svg viewBox="0 0 16 16"><rect x="3.7" y="3.7" width="8.6" height="8.6" rx="1.4" /></svg></button>
+        <button type="button" class="shut" data-close aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3.8 3.8l8.4 8.4m0-8.4l-8.4 8.4" /></svg></button>
+      </div>
+    </div>
+    <div class="bar">
+      <button type="button" data-reload aria-label="Reload"><svg viewBox="0 0 20 20"><path d="M15.4 8A5.8 5.8 0 1 0 15.6 12M15.8 4v4.2h-4.2" /></svg></button>
+      <p class="omni"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7m4 0h3M3 14h3m4 0h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></svg><span data-address={address}></span></p>
+      <a href={ronsole} target="_blank" rel="noopener" data-out>Open in its own tab</a>
+    </div>
+    <div class="page ronsole" id="pc-p-ronsole" role="tabpanel" aria-labelledby="pc-t-ronsole" data-page="ronsole">
+      <p class="wait" aria-hidden="true"><span data-ico="ronsole"></span></p>
+      <iframe title="Ronsole" data-src={ronsole} allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
+    </div>
+    <div class="page abante" id="pc-p-abante" role="tabpanel" aria-labelledby="pc-t-abante" data-page="abante">
+      <div class="under" aria-hidden="true">
+        <p class="brand"><span data-ico="abante"></span>Abante Minds</p>
+        <img src={url('film/abante-minds.webp')} alt="" loading="lazy" width="480" height="1018" />
+      </div>
+      {strips.map(([n, times]) => (
+        <div class={`tape ${n}`} aria-hidden="true">
+          <p>{Array.from({ length: times }, () => <><b>In progress</b><Mark size="34px" /><b>PC version</b><Mark size="34px" /></>)}</p>
+        </div>
+      ))}
+      <div class="slip">
+        <h3>Abante Minds</h3>
+        <p>{abante.line}</p>
+        <p>It is made for phones. The PC version is still being built, so this one stays taped up for now.</p>
+        <p class="state">{abante.status}</p>
+      </div>
+    </div>
+    <div class="page new" id="pc-p-new" role="tabpanel" aria-labelledby="pc-t-new" data-page="new" hidden>
+      <ul>
+        <li><button type="button" data-open="ronsole"><span data-ico="ronsole"></span>Ronsole</button></li>
+        <li><button type="button" data-open="abante"><span data-ico="abante"></span>Abante Minds</button></li>
+      </ul>
+    </div>
+  </section>
+
+  {/* ---- The terminal. */}
+  <section class="win term" data-win="term" aria-label="Terminal, running ORBIT">
+    <div class="tabs" data-bar>
+      <div class="strip"><p class="tab on"><span data-ico="orbit"></span><b>ORBIT</b></p></div>
+      <div class="boxes">
+        <button type="button" data-min aria-label="Minimise"><svg viewBox="0 0 16 16"><path d="M3.5 8h9" /></svg></button>
+        <button type="button" data-max aria-label="Maximise"><svg viewBox="0 0 16 16"><rect x="3.7" y="3.7" width="8.6" height="8.6" rx="1.4" /></svg></button>
+        <button type="button" class="shut" data-close aria-label="Close"><svg viewBox="0 0 16 16"><path d="M3.8 3.8l8.4 8.4m0-8.4l-8.4 8.4" /></svg></button>
+      </div>
+    </div>
+    <div class="tty" data-tty>
+      <div data-log role="log" aria-live="polite"></div>
+      <label class="line"><span data-ask></span><input data-key type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Type to ORBIT" /><button type="button" data-enter>Enter</button></label>
+    </div>
+  </section>
+
+  <div class="start" data-start hidden>
+    <p>Pinned</p>
+    <ul>{apps.map(([id, name]) => <li><button type="button" data-open={id}><span data-ico={id}></span>{name}</button></li>)}</ul>
+    <button type="button" class="off" data-off>Shut the laptop</button>
+  </div>
+  <div class="task">
+    <div class="mid">
+      <button type="button" data-menu aria-label="Start" aria-expanded="false"><svg viewBox="0 0 24 24" class="four"><path d="M2 2h9.4v9.4H2zM12.6 2H22v9.4h-9.4zM2 12.6h9.4V22H2zM12.6 12.6H22V22h-9.4z" /></svg></button>
+      <button type="button" data-task="web" aria-label="Browser"><svg viewBox="0 0 24 24" class="globe"><circle cx="12" cy="12" r="11" /><path d="M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M4 12h16M12 4c-5 4-5 12 0 16c5-4 5-12 0-16" /></svg></button>
+      <button type="button" data-task="term" aria-label="Terminal"><svg viewBox="0 0 24 24" class="shell"><rect x="1" y="2.5" width="22" height="19" rx="3" /><path d="M5.6 8l4 4l-4 4M12 16.4h6" /></svg></button>
+    </div>
+    <p class="tray"><time data-time></time><span data-date></span></p>
+  </div>
+</div>
+
+<style>
+  .pc {
+    --ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    overflow: hidden;
+    background: var(--b3-black);
+    color: var(--b3-paint);
+    font: 400 12px/1.35 var(--ui);
+    letter-spacing: 0;
+    transform-origin: 0 0;
+    visibility: hidden;
+    backface-visibility: hidden;
+    user-select: none;
+  }
+  .pc[data-lit] {
+    visibility: visible;
+  }
+  /* Its light, as the lid opens. */
+  .pc::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--b3-black);
+    opacity: var(--dark, 1);
+    pointer-events: none;
+  }
+  .pc :is(p, ul, h3) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: inherit;
+  }
+  .pc button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: default;
+  }
+  .pc svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pc :focus-visible {
+    outline: 2px solid var(--win-sky);
+    outline-offset: -2px;
+  }
+  .pc :global([hidden]) {
+    display: none !important;
+  }
+  .wall {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 1;
+  }
+  /* The projects' own icons. */
+  .pc :global(.ico) {
+    display: grid;
+    place-items: center;
+    inline-size: var(--i, 16px);
+    block-size: var(--i, 16px);
+    border-radius: 22%;
+  }
+  .pc :global(.ico svg) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .pc :global(.aba path) {
+    fill: var(--am-blue);
+    stroke: none;
+  }
+  .pc :global(.aba .arrow) {
+    fill: var(--am-orange);
+  }
+  .pc :global(.orb circle) {
+    fill: var(--b3-paint);
+    stroke: none;
+  }
+  .pc :global(.orb ellipse) {
+    fill: none;
+    stroke: var(--b3-paint);
+    stroke-width: 1.5;
+  }
+  .pc :global(.orb .dot) {
+    fill: var(--win-sky);
+  }
+
+  /* ---- The desktop. */
+  .icons {
+    position: absolute;
+    inset-block-start: 14px;
+    inset-inline-start: 10px;
+    display: grid;
+    gap: 8px;
+  }
+  .icons button {
+    --i: 46px;
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    inline-size: 84px;
+    padding-block: 8px 6px;
+    border-radius: 4px;
+    text-shadow: 0 1px 3px var(--b3-black);
+  }
+  .icons button:hover {
+    background: rgb(from var(--b3-paint) r g b / 0.12);
+  }
+  .icons :global(.ico) {
+    padding: 5px;
+    background: var(--win-bar);
+    box-shadow: 0 1px 4px rgb(from var(--b3-black) r g b / 0.5);
+  }
+  .icons :global(.aba) {
+    background: var(--am-paper);
+  }
+
+  /* ---- A window. */
+  .win {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 8px;
+    background: var(--win-tab);
+    box-shadow: 0 0 0 1px rgb(from var(--b3-paint) r g b / 0.14), 0 18px 44px rgb(from var(--b3-black) r g b / 0.55);
+  }
+  .win[data-gone] {
+    display: none;
+  }
+  .win[data-big] {
+    inset: 0 0 48px !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    border-radius: 0;
+  }
+  .tabs {
+    display: flex;
+    flex: 0 0 41px;
+    align-items: stretch;
+    background: var(--win-bar);
+    touch-action: none;
+  }
+  .strip {
+    display: flex;
+    flex: 1;
+    align-items: flex-end;
+    min-inline-size: 0;
+    padding-inline-start: 8px;
+  }
+  .tab {
+    position: relative;
+    display: flex;
+    flex: 0 1 240px;
+    align-items: center;
+    min-inline-size: 0;
+    block-size: 34px;
+    border-radius: 8px 8px 0 0;
+  }
+  .tab > button[role='tab'],
+  p.tab {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 9px;
+    min-inline-size: 0;
+    block-size: 34px;
+    padding-inline: 12px 4px;
+  }
+  p.tab {
+    flex: 0 1 240px;
+  }
+  .tab b {
+    overflow: hidden;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tab:is([data-on], .on) {
+    background: var(--win-tab);
+  }
+  .tab:not([data-on], .on):hover {
+    background: rgb(from var(--b3-paint) r g b / 0.06);
+  }
+  .x,
+  .plus {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    margin-inline-end: 6px;
+    border-radius: 50%;
+  }
+  .plus {
+    inline-size: 28px;
+    block-size: 28px;
+    margin: 0 0 3px 6px;
+  }
+  :is(.x, .plus, .boxes button) svg {
+    inline-size: 16px;
+    block-size: 16px;
+    stroke-width: 1.1;
+  }
+  :is(.x, .plus, .bar button):hover {
+    background: rgb(from var(--b3-paint) r g b / 0.14);
+  }
+  .boxes {
+    display: flex;
+    flex: none;
+  }
+  .boxes button {
+    display: grid;
+    place-items: center;
+    inline-size: 46px;
+  }
+  .boxes button:hover {
+    background: rgb(from var(--b3-paint) r g b / 0.1);
+  }
+  .boxes .shut:hover {
+    background: var(--win-shut-red);
+  }
+  .bar {
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 8px 12px;
+  }
+  .bar button {
+    display: grid;
+    place-items: center;
+    inline-size: 34px;
+    block-size: 34px;
+    border-radius: 50%;
+  }
+  .bar svg {
+    inline-size: 20px;
+    block-size: 20px;
+    stroke-width: 1.5;
+  }
+  .omni {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-inline-size: 0;
+    block-size: 34px;
+    padding-inline: 12px;
+    border-radius: 17px;
+    background: var(--win-bar);
+    font-size: 14px;
+  }
+  .omni svg {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+  .omni span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bar a {
+    flex: none;
+    padding: 7px 12px;
+    border-radius: 17px;
+    color: inherit;
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .bar a:hover {
+    background: rgb(from var(--b3-paint) r g b / 0.14);
+  }
+  .page {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  /* ---- Ronsole, as itself. */
+  .ronsole {
+    background: var(--ron-ground);
+  }
+  .ronsole iframe {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    opacity: 0;
+  }
+  .ronsole iframe[data-here] {
+    opacity: 1;
+  }
+  .wait {
+    --i: 64px;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  /* ---- Abante Minds, taped up. */
+  .abante {
+    background: var(--am-ground);
+    color: var(--am-ink);
+  }
+  .under {
+    position: absolute;
+    inset: 0;
+    filter: blur(1.5px);
+  }
+  .brand {
+    --i: 28px;
+    position: absolute;
+    inset-block-start: 22px;
+    inset-inline-start: 28px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .under img {
+    position: absolute;
+    inset-block-start: 9%;
+    inset-inline-start: 50%;
+    block-size: 122%;
+    inline-size: auto;
+    max-inline-size: none;
+    border: 8px solid var(--am-ink);
+    border-radius: 38px;
+    translate: -50%;
+  }
+  .tape {
+    position: absolute;
+    inset-inline: -12%;
+    block-size: 74px;
+    /* Paper tape: a woven matte face, creased where it was pressed down. */
+    background:
+      linear-gradient(97deg, transparent 21%, rgb(from var(--b3-black) r g b / 0.13) 21.4%, transparent 23%, transparent 58%, rgb(from var(--b3-black) r g b / 0.1) 58.3%, transparent 61%, transparent 82%, rgb(from var(--b3-paint) r g b / 0.6) 82.3%, transparent 84%),
+      repeating-linear-gradient(-45deg, var(--tape-ink) 0 14px, var(--toy-paper) 14px 28px) 0 0 / 100% 13px no-repeat,
+      repeating-linear-gradient(-45deg, var(--tape-ink) 0 14px, var(--toy-paper) 14px 28px) 0 100% / 100% 13px no-repeat,
+      var(--toy-paper);
+    box-shadow: 0 5px 14px rgb(from var(--b3-black) r g b / 0.34);
+    color: var(--tape-ink);
+  }
+  .tape p {
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    block-size: 100%;
+    font: 700 28px/1 var(--font-sans);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .tape p b {
+    font-weight: 700;
+  }
+  .tape :global(.mark) {
+    flex: none;
+  }
+  .tape :global(svg) {
+    fill: currentColor;
+    stroke: none;
+  }
+  .one {
+    inset-block-start: 13%;
+    transform: rotate(-7deg);
+  }
+  .two {
+    inset-block-start: 42%;
+    transform: rotate(5deg);
+  }
+  .two p {
+    margin-inline-start: -150px;
+  }
+  .three {
+    inset-block-start: 71%;
+    transform: rotate(-3.5deg);
+  }
+  .three p {
+    margin-inline-start: -60px;
+  }
+  .slip {
+    position: absolute;
+    inset-block-end: 26px;
+    inset-inline-end: 30px;
+    display: grid;
+    gap: 8px;
+    max-inline-size: 330px;
+    padding: 18px 20px;
+    background: var(--am-paper);
+    box-shadow: 0 8px 22px rgb(from var(--b3-black) r g b / 0.3);
+    font-size: 15px;
+    line-height: 1.45;
+    transform: rotate(1.2deg);
+    user-select: text;
+  }
+  .slip h3 {
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .state {
+    color: var(--am-line);
+    font-weight: 600;
+  }
+  .new ul {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    padding-block-start: 120px;
+  }
+  .new button {
+    --i: 44px;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    inline-size: 112px;
+    padding-block: 16px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+  }
+  .new button:hover {
+    background: rgb(from var(--b3-paint) r g b / 0.08);
+  }
+
+  /* ---- The terminal. */
+  .term {
+    background: var(--tty);
+  }
+  .term .tab.on {
+    background: var(--tty);
+  }
+  .tty {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    padding: 10px 14px 18px;
+    background: var(--tty);
+    color: var(--tty-ink);
+    font: 400 16px/1.2 'Cascadia Mono', Consolas, var(--font-mono);
+    font-variant-ligatures: none;
+    cursor: text;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--b3-grey) transparent;
+    scrollbar-width: thin;
+    touch-action: pan-y;
+  }
+  .tty :global(p) {
+    min-block-size: 1.2em;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .tty :global([data-rule]) {
+    overflow: hidden;
+    white-space: pre;
+  }
+  .tty :global(p button) {
+    display: block;
+    inline-size: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+  .tty :global(p button:hover) {
+    background: var(--tty-ink);
+    color: var(--tty);
+  }
+  .line {
+    display: flex;
+    align-items: baseline;
+    white-space: pre;
+  }
+  .line input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    caret-color: var(--tty-ink);
+  }
+  /* Its caret shows where it is. */
+  .pc .line input:focus-visible {
+    outline: 0;
+  }
+  .line [data-enter] {
+    display: none;
+  }
+
+  /* ---- The bar at the foot, and what its first button opens. */
+  .task,
+  .start {
+    z-index: 9999;
+  }
+  .task {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    display: grid;
+    place-items: center;
+    block-size: 48px;
+    background: rgb(from var(--win-bar) r g b / 0.94);
+    border-block-start: 1px solid rgb(from var(--b3-paint) r g b / 0.09);
+  }
+  .mid {
+    display: flex;
+    gap: 4px;
+  }
+  .mid button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 40px;
+    border-radius: 5px;
+  }
+  .mid button:is(:hover, [data-front]) {
+    background: rgb(from var(--b3-paint) r g b / 0.1);
+  }
+  .mid button[data-running]::after {
+    content: '';
+    position: absolute;
+    inset-block-end: 2px;
+    inline-size: 6px;
+    block-size: 3px;
+    border-radius: 2px;
+    background: var(--b3-grey);
+  }
+  .mid button[data-front]::after {
+    inline-size: 16px;
+    background: var(--win-sky);
+  }
+  .mid svg {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+  .mid .four {
+    fill: var(--win-sky);
+    stroke: none;
+  }
+  .mid .globe circle {
+    fill: var(--win-blue);
+    stroke: none;
+  }
+  .mid .globe path {
+    stroke-width: 1.3;
+  }
+  .mid .shell rect {
+    fill: var(--tty);
+    stroke: var(--b3-grey);
+  }
+  .mid .shell path {
+    stroke-width: 1.7;
+  }
+  .tray {
+    position: absolute;
+    inset-inline-end: 14px;
+    display: grid;
+    justify-items: end;
+  }
+  .start {
+    position: absolute;
+    inset-block-end: 60px;
+    inset-inline: 0;
+    display: grid;
+    gap: 16px;
+    inline-size: 420px;
+    margin-inline: auto;
+    padding: 24px;
+    border-radius: 8px;
+    background: var(--win-bar);
+    box-shadow: 0 0 0 1px rgb(from var(--b3-paint) r g b / 0.12), 0 14px 40px rgb(from var(--b3-black) r g b / 0.55);
+    font-size: 13px;
+  }
+  .start > p {
+    font-weight: 600;
+  }
+  .start ul {
+    display: flex;
+    gap: 8px;
+  }
+  .start li button {
+    --i: 34px;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    inline-size: 112px;
+    padding-block: 12px;
+    border-radius: 5px;
+  }
+  .off {
+    justify-self: end;
+    padding: 9px 14px !important;
+    border-radius: 5px;
+  }
+  .start button:hover {
+    background: rgb(from var(--b3-paint) r g b / 0.1);
+  }
+
+  /* ---- On a small screen: three large icons on the glass, and each opens over the whole page. */
+  .pc[data-small] .icons {
+    inset: 0 0 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .pc[data-small] .icons button {
+    --i: 92px;
+    inline-size: 150px;
+    font-size: 20px;
+  }
+  .pc[data-small]:not([data-full]) .win,
+  .pc[data-small] .mid,
+  .pc[data-small] .start {
+    display: none;
+  }
+  .pc[data-full] {
+    inset: 0;
+    z-index: 6;
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    transform: none !important;
+    font-size: 14px;
+  }
+  .pc[data-full] :is(.icons, .task, .win:not([data-front]), [data-min], [data-max], .plus, .x) {
+    display: none;
+  }
+  .pc[data-full] .win {
+    inset: 0 !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    border-radius: 0;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    background: var(--win-bar);
+  }
+  .pc[data-full] .tabs {
+    flex-basis: 48px;
+  }
+  .pc[data-full] :is(.tab, .tab > button, p.tab) {
+    block-size: 44px;
+  }
+  .pc[data-full] .boxes .shut {
+    inline-size: 56px;
+  }
+  .pc[data-full] .bar {
+    display: none;
+  }
+  .pc[data-full] .slip {
+    inset-inline: 16px;
+    max-inline-size: none;
+  }
+  .pc[data-full] .tty :global(p button) {
+    padding-block: 11px;
+  }
+  /* A finger's keyboard has no Enter among its numbers, and grows the page if its line is small. */
+  @media (pointer: coarse) {
+    .line [data-enter]:not([hidden]) {
+      display: block;
+      min-block-size: 44px;
+      padding-inline: 18px;
+      border-radius: 4px;
+      background: var(--tty-ink);
+      color: var(--tty);
+    }
+    .line {
+      flex-wrap: wrap;
+      gap: 4px 10px;
+    }
+    .line input {
+      flex-basis: 10ch;
+      min-block-size: 44px;
+    }
+    .line:has([data-enter]:not([hidden])) input {
+      border-block-end: 1px solid var(--b3-grey);
+    }
+  }
+</style>

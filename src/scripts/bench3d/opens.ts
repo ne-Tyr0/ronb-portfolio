@@ -1,7 +1,7 @@
 // Who opens when: the laptop, the folder, the phone and the list, each by itself, one at a time. One waits until the last is
 // back where it lay, the arm's hand is out of the way, and nothing is left lying on it. Where each is comes from moves.js.
 import type { Object3D } from 'three';
-import type { Browser } from './browser';
+import type { Desktop } from './desktop';
 import type { Folder } from './folder';
 import type { Handset } from './handset';
 import type { Laptop } from './laptop';
@@ -40,7 +40,7 @@ export interface Desk {
   /** clear: the arm's hand is out of the way. */
   tick(dt: number, clear: boolean): boolean;
 }
-export function desks(on: { laptop: Laptop; browser: Browser; folder: Folder; handset: Handset; tools: Object3D }, still: boolean): Desk {
+export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D }, still: boolean): Desk {
   const [slip, cover, up, off, list] = [new Part(0.95), new Part(1.25), new Part(0.85), new Part(0.6), new Part(0.85)];
   const all = [slip, cover, up, off, list];
   let which: Which = 'wide';

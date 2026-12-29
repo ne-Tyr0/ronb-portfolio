@@ -28,3 +28,7 @@ The site at large is not changed by any of this: ORBIT, Kill and the message for
 
 The same day the five company stickers came off the laptop (ANTHROPIC, NASA, OPENAI, NVIDIA, SPACEX): beside the owner's work they
 could be read as places they had worked with. They are in commit d2dbafe (laptop.ts `stickers`).
+
+## 2026-12-30
+
+The laptop's first screen, drawn as pictures with films of the projects (`src/scripts/bench3d/browser.ts`), gave way to a real one (`desktop.ts`). It is in git as of commit 164c4ac.

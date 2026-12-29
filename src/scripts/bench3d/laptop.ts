@@ -1,5 +1,5 @@
 // The laptop: the owner's own ASUS Vivobook 16 (X1605VA), shut on the mat with its stickers up, until it is opened (moves.js).
-// Then there is a keyboard, and Windows with the owner's projects (browser.ts). It is the real one's size (layout.js: 35.87 by
+// Then there is a keyboard, and Windows with the owner's projects (desktop.ts). It is the real one's size (layout.js: 35.87 by
 // 24.95 by 1.99 cm) and as it is today, after their photographs of 2026-12-29: the cover over its hinges is broken off, so the two
 // barrels and the row of clips show; two of the stickers have worn to their silver; a pair of clip-on stands is folded under it.
 // Those stickers are cut out of the photograph itself (assets/bench/stickers.webp); the code window is drawn again, as its
@@ -11,7 +11,7 @@ import wordmark from '../../assets/ronsole/wordmark.svg?raw';
 import { logo as abante } from '../../lib/abante';
 import { widthOf } from '../../lib/glyphs';
 import type { Look } from './arm';
-import { HUSH } from './browser';
+import { HUSH } from './desktop';
 import { letters } from './folder';
 import { THINGS } from './layout.js';
 import { box, css, fuse, grain, kin, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';

@@ -6,7 +6,7 @@ export interface Paper {
   line: string;
   facts: readonly (readonly [string, string])[];
 }
-/** A project, as its page in the laptop's browser has it (browser.ts). */
+/** A project, as it is told of in words. */
 export interface Site {
   id: string;
   name: string;

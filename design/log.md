@@ -2491,3 +2491,13 @@ The film's colours were washed out: a film's texture and a still's reach the sha
 The owner's own phone, to size (131.5 by 64.2 by 7.65 mm, a 5.4 inch screen), in Midnight. Its screen protector is cracked; the glass under it is not. No picture of the crack came, so it is drawn: struck by the top right corner, long cracks from there, a crushed spot, and one more from the lower left.
 Its lock screen follows the owner's: a tall clock of glass with a tree standing before it. Their wallpaper is a photo with a company's sign and two figures that are not theirs, so the idea was drawn anew as a placeholder "as I make a new one": late sky, the corner of a stone building with the owner's mark on it, and on its ledge Cael with a newspaper and a small robot taking a picture. `scripts/wallpaper.mjs` paints it in two layers (`wall-back.webp`, `wall-front.webp`), so the clock can stand between them; replace those two to change it.
 The notes are the ways to reach the owner, as before. The clock is short enough that nothing on them is hidden, and their letters are at least 11 px on a 1280 by 800 screen.
+
+## Bench: the laptop's screen is a real one (2026-12-30)
+
+The owner: "improve it 1000x times 10, make the tab dimensions realistic and instead of recordings can I actually hover my games in ronsole as if we're at the real site?" So the screen is no longer a picture on the glass but page (`components/bench/Desktop.astro`), and `desktop.ts` keeps its four corners on the glass's four with a `matrix3d`. Letters are sharp, and everything in it is pointed at, typed to and read out as anywhere else. Sizes are Windows 11's and Chrome's in the laptop's own dots: taskbar 48, tab strip 41, tab up to 240 by 34, window buttons 46.
+- **Ronsole** is the live site in a frame. It is asked for once the lid is up and let go of when the laptop is shut. On the live site it is of the same origin, so Escape is heard in it.
+- **ORBIT** is playable. `orbit.ts` is the owner's Python line for line, over a small terminal of ours. The same keys were given to both, 150 random games: 262,660 lines, the same to the letter. When their Python changes, change it here too.
+- **Abante Minds** is there under our own tape, in the owner's words "so not much can be shown while the PC version isn't optimized". Take the tape off (`.tape`, `.slip`) when that version is ready.
+- Windows move by their bar, minimise, fill the screen and close; the first button of the taskbar opens a small menu. Escape goes back to the bench.
+- On a phone the glass is 230 px high, too small to use: there it is three large icons, and each opens over the whole page, its cross leading back.
+- The bench rests while the laptop is read: before, its film made every frame be drawn.

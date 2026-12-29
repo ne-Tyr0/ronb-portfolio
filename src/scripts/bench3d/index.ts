@@ -9,7 +9,7 @@ import { alone } from './cords';
 import { type Engine, FREE, HOLD, LOOP, OFFER, WORK, engine } from './engine';
 import { sketch, type Ink } from './ink';
 import { CLOTH, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS } from './layout.js';
-import { buildBrowser, SHUT } from './browser';
+import { buildDesktop } from './desktop';
 import { desk } from './desk';
 import { buildFolder } from './folder';
 import { buildHandset, buildTools, GLASS, NOTES } from './handset';
@@ -51,8 +51,6 @@ export interface Say {
   over(kind: string | null): void;
   /** The folder: which of its stops the visitor is at, of how many. */
   folder(at: number, of: number): void;
-  /** The laptop: which project is on its screen. */
-  site(at: number): void;
   /** The visitor is somewhere other than where they came in. */
   away(on: boolean): void;
   ready(): void;
@@ -65,8 +63,6 @@ export interface Bench3 {
   paint(way: number): void;
   /** The folder's papers: on to the next stop (1), back one (-1); past the last, the pile again. */
   turn(by: number): void;
-  /** The laptop's screen: that project. */
-  site(i: number): void;
   scramble(): void;
   solve(): void;
   stop(): void;
@@ -126,7 +122,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const coats = paints(first.paint);
   const folder = buildFolder(look, first.words.folder, still);
   const lap = buildLaptop(look, wake);
-  const browser = buildBrowser(first.words.sites, wake);
+  const browser = buildDesktop(stage.querySelector<HTMLElement>('[data-pc]')!, () => back());
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
   const tools: Thing3 = { root: buildTools(first.words.tools) };
@@ -489,7 +485,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const leave = (): void => {
     if (focus === 'cube') e.cael.play(false);
     desk3.want(null);
-    browser.over(null);
     handset.over(null);
     focus = null;
     say.focus(null);
@@ -539,7 +534,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     if (was !== what) say.focus(what);
     if (OPENS.includes(what)) desk3.want(what as Opens);
-    if (what === 'laptop') say.site(browser.tab());
     if (what === 'folder') {
       told = '';
       folderSays();
@@ -740,7 +734,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         if (folder.tick?.(dt)) moving = shade = true;
       }
       blots.pale(LAYOUTS[which].places.length + LAYOUTS[which].stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone').findIndex((p) => p.kind === 'phone'), 0.62 * (1 - clamp((handset.root.position.y - 0.06) / 0.5)));
-      if (browser.tick(dt)) film = true;
     }
     if (e.pass.out()[0]! > 0 || tugged) {
       pass.set(e.pass.out(), things.card.root);
@@ -791,6 +784,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       track();
     }
     if (!fly) strayed();
+    browser.place(camera, size.w, size.h);
 
     // Held up to be read, with only its film going: as sharp as it gets again.
     calm = moving ? 0 : calm + 1;
@@ -813,7 +807,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         say.ready();
       }
     }
-    if (moving || dirty || drawing || e.phase !== FREE || busy || focus === 'laptop' || twist || tugged) raf ||= requestAnimationFrame(frame);
+    if (moving || dirty || drawing || e.phase !== FREE || busy || twist || tugged) raf ||= requestAnimationFrame(frame);
     else {
       last = 0;
       if (ease < 1) clear = window.setTimeout(() => {
@@ -864,7 +858,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   /** Where on the lit screen the visitor has open the pointer is: from its left, from its foot. */
   const lit3 = (): { x: number; y: number } | null => {
-    const o = focus === 'laptop' ? browser.screen : focus === 'phone' ? handset.screen : null;
+    const o = focus === 'phone' ? handset.screen : null;
     const h = o && desk3.open(focus as Opens) ? ray.intersectObject(o, false)[0] : null;
     return h?.uv ? { x: h.uv.x, y: h.uv.y } : null;
   };
@@ -890,8 +884,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     aim(ev);
     seen = true;
     const on = lit3();
-    const hot = !!on && (focus === 'laptop' ? browser.over(ev.pointerType === 'mouse' ? on : null) : handset.over(on));
-    if (!on && focus === 'laptop') browser.over(null);
+    const hot = !!on && handset.over(on);
     if (!on && focus === 'phone') handset.over(null);
     const h = on ? null : under();
     const what = on ? null : h && !(h.what === focus && own(focus) && focus !== 'cube' && !jars.has(focus)) && !(h.what === 'cael' && focus === 'cube') ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
@@ -954,13 +947,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       canvas.setPointerCapture(ev.pointerId);
       return;
     }
-    if (focus === 'laptop') {
-      if (!ev.isPrimary || ev.button) return;
-      aim(ev);
-      swipe = lit3();
-      canvas.setPointerCapture(ev.pointerId);
-      return;
-    }
+    if (focus === 'laptop') return;
     if (!focus && !fly && ev.isPrimary && !ev.button && e.phase === FREE && later < 0 && desk3.calm()) {
       aim(ev);
       const h = under();
@@ -994,12 +981,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   orbit.connect(canvas);
   let slide: { y: number; t: number; v: number } | null = null;
   /** A finger on the laptop's page: where it was. */
-  let swipe: { x: number; y: number } | null = null;
   canvas.addEventListener('wheel', (ev) => {
     if (focus !== 'folder' && focus !== 'laptop') return;
     ev.preventDefault();
     const by = ev.deltaMode ? ev.deltaY * 34 : ev.deltaY;
-    if (focus === 'laptop') return browser.scroll(clamp(by, -240, 240) / 480);
     folder.spread(folder.at().to + clamp(by, -140, 140) / 640 / (stops().length - 1));
     folderSays();
     wake();
@@ -1014,14 +999,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       slide = { y: ev.clientY, t: ev.timeStamp, v: slide.v * 0.6 + (by / dt) * 0.4 };
       folder.spread(folder.at().to + by);
       return wake();
-    }
-    if (swipe) {
-      if (!press?.far) return;
-      aim(ev);
-      const now = lit3();
-      if (now) browser.scroll((now.y - swipe.y) * 1.15);
-      swipe = now ?? swipe;
-      return;
     }
     if (tug > -2) {
       if (!press?.far) return;
@@ -1050,7 +1027,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const let_go = (ev: PointerEvent): void => {
     const p = press;
     press = null;
-    swipe = null;
     if (slide) {
       const s = slide;
       slide = null;
@@ -1103,10 +1079,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     point(ev);
     const on = lit3();
     if (on) {
-      const to = focus === 'laptop' ? browser.press(on.x, on.y) : handset.press(on.x, on.y);
-      if (to === SHUT) return back();
+      const to = handset.press(on.x, on.y);
       if (to) window.open(to, '_blank', 'noopener');
-      if (focus === 'laptop') say.site(browser.tab());
       return wake();
     }
     const h = under();
@@ -1126,15 +1100,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   });
   addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') back();
-    if (focus === 'laptop' && !(ev.target as HTMLElement).closest?.('a, button, input')) {
-      const down = { ArrowDown: 0.3, ArrowUp: -0.3, PageDown: 0.9, PageUp: -0.9, ' ': 0.9, Home: -99, End: 99 }[ev.key];
-      const side = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
-      if (down === undefined && !side) return;
-      ev.preventDefault();
-      if (down) return browser.scroll(down);
-      browser.show(browser.tab() + side);
-      return say.site(browser.tab());
-    }
     if (focus !== 'folder') return;
     const by = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(ev.key) ? 1 : ['ArrowUp', 'ArrowLeft', 'PageUp'].includes(ev.key) ? -1 : 0;
     if (by > 0 ? folder.at().to < 1 : by && folder.at().to > 0) {
@@ -1215,10 +1180,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       wake();
     },
     turn,
-    site(i) {
-      browser.show(i);
-      say.site(browser.tab());
-    },
     stop() {
       e.cael.stop();
       wake();
