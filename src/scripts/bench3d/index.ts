@@ -250,6 +250,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const put = (v: View): void => {
     ball.set(v.d, Math.PI / 2 - rad(clamp(v.down, 6.4, 89.2)), rad(v.side));
+    // The visitor may come no nearer than this by themself; a close look may.
+    orbit.minDistance = Math.min(6, v.d);
     orbit.target.copy(v.at);
     camera.position.setFromSpherical(ball).add(v.at);
     camera.lookAt(v.at);
@@ -368,7 +370,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     // On a phone on its side, the whole of it would be too small to read: its screen fills the picture instead.
     if (size.h < 480 && what === 'phone') {
       // Its notes, one under the other: the bar's buttons stand to either side of it.
-      return { at: new Vector3(l.show.x, l.show.y - NOTES.down * Math.cos(rad(LOOK)), l.show.z + NOTES.down * Math.sin(rad(LOOK))), d: NOTES.half / T / 0.92, down: LOOK, side: 0, shift: 0.015 };
+      return { at: new Vector3(l.show.x, l.show.y - NOTES.down * Math.cos(rad(LOOK)), l.show.z + NOTES.down * Math.sin(rad(LOOK))), d: Math.max(NOTES.half / T / 0.92, (GLASS.w * size.h) / (2 * T * Math.max(280, size.w - 520))), down: LOOK, side: 0, shift: 0.015 };
     }
     if (size.h < 480 && what === 'console') {
       const H = THINGS[what].size[2]!;
