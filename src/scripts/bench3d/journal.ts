@@ -27,7 +27,7 @@ interface Set { px: number; lead: number; head: number; foot: number; both: bool
 const SET: Record<Which | 'low', Set> = {
   wide: { px: 55, lead: 78, head: 210, foot: 120, both: true },
   tall: { px: 53, lead: 75, head: 372, foot: 120, both: false },
-  low: { px: 52, lead: 71, head: 150, foot: PY - 1190, both: true },
+  low: { px: 72, lead: 94, head: 160, foot: PY - 1190, both: true },
 };
 const [SIDE, EDGE, HIGH] = [118, 84, 178];
 const room = (s: Set): number => Math.floor((PY - s.head - s.foot) / s.lead);
