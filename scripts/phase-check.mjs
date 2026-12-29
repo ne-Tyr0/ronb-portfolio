@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { Box3, Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
 import { ARM, CLOTH, HAND, KEEPS, LAYOUTS, LOOSE, lean, laid, pack, PENCIL, packSling, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
-import { BOX, drawer, index, LID, lid, phone, slid, tools } from '../src/scripts/bench3d/moves.js';
+import { BOX, drawer, index, LID, lid, phone, slid, TAPE, tools, transcript } from '../src/scripts/bench3d/moves.js';
 import { part } from '../src/scripts/bench3d/unpack.ts';
 
 const all = process.argv.includes('-v');
@@ -247,11 +247,13 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
   now = 'the blog'; {
     const others = s.parts.filter((p) => !/^(yaw|upper|fore|roll|wrist|claw|finger|nail)/.test(p.name)), room = s.room, set = (o, at) => { o.position.set(...at.p); o.quaternion.set(...at.q); };
     const try3 = (what, i, mine, but) => { room.updateMatrixWorld(true); for (const p of mine) p.inv = new Matrix4().copy(p.o.matrixWorld).invert(); for (const p of mine) for (const B of others) { if (B.name === but) continue; const d = Math.max(into(p, B), into(B, p)), id = `${p.name} / ${B.name}`; if (d > (worst.get(id)?.d ?? 0.005)) worst.set(id, { d, now: what, phase: i }); } };
-    const on = (kind) => s.parts.find((p) => p.name === kind).o, [w, h, d] = KEEPS.cards, box = on('cards');
+    const on = (kind) => s.parts.find((p) => p.name === kind).o, [w, , d] = KEEPS.cards, box = on('cards');
     const tray = { name: 'drawer', o: node(box), s: block(w - 0.14, 1.3, d - 0.1, [0, 0.8, 0]) }, card = { name: 'index card', o: node(box), s: block(...BOX.card, 0.02) };
     for (let i = 0; i <= 60; i++) { tray.o.position.z = drawer(i / 60); try3('the drawer comes out', i, [tray], 'cards'); }
     for (const kind of ['yap', 'progress', 'fail']) for (let i = 0; i <= 60; i++) { set(card.o, index(kind, BOX.out, i / 60)); try3(`a ${kind} comes up`, i, [card]); }
     for (let i = 0; i <= 60; i++) { set(card.o, index('yap', BOX.out, 1, i / 60)); try3('the card turns over', i, [card]); }
+    const sheet = { name: 'typed sheet', o: node(on('tape')), s: block(TAPE.sheet[0], 0.01, TAPE.sheet[1]) };
+    for (let i = 0; i <= 80; i++) { set(sheet.o, transcript(which, i / 80)); try3('the typed sheet comes up', i, [sheet], i < 40 ? 'tape' : ''); }
   }
   const list = [...worst].sort((a, c) => c[1].d - a[1].d), LET = (id) => (/(cube|console|phone)/.test(id) && /(near|tip|nail|finger|hand)/.test(id) ? 0.07 : 0.06);
   const out = list.filter(([id, w]) => w.d > LET(id));

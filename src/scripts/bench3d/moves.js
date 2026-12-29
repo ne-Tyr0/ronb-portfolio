@@ -77,3 +77,12 @@ export function index(kind, out, t, over = 0) {
   const a = (Math.PI * soft(over)) / 2;
   return { p: [X * k, mix(y + up, Y, k), mix(z, Z, k) + 0.25 * Math.sin(2 * a)], q: mul(nod(mix(BOX.lean, EYE, k)), [0, Math.sin(a), 0, Math.cos(a)]) };
 }
+/** The tape recorder: its size, how thick the typed sheets under it are and how large, how steeply one looks down on it, and
+ * where the sheet on top is read: beside it, or on an upright screen over its far half. */
+export const TAPE = { body: [1.6, 0.44, 2.3], sheet: [1.95, 2.6], pile: 0.037, down: 52, clear: 1.98, show: { wide: [2.02, 0.98, 0.42], tall: [0, 1.7, -1.2] } };
+/** That sheet: out from under it to the right, then up. @param {Which} which @param {number} t @returns {Pose} */
+export function transcript(which, t) {
+  const [X = 0, Y = 0, Z = 0] = TAPE.show[which];
+  const [out, k] = [TAPE.clear * soft(t / 0.46), soft((t - 0.36) / 0.64)];
+  return { p: [mix(out, X, soft((t - 0.64) / 0.36)), mix(TAPE.pile - 0.0084, Y, k), Z * k], q: nod((k * (90 - TAPE.down) * Math.PI) / 180) };
+}

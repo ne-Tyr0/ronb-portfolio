@@ -87,9 +87,9 @@ export const lay = (w) => { whichMat = w; };
 /** lean: in a dock, its far end up this many degrees; up: on something else, this high; on: leaning against that. @typedef {{ kind: Kind, x: number, z: number, turn: number, lean?: number, up?: number, on?: Kind }} Place */
 /** jar: which of the two. @typedef {{ kind: 'matcha'|'jar', x: number, z: number, turn: number, jar?: number }} Loose */
 /** What stands for the owner's blog, each opening where it stands (moves.js says how).
- * @typedef {{ kind: 'cards', x: number, z: number, turn: number }} Keep */
+ * @typedef {{ kind: 'cards'|'tape', x: number, z: number, turn: number }} Keep */
 /** How large they are, shut: across, high, deep. @type {Record<Keep['kind'], [number, number, number]>} */
-export const KEEPS = { cards: [2.2, 1.65, 2.15] };
+export const KEEPS = { cards: [2.2, 1.65, 2.15], tape: [1.95, 0.56, 2.6] };
 /** How far a thing leaning on another is tipped, in radians: its right edge on the mat, its left up on the other's lid. As much
  * as clears the lid wherever it is over it, and no more. @param {Place} p @returns {number} */
 export function tip(p) {
@@ -154,6 +154,7 @@ export const LAYOUTS = {
     /** @type {Keep[]} */
     keeps: [
       { kind: 'cards', x: -1.35, z: -3.95, turn: 3 },
+      { kind: 'tape', x: 9, z: 1.9, turn: -5 },
     ],
   },
   tall: {
@@ -188,6 +189,7 @@ export const LAYOUTS = {
     /** @type {Keep[]} */
     keeps: [
       { kind: 'cards', x: -0.6, z: -2.9, turn: 4 },
+      { kind: 'tape', x: 3.9, z: 3.6, turn: -5 },
     ],
   },
 };

@@ -405,6 +405,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       mine = null;
       say.focus(null);
     }
+    keeps.low(which === 'wide' && h < 480);
     sharp();
     camera.aspect = w / h;
     // What the first picture must hold: from side to side, and from the mat's near edge to the arm's elbow.
@@ -756,6 +757,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       for (let i = still ? 24 : 1; i; i--) {
         if (desk3.tick(dt, clear || still)) moving = shade = true;
         if (keeps.tick(dt, clear || still)) moving = shade = true;
+        if (keeps.live()) film = true;
         if (folder.tick?.(dt)) moving = shade = true;
       }
       blots.pale(LAYOUTS[which].places.length + LAYOUTS[which].stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone').findIndex((p) => p.kind === 'phone'), 0.62 * (1 - clamp((handset.root.position.y - 0.06) / 0.5)));
@@ -832,7 +834,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         say.ready();
       }
     }
-    if (moving || dirty || drawing || e.phase !== FREE || busy || twist || tugged) raf ||= requestAnimationFrame(frame);
+    if (moving || film || dirty || drawing || e.phase !== FREE || busy || twist || tugged) raf ||= requestAnimationFrame(frame);
     else {
       last = 0;
       if (ease < 1) clear = window.setTimeout(() => {

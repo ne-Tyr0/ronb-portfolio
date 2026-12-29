@@ -8,6 +8,7 @@ import { letters } from './folder';
 import { KEEPS, LAYOUTS, under } from './layout.js';
 import { css, own, rng } from './make';
 import { contacts, type Which } from './room';
+import { buildTape } from './tape';
 
 /** What a close look must hold: its middle in the thing's own place, half as high and half as wide as that, how steeply. */
 export interface Seen { at: [number, number, number]; tall: number; wide: number; down: number }
@@ -18,12 +19,16 @@ export interface Keep {
   touch: { on: Object3D; size: [number, number, number]; mid: [number, number, number] }[];
   /** The other shape of screen: shut, and its posts set anew for how large they will be read. */
   lay(which: Which): void;
+  /** A phone on its side: little height to read in, so its posts are set larger. */
+  low?(on: boolean): void;
   want(open: boolean): void;
   /** The next post, or the one before. */
   turn(by: number): void;
   seen(which: Which): Seen;
   /** Shut, all of it back in its place. */
   shut(): boolean;
+  /** Something in it still runs, though it moves nothing that throws a shadow. */
+  live?(): boolean;
   /** still: at once. */
   tick(dt: number, still: boolean): boolean;
 }
@@ -32,6 +37,8 @@ export interface Keeps {
   /** The dark under them, for the shape of screen they were last laid for. */
   dark(): Object3D;
   has(kind: string | null): boolean;
+  low(on: boolean): void;
+  live(): boolean;
   want(kind: string | null): void;
   turn(kind: string, by: number): void;
   /** What a close look at it holds, on the bench, and the way it faces, in degrees. */
@@ -172,17 +179,23 @@ export const pose = (o: Object3D, at: { p: number[]; q: number[] }): void => {
 
 // ---- All of them.
 export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
-  const all: Keep[] = [buildCards(posts)];
+  const all: Keep[] = [buildCards(posts), buildTape(posts)];
   const by = (kind: string | null): Keep | undefined => all.find((k) => k.kind === kind);
   for (const k of all) own(k.root);
   let which: Which = 'wide';
   let wanted: string | null = null;
+  let flat = false;
   let dark: Object3D | null = null;
   const q = new Quaternion();
   return {
     all,
     dark: () => dark!,
     has: (kind) => !!by(kind),
+    low(on) {
+      if (on === flat) return;
+      flat = on;
+      for (const k of all) k.low?.(on);
+    },
     want(kind) {
       wanted = kind;
     },
@@ -193,6 +206,7 @@ export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
       const l = LAYOUTS[which].keeps.find((p) => p.kind === kind)!;
       return { ...s, at: new Vector3(...s.at).applyQuaternion(q.setFromAxisAngle(new Vector3(0, 1, 0), (l.turn * Math.PI) / 180)).add(k.root.position), side: l.turn };
     },
+    live: () => all.some((k) => k.live?.()),
     calm: () => all.every((k) => k.shut()),
     lay(w) {
       which = w;
