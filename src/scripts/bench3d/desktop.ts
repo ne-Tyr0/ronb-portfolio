@@ -133,7 +133,7 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     for (const t of all('[data-tab]')) {
       const on = t === mine;
       t.toggleAttribute('data-on', on);
-      $('[role=tab]', t).setAttribute('aria-selected', String(on));
+      $('[data-face]', t).setAttribute('aria-pressed', String(on));
     }
     for (const p of all('[data-page]')) p.hidden = p.dataset.page !== to;
     const at = $('[data-address]');
@@ -198,7 +198,7 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     if (hit('[data-max]')) return void wins[w].toggleAttribute('data-big');
     if (hit('[data-untab]')) return untab(hit('[data-untab]')!.dataset.untab as Tab);
     if (hit('[data-plus]')) return turn('new');
-    if (hit('[role=tab]')) return turn(hit('[data-tab]')!.dataset.tab as Tab);
+    if (hit('[data-face]')) return turn(hit('[data-tab]')!.dataset.tab as Tab);
     if (hit('[data-reload]')) {
       delete frame.dataset.here;
       frame.src = frame.dataset.src!;
@@ -232,11 +232,11 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     ev.stopPropagation();
     if (ev.key === 'Escape') return out();
     const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
-    if (!step || (ev.target as HTMLElement).role !== 'tab') return;
+    if (!step || !(ev.target as HTMLElement).matches('[data-face]')) return;
     const row = all('[data-tab]').filter((q) => !q.hidden);
     const to = row[(row.findIndex((q) => q.contains(ev.target as Node)) + step + row.length) % row.length]!;
     turn(to.dataset.tab as Tab);
-    $('[role=tab]', to).focus();
+    $('[data-face]', to).focus();
   });
 
   // ---- The terminal.

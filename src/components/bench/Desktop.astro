@@ -28,10 +28,10 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
   {/* ---- The browser. */}
   <section class="win web" data-win="web" aria-label="Browser">
     <div class="tabs" data-bar>
-      <div class="strip" role="tablist" aria-label="Tabs">
-        <div class="tab" data-tab="ronsole"><button type="button" role="tab" id="pc-t-ronsole" aria-controls="pc-p-ronsole"><span data-ico="ronsole"></span><b>Ronsole</b></button><button type="button" class="x" data-untab="ronsole" aria-label="Close the tab Ronsole"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
-        <div class="tab" data-tab="abante"><button type="button" role="tab" id="pc-t-abante" aria-controls="pc-p-abante"><span data-ico="abante"></span><b>Abante Minds</b></button><button type="button" class="x" data-untab="abante" aria-label="Close the tab Abante Minds"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
-        <div class="tab" data-tab="new" hidden><button type="button" role="tab" id="pc-t-new" aria-controls="pc-p-new"><b>New Tab</b></button><button type="button" class="x" data-untab="new" aria-label="Close the new tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+      <div class="strip" role="group" aria-label="Tabs">
+        <div class="tab" data-tab="ronsole"><button type="button" data-face id="pc-t-ronsole" aria-pressed="false"><span data-ico="ronsole"></span><b>Ronsole</b></button><button type="button" class="x" data-untab="ronsole" aria-label="Close the tab Ronsole"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+        <div class="tab" data-tab="abante"><button type="button" data-face id="pc-t-abante" aria-pressed="false"><span data-ico="abante"></span><b>Abante Minds</b></button><button type="button" class="x" data-untab="abante" aria-label="Close the tab Abante Minds"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
+        <div class="tab" data-tab="new" hidden><button type="button" data-face id="pc-t-new" aria-pressed="false"><b>New Tab</b></button><button type="button" class="x" data-untab="new" aria-label="Close the new tab"><svg viewBox="0 0 16 16"><path d="M4.5 4.5l7 7m0-7l-7 7" /></svg></button></div>
         <button type="button" class="plus" data-plus aria-label="New tab"><svg viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9" /></svg></button>
       </div>
       <div class="boxes">
@@ -45,11 +45,11 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
       <p class="omni"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7m4 0h3M3 14h3m4 0h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></svg><span data-address={address}></span></p>
       <a href={ronsole} target="_blank" rel="noopener" data-out>Open in its own tab</a>
     </div>
-    <div class="page ronsole" id="pc-p-ronsole" role="tabpanel" aria-labelledby="pc-t-ronsole" data-page="ronsole">
+    <div class="page ronsole" role="group" aria-labelledby="pc-t-ronsole" data-page="ronsole">
       <p class="wait" aria-hidden="true"><span data-ico="ronsole"></span></p>
       <iframe title="Ronsole" data-src={ronsole} allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
     </div>
-    <div class="page abante" id="pc-p-abante" role="tabpanel" aria-labelledby="pc-t-abante" data-page="abante">
+    <div class="page abante" role="group" aria-labelledby="pc-t-abante" data-page="abante">
       <div class="under" aria-hidden="true">
         <p class="brand"><span data-ico="abante"></span>Abante Minds</p>
         <img src={url('film/abante-minds.webp')} alt="" loading="lazy" width="480" height="1018" />
@@ -66,7 +66,7 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
         <p class="state">{abante.status}</p>
       </div>
     </div>
-    <div class="page new" id="pc-p-new" role="tabpanel" aria-labelledby="pc-t-new" data-page="new" hidden>
+    <div class="page new" role="group" aria-labelledby="pc-t-new" data-page="new" hidden>
       <ul>
         <li><button type="button" data-open="ronsole"><span data-ico="ronsole"></span>Ronsole</button></li>
         <li><button type="button" data-open="abante"><span data-ico="abante"></span>Abante Minds</button></li>
@@ -272,7 +272,7 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     block-size: 34px;
     border-radius: 8px 8px 0 0;
   }
-  .tab > button[role='tab'],
+  .tab > [data-face],
   p.tab {
     display: flex;
     flex: 1;
@@ -302,15 +302,16 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     display: grid;
     flex: none;
     place-items: center;
-    inline-size: 24px;
-    block-size: 24px;
-    margin-inline-end: 6px;
+    /* A little larger than Chrome's own: the glass may be shown at three quarters of its size. */
+    inline-size: 32px;
+    block-size: 32px;
+    margin-inline-end: 2px;
     border-radius: 50%;
   }
   .plus {
-    inline-size: 28px;
-    block-size: 28px;
-    margin: 0 0 3px 6px;
+    inline-size: 32px;
+    block-size: 32px;
+    margin: 0 0 1px 4px;
   }
   :is(.x, .plus, .boxes button) svg {
     inline-size: 16px;
@@ -576,12 +577,13 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
   .tty :global(p button) {
     display: block;
     inline-size: 100%;
-    padding: 0;
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
     text-align: start;
+    /* Tall enough to hit when the glass is shown at three quarters of its size. */
+    padding: 7px 0;
   }
   .tty :global(p button:hover) {
     background: var(--tty-ink);
@@ -794,6 +796,9 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
     .line input {
       flex-basis: 10ch;
       min-block-size: 44px;
+    }
+    .tty :global(p button) {
+      padding-block: 11px;
     }
     .line:has([data-enter]:not([hidden])) input {
       border-block-end: 1px solid var(--b3-grey);
