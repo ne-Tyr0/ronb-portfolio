@@ -136,7 +136,7 @@ function file(c: C, p: Portfolio): void {
   c.letterSpacing = '0px';
   rows(c, p.facts, 52, foot + 48, 896, 34, dark);
 }
-/** The two made things, in outline, as they lie beside the folder. */
+/** The made things, in outline, as they lie beside the folder. */
 function outline(c: C, kind: string, x: number, y: number, high: number, ink: Ink): void {
   c.save();
   c.translate(x, y);
@@ -153,6 +153,16 @@ function outline(c: C, kind: string, x: number, y: number, high: number, ink: In
     for (const [a, b] of [[18, 26], [34, 26], [18, 42], [34, 42]] as const) r(a, b, 12, 12, 3);
     r(18, 64, 28, 8, 3);
     r(18, 77, 28, 8, 3);
+  } else if (kind === 'laptop') {
+    r(12, 0, 136, 84, 5);
+    r(18, 6, 124, 70, 2);
+    r(0, 86, 160, 13, 4);
+    c.lineWidth = 1;
+    r(66, 86, 28, 4, 2);
+    r(26, 14, 62, 40, 2);
+    c.beginPath();
+    for (const [a, b, d] of [[98, 18, 130], [98, 27, 136], [98, 36, 122], [26, 64, 74]] as const) { c.moveTo(a, b); c.lineTo(d, b); }
+    c.stroke();
   } else {
     r(1, 0, 62, 100, 6);
     r(8, 8, 48, 38, 3);
@@ -300,18 +310,16 @@ const title = (c: C, w: number, h: number): void => {
   c.fillText('2026', x, h - e - 0.13 * k);
   c.font = sans(0.185 * k, 700);
   c.fillText('Ron Araneta', x, h - e - 0.29 * k, right - x);
-  // The name, as large as the sheet lets it be, and over it what is drawn.
+  // What it is, as large as the sheet lets it be, and over it what is drawn.
   const left = e + 0.2 * k;
   const wide = strip - left - 0.2 * k;
-  const high = (wide / widthOf('ARANETA')) * 100;
+  const high = (wide / widthOf('PORTFOLIO')) * 100;
   const foot = h - e - 0.2 * k;
-  letters(c, 'ARANETA', left, foot - high, high);
-  letters(c, 'RON', left, foot - high * 2 - 0.1 * k, high);
-  const from = left + (widthOf('RON') * high) / 100 + 0.2 * k;
-  const under = foot - high - 0.1 * k;
-  const size = Math.min(under - e - 0.2 * k, (strip - 0.16 * k - from) / 1.52);
-  outline(c, 'phone', from + size * 0.1, under - size, size, blue);
-  outline(c, 'console', from + size * 0.88, under - size, size, blue);
+  letters(c, 'PORTFOLIO', left, foot - high, high);
+  const under = foot - high - 0.24 * k;
+  const size = Math.min(under - e - 0.24 * k, wide / 3.42);
+  const [from, up] = [left + (wide - size * 3.42) / 2 + size * 0.1, (under + e + 0.12 * k + size) / 2 - size];
+  ['phone', 'laptop', 'console'].forEach((one, n) => outline(c, one, from + size * [0, 0.86, 2.68][n]!, up, size, blue));
 };
 const inside = (c: C, w: number, h: number): void => {
   c.fillStyle = css('--b3-leaf');
