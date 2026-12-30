@@ -2,8 +2,9 @@
 // Figma or a drawing app) and design/templates/pdf (A4, to draw on by hand), and the list of them in its README.
 //   node scripts/templates.mjs [part of a name]
 // Sizes are what the code draws now ("base"), given larger ("by") where that is small. Guides are light blue, so that they can be
-// taken out of a photograph of a sheet. Change a print's size in the code, and change it here.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// taken out of a photograph of a sheet. Change a print's size in the code, and change it here. design/templates/now is what was on
+// each thing on 2026-12-30, before anything of the owner's: taken once from the page, shown on a sheet's second page and in the list.
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { channel } from './serve.mjs';
 import { LAYOUTS, MATS, THINGS } from '../src/scripts/bench3d/layout.js';
@@ -122,6 +123,25 @@ function sheet(t) {
     `${esc(t.note)} Keep words inside the dashed line; colour may run over the outer one. ${t.zones ? 'Hatched: covered, or used by something. ' : ''}${HOW}`);
 }
 
+/** What is on it now: its pictures, by the template's name, and after two dashes which one of several. */
+const had = readdirSync(`${OUT}/now`);
+const now = (t) => had.filter((f) => f.startsWith(`${t.id}.`) || f.startsWith(`${t.id}--`));
+function before(t) {
+  const all = now(t);
+  if (!all.length) return '';
+  const [W, H] = t.base;
+  const [PW, PH] = W > H ? [297, 210] : [210, 297];
+  const cols = all.length < 2 ? 1 : W > H * 1.8 ? 1 : 2;
+  const rows = Math.ceil(all.length / cols);
+  const [w, h] = [(PW - 24 - (cols - 1) * 8) / cols, (PH - 60 - (rows - 1) * 8) / rows];
+  const pics = all.map((f) => {
+    const which = f.match(/--(.+)\./)?.[1].replaceAll('-', ' ');
+    // On grey where it is see-through: some of it is white.
+    return `<figure style="height:${h}mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;min-height:0"><img src="data:image/${f.endsWith('png') ? 'png' : 'jpeg'};base64,${readFileSync(`${OUT}/now/${f}`).toString('base64')}" style="max-width:${w}mm;max-height:${h - 7}mm;min-height:0;${f.endsWith('png') ? 'background:#9a9a9a;' : ''}">${which ? `<figcaption>${esc(which)}</figcaption>` : ''}</figure>`;
+  }).join('');
+  return page(PW, PH, `${t.id.split('-')[0]}  On it now`, 'for looking at, no need to print', `<div style="position:absolute;left:12mm;top:24mm;width:${PW - 24}mm;display:grid;grid-template-columns:repeat(${cols},1fr);gap:8mm">${pics}</div>`, `What stands there until yours takes its place. ${all.some((f) => f.endsWith('png')) ? 'Grey is see-through. ' : ''}`);
+}
+
 // ---- The letters for a typeface from the owner's hand.
 const set = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,!?\'":;-()/&@#+=%*_ÑñÉé', ...'aeiounrstlhd'];
 function letters() {
@@ -164,7 +184,7 @@ for (const t of items.filter((t) => !only || t.id.includes(only))) {
   await p.setContent(html(art(t), 'html,body{width:100%;height:100%;overflow:hidden}'));
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: `${OUT}/png/${t.id}.png` });
-  await print(t.id, sheet(t), ...(w > h ? [297, 210] : [210, 297]));
+  await print(t.id, sheet(t) + before(t), ...(w > h ? [297, 210] : [210, 297]));
 }
 if (!only || 'letters'.includes(only)) {
   const all = letters();
@@ -176,8 +196,8 @@ if (!only || 'letters'.includes(only)) {
 }
 await b.close();
 if (!only) {
-  const row = (t) => `| ${t.id.split('-')[0]} | ${t.name} | ${t.base[0] * t.by} x ${t.base[1] * t.by} | ${real(t) || 'any'} | [picture](png/${t.id}.png), [sheet](pdf/${t.id}.pdf) | ${t.code} |`;
+  const row = (t) => `| ${t.id.split('-')[0]} | ${t.name} | ${t.base[0] * t.by} x ${t.base[1] * t.by} | ${real(t) || 'any'} | ${now(t).map((f) => `<a href="now/${f}"><img src="now/${f}" alt="${f.replace(/\..+/, '')}" height="64"></a>`).join(' ') || 'nothing yet'} | [picture](png/${t.id}.png), [sheet](pdf/${t.id}.pdf) | ${t.code} |`;
   const text = readFileSync(`${OUT}/README.md`, 'utf8');
-  writeFileSync(`${OUT}/README.md`, text.replace(/(<!-- list -->)[\s\S]*(<!-- \/list -->)/, `$1\n| No. | What | Size in dots | On the desk | Template | Drawn in |\n|---|---|---|---|---|---|\n${items.map(row).join('\n')}\n$2`));
+  writeFileSync(`${OUT}/README.md`, text.replace(/(<!-- list -->)[\s\S]*(<!-- \/list -->)/, `$1\n| No. | What | Size in dots | On the desk | On it now | Template | Drawn in |\n|---|---|---|---|---|---|---|\n${items.map(row).join('\n')}\n$2`));
 }
 console.log(`${items.length} templates and the letters in ${OUT}`);

@@ -5,6 +5,7 @@ One for each thing on the desk that can be your own. Written by `node scripts/te
 - **Canva, Figma or a drawing app:** make a design of the size in the list, put the picture from `png/` at the bottom, draw on top, delete it, export a PNG.
 - **By hand:** print the sheet from `pdf/` (any scale is fine), draw, and photograph it from straight above with all four black corners in the picture.
 - **Hand it in:** put the file in `filled/` under the template's number (`02-pass-front.png`), or paste it in the chat with its number. The folder keeps its full size; a pasted picture may be shrunk. I put each one in place of what is drawn now, and look at it on the desk before it goes live.
+- **What is on each thing now** is in `now/`, in the template's own shape, so it can be laid under a drawing too; it is also the second page of each sheet (print page 1 only).
 - **Any size with the same shape works.** Larger is fine.
 - **The site and this repository are public.** No school, address, phone number, or other people's faces.
 - **Your handwriting:** `00-letters` (three sheets), from which a typeface is made. Your own font file (.ttf, .otf, .woff2) also works, if its licence allows the web.
@@ -13,43 +14,43 @@ One for each thing on the desk that can be your own. Written by `node scripts/te
 Light blue is the guide: the outer line is the edge, the dashed one keeps words clear of it, hatched parts are covered or used by something.
 
 <!-- list -->
-| No. | What | Size in dots | On the desk | Template | Drawn in |
-|---|---|---|---|---|---|
-| 01 | ID sling | 3776 x 256 | 14 x 0.9 cm | [picture](png/01-sling.png), [sheet](pdf/01-sling.pdf) | sling.ts |
-| 02 | ID card, front | 2000 x 2742 | 7.1 x 9.8 cm | [picture](png/02-pass-front.png), [sheet](pdf/02-pass-front.pdf) | things.ts, card |
-| 03 | ID card, back | 2000 x 2742 | 7.1 x 9.8 cm | [picture](png/03-pass-back.png), [sheet](pdf/03-pass-back.pdf) | not made yet |
-| 04 | ID picture (drawing or avatar) | 1320 x 1640 | 2.4 x 2.9 cm | [picture](png/04-avatar.png), [sheet](pdf/04-avatar.pdf) | things.ts, card; folder.ts, file |
-| 05 | Desk nameplate | 3360 x 1572 | 11.7 x 5.5 cm | [picture](png/05-nameplate.png), [sheet](pdf/05-nameplate.pdf) | others.ts, plate |
-| 06 | Portfolio folder, front | 3584 x 2048 | 28 x 16 cm | [picture](png/06-folder-cover.png), [sheet](pdf/06-folder-cover.pdf) | folder.ts, cover |
-| 07 | Portfolio folder, inside | 3584 x 2368 | 28 x 18.5 cm | [picture](png/07-folder-inside.png), [sheet](pdf/07-folder-inside.pdf) | folder.ts, inner |
-| 08 | Portfolio folder, back | 3584 x 2368 | 28 x 18.5 cm | [picture](png/08-folder-back.png), [sheet](pdf/08-folder-back.pdf) | not made yet |
-| 09 | Drawing set, front (the other portfolio) | 3584 x 2048 | 28 x 16 cm | [picture](png/09-drawing-set.png), [sheet](pdf/09-drawing-set.pdf) | others.ts, title |
-| 10a | Paper: Personal file | 2240 x 2898 | 12.8 x 16.5 cm | [picture](png/10a-paper-personal-file.png), [sheet](pdf/10a-paper-personal-file.pdf) | folder.ts, sheets |
-| 10b | Paper: Projects | 2240 x 2898 | 12.8 x 16.5 cm | [picture](png/10b-paper-projects.png), [sheet](pdf/10b-paper-projects.pdf) | folder.ts, sheets |
-| 10c | Paper: Skills | 2240 x 2898 | 12.8 x 16.5 cm | [picture](png/10c-paper-skills.png), [sheet](pdf/10c-paper-skills.pdf) | folder.ts, sheets |
-| 10d | Paper: Learning | 2240 x 2898 | 12.8 x 16.5 cm | [picture](png/10d-paper-learning.png), [sheet](pdf/10d-paper-learning.pdf) | folder.ts, sheets |
-| 11 | START HERE slip | 1560 x 1104 | 6.5 x 4.6 cm | [picture](png/11-start-here.png), [sheet](pdf/11-start-here.pdf) | folder.ts, slip |
-| 12 | RON tag on the folder | 1560 x 858 | 5.1 x 2.8 cm | [picture](png/12-folder-tag.png), [sheet](pdf/12-folder-tag.pdf) | folder.ts, tag |
-| 13 | Tools list | 1800 x 3600 | 9.8 x 19.5 cm | [picture](png/13-tools-list.png), [sheet](pdf/13-tools-list.pdf) | handset.ts, list |
-| 14 | Pinout chart (the other tools) | 2000 x 4000 | 9.8 x 19.5 cm | [picture](png/14-pinout.png), [sheet](pdf/14-pinout.pdf) | others.ts, chart |
-| 15 | Phone wallpaper | 1080 x 2340 | 5.8 x 12.5 cm | [picture](png/15-phone-wallpaper.png), [sheet](pdf/15-phone-wallpaper.pdf) | assets/bench/wall-back.webp |
-| 16 | Phone wallpaper, what stands in front of the clock | 1080 x 2340 | 5.8 x 12.5 cm | [picture](png/16-phone-wallpaper-front.png), [sheet](pdf/16-phone-wallpaper-front.pdf) | assets/bench/wall-front.webp |
-| 17 | Phone icon | 512 x 512 | 0.6 x 0.6 cm | [picture](png/17-phone-icons.png), [sheet](pdf/17-phone-icons.pdf) | handset.ts, signs |
-| 18 | Laptop wallpaper | 2560 x 1600 | 34.4 x 21.5 cm | [picture](png/18-laptop-wallpaper.png), [sheet](pdf/18-laptop-wallpaper.pdf) | desktop.ts, wall |
-| 19 | Laptop icon | 512 x 512 | 1.3 x 1.3 cm | [picture](png/19-laptop-icons.png), [sheet](pdf/19-laptop-icons.pdf) | Desktop.astro |
-| 20 | Laptop lid, all the stickers together | 4096 x 2822 | 35.9 x 24.7 cm | [picture](png/20-lid-stickers.png), [sheet](pdf/20-lid-stickers.pdf) | laptop.ts, stickers |
-| 21 | One sticker | 1024 x 1024 | 7 x 7 cm | [picture](png/21-sticker.png), [sheet](pdf/21-sticker.pdf) | laptop.ts, stickers; things.ts |
-| 22 | Journal cover | 1800 x 2590 | 10.3 x 14.8 cm | [picture](png/22-journal-cover.png), [sheet](pdf/22-journal-cover.pdf) | journal.ts, cover |
-| 23 | Journal label | 1160 x 720 | 5.8 x 3.6 cm | [picture](png/23-journal-label.png), [sheet](pdf/23-journal-label.pdf) | journal.ts, label |
-| 24 | Bead jar label | 1520 x 572 | 3.6 x 1.4 cm | [picture](png/24-jar-label.png), [sheet](pdf/24-jar-label.pdf) | jars.ts |
-| 25 | Handheld, cartridge label | 1120 x 320 | 3.5 x 1 cm | [picture](png/25-cartridge.png), [sheet](pdf/25-cartridge.pdf) | things.ts |
-| 26 | Handheld, cap of the dial | 960 x 960 | 2.3 x 2.3 cm | [picture](png/26-dial.png), [sheet](pdf/26-dial.pdf) | things.ts |
-| 27 | Handheld, maker's name | 960 x 192 | 3 x 0.6 cm | [picture](png/27-makers-plate.png), [sheet](pdf/27-makers-plate.pdf) | things.ts |
-| 28 | Coaster | 1280 x 1280 | 10.5 x 10.5 cm | [picture](png/28-coaster.png), [sheet](pdf/28-coaster.pdf) | desk.ts, matcha |
-| 29 | ESP32 box, lid | 2048 x 1446 | 17 x 12 cm | [picture](png/29-esp32-box.png), [sheet](pdf/29-esp32-box.pdf) | clock.ts |
-| 30 | Clock, small screen | 1280 x 640 | 2.2 x 1.1 cm | [picture](png/30-small-screen.png), [sheet](pdf/30-small-screen.pdf) | clock.ts |
-| 31 | Desk mat, on a computer | 3072 x 2171 | 75 x 53 cm | [picture](png/31-mat-wide.png), [sheet](pdf/31-mat-wide.pdf) | room.ts |
-| 32 | Desk mat, on a phone | 2048 x 3517 | 49.5 x 85 cm | [picture](png/32-mat-tall.png), [sheet](pdf/32-mat-tall.pdf) | room.ts |
-| 33 | Your mark (favicon, header, sticker) | 1024 x 1024 | any | [picture](png/33-mark.png), [sheet](pdf/33-mark.pdf) | assets/ron-mark.svg, public/favicon.svg |
-| 34 | Picture shown when the link is shared | 1200 x 630 | any | [picture](png/34-share-picture.png), [sheet](pdf/34-share-picture.pdf) | public/og.jpg |
+| No. | What | Size in dots | On the desk | On it now | Template | Drawn in |
+|---|---|---|---|---|---|---|
+| 01 | ID sling | 3776 x 256 | 14 x 0.9 cm | <a href="now/01-sling.jpg"><img src="now/01-sling.jpg" alt="01-sling" height="64"></a> | [picture](png/01-sling.png), [sheet](pdf/01-sling.pdf) | sling.ts |
+| 02 | ID card, front | 2000 x 2742 | 7.1 x 9.8 cm | <a href="now/02-pass-front.jpg"><img src="now/02-pass-front.jpg" alt="02-pass-front" height="64"></a> | [picture](png/02-pass-front.png), [sheet](pdf/02-pass-front.pdf) | things.ts, card |
+| 03 | ID card, back | 2000 x 2742 | 7.1 x 9.8 cm | nothing yet | [picture](png/03-pass-back.png), [sheet](pdf/03-pass-back.pdf) | not made yet |
+| 04 | ID picture (drawing or avatar) | 1320 x 1640 | 2.4 x 2.9 cm | <a href="now/04-avatar.jpg"><img src="now/04-avatar.jpg" alt="04-avatar" height="64"></a> | [picture](png/04-avatar.png), [sheet](pdf/04-avatar.pdf) | things.ts, card; folder.ts, file |
+| 05 | Desk nameplate | 3360 x 1572 | 11.7 x 5.5 cm | <a href="now/05-nameplate.jpg"><img src="now/05-nameplate.jpg" alt="05-nameplate" height="64"></a> | [picture](png/05-nameplate.png), [sheet](pdf/05-nameplate.pdf) | others.ts, plate |
+| 06 | Portfolio folder, front | 3584 x 2048 | 28 x 16 cm | <a href="now/06-folder-cover.jpg"><img src="now/06-folder-cover.jpg" alt="06-folder-cover" height="64"></a> | [picture](png/06-folder-cover.png), [sheet](pdf/06-folder-cover.pdf) | folder.ts, cover |
+| 07 | Portfolio folder, inside | 3584 x 2368 | 28 x 18.5 cm | <a href="now/07-folder-inside.jpg"><img src="now/07-folder-inside.jpg" alt="07-folder-inside" height="64"></a> | [picture](png/07-folder-inside.png), [sheet](pdf/07-folder-inside.pdf) | folder.ts, inner |
+| 08 | Portfolio folder, back | 3584 x 2368 | 28 x 18.5 cm | nothing yet | [picture](png/08-folder-back.png), [sheet](pdf/08-folder-back.pdf) | not made yet |
+| 09 | Drawing set, front (the other portfolio) | 3584 x 2048 | 28 x 16 cm | <a href="now/09-drawing-set.jpg"><img src="now/09-drawing-set.jpg" alt="09-drawing-set" height="64"></a> | [picture](png/09-drawing-set.png), [sheet](pdf/09-drawing-set.pdf) | others.ts, title |
+| 10a | Paper: Personal file | 2240 x 2898 | 12.8 x 16.5 cm | <a href="now/10a-paper-personal-file.jpg"><img src="now/10a-paper-personal-file.jpg" alt="10a-paper-personal-file" height="64"></a> | [picture](png/10a-paper-personal-file.png), [sheet](pdf/10a-paper-personal-file.pdf) | folder.ts, sheets |
+| 10b | Paper: Projects | 2240 x 2898 | 12.8 x 16.5 cm | <a href="now/10b-paper-projects.jpg"><img src="now/10b-paper-projects.jpg" alt="10b-paper-projects" height="64"></a> | [picture](png/10b-paper-projects.png), [sheet](pdf/10b-paper-projects.pdf) | folder.ts, sheets |
+| 10c | Paper: Skills | 2240 x 2898 | 12.8 x 16.5 cm | <a href="now/10c-paper-skills.jpg"><img src="now/10c-paper-skills.jpg" alt="10c-paper-skills" height="64"></a> | [picture](png/10c-paper-skills.png), [sheet](pdf/10c-paper-skills.pdf) | folder.ts, sheets |
+| 10d | Paper: Learning | 2240 x 2898 | 12.8 x 16.5 cm | <a href="now/10d-paper-learning.jpg"><img src="now/10d-paper-learning.jpg" alt="10d-paper-learning" height="64"></a> | [picture](png/10d-paper-learning.png), [sheet](pdf/10d-paper-learning.pdf) | folder.ts, sheets |
+| 11 | START HERE slip | 1560 x 1104 | 6.5 x 4.6 cm | <a href="now/11-start-here.jpg"><img src="now/11-start-here.jpg" alt="11-start-here" height="64"></a> | [picture](png/11-start-here.png), [sheet](pdf/11-start-here.pdf) | folder.ts, slip |
+| 12 | RON tag on the folder | 1560 x 858 | 5.1 x 2.8 cm | <a href="now/12-folder-tag.jpg"><img src="now/12-folder-tag.jpg" alt="12-folder-tag" height="64"></a> | [picture](png/12-folder-tag.png), [sheet](pdf/12-folder-tag.pdf) | folder.ts, tag |
+| 13 | Tools list | 1800 x 3600 | 9.8 x 19.5 cm | <a href="now/13-tools-list.jpg"><img src="now/13-tools-list.jpg" alt="13-tools-list" height="64"></a> | [picture](png/13-tools-list.png), [sheet](pdf/13-tools-list.pdf) | handset.ts, list |
+| 14 | Pinout chart (the other tools) | 2000 x 4000 | 9.8 x 19.5 cm | <a href="now/14-pinout.jpg"><img src="now/14-pinout.jpg" alt="14-pinout" height="64"></a> | [picture](png/14-pinout.png), [sheet](pdf/14-pinout.pdf) | others.ts, chart |
+| 15 | Phone wallpaper | 1080 x 2340 | 5.8 x 12.5 cm | <a href="now/15-phone-wallpaper--with-the-screen-on.jpg"><img src="now/15-phone-wallpaper--with-the-screen-on.jpg" alt="15-phone-wallpaper--with-the-screen-on" height="64"></a> <a href="now/15-phone-wallpaper.jpg"><img src="now/15-phone-wallpaper.jpg" alt="15-phone-wallpaper" height="64"></a> | [picture](png/15-phone-wallpaper.png), [sheet](pdf/15-phone-wallpaper.pdf) | assets/bench/wall-back.webp |
+| 16 | Phone wallpaper, what stands in front of the clock | 1080 x 2340 | 5.8 x 12.5 cm | <a href="now/16-phone-wallpaper-front.png"><img src="now/16-phone-wallpaper-front.png" alt="16-phone-wallpaper-front" height="64"></a> | [picture](png/16-phone-wallpaper-front.png), [sheet](pdf/16-phone-wallpaper-front.pdf) | assets/bench/wall-front.webp |
+| 17 | Phone icon | 512 x 512 | 0.6 x 0.6 cm | <a href="now/17-phone-icons--github.png"><img src="now/17-phone-icons--github.png" alt="17-phone-icons--github" height="64"></a> <a href="now/17-phone-icons--instagram.png"><img src="now/17-phone-icons--instagram.png" alt="17-phone-icons--instagram" height="64"></a> <a href="now/17-phone-icons--linkedin.png"><img src="now/17-phone-icons--linkedin.png" alt="17-phone-icons--linkedin" height="64"></a> <a href="now/17-phone-icons--say-hello.png"><img src="now/17-phone-icons--say-hello.png" alt="17-phone-icons--say-hello" height="64"></a> | [picture](png/17-phone-icons.png), [sheet](pdf/17-phone-icons.pdf) | handset.ts, signs |
+| 18 | Laptop wallpaper | 2560 x 1600 | 34.4 x 21.5 cm | <a href="now/18-laptop-wallpaper.jpg"><img src="now/18-laptop-wallpaper.jpg" alt="18-laptop-wallpaper" height="64"></a> | [picture](png/18-laptop-wallpaper.png), [sheet](pdf/18-laptop-wallpaper.pdf) | desktop.ts, wall |
+| 19 | Laptop icon | 512 x 512 | 1.3 x 1.3 cm | <a href="now/19-laptop-icons--abante.png"><img src="now/19-laptop-icons--abante.png" alt="19-laptop-icons--abante" height="64"></a> <a href="now/19-laptop-icons--archive.png"><img src="now/19-laptop-icons--archive.png" alt="19-laptop-icons--archive" height="64"></a> <a href="now/19-laptop-icons--orbit.png"><img src="now/19-laptop-icons--orbit.png" alt="19-laptop-icons--orbit" height="64"></a> <a href="now/19-laptop-icons--ronsole.png"><img src="now/19-laptop-icons--ronsole.png" alt="19-laptop-icons--ronsole" height="64"></a> | [picture](png/19-laptop-icons.png), [sheet](pdf/19-laptop-icons.pdf) | Desktop.astro |
+| 20 | Laptop lid, all the stickers together | 4096 x 2822 | 35.9 x 24.7 cm | <a href="now/20-lid-stickers.png"><img src="now/20-lid-stickers.png" alt="20-lid-stickers" height="64"></a> | [picture](png/20-lid-stickers.png), [sheet](pdf/20-lid-stickers.pdf) | laptop.ts, stickers |
+| 21 | One sticker | 1024 x 1024 | 7 x 7 cm | <a href="now/21-sticker--earth-is-full.png"><img src="now/21-sticker--earth-is-full.png" alt="21-sticker--earth-is-full" height="64"></a> <a href="now/21-sticker--stop-at-ten.png"><img src="now/21-sticker--stop-at-ten.png" alt="21-sticker--stop-at-ten" height="64"></a> | [picture](png/21-sticker.png), [sheet](pdf/21-sticker.pdf) | laptop.ts, stickers; things.ts |
+| 22 | Journal cover | 1800 x 2590 | 10.3 x 14.8 cm | <a href="now/22-journal-cover.jpg"><img src="now/22-journal-cover.jpg" alt="22-journal-cover" height="64"></a> | [picture](png/22-journal-cover.png), [sheet](pdf/22-journal-cover.pdf) | journal.ts, cover |
+| 23 | Journal label | 1160 x 720 | 5.8 x 3.6 cm | <a href="now/23-journal-label.jpg"><img src="now/23-journal-label.jpg" alt="23-journal-label" height="64"></a> | [picture](png/23-journal-label.png), [sheet](pdf/23-journal-label.pdf) | journal.ts, label |
+| 24 | Bead jar label | 1520 x 572 | 3.6 x 1.4 cm | <a href="now/24-jar-label--2025.jpg"><img src="now/24-jar-label--2025.jpg" alt="24-jar-label--2025" height="64"></a> <a href="now/24-jar-label--2026.jpg"><img src="now/24-jar-label--2026.jpg" alt="24-jar-label--2026" height="64"></a> | [picture](png/24-jar-label.png), [sheet](pdf/24-jar-label.pdf) | jars.ts |
+| 25 | Handheld, cartridge label | 1120 x 320 | 3.5 x 1 cm | <a href="now/25-cartridge.png"><img src="now/25-cartridge.png" alt="25-cartridge" height="64"></a> | [picture](png/25-cartridge.png), [sheet](pdf/25-cartridge.pdf) | things.ts |
+| 26 | Handheld, cap of the dial | 960 x 960 | 2.3 x 2.3 cm | <a href="now/26-dial.jpg"><img src="now/26-dial.jpg" alt="26-dial" height="64"></a> | [picture](png/26-dial.png), [sheet](pdf/26-dial.pdf) | things.ts |
+| 27 | Handheld, maker's name | 960 x 192 | 3 x 0.6 cm | <a href="now/27-makers-plate.png"><img src="now/27-makers-plate.png" alt="27-makers-plate" height="64"></a> | [picture](png/27-makers-plate.png), [sheet](pdf/27-makers-plate.pdf) | things.ts |
+| 28 | Coaster | 1280 x 1280 | 10.5 x 10.5 cm | <a href="now/28-coaster.jpg"><img src="now/28-coaster.jpg" alt="28-coaster" height="64"></a> | [picture](png/28-coaster.png), [sheet](pdf/28-coaster.pdf) | desk.ts, matcha |
+| 29 | ESP32 box, lid | 2048 x 1446 | 17 x 12 cm | <a href="now/29-esp32-box.jpg"><img src="now/29-esp32-box.jpg" alt="29-esp32-box" height="64"></a> | [picture](png/29-esp32-box.png), [sheet](pdf/29-esp32-box.pdf) | clock.ts |
+| 30 | Clock, small screen | 1280 x 640 | 2.2 x 1.1 cm | <a href="now/30-small-screen.jpg"><img src="now/30-small-screen.jpg" alt="30-small-screen" height="64"></a> | [picture](png/30-small-screen.png), [sheet](pdf/30-small-screen.pdf) | clock.ts |
+| 31 | Desk mat, on a computer | 3072 x 2171 | 75 x 53 cm | <a href="now/31-mat-wide.jpg"><img src="now/31-mat-wide.jpg" alt="31-mat-wide" height="64"></a> | [picture](png/31-mat-wide.png), [sheet](pdf/31-mat-wide.pdf) | room.ts |
+| 32 | Desk mat, on a phone | 2048 x 3517 | 49.5 x 85 cm | <a href="now/32-mat-tall.jpg"><img src="now/32-mat-tall.jpg" alt="32-mat-tall" height="64"></a> | [picture](png/32-mat-tall.png), [sheet](pdf/32-mat-tall.pdf) | room.ts |
+| 33 | Your mark (favicon, header, sticker) | 1024 x 1024 | any | <a href="now/33-mark.png"><img src="now/33-mark.png" alt="33-mark" height="64"></a> | [picture](png/33-mark.png), [sheet](pdf/33-mark.pdf) | assets/ron-mark.svg, public/favicon.svg |
+| 34 | Picture shown when the link is shared | 1200 x 630 | any | <a href="now/34-share-picture.jpg"><img src="now/34-share-picture.jpg" alt="34-share-picture" height="64"></a> | [picture](png/34-share-picture.png), [sheet](pdf/34-share-picture.pdf) | public/og.jpg |
 <!-- /list -->
