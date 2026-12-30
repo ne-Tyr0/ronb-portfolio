@@ -208,6 +208,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
     wear('tools', 'chart', chosen.tools === 'chart' ? () => buildChart(first.words.tools) : null);
     pass.root.visible = chosen.pass === 'sling';
+    folder.as(chosen.folder);
     scene.remove(set);
     set = new Group();
     const l = LAYOUTS[w];
