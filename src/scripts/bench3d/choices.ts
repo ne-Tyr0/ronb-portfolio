@@ -1,6 +1,7 @@
 // What can be tried another way on the bench draft, side by side: the row of each, and what it can be, first as it is now. The
 // page's Compare panel (Compare.astro) sets them; so does the address, as in ?drink=bowl.
 export const CHOICES = {
+  direction: { name: 'Idea', of: { on: 'Switched on', drawn: 'Drawn', both: 'Both' } },
   drink: { name: 'Drink', of: { glass: 'Glass, coaster', bare: 'Glass alone', bowl: 'Bowl, whisk', off: 'Nothing' } },
   pass: { name: 'About', of: { sling: 'Pass on a sling', plate: 'Nameplate' } },
   tools: { name: 'Tools', of: { list: 'List under the phone', chart: 'Pinout chart' } },

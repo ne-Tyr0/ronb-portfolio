@@ -268,6 +268,8 @@ function cloth(m: { x: number; z: number; w: number; h: number }): BufferGeometr
   g.computeVertexNormals();
   return g;
 }
+/** The cloth's own shape, for what is printed over it (drawings.ts). */
+export const overcloth = (which: Which): BufferGeometry => cloth(MATS[which]);
 /** Its hem, sewn all round with a thick thread. */
 function hem(m: { x: number; z: number; w: number; h: number }): BufferGeometry {
   const one = new CylinderGeometry(0.012, 0.012, 0.09, 5, 1).rotateZ(Math.PI / 2);

@@ -5,6 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { phone } from '../tokens';
 import { alone } from './cords';
 import { sketch, type Ink } from './ink';
+import { buildDrawings } from './drawings';
 import { CLOTH, CUBE, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top, vary } from './layout.js';
 import { buildClock } from './clock';
 import { buildDesktop } from './desktop';
@@ -202,6 +203,22 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     for (const c of root.children) if (!c.userData.what) c.visible = make ? c === others.get(key) : !c.userData.other;
   };
+  /** What is drawn on the mat, while the drawings are asked for: only the last kept. */
+  let drawn: { key: string; o: Mesh } | null = null;
+  const drawings = (w: Which): Mesh | null => {
+    if (chosen.direction === 'on') return null;
+    const key = [w, chosen.drink, chosen.pass, chosen.tools].join(' ');
+    if (drawn?.key !== key) {
+      if (drawn) {
+        const m = drawn.o.material as MeshStandardMaterial;
+        m.map?.dispose();
+        m.dispose();
+        drawn.o.geometry.dispose();
+      }
+      drawn = { key, o: buildDrawings(w, chosen, Object.fromEntries(Object.entries(first.names).map(([k, [name]]) => [k, name]))) };
+    }
+    return drawn.o;
+  };
   const dress = (w: Which): void => {
     which = w;
     vary({ plate: chosen.pass === 'plate', apart: chosen.tools === 'chart' });
@@ -224,6 +241,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return { x: p.x, y: CLOTH + 0.012, z: p.z, turn: rad(p.turn), w: x * 0.78, h: (p.lean ? z * Math.cos(rad(p.lean)) + 0.5 : z) * 0.78 };
     }), { x: l.cube.x, y: seat.position.y - CUBE + 0.012, z: l.cube.z, turn: rad(l.cube.turn), w: CUBE * 1.9, h: CUBE * 1.9 }, { x: l.kit.box[0]!, y: CLOTH + 0.012, z: l.kit.box[1]!, turn: rad(l.kit.box[2]!), w: KIT.box[0]! * 0.88, h: KIT.box[2]! * 0.88 }, { x: l.kit.board[0]!, y: CLOTH + 0.012, z: l.kit.board[1]!, turn: rad(l.kit.board[2]!), w: KIT.board[0]! * 0.9, h: KIT.board[2]! * 0.9 }]);
     set.add(blots.o);
+    const ink = drawings(w);
+    if (ink) set.add(ink);
     targets = l.stay.flatMap((p) => {
       const t = things[p.kind];
       const [x, y, z] = THINGS[p.kind].size as [number, number, number];
@@ -848,7 +867,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** The clock's screen says what is open, or pointed at; else the time. */
   const tell = (): void => {
     const of = focus ?? over;
-    const n = of && of !== 'clock' ? first.names[of] : null;
+    const n = of && of !== 'clock' && chosen.direction !== 'drawn' ? first.names[of] : null;
     clock.note(n ? { head: focus ? 'OPEN' : 'POINTING AT', name: n[0], line: n[1] } : null);
   };
   const point = (ev: PointerEvent): void => {
