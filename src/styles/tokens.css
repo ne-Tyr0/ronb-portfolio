@@ -210,6 +210,13 @@
   --b3-black: oklch(0.24 0.003 260);    /* housings and rubber */
   --b3-steel: oklch(0.82 0.004 250);    /* pins, bolts, rods */
   --b3-mat: oklch(0.275 0.082 260);
+  --b3-pcb: oklch(0.29 0.075 256);      /* the clock: its screen's board, */
+  --b3-film: oklch(0.52 0.095 165);     /* the film round its side, */
+  --b3-pin: oklch(0.8 0.1 88);          /* gilt pins, */
+  --b3-led: oklch(0.64 0.24 27);        /* the light that says it has power, */
+  --b3-wire-red: oklch(0.55 0.19 27);   /* and its wires */
+  --b3-wire-green: oklch(0.52 0.11 155);
+  --b3-wire-blue: oklch(0.5 0.085 245);
   --b3-leaf: oklch(0.9 0.02 90);        /* paper */
   --b3-tag: oklch(0.85 0.13 92);         /* a machine's small warning notes */
   --b3-key: oklch(0.95 0.038 74);       /* the afternoon through the window */

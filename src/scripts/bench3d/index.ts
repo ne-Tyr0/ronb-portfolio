@@ -5,7 +5,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { phone } from '../tokens';
 import { alone } from './cords';
 import { sketch, type Ink } from './ink';
-import { CLOTH, CUBE, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top } from './layout.js';
+import { CLOTH, CUBE, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top } from './layout.js';
+import { buildClock } from './clock';
 import { buildDesktop } from './desktop';
 import { desk } from './desk';
 import { buildFolder } from './folder';
@@ -130,6 +131,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const pass = sling(look);
   const jars = buildJars(e);
   const keeps = buildKeeps(first.words.archive, still);
+  const clock = buildClock(look, wake);
+  shades(clock.root, 0.05);
   for (const t of Object.values(things)) shades(t.root, 0.04);
   mark('things');
   const hits = new MeshBasicMaterial({ visible: false });
@@ -175,16 +178,17 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     fuse(lying);
     shades(lying, 0.05);
     alone(lying)();
-    seat.position.set(l.cube.x, top(l.cube.x, l.cube.z, w) + CUBE, l.cube.z);
+    seat.position.set(l.cube.x, top(l.cube.x, l.cube.z, w) + l.cube.up + CUBE, l.cube.z);
     seat.rotation.set(0, rad(l.cube.turn), 0);
     jars.lay(w);
     keeps.lay(w);
-    set.add(lying, seat, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
+    clock.lay(w);
+    set.add(lying, seat, clock.root, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
     blots = contacts([...DARK.map((k) => {
       const p = l.stay.find((q) => q.kind === k)!;
       const [x, , z] = THINGS[p.kind].size as [number, number, number];
       return { x: p.x, y: CLOTH + 0.012, z: p.z, turn: rad(p.turn), w: x * 0.78, h: (p.lean ? z * Math.cos(rad(p.lean)) + 0.5 : z) * 0.78 };
-    }), { x: l.cube.x, y: seat.position.y - CUBE + 0.012, z: l.cube.z, turn: rad(l.cube.turn), w: CUBE * 1.9, h: CUBE * 1.9 }]);
+    }), { x: l.cube.x, y: seat.position.y - CUBE + 0.012, z: l.cube.z, turn: rad(l.cube.turn), w: CUBE * 1.9, h: CUBE * 1.9 }, { x: l.kit.box[0]!, y: CLOTH + 0.012, z: l.kit.box[1]!, turn: rad(l.kit.box[2]!), w: KIT.box[0]! * 0.88, h: KIT.box[2]! * 0.88 }, { x: l.kit.board[0]!, y: CLOTH + 0.012, z: l.kit.board[1]!, turn: rad(l.kit.board[2]!), w: KIT.board[0]! * 0.9, h: KIT.board[2]! * 0.9 }]);
     set.add(blots.o);
     targets = l.stay.flatMap((p) => {
       const t = things[p.kind];
@@ -211,6 +215,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     for (const k of keeps.all) {
       for (const h of k.touch) h.on.children.filter((c) => c.userData.what).forEach((c) => h.on.remove(c));
       targets.push(...k.touch.map((h) => hit(h.on, h.size, h.mid, k.kind)));
+    }
+    for (const t of clock.touch) {
+      t.on.children.filter((c) => c.userData.what).forEach((c) => t.on.remove(c));
+      targets.push(hit(t.on, t.size, t.mid, 'clock'));
     }
     seat.children.filter((c) => c.userData.what).forEach((c) => seat.remove(c));
     const c = cube.half * 2 + 0.04;
@@ -336,7 +344,12 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const l = LAYOUTS[which];
     const s = bar() * 0.55;
     if (what === 'folder') return reading();
-    if (what === 'cube') return { at: new Vector3(l.cube.x, 0.62, l.cube.z), d: fill(1.32, 1.32), down: 36, side: l.cube.turn + 33, shift: s };
+    if (what === 'cube') return { at: new Vector3(l.cube.x, l.cube.up + 0.62, l.cube.z), d: fill(1.32, 1.32), down: 36, side: l.cube.turn + 33, shift: s };
+    if (what === 'clock') {
+      const { screen: [x = 0, z = 0, t = 0], board: [bx = 0, bz = 0] } = l.kit;
+      const k = which === 'wide' ? 0.42 : 0.56;
+      return { at: new Vector3(x + (bx - x) * k, 0.5, z + (bz - z) * k), d: fill(1.02, which === 'wide' ? 1.62 : 1.75), down: 27, side: t, shift: s };
+    }
     if (what === 'laptop') {
       // The middle of its screen when it is open, square to the eye; on an upright screen from higher up.
       const [p, a] = [l.stay.find((q) => q.kind === 'laptop')!, rad(LID.open)];
@@ -1054,6 +1067,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   // While it is being traced nothing on it stirs.
   open = params.get('rec') !== 'ink';
   if (open) opening();
+  if (open) clock.start();
   wake();
 
   const api: Bench3 = {

@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
-import { CLOTH, CUBE, KEEPS, LAYOUTS, LOOSE, laid, PENCIL, packSling, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
+import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
 import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
 
 const all = process.argv.includes('-v');
@@ -21,10 +21,18 @@ const node = (on, x = 0, y = 0, z = 0) => { const o = new Object3D(); o.position
 function scene(which) {
   const l = LAYOUTS[which], room = new Object3D(), parts = [];
   const add = (name, o, s, like = name) => { parts.push({ name, o, s, like }); return o; };
-  add('cube', node(room, l.cube.x, under(l.cube.x, l.cube.z, which), l.cube.z), block(CUBE * 2, CUBE * 2, CUBE * 2, [0, CUBE, 0])).rotation.y = (l.cube.turn * Math.PI) / 180;
+  add('cube', node(room, l.cube.x, under(l.cube.x, l.cube.z, which) + l.cube.up, l.cube.z), block(CUBE * 2, CUBE * 2, CUBE * 2, [0, CUBE, 0])).rotation.y = (l.cube.turn * Math.PI) / 180;
   const stay = l.stay.map((p) => { const [x, y, z] = THINGS[p.kind].size, o = add(p.kind, node(room), block(x, y, z, [0, y / 2, 0])), r = laid(p); o.position.set(...r.p); o.quaternion.set(...r.q); return o; });
   for (const p of l.loose) { const [x, y, z] = LOOSE[p.kind], o = add(p.kind === 'jar' ? `jar ${p.jar}` : p.kind, node(room, p.x, CLOTH, p.z), block(x, y, z, [0, y / 2, 0]), p.kind); o.rotation.y = (p.turn * Math.PI) / 180; }
   for (const p of l.keeps) { const [x, y, z] = KEEPS[p.kind]; add(p.kind, node(room, p.x, under(p.x, p.z, which), p.z), block(x, y, z, [0, y / 2, 0]), 'keep').rotation.y = (p.turn * Math.PI) / 180; }
+  {
+    const k = l.kit, [sx, sy, sz] = KIT.screen, turned = (o, a) => { o.rotation.y = (a * Math.PI) / 180; };
+    turned(add('kit box', node(room, k.box[0], CLOTH, k.box[1]), block(...KIT.box, [0, KIT.box[1] / 2, 0])), k.box[2]);
+    turned(add('board', node(room, k.board[0], CLOTH, k.board[1]), block(KIT.board[0] + 0.4, KIT.board[1], KIT.board[2], [-0.2, KIT.board[1] / 2, 0])), k.board[2]);
+    turned(add('plug', node(room, k.jack[0], CLOTH, k.jack[1]), block(0.56, 0.15, 0.3, [0.3, 0.17, 0])), k.jack[2]);
+    const o = add('screen', node(room), block(sx, sy, sz + KIT.plugs, [0, 0.01, -KIT.plugs / 2])), r = propped(k);
+    o.position.set(...r.p); o.quaternion.set(...r.q);
+  }
   { const [x, z, turn] = PENCIL[which]; add('pencil', node(room, x, CLOTH, z), block(PENCIL.long, PENCIL.thick, PENCIL.thick, [0, PENCIL.thick / 2, 0])).rotation.y = turn; }
   const pose = (o, b, i) => { o.position.set(b[i], b[i + 1], b[i + 2]); o.quaternion.set(b[i + 3], b[i + 4], b[i + 5], b[i + 6]); };
   return {
