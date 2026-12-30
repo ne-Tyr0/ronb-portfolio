@@ -201,6 +201,19 @@
   --b3-coffee: oklch(0.27 0.055 48);    /* the brown in a bead, and its shade */
   --b3-milk: oklch(0.87 0.045 76);
   --b3-stick-green: oklch(0.74 0.19 130); /* a maker's label by the laptop's keys */
+  --logo-claude: oklch(0.672 0.131 38.8); /* each tool's own colours, in its own mark on its key */
+  --logo-astro-1: oklch(0.6 0.215 26);
+  --logo-astro-2: oklch(0.68 0.28 322);
+  --logo-react: oklch(0.825 0.115 212);
+  --logo-python-1: oklch(0.6 0.105 248);
+  --logo-python-2: oklch(0.875 0.155 91);
+  --logo-html: oklch(0.645 0.205 36);
+  --logo-css: oklch(0.61 0.17 256);
+  --logo-js: oklch(0.89 0.175 100);
+  --logo-cpp-1: oklch(0.69 0.11 252);
+  --logo-cpp-2: oklch(0.47 0.125 252);
+  --logo-java-1: oklch(0.7 0.17 55);
+  --logo-java-2: oklch(0.62 0.1 243);
   --b3-dark: oklch(0.29 0.006 265);     /* their joints */
   --b3-grey: oklch(0.55 0.005 260);
   --b3-rubber: oklch(0.19 0.001 260);
