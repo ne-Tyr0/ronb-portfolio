@@ -24,11 +24,11 @@ function figures(which: Which, chosen: Choices, names: Record<string, string>): 
   for (const k of l.keeps) all.push({ kind: k.kind, x: k.x, z: k.z, turn: k.turn, ...size(KEEPS.journal), name: names[k.kind] });
   for (const o of l.loose) {
     if (o.kind === 'matcha' && chosen.drink === 'off') continue;
-    all.push({ kind: 'round', x: o.x, z: o.z, turn: o.turn, ...size(o.kind === 'jar' ? LOOSE.jar : LOOSE.matcha), name: o.kind === 'jar' ? names[o.jar ? 'beads2026' : 'beads2025'] : 'Matcha' });
+    all.push({ kind: 'round', x: o.x, z: o.z, turn: o.turn, ...size(o.kind === 'jar' ? LOOSE.jar : LOOSE.matcha) });
   }
   const { box, screen, board } = l.kit;
   const at = (a: readonly number[]): { x: number; z: number; turn: number } => ({ x: a[0] ?? 0, z: a[1] ?? 0, turn: a[2] ?? 0 });
-  all.push({ kind: 'box', ...at(box), ...size(KIT.box), name: 'Maker lab' }, { kind: 'screen', ...at(screen), ...size(KIT.screen) }, { kind: 'board', ...at(board), ...size(KIT.board), name: names.clock });
+  all.push({ kind: 'box', ...at(box), ...size(KIT.box), name: 'Maker lab' }, { kind: 'screen', ...at(screen), ...size(KIT.screen) }, { kind: 'board', ...at(board), ...size(KIT.board), name: 'Clock 1.5:1' });
   return all;
 }
 
@@ -71,6 +71,13 @@ function bare(m: { x: number; z: number; w: number; h: number }, taken: Fig[], w
   return true;
 }
 
+/** How far a caption's middle is from a thing's edge. */
+function away(q: Fig, f: Fig): number {
+  const a = (f.turn * Math.PI) / 180;
+  const [x, z] = [q.x - f.x, q.z - f.z];
+  return Math.hypot(Math.max(0, Math.abs(x * Math.cos(a) - z * Math.sin(a)) - f.w / 2), Math.max(0, Math.abs(x * Math.sin(a) + z * Math.cos(a)) - f.d / 2));
+}
+
 export function buildDrawings(which: Which, chosen: Choices, names: Record<string, string>): Mesh {
   const m = MATS[which];
   const all = figures(which, chosen, names);
@@ -109,7 +116,7 @@ export function buildDrawings(which: Which, chosen: Choices, names: Record<strin
       const a = (card.turn * Math.PI) / 180;
       for (const [x = 0, z = 0] of l.sling) taken.push({ kind: '', x: card.x + x * Math.cos(a) + z * Math.sin(a), z: card.z - x * Math.sin(a) + z * Math.cos(a), turn: 0, w: 0.3, d: 0.3 });
     }
-    let n = 0;
+    const said: { spot: Fig; name: string }[] = [];
     for (const f of all) {
       const [w, d] = [f.w / 2, f.d / 2];
       put(f, () => {
@@ -129,30 +136,38 @@ export function buildDrawings(which: Which, chosen: Choices, names: Record<strin
         c.stroke();
       });
       if (!f.name) continue;
-      const say = `FIG. ${++n}  ${f.name.toUpperCase()}`;
+      const say = `FIG. 0  ${f.name.toUpperCase()}`;
       const a = (f.turn * Math.PI) / 180;
+      // How far it reaches as it is turned: a caption is always level, for the one who reads it.
+      const [rx, rz] = [Math.abs(w * Math.cos(a)) + Math.abs(d * Math.sin(a)), Math.abs(w * Math.sin(a)) + Math.abs(d * Math.cos(a))];
       // Nearest the visitor first, then beside it, then behind: the first bare place, as large as goes there.
       let spot: Fig | undefined;
       for (const h of [high, high * 0.85, high * 0.7]) {
         c.font = `700 ${h * k}px 'Space Mono', monospace`;
         const long = c.measureText(say).width / k;
-        const off = h / 2 + 0.24;
-        const at = (u: number, v: number, turn = 0): Fig => ({ kind: '', x: f.x + u * Math.cos(a) + v * Math.sin(a), z: f.z - u * Math.sin(a) + v * Math.cos(a), turn: f.turn + turn, w: long, d: h });
-        const sides = [0, long / 2 - w, w - long / 2];
-        const ends = [0, long / 2 - d, d - long / 2];
-        spot = [...sides.map((u) => at(u, d + off)), ...ends.map((v) => at(w + off, v, 90)), ...ends.map((v) => at(-w - off, v, 90)), ...sides.map((u) => at(u, -d - off))].find((s) => bare(m, taken, s));
+        const at = (u: number, v: number): Fig => ({ kind: '', x: f.x + u, z: f.z + v, turn: 0, w: long, d: h });
+        const some: Fig[] = [];
+        for (const gap of [0.14, 0.4, 0.8]) {
+          const across = [-1, -0.5, 0, 0.5, 1].map((t) => t * Math.max(0.3, Math.abs(rx - long / 2)));
+          const down = [1, 0.5, 0, -0.5, -1].map((t) => t * rz);
+          some.push(...across.map((u) => at(u, rz + gap + h / 2)), ...down.flatMap((v) => [at(rx + gap + long / 2, v), at(-rx - gap - long / 2, v)]), ...across.map((u) => at(u, -rz - gap - 0.3 - h / 2)));
+        }
+        spot = some.find((q) => bare(m, taken, q) && all.every((o) => o === f || !o.name || away(q, o) > away(q, f)));
         if (spot) break;
       }
       if (!spot) continue;
       taken.push(spot);
-      put(spot, () => {
-        ink(1, 0.02);
-        c.scale(1 / k, 1 / k);
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
-        c.fillText(say, 0, 0);
-      });
+      said.push({ spot, name: f.name.toUpperCase() });
     }
+    // Counted once it is known which there are: from the left, and on an upright mat from the back.
+    said.sort((a, b) => (which === 'wide' ? a.spot.x - b.spot.x : a.spot.z - b.spot.z)).forEach(({ spot, name }, i) => put(spot, () => {
+      ink(1, 0.02);
+      c.scale(1 / k, 1 / k);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = `700 ${spot.d * k}px 'Space Mono', monospace`;
+      c.fillText(`FIG. ${i + 1}  ${name}`, 0, 0);
+    }));
   });
   const o = own(new Mesh(overcloth(which), new MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
   o.position.set(m.x, 0, m.z);
