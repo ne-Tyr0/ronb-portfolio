@@ -25,13 +25,13 @@ export const THINGS = {
   folder: { size: [5.6, 0.24, 3.7] },
   // An ASUS Vivobook 16 (X1605VA), shut: 35.87 by 24.95 cm and 1.99 high, on its clip-on stands folded flat.
   laptop: { size: [7.17, 0.44, 4.99] },
-  tools: { size: [1.95, 0.014, 3.9] },
+  tools: { size: [2.3, 0.44, 2.3] },
 };
 /** A name in metal, that may lie where the pass does (others.ts). */
 export const PLATE = [2.4, 0.1, 1.16];
 /** The tools as keys (keys.ts), three by three: how far apart (real ones are 0.38: these can be read), how high the tray's rim is, how
- * far one goes down; the whole, and where it lies in either layout. Held up it is by the clock, which answers. */
-export const KEYS = { pitch: 0.66, tray: 0.2, travel: 0.125, held: { wide: { x: 1.6, y: 2.2, z: 2.6 }, tall: { x: -2.9, y: 3, z: 5.6 } }, size: [2.3, 0.44, 2.3], wide: { x: -1.2, z: 6.12, turn: 4 }, tall: { x: 3.68, z: 3.9, turn: -3 } };
+ * far one goes down; where it is held up, which is by the clock, as that answers. */
+export const KEYS = { pitch: 0.66, tray: 0.2, travel: 0.125, held: { wide: { x: 1.6, y: 2.2, z: 2.6 }, tall: { x: -2.9, y: 3, z: 5.6 } } };
 /** What only lies about (desk.ts, jars.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5
  * across; a jar 3.9 cm across and 6 high.
  * @type {Record<'matcha'|'jar', number[]>} */
@@ -118,17 +118,16 @@ export const LAYOUTS = {
       // Over the lid's one corner with nothing on it.
       { kind: 'folder', x: 3.75, z: 5.3, turn: -6, on: 'laptop' },
       { kind: 'card', x: -6.15, z: 6.4, turn: -8 },
-      { kind: 'tools', x: -1.3, z: 6.35, turn: 6 },
-      { kind: 'phone', x: -1.26, z: 6.5, turn: 3, up: 0.016 },
+      { kind: 'tools', x: -1.2, z: 6.12, turn: 4 },
+      { kind: 'phone', x: -4, z: 6.2, turn: 7 },
     ],
     /** @type {number[][]} */
     sling: [[-0.3, -1.75], [-0.62, -2.35], [-0.2, -2.95], [0.55, -2.9], [1.05, -2.4], [0.85, -1.85], [0.2, -1.95], [-0.35, -2.5], [0.15, -3.15], [0.95, -2.75], [0.7, -2.1], [0.15, -1.65]],
     show: { x: -0.6, y: 4.4, z: 1.9 },
     /** Where the hand that has the pass may go: x from and to, z from and to. */
     pull: [-7, -6, 6.2, 7.2],
-    /** Where the folder lies when it has slipped off, and how high it is carried; where the phone waits for the list. */
+    /** Where the folder lies when it has slipped off, and how high it is carried. */
     slid: { x: 4.1, z: 6.65, turn: -2, lift: 0.8 },
-    off: { x: -4, z: 6.2, turn: 7 },
     /** @type {Loose[]} */
     loose: [
       { kind: 'matcha', x: 2.05, z: -1.7, turn: -4 },
@@ -150,15 +149,14 @@ export const LAYOUTS = {
       { kind: 'laptop', x: -1, z: 8.5, turn: -4 },
       { kind: 'folder', x: 1.9, z: 11.8, turn: 4, on: 'laptop' },
       { kind: 'card', x: 3.7, z: 0.5, turn: -6 },
-      { kind: 'tools', x: 3.6, z: 4, turn: -3 },
-      { kind: 'phone', x: 3.56, z: 4.15, turn: 2, up: 0.016 },
+      { kind: 'tools', x: 3.68, z: 3.9, turn: -3 },
+      { kind: 'phone', x: 1.72, z: 3.7, turn: 3 },
     ],
     /** @type {number[][]} */
     sling: [[-0.3, -1.75], [-0.62, -2.35], [-0.2, -2.95], [0.55, -2.9], [1.05, -2.4], [0.85, -1.85], [0.2, -1.95], [-0.35, -2.5], [0.15, -3.15], [0.95, -2.75], [0.7, -2.1], [0.15, -1.65]],
     show: { x: 0, y: 4.3, z: 2.4 },
     pull: [3.5, 4.4, -1.2, -0.7],
     slid: { x: 0, z: 13.4, turn: 1, lift: 1.1 },
-    off: { x: 1.72, z: 3.7, turn: 3 },
     /** @type {Loose[]} */
     loose: [
       { kind: 'matcha', x: 3.86, z: 8.3, turn: 3 },
@@ -202,29 +200,7 @@ export const LOOK = 24;
  * @param {{x:number,y:number,z:number}} at @returns {{p:number[],q:number[]}} */
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
 const PASS = THINGS.card.size;
-const PHONES = Object.values(LAYOUTS).map((l) => ({ l, p: /** @type {Place} */ (l.stay.find((p) => p.kind === 'phone')) })).map((o) => ({ ...o, was: { ...o.p } }));
-/** The tools in a roll of canvas (roll.ts): how far apart the pockets are, the canvas before the first and after the last, how high it
- * is, how thick, how high the pockets; a tool drawn out; the straps, and how much is left rolled when it is open. Wound, each turn is
- * thick more than the last, round a core. Upright it is turned, so that its names read across. */
-const POCKETS = { pitch: 0.46, edge: 0.14, tail: 0.44, high: 2.5, cloth: 0.022, mouth: 1.3, out: 0.3, strap: 1.72, left: 0.34, lift: 0.036 };
-export const ROLL = {
-  ...POCKETS, long: POCKETS.edge + 9 * POCKETS.pitch + POCKETS.tail, thick: 0.19, core: 0.13, size: [1.12, 1.12, 2.5],
-  held: { wide: { x: 1.2, y: 2.4, z: 2.6 }, tall: { x: 0, y: 4.4, z: 2.4, turn: -90 } },
-  wide: { x: -1.25, z: 6.1, turn: -150 }, tall: { x: 3.7, z: 3.85, turn: -165 },
-};
-/** @type {Record<'wide'|'tall', { x: number, y: number, z: number, turn?: number }> | null} */
-let held = null;
-/** Where the tools are held up. @param {'wide'|'tall'} which */
-export const toolsUp = (which) => (held ?? { wide: LAYOUTS.wide.show, tall: LAYOUTS.tall.show })[which];
-const LIST = THINGS.tools.size;
-const LISTS = Object.entries(LAYOUTS).map(([w, l]) => ({ w: /** @type {'wide'|'tall'} */ (w), p: /** @type {Place} */ (l.stay.find((p) => p.kind === 'tools')) })).map((o) => ({ ...o, was: { ...o.p } }));
-/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass, the phone beside the list and not on it, and
- * something else that is the tools. @param {{ plate?: boolean, apart?: boolean, tools?: string }} how */
-export function vary({ plate = false, apart = false, tools = '' }) {
+/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass. @param {{ plate?: boolean }} how */
+export function vary({ plate = false }) {
   THINGS.card.size = plate ? PLATE : PASS;
-  const other = tools === 'keys' ? KEYS : tools === 'roll' ? ROLL : null;
-  held = other?.held ?? null;
-  THINGS.tools.size = other?.size ?? LIST;
-  for (const { w, p, was } of LISTS) Object.assign(p, other?.[w] ?? was);
-  for (const { l, p, was } of PHONES) Object.assign(p, apart ? { ...l.off, up: 0 } : was);
 }

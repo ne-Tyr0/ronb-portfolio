@@ -1,11 +1,10 @@
-// Who opens when: the laptop, the folder, the phone, the list and the handheld, each by itself, one at a time. One waits until
+// Who opens when: the laptop, the folder, the phone, the keys and the handheld, each by itself, one at a time. One waits until
 // the last is back where it lay and nothing is left lying on it. Where each is comes from moves.js.
 import type { Object3D } from 'three';
 import type { Desktop } from './desktop';
 import type { Folder } from './folder';
 import type { Handset } from './handset';
 import type { Laptop } from './laptop';
-import { LAYOUTS } from './layout.js';
 import { handheld, lid, phone, slid, tools } from './moves.js';
 import type { Which } from './room';
 import type { Thing3 } from './things';
@@ -41,9 +40,9 @@ export interface Desk {
   lay(which: Which): void;
   tick(dt: number): boolean;
 }
-export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D; console: Thing3; /** What rolls open once it is up, if the tools are that. */ roll: () => ((t: number) => void) | null }, still: boolean): Desk {
-  const [slip, cover, up, off, list, game, wide] = [new Part(0.95), new Part(1.25), new Part(0.85), new Part(0.6), new Part(0.85), new Part(1), new Part(1.3)];
-  const all = [slip, cover, up, off, list, game, wide];
+export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D; console: Thing3 }, still: boolean): Desk {
+  const [slip, cover, up, keys, game] = [new Part(0.95), new Part(1.25), new Part(0.85), new Part(0.85), new Part(1)];
+  const all = [slip, cover, up, keys, game];
   let played = false;
   let which: Which = 'wide';
   let want: Opens | null = null;
@@ -53,9 +52,8 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
   };
   const pose = (): void => {
     put(on.folder.root, slid(which, slip.at));
-    put(on.handset.root, phone(which, up.at, off.at));
-    put(on.tools, tools(which, list.at));
-    on.roll()?.(wide.at);
+    put(on.handset.root, phone(which, up.at));
+    put(on.tools, tools(which, keys.at));
     put(on.console.root, handheld(which, game.at));
     on.laptop.lid.rotation.x = lid(cover.at);
     // The screens come on as they are opened, and are out before they are shut.
@@ -69,7 +67,7 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
       if (what === 'phone') on.handset.wake();
     },
     calm: () => folded && all.every((p) => p.at < 0.02),
-    open: (what) => (what === 'laptop' ? cover.at > 0.97 : what === 'folder' ? slip.at === 1 : what === 'phone' ? up.at > 0.96 : what === 'console' ? game.at > 0.96 : list.at > 0.96 && (!on.roll() || wide.at > 0.96)),
+    open: (what) => (what === 'laptop' ? cover.at > 0.97 : what === 'folder' ? slip.at === 1 : what === 'phone' ? up.at > 0.96 : what === 'console' ? game.at > 0.96 : keys.at > 0.96),
     lay(w) {
       which = w;
       want = null;
@@ -80,22 +78,16 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
     tick(dt) {
       const f = on.folder.at();
       folded = f.shut;
-      const others = up.at === 0 && off.at === 0 && list.at === 0 && game.at === 0;
+      const others = up.at === 0 && keys.at === 0 && game.at === 0;
       let moved = false;
       const go = (p: Part, yes: boolean, back = true): void => {
         if (yes ? p.to(1, dt, still) : back && p.to(0, dt, still)) moved = true;
       };
       go(slip, (want === 'laptop' || want === 'folder') && (slip.at > 0 || others), cover.at === 0 && folded);
       go(cover, want === 'laptop' && slip.at > 0.86 && folded);
-      go(up, want === 'phone' && (up.at > 0 || (cover.at === 0 && list.at === 0 && off.at === 0 && game.at === 0)));
-      go(off, want === 'tools' && (off.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && game.at === 0)), list.at === 0);
-      // Nothing on the list: it is up at once.
-      const { stay, off: aside } = LAYOUTS[which];
-      if (off.at > 0 && stay.some((p) => p.kind === 'phone' && p.x === aside.x)) off.at = want === 'tools' || list.at > 0 ? 1 : 0;
-      // The roll opens once it is up, and is rolled up before it goes down.
-      go(list, want === 'tools' && off.at > 0.7, wide.at === 0);
-      if (on.roll()) go(wide, want === 'tools' && list.at > 0.9);
-      go(game, want === 'console' && (game.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && off.at === 0 && list.at === 0)));
+      go(up, want === 'phone' && (up.at > 0 || (cover.at === 0 && keys.at === 0 && game.at === 0)));
+      go(keys, want === 'tools' && (keys.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && game.at === 0)));
+      go(game, want === 'console' && (game.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && keys.at === 0)));
       // It plays while it is up in front of the visitor.
       const plays = want === 'console' && game.at > 0.7;
       if (plays !== played) on.console.held?.((played = plays));

@@ -150,7 +150,6 @@
   --b3-blue: oklch(0.44 0.115 258);     /* Cael's other coats: the mat's blue, */
   --b3-sage: oklch(0.62 0.045 155);     /* and quiet ones for window light */
   --b3-sand: oklch(0.79 0.045 80);
-  --b3-canvas: oklch(0.62 0.045 82);   /* a tool roll */
   --b3-clay: oklch(0.56 0.115 40);
   --b3-bronze: oklch(0.7 0.075 65);     /* bare metal, warm */
   --b3-midnight: oklch(0.255 0.018 250);  /* the phone's band, */

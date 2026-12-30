@@ -6,12 +6,12 @@ import { phone } from '../tokens';
 import { alone } from './cords';
 import { sketch, type Ink } from './ink';
 import { buildDrawings } from './drawings';
-import { CLOTH, CUBE, KEYS, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, toolsUp, under as top, vary } from './layout.js';
+import { CLOTH, CUBE, KEYS, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top, vary } from './layout.js';
 import { buildClock } from './clock';
 import { buildDesktop } from './desktop';
 import { desk } from './desk';
 import { buildFolder } from './folder';
-import { buildHandset, buildTools, GLASS, NOTES } from './handset';
+import { buildHandset, GLASS, NOTES } from './handset';
 import { buildJars } from './jars';
 import { buildKeeps } from './keeps';
 import { buildLaptop, mount } from './laptop';
@@ -27,9 +27,8 @@ import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which 
 import { only, shades } from './shade';
 import { sling } from './sling';
 import type { Choices } from './choices';
-import { buildKeys, type Keys } from './keys';
-import { buildRoll, type Roll } from './roll';
-import { buildChart, buildPlate } from './others';
+import { buildKeys } from './keys';
+import { buildPlate } from './others';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
 /** What the cube is doing, for its buttons. */
@@ -131,13 +130,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const browser = buildDesktop(stage.querySelector<HTMLElement>('[data-pc]')!, () => back());
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
-  const tools: Thing3 = { root: buildTools(first.words.tools) };
+  const keys = buildKeys(first.words.tools);
+  fuse(keys.root);
+  const tools: Thing3 = { root: keys.root };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
-  /** The tools as things that are pressed or picked, one by one: the keys, or the roll. */
-  let keys: Keys | null = null;
-  let pad: Keys | null = null;
-  let roll: Roll | null = null;
-  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console, roll: () => (chosen.tools === 'roll' ? roll?.unroll ?? null : null) }, still);
+  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
   const cube = cube3(CUBE);
   /** Where it lies: turned as a whole, it is this that turns. */
   const seat = new Group();
@@ -185,7 +182,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** What only lies about, once it has been made: for this shape of screen, with this drink. */
   const lain = new Map<string, Group>();
   const about = (w: Which): Group => {
-    const key = `${w} ${chosen.drink} ${chosen.tools === 'keys' || chosen.tools === 'roll' ? chosen.tools : ''}`;
+    const key = `${w} ${chosen.drink}`;
     let g = lain.get(key);
     if (!g) {
       g = new Group();
@@ -215,7 +212,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let drawn: { key: string; o: Mesh } | null = null;
   const drawings = (w: Which): Mesh | null => {
     if (chosen.direction === 'on') return null;
-    const key = [w, chosen.drink, chosen.pass, chosen.tools].join(' ');
+    const key = [w, chosen.drink, chosen.pass].join(' ');
     if (drawn?.key !== key) {
       if (drawn) {
         const m = drawn.o.material as MeshStandardMaterial;
@@ -229,12 +226,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const dress = (w: Which): void => {
     which = w;
-    vary({ plate: chosen.pass === 'plate', apart: chosen.tools !== 'list', tools: chosen.tools });
+    vary({ plate: chosen.pass === 'plate' });
     wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
-    if (chosen.tools === 'keys') wear('tools', 'keys', () => (pad ??= buildKeys(first.words.tools)).root);
-    else if (chosen.tools === 'roll') wear('tools', 'roll', () => (roll ??= buildRoll(first.words.tools)).root);
-    else wear('tools', 'chart', chosen.tools === 'chart' ? () => buildChart(first.words.tools) : null);
-    keys = chosen.tools === 'keys' ? pad : chosen.tools === 'roll' ? roll : null;
     pass.root.visible = chosen.pass === 'sling';
     folder.as(chosen.folder);
     things.console.rest?.(chosen.screens === 'on');
@@ -265,15 +258,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       t.root.quaternion.set(...(q as [number, number, number, number]));
       set.add(t.root);
       if (p.kind === 'folder') return [];
-      if (p.kind === 'tools' && keys) {
-        const [whole, each, tall] = keys === roll ? [roll.shut, roll.open, y] : [t.root, t.root, KEYS.tray];
-        for (const g of [whole, each]) g.children.filter((c) => c.userData.what).forEach((c) => g.remove(c));
-        return [hit(whole, [x, tall, z], [0, tall / 2, 0], p.kind), ...keys.touch.map((k, i) => {
-          const o = hit(each, k.size, k.mid, p.kind);
-          o.userData.key = i;
-          return o;
-        })];
-      }
+      if (p.kind === 'tools') return [hit(t.root, [x, KEYS.tray, z], [0, KEYS.tray / 2, 0], p.kind), ...keys.touch.map((k, i) => {
+        const o = hit(t.root, k.size, k.mid, p.kind);
+        o.userData.key = i;
+        return o;
+      })];
       return hit(t.root, [x + 0.16, y + 0.1, z + 0.16], [0, y / 2, 0], p.kind);
     });
     targets.push(...folder.touch.map((h) => {
@@ -369,7 +358,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** The bar's share of the picture. */
   const bar = (): number => clamp(84 / size.h, 0, 0.2);
   /** How large each thing is to the eye, held up or from above: half its height, half its width. */
-  const SEEN: Record<Kind, [number, number]> = { console: [1.56, 1.24], phone: [1.37, 0.72], card: [1.26, 0.86], folder: [1.95, 2.9], laptop: [SCREEN.h / 2 + 0.12, SCREEN.w / 2 + 0.1], tools: [2.25, 1.15] };
+  const SEEN: Record<Exclude<Kind, 'tools'>, [number, number]> = { console: [1.56, 1.24], phone: [1.37, 0.72], card: [1.26, 0.86], folder: [1.95, 2.9], laptop: [SCREEN.h / 2 + 0.12, SCREEN.w / 2 + 0.1] };
   // ---- The folder is read from above, a stop at a time: two papers beside one another where they are large enough to read
   // so, half of them at once on a low screen, and one by one on a phone.
   interface Stop { x: number; z: number; d: number }
@@ -441,7 +430,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return { at: new Vector3(x, 0.62, z), d: fill(1.02, 1.12), down: 21, side: 7, shift: s };
     }
     const lies = l.stay.find((p) => p.kind === what && what === 'card');
-    if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...(chosen.pass === 'plate' ? ([0.72, 1.36] as [number, number]) : SEEN[what as Kind])), down: 80, side: lies.turn, shift: s };
+    if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...(chosen.pass === 'plate' ? ([0.72, 1.36] as [number, number]) : SEEN[what as keyof typeof SEEN])), down: 80, side: lies.turn, shift: s };
     // On a phone on its side, the whole of it would be too small to read: its screen fills the picture instead.
     if (size.h < 480 && what === 'phone') {
       // Its notes, one under the other: the bar's buttons stand to either side of it.
@@ -453,12 +442,12 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return { at: new Vector3(l.show.x, l.show.y + up * Math.cos(rad(LOOK)), l.show.z - up * Math.sin(rad(LOOK))), d: fill(tall, wide), down: LOOK, side: 0, shift: s };
     }
     // The clock is in the picture too: it answers.
-    if (what === 'tools' && keys) {
-      const p = toolsUp(which);
-      const [right, up, tall, wide] = keys === roll ? (which === 'wide' ? [0.75, 0, 1.6, 3.15] : [0, 0.1, 2.6, 1.42]) : which === 'wide' ? [1.4, 0, 1.45, 2.75] : [0, -0.72, 2, 1.22];
+    if (what === 'tools') {
+      const p = KEYS.held[which];
+      const [right, up, tall, wide] = which === 'wide' ? [1.4, 0, 1.45, 2.75] : [0, -0.72, 2, 1.22];
       return { at: new Vector3(p.x + right, p.y + up * Math.cos(rad(LOOK)), p.z - up * Math.sin(rad(LOOK))), d: fill(tall, wide), down: LOOK, side: 0, shift: s };
     }
-    return { at: new Vector3(l.show.x, l.show.y, l.show.z), d: fill(...SEEN[what as Kind]), down: LOOK, side: 0, shift: s };
+    return { at: new Vector3(l.show.x, l.show.y, l.show.z), d: fill(...SEEN[what as keyof typeof SEEN]), down: LOOK, side: 0, shift: s };
   };
   const fit = (): void => {
     const [w, h] = [stage.clientWidth, stage.clientHeight];
@@ -564,8 +553,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     desk3.want(null);
     keeps.want(null);
     handset.over(null);
-    keys?.hold(-1);
-    keys?.set(-1);
+    keys.hold(-1);
+    keys.set(-1);
     focus = null;
     say.focus(null);
     tell();
@@ -586,8 +575,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wake();
     return true;
   };
-  /** The keys or the roll, while they are up in front of the visitor. */
-  const typing = (): Keys | null => (focus === 'tools' ? keys : null);
+  /** The tools' keys, while they are up in front of the visitor. */
+  const typing = (): typeof keys | null => (focus === 'tools' ? keys : null);
   /** A key pressed; the one that is down already comes up again. */
   const type = (i: number): void => {
     const k = typing();
@@ -821,7 +810,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         if (keeps.tick(dt, true)) moving = shade = true;
         if (keeps.live()) film = true;
         if (folder.tick?.(dt)) moving = shade = true;
-        if (keys?.tick(dt, still)) moving = shade = true;
+        if (keys.tick(dt, still)) moving = shade = true;
       }
       // The dark under a thing stays on the ground, and pales as it is lifted.
       const rise = things.console.root.position.y - laid(LAYOUTS[which].stay.find((p) => p.kind === 'console')!).p[1]!;
@@ -912,7 +901,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const tell = (): void => {
     const of = focus ?? over;
     const n = of && of !== 'clock' && chosen.direction !== 'drawn' ? first.names[of] : null;
-    const tool = typing()?.names[keys!.at()];
+    const tool = typing()?.names[keys.at()];
     const made = tool ? first.words.made[tool] : null;
     if (made) return clock.note({ head: tool!.toUpperCase(), name: made.on, line: made.and ?? '' });
     clock.note(n ? { head: focus ? 'OPEN' : 'POINTING AT', name: n[0], line: n[1] } : null);
@@ -978,7 +967,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       aim(ev);
       const i = under()?.o.userData.key as number | undefined;
       if (i !== undefined) {
-        keys!.hold(i);
+        keys.hold(i);
         wake();
       }
     }
@@ -1057,7 +1046,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const let_go = (ev: PointerEvent): void => {
     const p = press;
     press = null;
-    keys?.hold(-1);
+    keys.hold(-1);
     if (slide) {
       const s = slide;
       slide = null;

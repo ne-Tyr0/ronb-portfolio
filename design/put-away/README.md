@@ -52,3 +52,14 @@ for later. The last commit with everything of theirs working is `fe4a8d7`; bench
   (`models/`; `npm run models` writes to `robots/robots.bin`).
 - To bring them back: read `git show fe4a8d7:src/scripts/bench3d/index.ts` and `engine.ts` beside today's.
 - What they did is done by the page now: Ronsole comes up by itself, the 3x3 lies on the bench and turns itself.
+
+## 2026-12-31
+
+The tools stood four ways side by side in Compare; the owner picked the keys (`keys.ts`). `tools/before.jpg` shows the other
+three, the list under the phone, the pinout chart and the tool roll. The last commit with all four working is `41e138a`.
+
+- `tools/paper.ts`: the list (`buildTools`, out of handset.ts) and the chart (`buildChart`, out of others.ts).
+- `tools/roll.ts`: the roll, whole. The rest of it is in commit b5bfb0b (`git show b5bfb0b`): in moves.js `rolled`, `coil` and
+  `strapAt`, in layout.js `ROLL`, in opens.ts `wide`, and `--b3-canvas` in tokens.css.
+- With the list, the phone lay on it and stepped aside first: in 41e138a, layout.js `off` and `PHONES`, moves.js `phone`,
+  opens.ts `off`.

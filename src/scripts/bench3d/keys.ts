@@ -1,4 +1,4 @@
-// The tools as nine keys on a tray (choices.ts): one pressed clicks down and stays a little lower, and the clock says what was
+// The tools, nine keys on a tray: one pressed clicks down and stays a little lower, and the clock says what was
 // made with it. What Ron takes up next is a switch that has no cap yet.
 import { BufferAttribute, BufferGeometry, CylinderGeometry, Group, type Mesh, MeshStandardMaterial, type Object3D, Path } from 'three';
 import { KEYS, THINGS } from './layout.js';

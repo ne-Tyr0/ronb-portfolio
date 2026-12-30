@@ -1,12 +1,12 @@
-// The phone, and the list it lies on. The phone is the owner's own: an iPhone 13 mini in Midnight, under a cracked screen
+// The phone, the owner's own: an iPhone 13 mini in Midnight, under a cracked screen
 // protector. Picked up, it lights on its lock screen: the time, tall and of glass, behind the tree of the wallpaper
-// (scripts/wallpaper.mjs), and a note for each way to reach the owner. The list is what they work with.
-import { DoubleSide, Group, type Mesh, MeshStandardMaterial } from 'three';
+// (scripts/wallpaper.mjs), and a note for each way to reach the owner.
+import { Group, type Mesh, MeshStandardMaterial } from 'three';
 import { THINGS } from './layout.js';
 import wallBack from '../../assets/bench/wall-back.webp?url';
 import wallFront from '../../assets/bench/wall-front.webp?url';
 import { box, css, fuse, own, picture, plate, put, rng, slab, stuff } from './make';
-import { mono, type Channel, sans } from './print';
+import { type Channel, sans } from './print';
 
 type C = CanvasRenderingContext2D;
 export interface Handset {
@@ -402,42 +402,4 @@ export function buildHandset(channels: readonly Channel[], wake: () => void): Ha
     },
     press: (x, y) => rows[row(x, y)]?.href ?? null,
   };
-}
-
-/** What the owner works with, on a slip of grid paper. */
-export function buildTools(all: readonly (readonly [string, readonly string[]])[]): Group {
-  const root = new Group();
-  const [W, T, H] = THINGS.tools.size as [number, number, number];
-  const edge = box(W, H, 0.02);
-  const tone = 0.86;
-  const face = new MeshStandardMaterial({ roughness: 0.92, side: DoubleSide, map: picture(900, 1800, (c, w, h) => {
-    c.fillStyle = css('--print-paper');
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = css('--print-ground', 0.13);
-    c.lineWidth = 2;
-    c.beginPath();
-    for (let x = 0; x <= w; x += 45) { c.moveTo(x, 0); c.lineTo(x, h); }
-    for (let y = 0; y <= h; y += 45) { c.moveTo(0, y); c.lineTo(w, y); }
-    c.stroke();
-    c.fillStyle = css('--print-ground');
-    c.font = sans(142, 700);
-    c.letterSpacing = '-5px';
-    c.fillText('Tools', 66, 184);
-    c.letterSpacing = '0px';
-    c.fillRect(66, 222, w - 132, 7);
-    let y = 306;
-    for (const [name, list] of all) {
-      c.fillStyle = css('--print-ground', 0.8);
-      c.font = mono(38, 700);
-      c.fillText(name, 66, y);
-      c.fillStyle = css('--print-ground');
-      c.font = sans(74, 600);
-      for (const one of list) c.fillText(one, 66, (y += 90));
-      y += 112;
-    }
-  }) });
-  face.color.setScalar(tone);
-  const o = put(plate(edge, W, H), face, 0, T);
-  root.add(o);
-  return root;
 }
