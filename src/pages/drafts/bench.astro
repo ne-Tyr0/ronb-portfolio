@@ -165,6 +165,7 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
       <button type="button" class="act full" data-solve data-for="cube" hidden>Solve</button>
       <button type="button" class="act" data-next data-for={KEEPS.join(' ')} hidden>Next post</button>
       <button type="button" class="act" data-next-key data-for="tools" hidden>Next key</button>
+      <button type="button" class="act" data-flip data-for="tools" hidden>Show names</button>
       <p class="hint"><b data-name></b><span data-hint></span></p>
     </div>
 
@@ -629,6 +630,14 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
     panel.inert = !on;
     opener.setAttribute('aria-expanded', `${on}`);
   };
+  /** What the button under the keys does next. */
+  const flips = (): void => void ($('[data-flip]').textContent = choices.caps === 'logos' ? 'Show names' : 'Show logos');
+  flips();
+  /** The keys' own switch, or the button that does the same: the row in the panel goes with it. */
+  const flip = (): void => {
+    panel.querySelector<HTMLInputElement>(`[name=caps][value=${choices.caps === 'logos' ? 'names' : 'logos'}]`)!.checked = true;
+    panel.dispatchEvent(new Event('change'));
+  };
   opener.addEventListener('click', () => show(panel.inert));
   panel.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -667,6 +676,7 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
     tool(name) {
       $('[data-hint]').textContent = name ? `${name}: ${words.made[name]!.say}` : hints.tools![1];
     },
+    flip,
     over(kind) {
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
@@ -676,6 +686,7 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
       panel.addEventListener('change', () => {
         choices = { ...choices, ...Object.fromEntries(new FormData(panel)) };
         history.replaceState(null, '', asking(choices, new URLSearchParams(location.search)));
+        flips();
         b.choose(choices);
       });
       stage.addEventListener('click', (e) => {
@@ -685,6 +696,7 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
         else if (t.closest('[data-home]')) b.home();
         else if (t.closest('[data-turn]')) b.turn(1);
         else if (t.closest('[data-next], [data-next-key]')) b.next(1);
+        else if (t.closest('[data-flip]')) flip();
         else if (t.closest('[data-scramble]')) b.scramble();
         else if (t.closest('[data-solve]')) b.solve();
         const p = t.closest<HTMLElement>('[data-pick]');

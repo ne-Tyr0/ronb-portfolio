@@ -51,6 +51,8 @@ export interface Say {
   over(kind: string | null): void;
   /** One of the tools' keys is down, or none. */
   tool(name: string | null): void;
+  /** The switch on their pad: names on the caps, or marks, the other than it was. */
+  flip(): void;
   /** The folder: which of its stops the visitor is at, of how many. */
   folder(at: number, of: number): void;
   /** The visitor is somewhere other than where they came in. */
@@ -131,7 +133,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
   const keys = buildKeys(first.words.tools);
-  fuse(keys.root);
+  keys.as(chosen);
   const tools: Thing3 = { root: keys.root };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
   const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
@@ -230,6 +232,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
     pass.root.visible = chosen.pass === 'sling';
     folder.as(chosen.folder);
+    keys.as(chosen);
     things.console.rest?.(chosen.screens === 'on');
     handset.rest(chosen.screens === 'on');
     scene.remove(set);
@@ -581,6 +584,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const type = (i: number): void => {
     const k = typing();
     if (!k) return;
+    const act = k.touch[i]?.act;
+    if (act) return act === 'flip' ? say.flip() : next(act === 'next' ? 1 : -1);
     k.set(i === k.at() ? -1 : i);
     tell();
     say.tool(k.names[k.at()] ?? null);
@@ -1223,7 +1228,14 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       opening();
     },
     choose(c) {
+      // What is on the caps changes where it is held up.
+      const same = (Object.keys(c) as (keyof Choices)[]).every((k) => k === 'caps' || k === 'ink' || c[k] === chosen[k]);
       chosen = c;
+      if (same && focus === 'tools') {
+        keys.as(c);
+        shade = true;
+        return wake();
+      }
       if (focus) back();
       // The page's drawing shows it as it was.
       drop();
