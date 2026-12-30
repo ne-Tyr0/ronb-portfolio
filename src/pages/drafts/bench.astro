@@ -540,16 +540,29 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       display: none;
     }
   }
-  /* A small one: the buttons take the whole row, and the line at the top has the name. */
+  /* A small one: the headline is in the top row, beside the button; how it is loading, under that. */
   @media (height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25) {
     .lede {
-      max-inline-size: 8.25rem;
+      inset-block-start: 0;
+      inset-inline: calc(var(--margin) + var(--touch)) auto;
+      display: grid;
+      align-content: center;
+      block-size: var(--bar-h);
+      max-inline-size: 16rem;
+    }
+    .stage:is([data-out], [data-with], [data-away]) .lede {
+      transform: translateY(calc(-100% - var(--space-2)));
+    }
+    .stage:not([data-ready]) .read {
+      position: absolute;
+      inset-block-start: var(--bar-h);
+      inset-inline-end: var(--margin);
     }
     .lede h1 {
       font-size: 0.8125rem;
     }
     .by-hand {
-      max-inline-size: 8.5rem;
+      max-inline-size: 7rem;
     }
     .hint {
       display: none;
