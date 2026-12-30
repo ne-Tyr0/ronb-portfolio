@@ -135,6 +135,9 @@ const sides = (c: CanvasRenderingContext2D, x: number, z: number): void => {
   word(c, 'LOGOS', x + SLIDE.w / 2 + 0.05, z, 0.056, 'left');
 };
 
+/** Under the switch that has no cap: what will be learnt next. */
+const next = (c: CanvasRenderingContext2D, x: number, z: number, n = 0.05): void => word(c, 'PYGAME: NEXT', x, z, n);
+
 /** A flat dark plate in a smoky case: a roller and a knob at its far corners, the keys let into it. */
 function flat(): Pad {
   const g = new Group();
@@ -151,6 +154,7 @@ function flat(): Pad {
   ink(g, W - 0.14, W - 0.14, TOP, (c) => {
     c.fillStyle = css('--print-paper', 0.9);
     squares(c, RA, c3, c2 - 0.03, 0.026);
+    next(c, c2, c2 + 0.305);
     pluses(c, c0 + 0.02, c3 + 0.02, 5, 3);
     sides(c, 0.42, c3 + 0.02);
   });
