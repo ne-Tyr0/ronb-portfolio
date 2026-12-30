@@ -226,6 +226,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wear('tools', 'chart', chosen.tools === 'chart' ? () => buildChart(first.words.tools) : null);
     pass.root.visible = chosen.pass === 'sling';
     folder.as(chosen.folder);
+    things.console.rest?.(chosen.screens === 'on');
+    handset.rest(chosen.screens === 'on');
     scene.remove(set);
     set = new Group();
     const l = LAYOUTS[w];

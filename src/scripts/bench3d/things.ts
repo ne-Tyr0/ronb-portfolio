@@ -19,6 +19,8 @@ export interface Thing3 {
   root: Object3D;
   /** Held up to the visitor (or let go): what it does then. */
   held?(on: boolean): void;
+  /** Whether its screen is on while nobody is at it. */
+  rest?(on: boolean): void;
   /** Pointed at where it stands, or no longer. */
   near?(on: boolean): void;
   /** Whether it is doing something by itself, so pictures go on. */
@@ -64,7 +66,7 @@ function film(name: string, wake: () => void): { map: Texture; play(on: boolean)
   return f;
 }
 /** A screen, dark until it is switched on: then it opens from its middle on its film; and a page that comes up over it from its foot, as far as that page is high. */
-function screens(name: string, w: number, h: number, px: number, high: number, r: number | [number, number, number, number], wake: () => void, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void): { o: Mesh; power(on: boolean): void; read(on: boolean): void; tap(): void; tick(dt: number): boolean } {
+function screens(name: string, w: number, h: number, px: number, high: number, r: number | [number, number, number, number], wake: () => void, paint: (c: CanvasRenderingContext2D, w: number, h: number) => void): { o: Mesh; power(on: boolean, still?: boolean): void; read(on: boolean): void; tap(): void; tick(dt: number): boolean } {
   const f = film(name, wake);
   const page = picture(px, Math.round((px * h * high) / w), paint);
   const up = { value: 0 };
@@ -92,13 +94,15 @@ totalEmissiveRadiance *= lit.rgb;`);
   m.customProgramCacheKey = () => `screen ${high}`;
   const o = put(plate(box(w, h, r), w, h, 24), m);
   o.castShadow = false;
-  let [on, want, t, wait] = [false, 0, 0, 0];
+  let [on, plays, want, t, wait] = [false, false, 0, 0, 0];
   return {
     o,
-    power(v) {
+    /** On or off; or on and not moving, while nobody is at it. */
+    power(v, still = false) {
+      const go = v && !still && !STILL();
+      if (go !== plays) f.play((plays = go));
       if (v === on) return;
       on = v;
-      f.play(v && !STILL());
       if (!v) want = wait = 0;
     },
     /** In front of the visitor: the film first, then what there is to read about it. */
@@ -324,7 +328,7 @@ export function buildThings(m: Look, wake: () => void, words: Words): Record<'co
     fuse(cart);
 
     // Off, 0, to on, 1. The cartridge first, then the dial, the light and the screen; off, the screen first.
-    let [near, held, at] = [false, false, 0];
+    let [near, held, rest, moves, at] = [false, false, false, false, 0];
     const soft = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
     const pose = (): void => {
       cart.position.z = H / 2 - 0.31 + 0.27 - 0.17 * soft(at / 0.5);
@@ -343,14 +347,16 @@ export function buildThings(m: Look, wake: () => void, words: Words): Record<'co
         set();
       },
       tap: s3.tap,
-      busy: () => near || held || at > 0,
+      rest(on) { if (on !== rest) { rest = on; set(); } },
+      busy: () => near || held || moves || at !== Number(rest),
       tick(dt) {
-        const on = near || held;
+        const on = near || held || rest;
         const was = at;
         at = STILL() ? Number(on) : Math.max(0, Math.min(1, at + (on ? dt / 0.62 : -dt / 0.5)));
         if (at !== was) pose();
-        s3.power(on && at > 0.8);
-        return s3.tick(dt) || at !== was;
+        s3.power(on && at > 0.8, !near && !held);
+        moves = s3.tick(dt) || at !== was;
+        return moves;
       },
     };
   };

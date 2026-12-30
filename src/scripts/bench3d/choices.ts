@@ -6,6 +6,7 @@ export const CHOICES = {
   pass: { name: 'About', of: { sling: 'Pass on a sling', plate: 'Nameplate' } },
   tools: { name: 'Tools', of: { list: 'List under the phone', chart: 'Pinout chart' } },
   folder: { name: 'Portfolio', of: { folder: 'Folder', set: 'Drawing set' } },
+  screens: { name: 'Screens', of: { dark: 'Dark until used', on: 'Always on' } },
 } as const;
 type All = typeof CHOICES;
 export type Choices = { [K in keyof All]: keyof All[K]['of'] };
