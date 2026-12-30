@@ -1,6 +1,6 @@
 // The macropad's bodies, to be had side by side (choices.ts): what the nine keys stand on, where, and what else is on it to
 // turn, roll and switch. Each fits on the ground THINGS.tools.size gives it.
-import { CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, Path, Shape } from 'three';
+import { CatmullRomCurve3, CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, Path, Shape, TubeGeometry, Vector3 } from 'three';
 import type { Cap, Coat } from './caps';
 import type { Choices } from './choices';
 import { KEYS, THINGS } from './layout.js';
@@ -251,4 +251,54 @@ function tall(): Pad {
 /** The strip left under the last row of keys. */
 const z3 = (at: readonly (readonly [number, number])[]): number => (Math.max(...at.map(([, z]) => z)) + 0.25 + W / 2) / 2;
 
-export const PADS: Readonly<Partial<Record<Choices['pad'], () => Pad>>> & { plate: () => Pad } = { plate: flat, tall };
+/** A caps' colour one sees the switch through. */
+const clear = (ground: string): Coat => ({ ground, ink: '--print-paper', solid: 0.5 });
+
+/** A chunky white one to carry about: a steel handle, two ridged knobs, a speaker, and clear coloured caps for what the site
+ * is built with. */
+function toy(): Pad {
+  const g = new Group();
+  const [p, h, mid, first] = [0.52, 1.94, 0.18, -0.265];
+  const at = Array.from({ length: 9 }, (_, i) => [first + (i % 3) * p, -0.43 + Math.floor(i / 3) * p] as [number, number]);
+  const white = stuff('--b3-white', 0.42);
+  const [orange, sky] = [stuff('--bead-orange', 0.4), stuff('--bead-sky', 0.4)];
+  const [left, low] = [-0.83, 0.985];
+  g.add(put(slab(box(W - 0.14, h - 0.14, 0.14), 0.05, 0.015), stuff('--b3-rubber', 0.9), 0, 0, mid));
+  g.add(put(slab(box(W - 0.2, h - 0.2, 0.14), 0.04, 0), black(), 0, 0.07, mid));
+  // Its speaker: small holes, set like a honeycomb.
+  for (let r = 0; r < 5; r++) for (let i = 0; i < 5 - (r % 2); i++) g.add(put(new CylinderGeometry(0.02, 0.02, 0.002, 16), black(), left + (i - 2 + (r % 2) / 2) * 0.075, TOP + 0.0005, 0.53 + r * 0.065));
+  const rim = holed(at2(0, mid, W, h, 0.2), [[first + p, -0.43 + p, p * 3 - 0.02, p * 3 - 0.02, 0.1]]);
+  g.add(put(slab(rim, TOP - 0.03, 0.03, 14), white, 0, 0.03));
+  // The handle: a bent rod that comes out of its far side and lies there.
+  const [far, reach] = [-0.79, W / 2 - 0.24];
+  const rod = new CatmullRomCurve3([[-reach, far + 0.08], [-reach, far - 0.08], [-reach + 0.02, far - 0.19], [-reach + 0.12, far - 0.27], [0, far - 0.27], [reach - 0.12, far - 0.27], [reach - 0.02, far - 0.19], [reach, far - 0.08], [reach, far + 0.08]].map(([x, z]) => new Vector3(x, 0.125, z)), false, 'centripetal');
+  g.add(put(new TubeGeometry(rod, 90, 0.045, 14), stuff('--b3-steel', 0.22, 0.95)));
+  for (const x of [-reach, reach]) g.add(put(new CylinderGeometry(0.075, 0.075, 0.05, 28).rotateX(Math.PI / 2), black(), x, 0.125, far - 0.01));
+  g.add(put(slab(box(0.78, 0.17, 0.085), 0.012, 0.005), orange, 0.72, TOP - 0.003, low));
+  g.add(put(slab(box(0.5, 0.17, 0.03), 0.01, 0.004), stuff('--b3-steel', 0.4, 0.8), -0.24, TOP - 0.003, low));
+  for (const x of [-0.45, -0.03]) screw(g, x, TOP + 0.006, low, 0.022);
+  ink(g, W, h, TOP + 0.0085, (c) => {
+    c.translate(0, -mid);
+    c.fillStyle = css('--b3-black');
+    next(c, -0.24, low, 0.045);
+    word(c, 'NAMES', 0.445, low, 0.042);
+    word(c, 'LOGOS', 1.0, low, 0.042);
+  }, mid);
+  ink(g, W, h, TOP, (c) => {
+    c.translate(0, -mid);
+    c.fillStyle = css('--b3-black');
+    word(c, 'BACK', left, -0.66, 0.046);
+    word(c, 'NEXT', left, 0.31, 0.046);
+    squares(c, RA, left, low, 0.017);
+  }, mid);
+  const dot = stuff('--b3-white', 0.5);
+  return {
+    body: g,
+    cap: { foot: 0.485, top: 0.4, h: 0.2, round: 0.11, hollow: -0.022 },
+    at,
+    coat: (i) => [clear('--bead-sky'), clear('--b3-wire-green'), clear('--bead-orange')][i] ?? { ground: '--b3-white', ink: '--b3-black' },
+    parts: [{ ...knob(left, -0.43, 0.17, sky, sky, dot), act: 'back' }, knob(left, 0.08, 0.17, stuff('--bead-yellow', 0.4), stuff('--bead-yellow', 0.4), black()), slide(g, 0.72, low, white, TOP + 0.009)],
+  };
+}
+
+export const PADS: Readonly<Record<Choices['pad'], () => Pad>> = { plate: flat, tall, toy };
