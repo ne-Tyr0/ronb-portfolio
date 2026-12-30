@@ -88,32 +88,67 @@ export function buildChart(all: readonly (readonly [string, readonly string[]])[
     const rows = Math.max(...sides.map((s) => s.length));
     const [top, foot, mid, half] = [410, 1640, w / 2, 92];
     const step = (foot - top) / rows;
-    c.beginPath();
-    c.roundRect(mid - half, top, half * 2, foot - top, 16);
-    c.fill();
-    c.fillStyle = css('--print-paper');
-    c.beginPath();
-    c.arc(mid, top, 30, 0, Math.PI);
-    c.fill();
-    c.beginPath();
-    c.arc(mid - half + 34, top + 38, 11, 0, 7);
-    c.fill();
+    // The board they are the pins of: its socket at the top, two buttons and a chip, the radio under its can.
+    const [paper, metal] = [css('--print-paper'), css('--b3-grey')];
+    const part = (x: number, y: number, wide: number, high: number, round: number, fill: string): void => {
+      c.fillStyle = fill;
+      c.beginPath();
+      c.roundRect(x, y, wide, high, round);
+      c.fill();
+    };
+    part(mid - 44, top - 34, 88, 70, 10, metal);
+    part(mid - half, top, half * 2, foot - top, 22, ink());
+    part(mid - 44, top, 88, 40, 8, metal);
+    for (const s of [-1, 1]) {
+      part(mid + s * 48 - 17, top + 66, 34, 34, 6, metal);
+      part(mid + s * 48 - 8, top + 75, 16, 16, 8, ink());
+    }
+    part(mid - 26, top + 150, 52, 52, 6, metal);
     c.save();
-    c.translate(mid, (top + foot) / 2);
+    c.translate(mid, (top + foot) / 2 - 60);
     c.rotate(-Math.PI / 2);
+    c.fillStyle = paper;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.letterSpacing = '14px';
-    c.font = sans(104, 700);
+    c.font = sans(96, 700);
     c.fillText('RON', 0, 6);
     c.restore();
+    part(mid - 62, foot - 330, 124, 200, 10, metal);
+    // The wire that talks, drawn on its end.
+    c.strokeStyle = metal;
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(mid - 58, foot - 112);
+    for (let n = 0; n < 6; n++) {
+      const x = mid - 58 + n * 23.2;
+      c.lineTo(x, n % 2 ? foot - 112 : foot - 40);
+      c.lineTo(x + 23.2 * (n < 5 ? 1 : 0), n % 2 ? foot - 112 : foot - 40);
+    }
+    c.stroke();
     sides.forEach((list, k) => {
       const s = k ? 1 : -1;
       for (let i = 0; i < rows; i++) {
         const y = top + step * (i + 0.5);
-        c.fillStyle = css('--b3-grey');
-        c.fillRect(s > 0 ? mid + half : mid - half - 40, y - 17, 40, 34);
         const p = list[i];
+        // A pad on the board's edge, and a line from it to its name.
+        const pad = mid + s * (half - 18);
+        if (p) {
+          c.strokeStyle = css(p.look[1]);
+          c.lineWidth = 7;
+          c.beginPath();
+          c.moveTo(pad, y);
+          c.lineTo(mid + s * (half + 60), y);
+          c.stroke();
+        }
+        c.fillStyle = css('--b3-pin');
+        c.beginPath();
+        c.arc(pad, y, 13, 0, 7);
+        c.fill();
+        c.fillStyle = ink();
+        c.beginPath();
+        c.arc(pad, y, 5, 0, 7);
+        c.fill();
         if (!p) continue;
         const [a, b] = s > 0 ? [mid + half + 58, w - 40] : [40, mid - half - 58];
         c.strokeStyle = c.fillStyle = css(p.look[1]);
