@@ -43,14 +43,16 @@ const all = [
 const paper = (kind: string) => { const c = cards.find((x) => x.kind === kind)!; return { name: c.name, line: c.line, facts: c.facts ?? [] }; };
 const about = cards.find((c) => c.kind === 'card')!.line;
 const value = (label: string) => sheet.find((s) => s.label === label)!.value;
+/** Where Ron is, by name: the last part of each address. */
+const LINKS = channels.filter((c) => c.href).map((c) => [c.name, c.href!.replace(/\/$/, '').split('/').pop()!] as [string, string]);
 const portfolio = {
   role: 'BUILDER',
   line: about,
-  facts: [['Education', value('Education')], ['Mission', value('Long mission')], ['Résumé', '[PLACEHOLDER]'], ['Links', '[PLACEHOLDER]']] as [string, string][],
+  facts: [['Education', value('Education')], ['Mission', value('Long mission')], ...LINKS] as [string, string][],
   projects: [{ name: 'Abante Minds', line: by('abante-minds').line, facts: facts('abante-minds') }, paper('console')],
   skills: ['Python', 'HTML and CSS', 'C++', 'Java'],
   how: 'Still learning all of them. Projects are built with Claude Code.',
-  learning: [['NOW', value('Learning').split(', ').map((s) => s[0]!.toUpperCase() + s.slice(1))], ['SCHOOL', [value('Education')]], ['AWARDS', ['[PLACEHOLDER]']], ['CERTIFICATES', ['[PLACEHOLDER]']]] as [string, string[]][],
+  learning: [['NOW', value('Learning').split(', ').map((s) => s[0]!.toUpperCase() + s.slice(1))], ['SCHOOL', [value('Education')]]] as [string, string[]][],
 };
 /** The projects in words, the phone's notes, the list under it. */
 const sites = missions.map((m) => ({
