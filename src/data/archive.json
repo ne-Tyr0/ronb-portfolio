@@ -23,7 +23,15 @@
    "THIRD, I made a new drafted web portfolio, its 3d and it looks cool."
   ],
   "day": "29 Dec 2026",
-  "href": "https://ron-archive.vercel.app/p/aaef131d3063"
+  "href": "https://ron-archive.vercel.app/p/aaef131d3063",
+  "pics": [
+   {
+    "alt": "really cool stuff",
+    "file": "8c5013768ca3e15b7a280647.webp",
+    "w": 952,
+    "h": 691
+   }
+  ]
  },
  {
   "id": "9c27ab1f3072",
@@ -46,7 +54,21 @@
    "We have an answer"
   ],
   "day": "26 Dec 2026",
-  "href": "https://ron-archive.vercel.app/p/103b9e23c7d7"
+  "href": "https://ron-archive.vercel.app/p/103b9e23c7d7",
+  "pics": [
+   {
+    "alt": "",
+    "file": "7c2e0d9ec533ea781b3b634f.webp",
+    "w": 891,
+    "h": 97
+   },
+   {
+    "alt": "",
+    "file": "c73409d02cf80df283558181.webp",
+    "w": 907,
+    "h": 140
+   }
+  ]
  },
  {
   "id": "a56552597422",
@@ -71,6 +93,28 @@
   ],
   "day": "25 Dec 2026",
   "href": "https://ron-archive.vercel.app/p/a7418fc2367f"
+ },
+ {
+  "id": "55d4c0123a83",
+  "kind": "yap",
+  "by": "Ron",
+  "title": "",
+  "text": [
+   "Nerry Khristnas Eberyone !! a few of ny keys are broken Please forgib the gibberish",
+   "TRY OUT NOBE-ON NETER !! KHRISTNAS EDITION",
+   "https://ne-tyr0.github.io/ronsole/play/move-on-meter/"
+  ],
+  "day": "25 Dec 2026",
+  "href": "https://ron-archive.vercel.app/p/55d4c0123a83",
+  "pics": [
+   {
+    "alt": "",
+    "file": "d818b329a2354e51b494992f.webp",
+    "w": 901,
+    "h": 1100,
+    "cut": true
+   }
+  ]
  },
  {
   "id": "134b369ac5fb",
