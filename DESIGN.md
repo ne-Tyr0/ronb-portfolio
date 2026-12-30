@@ -27,14 +27,18 @@ what was decided and why, what was checked, what is open. Change this file only 
 
 ## The bench draft (/drafts/bench/, live but not linked)
 - The whole site as one real place: endless dark felt in warm window light, a blue cloth mat, no table. Low and close at first, then free to look round.
-- Two robots: a white six-axis arm that reaches and aims with all its joints and brings the Ronsole, and Cael, who keeps the 3x3 cube.
+- No robots for now: the arm and Cael are put away for later, as they could be read as things the owner has built. Things lie close together on the mat; Ronsole comes up by itself and the 3x3 turns itself.
+- The owner's first ESP32 project: a board wired to a 0.96 inch screen with the visitor's own time, plugged into the laptop, beside its closed box.
+- The mat is a drawing: a ruler in real centimetres, captions, and the planets where they stand on the day, round the drink.
+- **Compare**, a panel on the draft for the owner to pick with (`choices.ts`): idea, drink, about, tools, portfolio, screens. It goes when they have picked.
+- Everything that can be the owner's own has a template and its present placeholder in design/templates (`node scripts/templates.mjs`).
 - Laptop (Work), folder, phone (contacts) and pass open by themselves. Two bead jars rattle. Real sizes; a unit is 5 cm.
 - The laptop and phone are the owner's own, as they are today, wear and all: a Vivobook 16 (X1605VA) with its stickers, an iPhone 13 mini in Midnight under a cracked protector. The Ronsole is a machine of our own, dark until it is pointed at or held.
 - The laptop's screen is page, not picture, pinned to the glass: Ronsole live, ORBIT playable (`orbit.ts`, the owner's Python line for line), Abante Minds under tape until its PC version is ready. On a phone each opens over the whole page.
 - The owner's blog, Ron Archive: live on the laptop (only under the live address), and as a worn journal with its newest posts and their pictures (`journal.ts`). A picture is sized to fit its page; touching one leans in to it.
 - three.js draws; the motion is Rust. Nothing may go through anything else, and a held thing is visibly gripped.
 - Opens drawn, then real: the ink drawing is a picture that is there at once, drawn on while the bench is being built; then the light spreads out of it for about 3 s while nothing stirs. After anything there or the camera moves: `node scripts/ink-stills.mjs` between two builds.
-- Nothing on it may hint at work or ties the owner does not have; the robots are labelled as 3D models.
+- Nothing on it may hint at work or ties the owner does not have.
 - Taken off, and how to bring it back: design/put-away/README.md.
 
 ## What the owner has turned down

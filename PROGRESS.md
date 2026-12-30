@@ -4,17 +4,19 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 [design/progress-log.md](design/progress-log.md), which holds everything before 2026-12-29. Do not read that file whole.
 
 ## Now
-- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/. New on it: the owner's blog, Ron Archive, as a worn journal with the blog's pictures in it (the owner's pick of four; the others are in design/put-away) and as the real site on the laptop.
-- Also waiting for their verdict there: their own laptop with a screen that works, the new Ronsole and the iPhone 13 mini.
+- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/, without the robots, closer together, with the ESP32 clock and a Compare panel.
+- **Waiting for the owner's pictures.** design/templates has one template for each of 37 things, sheets for their handwriting, the words, and what is on each thing now. Nothing loads by itself: when one comes (in `design/templates/filled/` under its number, or pasted in the chat), flatten a photographed sheet by its four black corners, take the light blue out, put it in src/assets/bench, draw it where the table's last column says, look at it, and commit each by itself. The handwriting becomes a font file.
+- Six drawn ideas for the tools in design/tools-ideas: the owner has not picked. Suggested: keys that the clock's screen answers.
+- Paused on the owner's "Not yet": the council's larger headline (`.lede h1` clamp(1.25rem, min(2.7vw, 4.3vh), 3rem); on an upright phone clamp(1.0625rem, min(6.2vw, 2.9vh), 2.25rem) and `.lede` inset-inline var(--margin)). Good at 1280x800, 390x844, 360x640, 768x1024; the other sizes are not checked.
 - The live site itself is unchanged since a1bbe82 (2026-12-25), and the owner is content with it.
 
 ## Next
-1. The council's list for the bench (design/log.md "Bench: the council, and only what is the owner's"): the name in the headline, the work before the robots, the placeholders and the colour switch gone.
+1. What the owner picks in Compare, then the panel goes. The council's pick: Both, with the drawing set, the nameplate, the pinout and no coaster.
 2. The rest of the site on the bench: the bar, the blast door, Kill, the message form, the letters' secret, the logbook, and what a browser without WebGL gets.
 
 ## Open, for the owner
 - Which robots they plan to build, for a line marked as planned.
-- Cael's colour: eight on a switch on the draft.
+- Screens on the bench: dark until used, or always on. What ORBITALIS is. Whether "space science" in the headline has a project behind it, or the headline changes.
 - The phone's wallpaper is a placeholder until the owner makes theirs: replace `wall-back.webp` and `wall-front.webp` in src/assets/bench (scripts/wallpaper.mjs).
 - The tape over Abante Minds on the laptop comes off when its PC version is ready. A picture of the real crack in the phone's protector would let it be drawn as it is.
 - Where Kill and the logbook go on the bench.

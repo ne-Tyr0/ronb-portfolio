@@ -2518,3 +2518,17 @@ Asked which of the four fits best, with the blog's pictures in mind, the owner t
 - **Touching a picture leans in to it**; another touch or Escape goes back to the page, and only then does a touch turn it. On a phone a wide picture already fills the width, so it gains little there.
 - **The stamp comes down on the page where a post begins.** On the tall layout, where a post's later pages are leaves of their own, those only have the small mark.
 - **The other three are put away** (design/put-away/README.md). The view is as near again as before them, the arm and Cael stand where they did on the tall layout, and the journal moved in between them on the wide one.
+
+## Bench: the robots off, the clock on, and Compare (2026-12-30)
+
+The owner liked Cael and the arm "but it can be misleading": put away for later (design/put-away/README.md), and what is left moved closer together, as the site they admire does but not as a copy of it.
+- **The ESP32 clock is theirs**, their first project, after their photographs: "Clock and closed box", "Visitors own time". The photographs are never committed.
+- **"I want to see all 3 to compare"**: three ideas for the look (switched on, drawn, both) and drafts of other things for the drink, pass, tools and folder, on a panel, kept in the address (`choices.ts`). The panel first let every click through: controls are tested by real clicks since.
+- **The council of five** then asked for a board on the pinout, a fuller drawing set, a clock plugged in properly, and a larger headline. All but the headline are in; that waits for the owner.
+
+## Bench: templates for the owner's own (2026-12-30)
+
+Owner: "give me sizes or templates of everything I can customize, so that when I paste it here it can be registered as what to use instead of a placeholder", then "include their current placeholders for reference". They will work in Canva or Figma, in a drawing app and by hand; want their handwriting as a font; the ID picture is a drawing or avatar; and both versions of each thing.
+- **The size of each is read off the code**, a few times larger, and the script checks each against its size on the desk.
+- **Light blue is the guide**, as it can be taken out of a photograph; four black corners straighten one.
+- **Six ideas for the tools** are drawings only (design/tools-ideas). Which project uses what is from src/data/missions.ts.
