@@ -7,7 +7,7 @@
 // Pushing needs the owner's yes, each time. Words that must never be in this public repository are listed, one a line, in
 // private-words in the shared .git folder, where git cannot commit them; without that list nothing is shipped.
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { freemem, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -96,12 +96,6 @@ if (ahead.some((f) => /^engine\/|bench3d|^scripts\/(engine|cael|beads|phase)-che
     run('phasing, tall', 'node scripts/phase-check.mjs -t'),
   );
 await all(run('build', 'npm run build'));
-if (push) {
-  // In two halves beside one another, where there is memory for two browsers.
-  if (freemem() > 2.5e9) await all(run('audit, first half', 'npm run audit', { AUDIT_ONLY: 'home,work' }), run('audit, second half', 'npm run audit', { AUDIT_ONLY: 'lab,about,specimen,404' }));
-  else await all(run('audit', 'npm run audit'));
-  await all(run('speed', 'npm run perf', { CI: 'true' }));
-}
 if (dry) process.exit(0);
 
 // ---- The commit.
@@ -112,6 +106,19 @@ if (changed.length) {
 const sha = git('rev-parse', 'HEAD');
 console.log(`ok    ${changed.length ? 'committed' : 'already committed'} ${git('log', '-1', '--format=%h %s')}`);
 if (!push) process.exit(0);
+
+// ---- The slow checks, on a copy of what was just built: the next change can be worked on meanwhile. A commit that fails
+// them is not pushed; the fix goes on top of it.
+const copy = join(LOGS, `dist-${sha.slice(0, 7)}`);
+rmSync(copy, { recursive: true, force: true });
+cpSync('dist', copy, { recursive: true });
+process.on('exit', () => rmSync(copy, { recursive: true, force: true }));
+console.log('      from here on the files may be changed again');
+const built = { AUDIT_DIST: copy, PERF_DIST: copy };
+// In two halves beside one another, where there is memory for two browsers.
+if (freemem() > 2.5e9) await all(run('audit, first half', 'npm run audit', { ...built, AUDIT_ONLY: 'home,work' }), run('audit, second half', 'npm run audit', { ...built, AUDIT_ONLY: 'lab,about,specimen,404' }));
+else await all(run('audit', 'npm run audit', built));
+await all(run('speed', 'npm run perf', { ...built, CI: 'true' }));
 
 // ---- The push, the deploy, the live pages.
 if (goal) {
@@ -145,6 +152,14 @@ for (let i = 0; i < 100 && !end; i += 1) {
   const [status, result] = id ? quiet(() => gh('run', 'view', id, '--json', 'status,conclusion', '-q', '.status+" "+.conclusion')).split(' ') : [];
   if (status === 'completed') end = result;
   else await wait(10_000);
+}
+// GitHub keeps only the newest of the pushes that wait their turn: this one goes live with the one after it.
+if (end === 'cancelled') {
+  git('fetch', '-q', 'origin');
+  if (git('rev-parse', 'origin/main') !== sha) {
+    console.log(`DONE  ${sha.slice(0, 7)} is on main; a later push takes it live`);
+    process.exit(0);
+  }
 }
 if (end !== 'success') stop(`pushed, but the deploy says "${end || 'nothing yet'}": gh run view ${id} --log-failed`);
 console.log('ok    deployed');

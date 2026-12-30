@@ -5,25 +5,41 @@
 import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { serve, channel } from './serve.mjs';
 
 const axeSource = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const SETTLE_MS = 2600; // the logo intro plays on a first visit; audit the page it leaves behind
-const pages = [
+const every = [
   { name: 'home', path: '' },
   { name: 'work', path: '#work' },
   { name: 'lab', path: '#lab' },
   { name: 'about', path: '#about' },
   { name: 'specimen', path: 'specimen/' },
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
-]
+];
+const pages = every
   .filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)))
   // AUDIT_ONLY=work,about: these pages only; the keyboard pass goes with home.
   .filter((p) => !process.env.AUDIT_ONLY || process.env.AUDIT_ONLY.split(',').includes(p.name));
 
-const site = await serve({ base: process.env.BASE ?? '/' });
+// A page left out of every part would pass unseen.
+const shared = (await readFile(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8')).match(/^\s+pages: \[(.+)\]/m)?.[1].match(/[\w-]+/g) ?? [];
+const missed = every.filter((p) => !shared.includes(p.name));
+if (missed.length) {
+  console.log(`Not in any of the audit's parts in ci.yml: ${missed.map((p) => p.name).join(', ')}`);
+  process.exit(1);
+}
+const unknown = (process.env.AUDIT_ONLY ?? '').split(',').filter((n) => n && !pages.some((p) => p.name === n));
+if (unknown.length) {
+  console.log(`No such page to audit: ${unknown.join(', ')}`);
+  process.exit(1);
+}
+
+// AUDIT_DIST=<folder>: another build than dist/.
+const site = await serve({ base: process.env.BASE ?? '/', ...(process.env.AUDIT_DIST ? { dir: resolve(process.env.AUDIT_DIST) + '/' } : {}) });
 const browser = await chromium.launch({ channel });
 let problems = 0;
 const fail = (msg) => {

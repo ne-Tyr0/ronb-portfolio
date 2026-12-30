@@ -35,12 +35,33 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: npm run contrast
-      - run: npm run audit
       - run: npm run perf
+
+  # The audit is by far the longest check, so its pages are shared out over machines that run side by side. Every page in
+  # scripts/audit.mjs must be named in one of them (it looks, and fails if not); the keyboard pass goes with home.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        pages: ['home', 'work', 'about', 'lab,specimen,404']
+    env:
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run audit
+        env:
+          AUDIT_ONLY: ${{ matrix.pages }}
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: check
+    needs: [check, audit]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
