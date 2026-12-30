@@ -2510,3 +2510,11 @@ The owner wanted their blog, Ron Archive, in the site: things that can stand for
 - **The words** are a copy, `src/data/archive.json`, fetched from the blog's public feed by `npm run archive`. It leaves out paragraphs that name what this repository may not.
 - **Three sizes of type** each: wide, tall, and `low` for a phone on its side, where the thing is held nearer. On the smallest of those the line at the top says only the name, and the one beside the buttons is left out: both lay over something.
 - **On the laptop** the blog is the live one in a frame. The blog's own server allows that for this site's address only, and for its public pages only: its studio and sign-in still refuse every frame. So on localhost it does not show; `LIVE=1 node scripts/bench-look.mjs ...` looks at the build under the live address. Its link to the portfolio would put this site in its own laptop, so that link lays the laptop back.
+
+## Bench: the journal is picked (2026-12-30)
+
+Asked which of the four fits best, with the blog's pictures in mind, the owner took the journal: "yes, the journal but technically you can readjust the photo size to fit". Then: "put the other three objects away".
+- **Pictures are stuck in like things in a journal**, each on a page after its post's words: sized to fit the page whole, never cropped. They come with the posts (`npm run archive`).
+- **Touching a picture leans in to it**; another touch or Escape goes back to the page, and only then does a touch turn it. On a phone a wide picture already fills the width, so it gains little there.
+- **The stamp comes down on the page where a post begins.** On the tall layout, where a post's later pages are leaves of their own, those only have the small mark.
+- **The other three are put away** (design/put-away/README.md). The view is as near again as before them, the arm and Cael stand where they did on the tall layout, and the journal moved in between them on the wide one.
