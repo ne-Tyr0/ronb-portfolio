@@ -636,8 +636,17 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       padding-inline: var(--space-3);
     }
   }
-  /* A small one: the buttons take the whole row, and the line at the top has the name. */
+  /* A small one: the buttons take the whole row, and the line at the top has the name. The words keep clear of the robots. */
   @media (height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25) {
+    .lede {
+      max-inline-size: 8.25rem;
+    }
+    .lede h1 {
+      font-size: 0.8125rem;
+    }
+    .by-hand {
+      max-inline-size: 8.5rem;
+    }
     .hint {
       display: none;
     }
