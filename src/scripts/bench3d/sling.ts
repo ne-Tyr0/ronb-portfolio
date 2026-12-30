@@ -51,7 +51,7 @@ export function sling(m: Look): Sling3 {
     c.fillStyle = css('--b3-paint');
     c.font = mono(34, 700);
     c.textAlign = 'center';
-    for (const x of [w * 0.25, w * 0.75]) c.fillText('[YOUR SLING]', x, 44);
+    for (const x of [w * 0.25, w * 0.75]) c.fillText('RON ARANETA', x, 44);
   }), 1);
   // Fine cords side by side, each over and under the next.
   const weave = tiled(relief(64, 64, (c, w, h) => {
