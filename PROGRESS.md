@@ -5,13 +5,13 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 
 ## Now
 - The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/, without the robots, closer together, with the ESP32 clock and a Compare panel.
-- **Waiting for the owner's pictures.** design/templates has one template for each of 37 things, sheets for their handwriting, the words, and what is on each thing now. Nothing loads by itself: when one comes (in `design/templates/filled/` under its number, or pasted in the chat), flatten a photographed sheet by its four black corners, take the light blue out, put it in src/assets/bench, draw it where the table's last column says, look at it, and commit each by itself. The handwriting becomes a font file.
-- The tools: of six drawn ideas the owner prefers "either keys or tool roll". Both are built, in Compare's Tools row (`?tools=keys`, `?tools=roll`); the owner picks one after using them, then the other three go.
+- **Waiting for the owner's pictures.** design/templates has one template for each of 36 things, sheets for their handwriting, the words, and what is on each thing now. Nothing loads by itself: when one comes (in `design/templates/filled/` under its number, or pasted in the chat), flatten a photographed sheet by its four black corners, take the light blue out, put it in src/assets/bench, draw it where the table's last column says, look at it, and commit each by itself. The handwriting becomes a font file.
+- The tools are nine keys (owner: "Keys", 2026-12-31). The list, the pinout chart and the tool roll are put away in design/put-away/tools.
 - Paused on the owner's "Not yet": the council's larger headline (`.lede h1` clamp(1.25rem, min(2.7vw, 4.3vh), 3rem); on an upright phone clamp(1.0625rem, min(6.2vw, 2.9vh), 2.25rem) and `.lede` inset-inline var(--margin)). Good at 1280x800, 390x844, 360x640, 768x1024; the other sizes are not checked.
 - The live site itself is unchanged since a1bbe82 (2026-12-25), and the owner is content with it.
 
 ## Next
-1. What the owner picks in Compare, then the panel goes. The council's pick: Both, with the drawing set, the nameplate, the pinout and no coaster.
+1. What the owner picks in Compare, then the panel goes. The council's pick: Both, with the drawing set, the nameplate and no coaster.
 2. The rest of the site on the bench: the bar, the blast door, Kill, the message form, the letters' secret, the logbook, and what a browser without WebGL gets.
 
 ## Open, for the owner

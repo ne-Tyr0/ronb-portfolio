@@ -30,7 +30,8 @@ what was decided and why, what was checked, what is open. Change this file only 
 - No robots for now: the arm and Cael are put away for later, as they could be read as things the owner has built. Things lie close together on the mat; Ronsole comes up by itself and the 3x3 turns itself.
 - The owner's first ESP32 project: a board wired to a 0.96 inch screen with the visitor's own time, plugged into the laptop, beside its closed box.
 - The mat is a drawing: a ruler in real centimetres, captions, and the planets where they stand on the day, round the drink.
-- **Compare**, a panel on the draft for the owner to pick with (`choices.ts`): idea, drink, about, tools, portfolio, screens. It goes when they have picked. For the tools, Keys (`keys.ts`) and Tool roll (`roll.ts`) are touched one by one and the clock's screen says what each made; `node scripts/phase-check.mjs keys` (or `roll`) tests those layouts.
+- **The tools** are nine keys on a tray (`keys.ts`), picked by the owner. Held up beside the clock, a pressed key clicks down and the clock's screen says what was made with it; what Ron learns next is a switch without a cap.
+- **Compare**, a panel on the draft for the owner to pick with (`choices.ts`): idea, drink, about, portfolio, screens. It goes when they have picked.
 - Everything that can be the owner's own has a template and its present placeholder in design/templates (`node scripts/templates.mjs`).
 - Laptop (Work), folder, phone (contacts) and pass open by themselves. Two bead jars rattle. Real sizes; a unit is 5 cm.
 - The laptop and phone are the owner's own, as they are today, wear and all: a Vivobook 16 (X1605VA) with its stickers, an iPhone 13 mini in Midnight under a cracked protector. The Ronsole is a machine of our own, dark until it is pointed at or held.

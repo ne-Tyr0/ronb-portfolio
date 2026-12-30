@@ -2539,3 +2539,6 @@ Owner, of the six drawn ideas: "I prefer either keys or tool roll". Both are bui
 - **Keys**: nine moulded caps in a tray. One pressed stays down and the clock's screen says what was made with it. Held up beside the clock, not in the middle, as the answer was out of sight at first. Pygame is a switch with no cap.
 - **Tool roll**: the canvas is really wound (`coil` in moves.js: it keeps its length), so it unwinds rather than swapping one shape for another. Straps first, then the canvas; shut the other way round. On a phone it hangs upright, so the names read across. Pygame's pocket is empty, its name only stitched.
 - **What each made** is from the owner's own projects. Java has none, so it says "Still learning".
+
+Owner picked: "Keys" (2026-12-31). The other three are put away (design/put-away/README.md). With no list under it the phone
+lies by itself on both layouts, so nothing steps aside for anything any more. The key has a template (13).
