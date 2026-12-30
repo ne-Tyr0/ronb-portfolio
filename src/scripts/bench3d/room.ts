@@ -365,7 +365,6 @@ export function lay(which: Which): Group {
   sewn.castShadow = false;
   g.add(sheet, sewn);
   const l = LAYOUTS[which];
-  for (const p of l.places) if (p.lean) g.add(dock(p));
-  g.add(contacts([[l.base[0]!, l.base[2]!, 2.1], [l.cael.x, l.cael.z, 1.85]].map(([x, z, r]) => ({ x: x!, y: 0.006, z: z!, turn: 0, w: r! * 1.42, h: r! * 1.42 })), 0.8).o);
+  for (const p of l.stay) if (p.lean) g.add(dock(p));
   return g;
 }

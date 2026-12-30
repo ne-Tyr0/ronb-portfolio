@@ -1,4 +1,4 @@
-// Sculpts the two robots (engine/models, in Rust) into one packed file of meshes, src/scripts/bench3d/robots.bin. Needs Rust
+// Sculpts the two robots (engine/models, in Rust) into one packed file of meshes, design/put-away/robots/robots.bin. Needs Rust
 // with the wasm32-unknown-unknown target; the file is committed, so nothing else does.
 //   npm run models                every part
 //   npm run models -- upper jaw   only parts whose names hold these words; the rest are kept from the last time
@@ -60,7 +60,7 @@ if (!isMainThread) {
     return [head, b];
   });
   const packed = gzipSync(Buffer.concat(out), { level: 9 });
-  writeFileSync(join(root, 'src/scripts/bench3d/robots.bin'), packed);
+  writeFileSync(join(root, 'design/put-away/robots/robots.bin'), packed);
   const sum = (k) => names.reduce((s, n) => s + readFileSync(file(n)).readUInt32LE(k), 0);
   console.log(`robots.bin ${(packed.length / 1024).toFixed(0)} KB, ${names.length} parts, ${sum(0)} points, ${sum(4)} triangles`);
 }

@@ -1,4 +1,4 @@
-// The bench: where the arm stands and where each thing lies, on a wide screen and on an upright phone. Plain JavaScript,
+// The bench: where each thing lies, on a wide screen and on an upright phone. Plain JavaScript,
 // so the engine's own check (scripts/engine-check.mjs) reads the same numbers. A unit is 5 cm: the cube is 5.7 cm, the
 // phone (an iPhone 13 mini) 6.42 by 13.15, the pass 7.8 by 11.5, the mat 80 by 46. The bench is level at
 // y 0; x goes right, z comes towards you. A flat thing lies face up (its y), its top away from you (its -z).
@@ -17,41 +17,15 @@ export const mul = (a, b) => {
 /** Lying or standing, turned this many degrees to the left. @param {number} deg */
 export const turned = (deg) => about([0, 1, 0], rad(deg));
 
-/** The arm's bones: the shoulder's height and how far before the base it stands, the upper arm, how far the forearm runs over
- * the elbow, the forearm, and from the wrist to between the fingers' pads. */
-export const ARM = { h: 2.5, a: 0.75, l1: 4.9, e: 0.6, l2: 4.35, d: 2.3 };
-/** Its fingers: where the first bone turns (along the claw, out from its middle), that bone, then on to the pad's middle and
- * in to its face. The second bone stays level with the claw, so the pads close flat. */
-export const HAND = { x: 1.12, y: 0.5, l: 1, tip: 0.36, pad: 0.16 };
-/** How far a finger's first bone leans out for the pads to stand this far from the middle. @param {number} half */
-export const lean = (half) => Math.asin(Math.max(-0.9, Math.min(0.97, (half - HAND.y + HAND.pad) / HAND.l)));
-/** The pads' own middle is not always the claw's: the wider they stand, the shorter the hand. @param {number} half */
-const short = (half) => ARM.d - (HAND.x + HAND.l * Math.cos(lean(half)) + HAND.tip);
-
-// The hand on a thing with a face: over its far end, along it, dipping a little to it, so held up it hangs from the hand with
-// nothing across it. x is the way the hand points, y the way its fingers open.
-/** @param {number} z how far down the thing it holds @param {number} y @param {number} dip */
-const flat = (z, y, dip) => ({ p: [0, y, z], q: mul(about([0, 1, 0], rad(-90)), about([0, 0, 1], rad(-dip))) });
-/** The fingers open level: the hand's own roll is a quarter turn, as y is up out of facing(). @param {{p:number[],q:number[]}} g */
-const level = (g) => ({ p: g.p, q: mul(g.q, about([1, 0, 0], rad(-90))) });
-/** The pads' middle on that spot, whatever the hand's opening. @param {{p:number[],q:number[]}} g @param {number} half */
-const pads = (g, half) => {
-  const { p, q } = level(g);
-  const [x, y, z, w] = /** @type {[number, number, number, number]} */ (q);
-  const s = short(half);
-  const way = [1 - 2 * (y * y + z * z), 2 * (x * y + w * z), 2 * (x * z - w * y)];
-  return { p: p.map((v, i) => v + (way[i] ?? 0) * s), q };
-};
-/** Each thing: its size (across, thick or tall, down), and, if the arm carries it, how it is gripped, half its width there. */
-/** @type {Record<Kind, { size: number[], grip?: {p:number[],q:number[]}, half: number }>} */
+/** Each thing: its size (across, thick or tall, down). @type {Record<Kind, { size: number[] }>} */
 export const THINGS = {
-  console: { size: [2.1, 0.46, 2.68], grip: pads(flat(-0.98, 0.23, 10), 1.05), half: 1.05 },
-  phone: { size: [1.284, 0.153, 2.63], half: 0 },
-  card: { size: [1.55, 0.1, 2.3], half: 0 },
-  folder: { size: [5.6, 0.24, 3.7], half: 0 },
+  console: { size: [2.1, 0.46, 2.68] },
+  phone: { size: [1.284, 0.153, 2.63] },
+  card: { size: [1.55, 0.1, 2.3] },
+  folder: { size: [5.6, 0.24, 3.7] },
   // An ASUS Vivobook 16 (X1605VA), shut: 35.87 by 24.95 cm and 1.99 high, on its clip-on stands folded flat.
-  laptop: { size: [7.17, 0.44, 4.99], half: 0 },
-  tools: { size: [1.95, 0.014, 3.9], half: 0 },
+  laptop: { size: [7.17, 0.44, 4.99] },
+  tools: { size: [1.95, 0.014, 3.9] },
 };
 /** What only lies about (desk.ts, jars.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5
  * across; a jar 3.9 cm across and 6 high.
@@ -70,6 +44,8 @@ export const JARS = [
 export const PENCIL = { wide: [-2.42, 6.1, 1.68], tall: [-4.5, 12.4, 1.5], long: 3.5, thick: 0.148 };
 /** How far over the pass' top its hook is. */
 export const HOOK = 0.3;
+/** Half the 3x3. */
+export const CUBE = 0.57;
 /** The foot of a dock: a thing leaning in one stands this far off the ground, its near edge in a lip this deep. */
 export const DOCK = { up: 0.12, lip: 0.2 };
 
@@ -116,20 +92,13 @@ export function laid(p) {
   const half = (THINGS[p.kind].size[2] ?? 0) / 2;
   return { p: [p.x, under(p.x, p.z) + (p.up ?? 0) + (a ? half * Math.sin(rad(a)) + DOCK.up : 0), p.z], q: a ? mul(turned(p.turn), about([1, 0, 0], rad(a))) : turned(p.turn) };
 }
-/** wide and tall: the arm's foot and where it may point (its turn in radians, how far out), Cael's place and turn, how near
- * the free arm may come to Cael; the things the arm carries, those that stay (read where they lie); where a thing is held up. */
+/** wide and tall: each thing where it lies; where one is held up; the 3x3 (puzzles.ts), its middle and its turn. */
 export const LAYOUTS = {
   wide: {
-    base: [-5.2, 0, -3.4],
-    room: [-2.1, 0.45, 8.8],
-    cael: { x: 5.2, z: -3.2, turn: -24 },
-    shy: 3.2,
-    /** @type {Place[]} */
-    places: [
-      { kind: 'console', x: -6.75, z: 1.2, turn: 16, lean: 40 },
-    ],
+    cube: { x: 5.3, z: -2.3, turn: 24 },
     /** @type {Place[]} */
     stay: [
+      { kind: 'console', x: -6.75, z: 1.2, turn: 16, lean: 40 },
       { kind: 'laptop', x: -1.4, z: 1.35, turn: -5 },
       // Over the lid's one corner with nothing on it.
       { kind: 'folder', x: 4.3, z: 4.95, turn: -6, on: 'laptop' },
@@ -157,16 +126,10 @@ export const LAYOUTS = {
     ],
   },
   tall: {
-    base: [-2.9, 0, -4.9],
-    room: [-2.0, -0.35, 8.4],
-    cael: { x: 2.7, z: -5.1, turn: -17 },
-    shy: 3.0,
-    /** @type {Place[]} */
-    places: [
-      { kind: 'console', x: -3.35, z: 0, turn: 10, lean: 40 },
-    ],
+    cube: { x: 1.9, z: -3.3, turn: 20 },
     /** @type {Place[]} */
     stay: [
+      { kind: 'console', x: -3.35, z: 0, turn: 10, lean: 40 },
       { kind: 'laptop', x: -1.4, z: 4.3, turn: -4 },
       { kind: 'folder', x: 1.9, z: 7.6, turn: 4, on: 'laptop' },
       { kind: 'card', x: 3.5, z: 0.6, turn: -6 },
@@ -201,7 +164,7 @@ export function packSling(which) {
   const [w, , h] = /** @type {[number, number, number]} */ (THINGS.card.size);
   const a = rad(at.turn);
   const way = l.sling.flatMap(([x = 0, z = 0]) => [at.x + x * Math.cos(a) + z * Math.sin(a), at.z - x * Math.sin(a) + z * Math.cos(a)]);
-  const posts = [[l.base[0] ?? 0, 2.05, l.base[2] ?? 0], ...l.places.map((p) => [p.x, (THINGS[p.kind].size[0] ?? 0) * (p.lean ? 0.62 : 0.6) + 0.1, p.z]), ...l.loose.map((p) => [p.x, p.kind === 'jar' ? 0.5 : 1.15, p.z])];
+  const posts = [...l.stay.filter((p) => p.lean).map((p) => [p.x, (THINGS[p.kind].size[0] ?? 0) * 0.62 + 0.1, p.z]), ...l.loose.map((p) => [p.x, p.kind === 'jar' ? 0.5 : 1.15, p.z])];
   return [...r.p, ...r.q, w, h, HOOK, CLOTH + 0.02, l.sling.length, ...way, posts.length, ...posts.flat()];
 }
 /** Where the hand that swings the pass may be, near where it is asked to: the card hangs from it, so the nearer the folder,
@@ -221,18 +184,3 @@ export const LOOK = 24;
 /** A thing held up to the visitor: square to the eye.
  * @param {{x:number,y:number,z:number}} at @returns {{p:number[],q:number[]}} */
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
-/** What the engine is told, in its order (engine/src/lib.rs, setup). @param {'wide'|'tall'} which @returns {number[]} */
-export function pack(which) {
-  lay(which);
-  const l = LAYOUTS[which];
-  const out = [...l.base, ARM.h, ARM.a, ARM.l1, ARM.e, ARM.l2, ARM.d, ...l.room, l.cael.x, l.shy, l.cael.z, l.places.length];
-  for (const p of l.places) {
-    const t = THINGS[p.kind];
-    const grip = t.grip ?? { p: [0, 0, 0], q: [0, 0, 0, 1] };
-    const s = shown(l.show);
-    const r = laid(p);
-    out.push(...r.p, ...r.q, ...grip.p, ...grip.q, t.half, ...s.p, ...s.q, (t.size[2] ?? 0) * Math.sin(rad(p.lean ?? 0)) + (t.size[1] ?? 0), 0);
-  }
-  out.push(l.keeps.length, ...l.keeps.flatMap((k) => [k.x, KEEPS[k.kind][1], k.z]));
-  return out;
-}

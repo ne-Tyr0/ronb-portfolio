@@ -10,7 +10,7 @@ import worn from '../../assets/bench/stickers.webp?url';
 import wordmark from '../../assets/ronsole/wordmark.svg?raw';
 import { logo as abante } from '../../lib/abante';
 import { widthOf } from '../../lib/glyphs';
-import type { Look } from './arm';
+import type { Look } from './make';
 import { HUSH } from './desktop';
 import { letters } from './folder';
 import { THINGS } from './layout.js';

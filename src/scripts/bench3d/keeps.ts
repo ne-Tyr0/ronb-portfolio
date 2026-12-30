@@ -50,7 +50,7 @@ export interface Keeps {
   seen(kind: string): { at: Vector3; tall: number; wide: number; down: number; side: number };
   calm(): boolean;
   lay(which: Which): void;
-  /** clear: the arm's hand is out of the way. */
+  /** clear: nothing is in its way. */
   tick(dt: number, clear: boolean): boolean;
 }
 

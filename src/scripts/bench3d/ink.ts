@@ -1,4 +1,4 @@
-// Drawn, then real (the owner's pick): the bench opens as the site's ink sketch, drawn on from the arm's side, then the lamp
+// Drawn, then real (the owner's pick): the bench opens as the site's ink sketch, drawn on from one side, then the lamp
 // comes on and its light goes out over the bench: where it comes the hatching turns to shade, then the shade to the real
 // surface, and the line that was drawn round it sinks in. Nothing on the bench stirs meanwhile, so the picture is made in
 // three passes (the real one, which way each surface faces, and the two put together) of which the first two are drawn once:

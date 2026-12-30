@@ -2,7 +2,7 @@
 // slide out over it, each on its own stock. The motion is in leaves.js; this is what it is made of and what is printed on it.
 import { BufferAttribute, BufferGeometry, CatmullRomCurve3, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, type Object3D, TubeGeometry, Vector2, Vector3 } from 'three';
 import { between, GLYPHS, widthOf } from '../../lib/glyphs';
-import type { Look } from './arm';
+import type { Look } from './make';
 import { along, cover, FOLD, give, paper, SHEET, SHEETS, SPINE } from './leaves.js';
 import { box, css, grain, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
 import { mono, type Portfolio, sans, write } from './print';

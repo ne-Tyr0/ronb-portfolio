@@ -1,15 +1,16 @@
-// Who opens when: the laptop, the folder, the phone and the list, each by itself, one at a time. One waits until the last is
-// back where it lay, the arm's hand is out of the way, and nothing is left lying on it. Where each is comes from moves.js.
+// Who opens when: the laptop, the folder, the phone, the list and the handheld, each by itself, one at a time. One waits until
+// the last is back where it lay and nothing is left lying on it. Where each is comes from moves.js.
 import type { Object3D } from 'three';
 import type { Desktop } from './desktop';
 import type { Folder } from './folder';
 import type { Handset } from './handset';
 import type { Laptop } from './laptop';
-import { lid, phone, slid, tools } from './moves.js';
+import { handheld, lid, phone, slid, tools } from './moves.js';
 import type { Which } from './room';
+import type { Thing3 } from './things';
 
-export type Opens = 'laptop' | 'folder' | 'phone' | 'tools';
-export const OPENS: readonly string[] = ['laptop', 'folder', 'phone', 'tools'];
+export type Opens = 'laptop' | 'folder' | 'phone' | 'tools' | 'console';
+export const OPENS: readonly string[] = ['laptop', 'folder', 'phone', 'tools', 'console'];
 /** One part of it: how far along (0 to 1), how fast, how long it takes. */
 export class Part {
   at = 0;
@@ -37,12 +38,12 @@ export interface Desk {
   open(what: Opens): boolean;
   /** The other shape of screen: all of it shut at once. */
   lay(which: Which): void;
-  /** clear: the arm's hand is out of the way. */
-  tick(dt: number, clear: boolean): boolean;
+  tick(dt: number): boolean;
 }
-export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D }, still: boolean): Desk {
-  const [slip, cover, up, off, list] = [new Part(0.95), new Part(1.25), new Part(0.85), new Part(0.6), new Part(0.85)];
-  const all = [slip, cover, up, off, list];
+export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D; console: Thing3 }, still: boolean): Desk {
+  const [slip, cover, up, off, list, game] = [new Part(0.95), new Part(1.25), new Part(0.85), new Part(0.6), new Part(0.85), new Part(1)];
+  const all = [slip, cover, up, off, list, game];
+  let played = false;
   let which: Which = 'wide';
   let want: Opens | null = null;
   const put = (o: Object3D, at: { p: number[]; q: number[] }): void => {
@@ -53,6 +54,7 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
     put(on.folder.root, slid(which, slip.at));
     put(on.handset.root, phone(which, up.at, off.at));
     put(on.tools, tools(which, list.at));
+    put(on.console.root, handheld(which, game.at));
     on.laptop.lid.rotation.x = lid(cover.at);
     // The screens come on as they are opened, and are out before they are shut.
     on.browser.lit(Math.max(0, Math.min(1, (cover.at - 0.45) / 0.35)));
@@ -65,7 +67,7 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
       if (what === 'phone') on.handset.wake();
     },
     calm: () => folded && all.every((p) => p.at < 0.02),
-    open: (what) => (what === 'laptop' ? cover.at > 0.97 : what === 'folder' ? slip.at === 1 : what === 'phone' ? up.at > 0.96 : list.at > 0.96),
+    open: (what) => (what === 'laptop' ? cover.at > 0.97 : what === 'folder' ? slip.at === 1 : what === 'phone' ? up.at > 0.96 : what === 'console' ? game.at > 0.96 : list.at > 0.96),
     lay(w) {
       which = w;
       want = null;
@@ -73,19 +75,23 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
       on.folder.held(false);
       pose();
     },
-    tick(dt, clear) {
+    tick(dt) {
       const f = on.folder.at();
       folded = f.shut;
-      const others = up.at === 0 && off.at === 0 && list.at === 0;
+      const others = up.at === 0 && off.at === 0 && list.at === 0 && game.at === 0;
       let moved = false;
       const go = (p: Part, yes: boolean, back = true): void => {
         if (yes ? p.to(1, dt, still) : back && p.to(0, dt, still)) moved = true;
       };
-      go(slip, (want === 'laptop' || want === 'folder') && (slip.at > 0 || (clear && others)), cover.at === 0 && folded);
-      go(cover, want === 'laptop' && slip.at > 0.86 && folded && (cover.at > 0 || clear));
-      go(up, want === 'phone' && (up.at > 0 || (clear && cover.at === 0 && list.at === 0 && off.at === 0)));
-      go(off, want === 'tools' && (off.at > 0 || (clear && cover.at === 0 && slip.at === 0 && up.at === 0)), list.at === 0);
+      go(slip, (want === 'laptop' || want === 'folder') && (slip.at > 0 || others), cover.at === 0 && folded);
+      go(cover, want === 'laptop' && slip.at > 0.86 && folded);
+      go(up, want === 'phone' && (up.at > 0 || (cover.at === 0 && list.at === 0 && off.at === 0 && game.at === 0)));
+      go(off, want === 'tools' && (off.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && game.at === 0)), list.at === 0);
       go(list, want === 'tools' && off.at > 0.7);
+      go(game, want === 'console' && (game.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && off.at === 0 && list.at === 0)));
+      // It plays while it is up in front of the visitor.
+      const plays = want === 'console' && game.at > 0.7;
+      if (plays !== played) on.console.held?.((played = plays));
       on.folder.held(want === 'folder' && slip.at === 1 && cover.at === 0);
       on.browser.on(cover.at > 0.3);
       if (moved) pose();

@@ -1,5 +1,5 @@
 ---
-// Draft: the whole site as one bench in 3D, with the arm, Cael, and the owner's switch to compare Cael's colours by (DESIGN.md
+// Draft: the whole site as one bench in 3D, free to look round (DESIGN.md
 // "The bench"). Not linked from the site, and kept out of search.
 import '@fontsource-variable/jost/wght.css';
 import Base from '../../layouts/Base.astro';
@@ -11,7 +11,6 @@ import { ronsole } from '../../data/ronsole';
 import { sheet } from '../../data/profile';
 import { archive, posts } from '../../data/archive';
 import { channels } from '../../data/transmit';
-import { COLOURS } from '../../scripts/bench3d/colours';
 import { HOLDS, STILLS } from '../../scripts/bench3d/stills.js';
 
 const by = (id: string) => missions.find((m) => m.id === id)!;
@@ -36,7 +35,7 @@ const cards: Card[] = [
 const KEEPS = ['journal'];
 const all = [
   ...cards,
-  { kind: 'cube', tag: 'Cael', name: '3x3', line: 'Cael is a 3D model of a robot, made for this site. It holds the cube, and can mix it up or solve it.', hint: 'Drag a tile to turn its layer.' },
+  { kind: 'cube', tag: 'On the bench', name: '3x3', line: 'Turn it by hand, or let it mix itself up and work its own way back.', hint: 'Drag a tile to turn its layer.' },
 ] as Card[];
 /** What is set on the things themselves (scripts/bench3d/things.ts). */
 const paper = (kind: string) => { const c = cards.find((x) => x.kind === kind)!; return { name: c.name, line: c.line, facts: c.facts ?? [] }; };
@@ -64,7 +63,7 @@ const reach = [
 ];
 const tools: [string, string[]][] = [['BUILT WITH', ['Claude Code', 'Astro', 'React']], ['LANGUAGES', ['Python', 'HTML and CSS', 'JavaScript', 'C++', 'Java']], ['NEXT', ['Pygame']]];
 // The ink drawing, there from the first moment: which picture for which shape of screen, and how large a unit of the bench is on
-// it, as fit() in index.ts places the camera (the colours' row takes its share of an upright screen).
+// it, as fit() in index.ts places the camera.
 const files = import.meta.glob<string>('../../assets/bench/ink-*.webp', { query: '?url', import: 'default', eager: true });
 const UPRIGHT = '(width < 35rem), (width < 48rem) and (height >= 32rem), (max-aspect-ratio: 23/25)';
 const drawings = STILLS.map((s) => ({ ...s, src: files[`../../assets/bench/ink-${s.name}.webp`]! }));
@@ -72,7 +71,7 @@ const [phone_, tablet, square, squarish, wide] = ['phone', 'tablet', 'square', '
 type Drawn = (typeof drawings)[number];
 const ratio = (n: number) => `${Math.round(n * 100)}/100`;
 const shapes: [string, Drawn][] = [[`(max-aspect-ratio: ${ratio(tablet.from)})`, phone_], [UPRIGHT, tablet], [`(max-aspect-ratio: ${ratio(squarish.from)})`, square], [`(max-aspect-ratio: ${ratio(wide.from)})`, squarish]];
-const unit = (w: 'wide' | 'tall') => { const [a, b] = HOLDS[w] as [number, number]; return `min(100cqw / ${a * 2}, (100cqh${w === 'tall' ? ' - var(--touch) * 1.4' : ''}) / ${b * 2})`; };
+const unit = (w: 'wide' | 'tall') => { const [a, b] = HOLDS[w] as [number, number]; return `min(100cqw / ${a * 2}, 100cqh / ${b * 2})`; };
 const place = (s: Drawn) => `.drawing img { inline-size: calc(${unit(s.which)} * ${s.reach[0] * 2}); aspect-ratio: ${s.reach.join(' / ')}; }`;
 // Later rules win, so the first that fits goes last.
 const placed = [place(wide), ...[...shapes].reverse().map(([q, s]) => `@media ${q} { ${place(s)} }`)].join('\n');
@@ -102,7 +101,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       <h1>A high-school builder making software for space science.</h1>
       <p class="label">Drag to look round. Click things to open them.</p>
     </div>
-    <p class="label by-hand"><span class="how" aria-hidden="true">Drag to look. Tap to open.</span>The robots are 3D models made for this site.<br />I haven't built one yet.</p>
+    <p class="label by-hand" aria-hidden="true">Drag to look. Tap to open.</p>
     <p class="label chip" data-chip hidden></p>
 
     {/* What is written on the things, as text: for whoever cannot see the picture. */}
@@ -153,7 +152,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
 
     <nav class="list" aria-label="On the bench">
       {cards.map((c) => <button type="button" data-pick={c.kind}>{c.name}</button>)}
-      <button type="button" data-pick="cube">Cael and the 3x3</button>
+      <button type="button" data-pick="cube">3x3</button>
     </nav>
 
     {/* What is on the lit screens, for the keyboard and screen readers. */}
@@ -163,14 +162,6 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
 
     <button type="button" class="home-view" data-home hidden>Reset view</button>
 
-    <div class="strip" data-strip>
-      <fieldset>
-        <legend class="label">Cael's colour</legend>
-        <div class="set swatches">
-          {COLOURS.map(([name, token], i) => <label title={name}><input type="radio" name="cael" value={i} checked={i === 0} aria-label={name} /><span><i style={`--c: var(${token})`} data-metal={name === 'Silver' || name === 'Bronze' ? '' : undefined}></i></span></label>)}
-        </div>
-      </fieldset>
-    </div>
     <script type="application/json" data-words is:inline set:html={JSON.stringify({ words, hints: Object.fromEntries(all.map((c) => [c.kind, [c.name, c.hint]])) }).replace(/</g, '\\u003c')} />
   </main>
 </Base>
@@ -295,8 +286,9 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   .stage:is([data-out], [data-with], [data-away]) .lede {
     transform: translateX(calc(100% + var(--margin) * 2));
   }
-  /* What the robots are, so nobody takes them for real ones; by the thumb, how to look round too. */
+  /* By the thumb, how to look round; with a mouse it is under the headline. */
   .by-hand {
+    display: none;
     position: absolute;
     inset-block-start: var(--bar-h);
     inset-inline-start: var(--margin);
@@ -308,9 +300,6 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   }
   .stage:is([data-out], [data-with]) .by-hand {
     transform: translateX(calc(-100% - var(--margin) * 2));
-  }
-  .how {
-    display: none;
   }
   .chip {
     position: absolute;
@@ -433,39 +422,12 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     clip-path: none;
     background: var(--mono-ground);
   }
-  .strip {
-    position: absolute;
-    inset-block-end: var(--space-3);
-    inset-inline: var(--margin);
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--space-2) var(--space-5);
-    inline-size: max-content;
-    max-inline-size: calc(100% - var(--margin) * 2);
-    margin-inline-start: auto;
-    transition: transform 620ms var(--ease-in-out);
-  }
-  /* What can be done with the thing takes its place. */
-  .stage:is([data-out], [data-with]) :is(.strip, .home-view) {
+  .stage:is([data-out], [data-with]) .home-view {
     transform: translateY(calc(100% + var(--space-6) * 3));
-  }
-  .strip fieldset {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-inline-size: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  .strip legend {
-    position: absolute;
-    clip-path: inset(50%);
   }
   .home-view {
     position: absolute;
-    inset-block-end: calc(var(--space-3) + var(--space-6) + var(--touch));
+    inset-block-end: var(--space-4);
     inset-inline-end: var(--margin);
     min-block-size: var(--touch);
     padding-inline: var(--space-4);
@@ -483,60 +445,6 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   }
   @keyframes up {
     from { clip-path: inset(0 0 100% 0); translate: 0 100%; }
-  }
-  .swatches span {
-    align-items: center;
-    gap: 0;
-  }
-  .swatches i {
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-    border: var(--border);
-    border-radius: 50%;
-    background: var(--c);
-  }
-  .swatches [data-metal] {
-    background: linear-gradient(120deg, var(--c) 25%, var(--b3-white) 48%, var(--c) 70%);
-  }
-  .set {
-    display: flex;
-    overflow: hidden;
-    border: var(--border-strong);
-    border-radius: 99rem;
-    background: var(--mono-ground);
-  }
-  .set label {
-    position: relative;
-    display: block;
-    cursor: pointer;
-  }
-  .set input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  .set span {
-    display: flex;
-    align-items: baseline;
-    gap: 0.3em;
-    min-block-size: var(--touch);
-    padding: 0.6rem var(--space-3);
-    font: 500 0.875rem/1.3 var(--font-sans);
-    color: var(--mono-muted);
-    white-space: nowrap;
-  }
-  .set small {
-    font: 400 var(--label-size) / 1 var(--font-mono);
-  }
-  .set input:checked + span {
-    background: var(--mono-text);
-    color: var(--mono-ground);
-  }
-  .set input:focus-visible + span {
-    outline: var(--focus-width) solid var(--mono-text);
-    outline-offset: var(--focus-offset);
   }
   .again {
     min-block-size: var(--touch);
@@ -557,7 +465,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     color: var(--mono-text);
   }
   @media (width < 48rem) and (height >= 32rem), (width < 35rem), (max-aspect-ratio: 23/25) {
-    /* Beside the arm, in the dark over Cael; how to look round is by the thumb. */
+    /* In the dark over the bench; how to look round is by the thumb. */
     .lede {
       max-inline-size: 11rem;
     }
@@ -569,14 +477,11 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       display: none;
     }
     .by-hand {
-      /* Over the colours. */
-      inset-block: auto calc(var(--space-3) + var(--touch) + var(--space-4));
+      display: block;
+      inset-block: auto var(--space-4);
       max-inline-size: 17rem;
       padding: var(--space-1) var(--space-2);
       background: var(--mono-ground);
-    }
-    .how {
-      display: block;
     }
     .acts {
       flex-wrap: wrap;
@@ -607,12 +512,6 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     .again {
       display: none;
     }
-    .set span {
-      padding-inline: var(--space-3);
-    }
-    .swatches span {
-      padding-inline: var(--space-2);
-    }
   }
   /* A phone on its side: the thing, its name and its line. */
   @media (height < 32rem) and (min-aspect-ratio: 23/25) {
@@ -625,6 +524,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       font-size: 0.9375rem;
     }
     .by-hand {
+      display: block;
       max-inline-size: 12rem;
     }
     .lede p,
@@ -632,11 +532,8 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     .hint span {
       display: none;
     }
-    .set span {
-      padding-inline: var(--space-3);
-    }
   }
-  /* A small one: the buttons take the whole row, and the line at the top has the name. The words keep clear of the robots. */
+  /* A small one: the buttons take the whole row, and the line at the top has the name. */
   @media (height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25) {
     .lede {
       max-inline-size: 8.25rem;
@@ -661,7 +558,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   const $ = <T extends HTMLElement>(q: string): T => stage.querySelector<T>(q)!;
   const [read, chip] = [$('[data-read]'), $('[data-chip]')];
   const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string]> };
-  const names: Record<string, string> = { ...Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name])), cael: 'Cael' };
+  const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
   const card = (kind: string | null): void => {
     for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;
     stage.toggleAttribute('data-with', !!kind);
@@ -669,17 +566,11 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = !c.dataset.for!.split(' ').includes(kind);
     [$('[data-name]').textContent, $('[data-hint]').textContent] = hints[kind]!;
   };
-  // Which looks the owner had on last: this is a draft to compare by.
-  const kept = (k: string, or: string): string => sessionStorage.getItem(`bench ${k}`) ?? or;
-  const radios = (n: string): HTMLInputElement[] => [...stage.querySelectorAll<HTMLInputElement>(`[name=${n}]`)];
-  for (const i of radios('cael')) i.checked = i.value === kept('cael', '0');
-  // What the visitor has gone up to, with the arm not busy.
-  let at = 0;
+  // What the visitor has gone up to.
   let by: string | null = null;
   // On a small phone on its side, the name alone: more would lie over what is being read.
   const small = matchMedia('(height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25)');
-  const near = (): void => void (read.textContent = by ? `${small.matches ? '' : 'Close up: '}${names[by]}` : says[0]!);
-  const says = ['Tracking', 'Reaching for', 'Reaching for', 'Gripping', 'Lifting', 'Bringing', 'Holding', 'Putting back', 'Putting back', 'Letting go of', 'Ready', 'Pressing', 'Pressing', 'Putting back'];
+  const near = (): void => void (read.textContent = by ? `${small.matches ? '' : 'Close up: '}${names[by]}` : '');
   addEventListener('pointermove', (e) => (chip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`));
   // The light waits for the pen: once the picture is here and drawn. One that has not come by the time the bench is ready is let be.
   const sheet = $('[data-drawing]');
@@ -690,20 +581,16 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     return true;
   };
   startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
-    ready: () => (stage.dataset.ready = ''),
-    state(phase, kind, took) {
-      const name = kind ? ` ${names[kind]}` : '';
-      at = phase;
-      read.textContent = `${says[phase]}${phase && phase !== 10 && phase < 11 ? name : ''}${phase === 6 && took ? `, ${took.toFixed(1)} s` : ''}`;
-      if (!phase) near();
-      stage.toggleAttribute('data-out', phase >= 4 && phase <= 7);
-      if (phase) chip.hidden = true;
+    ready() {
+      stage.dataset.ready = '';
+      near();
     },
     focus(kind) {
       card(kind);
       by = kind;
-      if (!at) near();
+      near();
       chip.hidden = true;
+      stage.toggleAttribute('data-out', kind === 'console');
       if (kind) $('[data-home]').hidden = true;
     },
     away(on) {
@@ -717,7 +604,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     cube(c) {
       const busy = c.mode !== 'yours';
       if (stage.querySelector<HTMLElement>('[data-card=cube]')!.hidden) return;
-      $('[data-hint]').textContent = c.mode === 'yours' && c.solved ? 'Solved. Drag a tile to turn its layer.' : c.mode === 'yours' ? 'Drag a tile to turn its layer.' : c.mode === 'thinking' ? 'Cael is working it out' : busy ? `Cael is ${c.mode} it, turn ${Math.min(c.step + 1, c.total)} of ${c.total}` : '';
+      $('[data-hint]').textContent = c.mode === 'yours' && c.solved ? 'Solved.' : c.mode === 'yours' ? 'Drag a tile to turn its layer.' : c.mode === 'thinking' ? 'Working out the way back' : busy ? `${c.mode === 'solving' ? 'Solving' : 'Mixing it up'}, turn ${c.step} of ${c.total}` : '';
       $<HTMLButtonElement>('[data-scramble]').disabled = busy;
       $<HTMLButtonElement>('[data-solve]').disabled = busy || c.solved;
     },
@@ -725,7 +612,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
     },
-  }, { paint: Number(kept('cael', '0')), words, drawing: { img: sheet.querySelector('img')!, drawn: penned } }).then(
+  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned } }).then(
     (b) => {
       stage.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
@@ -738,11 +625,6 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
         else if (t.closest('[data-solve]')) b.solve();
         const p = t.closest<HTMLElement>('[data-pick]');
         if (p) b.pick(p.dataset.pick!);
-      });
-      for (const i of radios('cael')) i.addEventListener('change', () => {
-        sessionStorage.setItem('bench cael', i.value);
-        if (!at && !by) read.textContent = `Cael in ${i.getAttribute('aria-label')!.toLowerCase()}`;
-        b.paint(Number(i.value));
       });
     },
     (err) => {

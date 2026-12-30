@@ -1,14 +1,11 @@
-// The bench (DESIGN.md "The bench"): one real place on dark felt, free to look round. The engine (Rust) moves the arm, Cael and the
-// things; three.js draws them; this file is the pointer, the camera and who gets told what. Drawn only while something moves.
-import { ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, Fog, Group, LinearMipmapLinearFilter, Matrix4, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, Plane, Raycaster, Scene, Spherical, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
+// The bench (DESIGN.md "The bench"): one real place on dark felt, free to look round. The engine (Rust) moves what
+// swings, rolls and is solved; three.js draws it; this file is the pointer, the camera and who gets told what. Drawn only while something moves.
+import { ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, Fog, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Spherical, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { phone } from '../tokens';
-import { type Arm3, buildArm, type Look } from './arm';
-import { buildCael, type Cael3 } from './cael';
 import { alone } from './cords';
-import { type Engine, FREE, HOLD, LOOP, OFFER, WORK, engine } from './engine';
 import { sketch, type Ink } from './ink';
-import { CLOTH, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS } from './layout.js';
+import { CLOTH, CUBE, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top } from './layout.js';
 import { buildDesktop } from './desktop';
 import { desk } from './desk';
 import { buildFolder } from './folder';
@@ -20,11 +17,10 @@ import { desks, OPENS, type Opens } from './opens';
 import { HOLDS, STILLS } from './stills.js';
 import { LID, SCREEN } from './moves.js';
 import { SHEET, SHEETS } from './leaves.js';
-import { fuse, stuff, tone } from './make';
-import { models } from './models';
-import { paints } from './paint';
+import { fuse, type Look, stuff, tone } from './make';
 import { backdrop, fit as glaze, pane, PANE } from './pane';
 import { cube3 } from './puzzles';
+import { engine, LOOP } from './engine';
 import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which } from './room';
 import { only, shades } from './shade';
 import { sling } from './sling';
@@ -44,9 +40,7 @@ export interface Drawing {
   drawn(): Promise<boolean>;
 }
 export interface Say {
-  /** What is going on: for the readout. */
-  state(phase: number, kind: string | null, took: number): void;
-  /** What the visitor is with now: a thing held up, the pass, Cael and the cube; or nothing. */
+  /** What the visitor is with now: a thing held up, the pass, the cube; or nothing. */
   focus(kind: string | null): void;
   cube(c: CubeSays): void;
   over(kind: string | null): void;
@@ -57,11 +51,10 @@ export interface Say {
   ready(): void;
 }
 export interface Bench3 {
-  /** A thing, 'cael' or 'cube', by name. */
+  /** A thing, by name. */
   pick(kind: string): void;
   back(): void;
   home(): void;
-  paint(way: number): void;
   /** The folder's papers: on to the next stop (1), back one (-1); past the last, the pile again. */
   turn(by: number): void;
   /** What stands for the blog: on to its next post (1), or back one (-1). */
@@ -79,14 +72,14 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 /** Looking at a place: from how far, how steeply down, from which side; and how far up the picture it is moved, for the bar. */
 interface View { at: Vector3; d: number; down: number; side: number; shift: number }
 
-export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { paint: number; words: Words; drawing?: Drawing }): Promise<Bench3> {
+export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing }): Promise<Bench3> {
   const still = document.documentElement.dataset.motion === 'still';
   const params = new URLSearchParams(location.search);
   const rec = params.has('rec');
   const mark = (s: string): void => void (rec && performance.mark(`bench ${s}`));
   mark('start');
-  const [e, shapes] = (await Promise.all([engine(), models(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'"), document.fonts.load("500 40px 'Jost Variable'")])) as unknown as [Engine, Awaited<ReturnType<typeof models>>];
-  mark('engine, models and fonts');
+  const [e] = await Promise.all([engine(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'"), document.fonts.load("500 40px 'Jost Variable'")]);
+  mark('engine and fonts');
   // Nothing shows through it, so the browser need not look.
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
   if (!context) throw new Error('no WebGL');
@@ -122,7 +115,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (open) raf ||= requestAnimationFrame(frame);
   };
   const look: Look = { paint: stuff('--b3-paint', 0.44), black: stuff('--b3-black', 0.42, 0.55), steel: stuff('--b3-steel', 0.26, 1), rubber: stuff('--b3-black', 0.88) };
-  const coats = paints(first.paint);
   const folder = buildFolder(look, first.words.folder, still);
   const lap = buildLaptop(look, wake);
   const browser = buildDesktop(stage.querySelector<HTMLElement>('[data-pc]')!, () => back());
@@ -130,8 +122,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const handset = buildHandset(first.words.channels, wake);
   const tools: Thing3 = { root: buildTools(first.words.tools) };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
-  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root }, still);
-  const cube = cube3(0.57);
+  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
+  const cube = cube3(CUBE);
+  /** Where it lies: turned as a whole, it is this that turns. */
+  const seat = new Group();
+  seat.add(cube.root);
   const pass = sling(look);
   const jars = buildJars(e);
   const keeps = buildKeeps(first.words.archive, still);
@@ -155,16 +150,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     all.customProgramCacheKey = () => `${key === String(was) ? 'plain' : key} dims`;
   };
 
-  // ---- One shape of screen: its layout, the robots where they stand in it.
+  // ---- One shape of screen: its layout, everything where it lies in it.
   let which: Which = 'wide';
   let set = new Group();
-  let arm!: Arm3;
-  let cael!: Cael3;
   let targets: Mesh[] = [];
   let blots!: Blots;
-  let rests: number[] = [];
-  const caelAt = new Matrix4();
-  const caelBack = new Matrix4();
   const hit = (on: Object3D, size: readonly [number, number, number], mid: readonly [number, number, number], what: string): Mesh => {
     const o = new Mesh(new BoxGeometry(...size), hits);
     o.position.set(...mid);
@@ -173,36 +163,30 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     on.add(o);
     return o;
   };
+  /** What has a dark of its own under it: in this order. */
+  const DARK = ['console', 'laptop', 'phone'] as const;
   const dress = (w: Which): void => {
     which = w;
     scene.remove(set);
     set = new Group();
     const l = LAYOUTS[w];
-    arm = buildArm(shapes, coats.arm);
-    arm.root.position.set(l.base[0]!, 0, l.base[2]!);
-    cael = buildCael(shapes, coats.cael, 1);
-    cael.root.position.set(l.cael.x, 0, l.cael.z);
-    cael.root.rotation.y = rad(l.cael.turn);
-    cael.root.updateMatrix();
-    caelAt.copy(cael.root.matrix);
-    caelBack.copy(caelAt).invert();
     const lying = new Group();
     lying.add(lay(w), extras(look, w === 'wide'), desk(w));
     fuse(lying);
     shades(lying, 0.05);
     alone(lying)();
-    for (const o of [arm.root, cael.root]) shades(o, 0.05);
+    seat.position.set(l.cube.x, top(l.cube.x, l.cube.z, w) + CUBE, l.cube.z);
+    seat.rotation.set(0, rad(l.cube.turn), 0);
     jars.lay(w);
     keeps.lay(w);
-    set.add(lying, arm.root, cael.root, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
-    // What the arm carries, then the laptop and the phone.
-    blots = contacts([...l.places, ...l.stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone')].map((p) => {
+    set.add(lying, seat, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
+    blots = contacts([...DARK.map((k) => {
+      const p = l.stay.find((q) => q.kind === k)!;
       const [x, , z] = THINGS[p.kind].size as [number, number, number];
       return { x: p.x, y: CLOTH + 0.012, z: p.z, turn: rad(p.turn), w: x * 0.78, h: (p.lean ? z * Math.cos(rad(p.lean)) + 0.5 : z) * 0.78 };
-    }));
+    }), { x: l.cube.x, y: seat.position.y - CUBE + 0.012, z: l.cube.z, turn: rad(l.cube.turn), w: CUBE * 1.9, h: CUBE * 1.9 }]);
     set.add(blots.o);
-    rests = l.places.map((p) => laid(p).p[1]!);
-    targets = [...l.places, ...l.stay].flatMap((p) => {
+    targets = l.stay.flatMap((p) => {
       const t = things[p.kind];
       const [x, y, z] = THINGS[p.kind].size as [number, number, number];
       t.root.children.filter((c) => c.userData.what).forEach((c) => t.root.remove(c));
@@ -228,12 +212,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       for (const h of k.touch) h.on.children.filter((c) => c.userData.what).forEach((c) => h.on.remove(c));
       targets.push(...k.touch.map((h) => hit(h.on, h.size, h.mid, k.kind)));
     }
-    cael.hold[0]!.add(cube.root);
+    seat.children.filter((c) => c.userData.what).forEach((c) => seat.remove(c));
     const c = cube.half * 2 + 0.04;
-    targets.push(hit(cael.hold[0]!, [c, c, c], [0, 0, 0], 'cube'));
-    targets.push(...cael.body.map((b) => hit(b.at, b.size, b.mid, 'cael')));
+    targets.push(hit(seat, [c, c, c], [0, 0, 0], 'cube'));
     desk3.lay(w);
-    later = -1;
     set.traverse(dimmed);
     dimmed(ground);
     scene.add(set);
@@ -299,25 +281,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     return true;
   };
-  /** The arm is out of the way, and not called back yet. */
-  let apart = false;
-  /** The arm stands up and out of the way while the visitor reads or is with Cael. */
-  const aside = (): void => {
-    const [x, , z] = LAYOUTS[which].base as [number, number, number];
-    apart = true;
-    // The laptop is read from behind the bench, between the arm and Cael, and the phone in front of them: there the arm turns away.
-    if (focus === 'laptop' || focus === 'phone' || focus === 'tools' || focus === 'journal') e.point(x - 12, 6.2, z + 1.4, -2);
-    else e.point(x + 3.4, 7.4, z - 0.4, -1);
-  };
-  /** Over the bench again, where it first stood (ready() in engine/src/work.rs), though no pointer calls it there. */
-  const ready = (): void => {
-    const [x, , z] = LAYOUTS[which].base as [number, number, number];
-    const [from, to] = LAYOUTS[which].room as [number, number, number];
-    const a = (from + to) / 2;
-    e.point(x + Math.cos(a) * 6.2, 4.3, z - Math.sin(a) * 6.2, -1);
-    apart = false;
-  };
-  const cael3 = (x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyMatrix4(caelAt);
   /** What is looked at, half as high and half as wide as this, fills the picture over the bar. */
   const fill = (tall: number, wide: number): number => Math.max(tall / T / (1 - bar() * 2.1), (wide / T / camera.aspect) * 1.04);
   /** The bar's share of the picture. */
@@ -373,9 +336,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const l = LAYOUTS[which];
     const s = bar() * 0.55;
     if (what === 'folder') return reading();
-    if (what === 'cube') return { at: cael3(0.1, 3.0, 2.2), d: fill(1.75, 1.75), down: 34, side: l.cael.turn + 27, shift: s };
+    if (what === 'cube') return { at: new Vector3(l.cube.x, 0.62, l.cube.z), d: fill(1.32, 1.32), down: 36, side: l.cube.turn + 33, shift: s };
     if (what === 'laptop') {
-      // The middle of its screen when it is open, square to the eye; on an upright screen from higher up, over the robots.
+      // The middle of its screen when it is open, square to the eye; on an upright screen from higher up.
       const [p, a] = [l.stay.find((q) => q.kind === 'laptop')!, rad(LID.open)];
       const [y, z, t] = [LID.y - SCREEN.z * Math.sin(a), LID.z + SCREEN.z * Math.cos(a), rad(p.turn)];
       return { at: new Vector3(p.x + z * Math.sin(t), CLOTH + y, p.z + z * Math.cos(t)), d: near3(), down: which === 'wide' ? LID.open - 88 : LID.open - 76, side: p.turn + 180, shift: s };
@@ -412,17 +375,15 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (next !== which || !scene.children.includes(set)) {
       dress(next);
       focus = null;
-      held = '';
       mine = null;
       say.focus(null);
     }
     keeps.low(which === 'wide' && h < 480);
     sharp();
     camera.aspect = w / h;
-    // What the first picture must hold: from side to side, and from the mat's near edge to the arm's elbow.
+    // What the first picture must hold: from side to side, and from the mat's near edge to what stands farthest back.
     const [half, tallest] = HOLDS[which] as [number, number];
-    const strip = stage.querySelector('[data-strip]')?.clientHeight ?? 0;
-    const d = Math.max(half / T / camera.aspect, tallest / T / (1 - (which === 'wide' ? 0 : (strip * 1.4) / h)));
+    const d = Math.max(half / T / camera.aspect, tallest / T);
     const was = homeView;
     const at = which === 'wide' ? new Vector3(0, 2.7, 0.4) : new Vector3(0, 2.1, 1.6);
     // Low and close, from the front and a little above; on an upright screen steeper, so it fills the height.
@@ -502,15 +463,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
 
   // ---- What the visitor is with.
   let focus: string | null = null;
-  let held = '';
-  /** Not brought by the arm: Cael, who holds the cube, and the pass, which is read where it lies. */
-  const own = (what: string): boolean => what === 'cube' || what === 'card' || jars.has(what) || keeps.has(what) || OPENS.includes(what);
   /** How many of the page's dots the laptop's screen will be across. */
   const across = (): number => (size.h * SCREEN.w) / (2 * T * near3());
-  /** What the arm is to bring once the bench is as it was. */
-  let later = -1;
   const leave = (): void => {
-    if (focus === 'cube') e.cael.play(false);
+    if (focus === 'cube') [queue, solving] = [[], false];
     desk3.want(null);
     keeps.want(null);
     handset.over(null);
@@ -518,9 +474,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     say.focus(null);
   };
   const back = (): void => {
-    e.back();
-    later = -1;
-    if (focus && own(focus)) {
+    if (focus) {
       const long = focus === 'laptop' ? 2 : 1.25;
       leave();
       if (mine) go(mine, long);
@@ -543,37 +497,24 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const pick = (what: string): void => {
     if (play >= 0) rate = 4;
-    // Going up to Cael is going up to the cube in its hands.
-    if (what === 'cael') what = 'cube';
     if (jars.has(what)) {
       jars.rattle(what);
       wake();
     }
     // Touched again: its next post.
     if (what === focus && keeps.has(what)) return next(1);
-    if (what === focus && own(what)) return;
-    if (!own(what)) {
-      const i = LAYOUTS[which].places.findIndex((p) => p.kind === what);
-      if (i < 0) return;
-      if (focus && own(focus)) leave();
-      // Touched again while it is held up: the other side of what it shows.
-      if (e.phase === HOLD && e.about === i) return things[what as Kind].tap?.();
-      mine ??= now3();
-      later = i;
-      return wake();
-    }
-    e.back();
-    later = -1;
-    if (focus && own(focus) && focus !== what) leave();
+    // Touched again while it is held up: the other side of what it shows.
+    if (what === focus && what === 'console') return things.console.tap?.();
+    if (what === focus) return;
+    if (focus) leave();
     mine ??= now3();
     const was = focus;
     focus = what;
-    aside();
     if (what === 'laptop') browser.fit(across());
     go(viewOf(what), what === 'laptop' ? 2.3 : 1.35);
     if (what === 'cube') {
-      e.cael.ready();
-      e.cael.play(true);
+      e.cube.ready();
+      said = '';
     }
     if (was !== what) say.focus(what);
     if (OPENS.includes(what)) desk3.want(what as Opens);
@@ -586,35 +527,45 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wake();
   };
 
-  // ---- The cube: turned by hand, or by Cael.
+  // ---- The cube: turned by hand, or by itself.
   let thinking = false;
   let solving = false;
-  let turns = 0;
+  /** The moves still to be made by itself, the one being made, and how many there were. */
+  let queue: number[] = [];
+  let turn3: { m: number; t: number } | null = null;
+  let total = 0;
   let said = '';
   const cubeSays = (): void => {
-    const o = e.cael.out();
-    const c: CubeSays = { mode: thinking ? 'thinking' : o[1] === WORK && o[3]! > 0 ? (solving ? 'solving' : 'scrambling') : 'yours', step: o[2]!, total: o[3]!, solved: o[7]! > 0 };
+    const left = queue.length + (turn3 ? 1 : 0);
+    const c: CubeSays = { mode: thinking ? 'thinking' : left ? (solving ? 'solving' : 'scrambling') : 'yours', step: total - left + 1, total, solved: !left && e.cube.solved() };
     const s = JSON.stringify(c);
     if (s !== said) say.cube(c);
     said = s;
   };
   // Out of each face, in the engine's order: U R F D L B.
   const FACES = [[1, 1], [0, 1], [2, 1], [1, -1], [0, -1], [2, -1]] as const;
+  /** On either side of each axis, which of them. */
+  const PAIRS = [[1, 4], [0, 3], [2, 5]] as const;
   interface Twist { axis: number; side: number; along: Vector2; from: Vector2; angle: number }
   let grab: { p: Vector3; n: number; from: Vector2 } | null = null;
   let twist: Twist | null = null;
   let snap: { axis: number; side: number; a: number; b: number; t: number; by: number } | null = null;
   const follow = (dt: number): boolean => {
-    const o = e.cael.out();
-    const n = o[4]!;
-    if (n !== turns) {
-      turns = n;
-      const [axis, side] = FACES[o[11]!]!;
-      cube.turned(axis, side, -side * o[12]!);
-    }
-    if (o[5]! >= 0) {
-      const [axis, side] = FACES[o[5]!]!;
-      cube.turning(axis, side, side * o[6]!);
+    if (!turn3 && !snap && !grab && queue.length) turn3 = { m: queue.shift()!, t: 0 };
+    if (turn3) {
+      const [axis, side] = FACES[Math.floor(turn3.m / 3)]!;
+      // Clockwise, seen from outside; three quarters is one the other way.
+      const n = [-1, -2, 1][turn3.m % 3]! * side;
+      turn3.t = Math.min(1, turn3.t + dt / (solving ? 0.3 : 0.17) / (Math.abs(n) === 2 ? 1.4 : 1));
+      turnTo(axis, side, n * (Math.PI / 2) * inOut(turn3.t));
+      if (turn3.t >= 1) {
+        cube.root.position.set(0, 0, 0);
+        cube.turned(axis, side, n);
+        e.cube.turn(turn3.m);
+        turn3 = null;
+        if (!queue.length) solving = false;
+        cubeSays();
+      }
       return true;
     }
     if (snap) {
@@ -624,11 +575,18 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       if (snap.t >= 1) {
         const { axis, side, by } = snap;
         snap = null;
-        cube.root.position.y = 0;
+        cube.root.position.set(0, 0, 0);
         cube.turned(axis, side, by);
         if (by) {
-          if (side === 0) cube.whole(axis, -by);
-          e.cael.twist(axis, side, by);
+          // The engine knows six faces: the middle turned is both sides turned back, and the whole of it turned.
+          const n = ((by % 4) + 4) % 4;
+          const [plus, minus] = PAIRS[axis]!;
+          if (side >= 0) e.cube.turn(plus * 3 + (side ? 4 - n : n) - 1);
+          if (side <= 0) e.cube.turn(minus * 3 + (side ? n : 4 - n) - 1);
+          if (side === 0) {
+            cube.whole(axis, -by);
+            seat.quaternion.multiply(new Quaternion().setFromAxisAngle(new Vector3().setComponent(axis, 1), (by * Math.PI) / 2));
+          }
         }
         cubeSays();
       }
@@ -636,7 +594,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     return false;
   };
-  /** A layer partway. Lying on the palm, a standing layer lifts the cube over its own corner as it goes. */
+  /** A layer partway. On the bench, a standing layer lifts the cube over its own corner as it goes. */
   const turnTo = (axis: number, side: number, angle: number): void => {
     cube.turning(axis, side, angle);
     const up = off.set(0, 0, 0).setComponent(axis, 1).transformDirection(cube.root.matrixWorld).y;
@@ -721,10 +679,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let begun = false;
   // Pictures since anything but a film moved.
   let calm = 99;
-  let mode = 0;
   let read = 0;
-  const gaze = new Vector3(0, 0, 6);
-  const tip = new Vector3();
   const frame = (now: number): void => {
     raf = 0;
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
@@ -739,89 +694,41 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       window.setTimeout(() => void (play < 0 && ink?.rest()), 900);
     }
     const drawing = play >= 0;
-    // Cael looks at the claw while the arm works, else at what the visitor points at.
-    tip.copy(e.phase !== FREE ? claw() : gaze);
-    tip.applyMatrix4(caelBack);
-    if (!still && !drawing) e.cael.look(tip.x, tip.y, tip.z);
     if (still) for (let i = 0; i < 120; i++) { e.step(0.1); follow(1); }
     else if (!drawing) e.step(dt);
-    const o = e.cael.out();
     let film = false;
     let busy = false;
-    let moving = !drawing && (e.moved || o[0]! > 0);
-    arm.set(e.joints, e.jaw);
-    cael.set(o);
+    let moving = false;
     if (!drawing) moving = follow(dt) || moving;
     if (!drawing) for (let i = still ? 90 : 1; i; i--) moving = jars.tick(dt) || moving;
-    if (coats.tick(still ? 9 : dt)) moving = true;
     shade ||= moving;
-    LAYOUTS[which].places.forEach((p, i) => {
-      const a = e.thing(i);
-      const t = things[p.kind].root;
-      t.position.set(a[0]!, a[1]!, a[2]!);
-      t.quaternion.set(a[3]!, a[4]!, a[5]!, a[6]!);
-      if (things[p.kind].tick?.(dt)) film = true;
-      busy ||= !!things[p.kind].busy?.();
-      // The dark under it stays on the ground, and pales as it is lifted.
-      blots.pale(i, 0.62 * (1 - clamp((a[1]! - rests[i]!) / 1.3)));
-    });
-    if (later >= 0 && desk3.calm() && keeps.calm()) {
-      e.pick(later);
-      later = -1;
-      moving = true;
-    } else if (later >= 0) moving = true;
-    // Everything is shut and back in its place: the arm has the room to come round.
-    if (apart && !focus && later < 0 && !tugged && e.pass.out()[0]! <= 0) {
-      if (desk3.calm() && keeps.calm()) ready();
-      moving = true;
-    }
+    if (things.console.tick?.(dt)) film = true;
+    busy ||= !!things.console.busy?.();
     if (!drawing) {
-      // The arm's hand is out of the way when it is high, and nothing is in it.
-      const clear = e.phase === FREE && later < 0 && arm.claw.getWorldPosition(off).y > 4.4;
       for (let i = still ? 24 : 1; i; i--) {
-        if (desk3.tick(dt, clear || still)) moving = shade = true;
-        if (keeps.tick(dt, clear || still)) moving = shade = true;
+        if (desk3.tick(dt)) moving = shade = true;
+        if (keeps.tick(dt, true)) moving = shade = true;
         if (keeps.live()) film = true;
         if (folder.tick?.(dt)) moving = shade = true;
       }
-      blots.pale(LAYOUTS[which].places.length + LAYOUTS[which].stay.filter((p) => p.kind === 'laptop' || p.kind === 'phone').findIndex((p) => p.kind === 'phone'), 0.62 * (1 - clamp((handset.root.position.y - 0.06) / 0.5)));
+      // The dark under a thing stays on the ground, and pales as it is lifted.
+      const rise = things.console.root.position.y - laid(LAYOUTS[which].stay.find((p) => p.kind === 'console')!).p[1]!;
+      blots.pale(0, 0.62 * (1 - clamp(rise / 1.3)));
+      blots.pale(2, 0.62 * (1 - clamp((handset.root.position.y - 0.06) / 0.5)));
     }
     if (e.pass.out()[0]! > 0 || tugged) {
       pass.set(e.pass.out(), things.card.root);
       moving = shade = true;
     }
-    if (mode !== o[1]) {
-      if (mode === WORK) solving = false;
-      mode = o[1]!;
-    }
     cubeSays();
 
-    // Something is on its way up: the camera comes with it, and back when it goes.
-    const kind = e.about >= 0 ? LAYOUTS[which].places[e.about]!.kind : '';
-    const up = e.phase === 5 || e.phase === HOLD ? kind : '';
-    if (up !== held) {
-      held = up;
-      LAYOUTS[which].places.forEach((p) => things[p.kind].held?.(p.kind === up));
-      if (up) go(viewOf(up), 1.4);
-      else if (!focus || !own(focus)) {
-        if (mine) go(mine, 1.15);
-        mine = null;
-      }
-    }
-    const s = `${e.phase} ${e.about} ${e.took.toFixed(2)}`;
-    if (s !== was) {
-      was = s;
-      say.state(e.phase, kind || null, e.took);
-      const at = e.phase === HOLD ? kind : null;
-      if (at !== focus && !(focus && own(focus))) say.focus((focus = at));
-    }
     const lit = tugged ? 0.6 : focus === 'laptop' ? 0.2 : focus === 'card' && which === 'tall' ? 0.45 : focus ? 1 : 0;
     if (Math.abs(read - lit) > 1e-3) {
       read = still ? lit : read + clamp(lit - read, -dt * 1.6, dt * 1.6);
       lights.level(1, scene, read);
       moving = true;
     }
-    const goal = held || focus === 'phone' || focus === 'tools' ? 0.42 : 0;
+    const goal = focus === 'console' || focus === 'phone' || focus === 'tools' ? 0.42 : 0;
     if (Math.abs(dim.value - goal) > 1e-3) {
       dim.value = still ? goal : dim.value + clamp(goal - dim.value, -dt * 0.8, dt * 0.8);
       moving = true;
@@ -832,7 +739,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     if (flying(dt) || orbit.update()) {
       moving = true;
-      track();
     }
     if (!fly) strayed();
     browser.place(camera, size.w, size.h);
@@ -858,7 +764,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         say.ready();
       }
     }
-    if (moving || film || dirty || drawing || e.phase !== FREE || busy || twist || tugged) raf ||= requestAnimationFrame(frame);
+    if (moving || film || dirty || drawing || busy || twist || tugged) raf ||= requestAnimationFrame(frame);
     else {
       last = 0;
       if (ease < 1) clear = window.setTimeout(() => {
@@ -868,31 +774,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       }, 140);
     }
   };
-  const claw = (): Vector3 => {
-    const i = e.about;
-    if (i < 0) return gaze;
-    const a = e.thing(i);
-    return off.set(a[0]!, a[1]! + 0.6, a[2]!);
-  };
-
-  // ---- With nothing to do for a while, Cael turns the cube in its hands, a few times and no more.
-  let rested = 0;
-  let idle = 0;
-  const rest = (): void => {
-    clearTimeout(idle);
-    if (still) return;
-    idle = window.setTimeout(() => {
-      if (document.hidden || focus || e.phase !== FREE || rested > 5) return;
-      rested++;
-      e.cael.fiddle(Math.floor(Math.random() * 1000));
-      wake();
-      rest();
-    }, rested ? 5200 : 4200);
-  };
-
   // ---- The pointer.
   const ray = new Raycaster();
-  const flat = new Plane(new Vector3(0, 1, 0), 0);
   const wall = new Plane();
   const spot = new Vector3();
   const xy = new Vector2();
@@ -913,33 +796,13 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const h = o && desk3.open(focus as Opens) ? ray.intersectObject(o, false)[0] : null;
     return h?.uv ? { x: h.uv.x, y: h.uv.y } : null;
   };
-  /** Where in the room the pointer is. On a thing, there. Else on the felt, or, before that, on a sheet of air that stands
-   * across the arm's reach and always faces the visitor: so from any side, high or low, the hand goes where the pointer is. */
-  const place = (h: Vector3 | null): Vector3 => {
-    if (h) return spot.copy(h);
-    const [x, , z] = LAYOUTS[which].base as [number, number, number];
-    off.set(x + (which === 'wide' ? 4.4 : 2.6), 3.4, z + 4.4);
-    wall.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new Vector3()), off);
-    const [a, b] = [ray.ray.distanceToPlane(wall), ray.ray.distanceToPlane(flat)];
-    const t = Math.min(a ?? 60, b ?? 60);
-    return ray.ray.at(t, spot);
-  };
-  const reach = (h: { what: string; p: Vector3 } | null): void => {
-    if (focus || later >= 0 || !desk3.calm()) return;
-    const i = h ? LAYOUTS[which].places.findIndex((p) => p.kind === h.what) : -1;
-    const p = place(i < 0 && h ? h.p : null);
-    apart = false;
-    e.point(p.x, p.y, p.z, press ? -1 : i);
-  };
-  let seen = false;
   const point = (ev: PointerEvent): void => {
     aim(ev);
-    seen = true;
     const on = lit3();
     const hot = !!on && handset.over(on);
     if (!on && focus === 'phone') handset.over(null);
     const h = on ? null : under();
-    const what = on ? null : h && !(h.what === focus && own(focus) && focus !== 'cube' && !jars.has(focus) && !keeps.has(focus)) && !(h.what === 'cael' && focus === 'cube') ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
+    const what = on ? null : h && !(h.what === focus && focus !== 'cube' && focus !== 'console' && !jars.has(focus) && !keeps.has(focus)) ? h.what : !h && !focus && looped() > -2 ? 'card' : null;
     if (what !== over) {
       over = what;
       say.over(what === focus ? null : what);
@@ -947,17 +810,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     // It comes on while it is pointed at, and goes off when it is not.
     things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
     canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
-    reach(h);
-    gaze.copy(h ? h.p : place(null));
-    rested = 0;
-    rest();
     wake();
-  };
-  /** The camera has moved, the pointer has not: the hand goes after it all the same. */
-  const track = (): void => {
-    if (!seen || focus || !(fly || press || orbit.enabled)) return;
-    ray.setFromCamera(xy, camera);
-    reach(press ? null : under());
   };
   // ---- The pass on its sling: taken by the card or anywhere along the loop, it hangs from the pointer and swings; let go,
   // it is laid back.
@@ -977,7 +830,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const right = new Vector3();
   const pull = (): void => {
     // On a sheet of air that stands where the pass lies and faces the visitor; a little up at once, so it leaves the cloth.
-    const at = things.card.root.position;
     const p = LAYOUTS[which].stay.find((q) => q.kind === 'card')!;
     camera.getWorldDirection(off).setY(0).normalize();
     wall.setFromNormalAndCoplanarPoint(off, spot.set(p.x, 0, p.z - 0.6));
@@ -987,7 +839,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     right.setFromMatrixColumn(camera.matrixWorld, 0);
     // Kept over open cloth: the card hangs below the hand, and must not swing through what lies there.
     e.pass.pull(...swing(which, spot.x, spot.y + 0.9, spot.z), right.x, right.z);
-    gaze.copy(at);
     wake();
   };
   // Before the camera's own: on the pass and on the cube, a drag is theirs instead.
@@ -1000,7 +851,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return;
     }
     if (focus === 'laptop') return;
-    if (!focus && !fly && ev.isPrimary && !ev.button && e.phase === FREE && later < 0 && desk3.calm()) {
+    if (!focus && !fly && ev.isPrimary && !ev.button && desk3.calm()) {
       aim(ev);
       const h = under();
       tug = h?.what === 'card' ? -1 : h ? -2 : looped();
@@ -1018,11 +869,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     soon = true;
     hold();
   });
-  /** A tile taken hold of; if Cael's hand is not there with it yet, as soon as it is. */
+  /** A tile taken hold of; if the cube is still turning, as soon as it is not. */
   let soon = false;
   const hold = (): void => {
-    const o = e.cael.out();
-    if (!soon || fly || snap || thinking || o[1] !== OFFER || !o[14]) return;
+    if (!soon || fly || snap || thinking || turn3 || queue.length) return;
     const h = under();
     if (h?.what !== 'cube') return;
     soon = false;
@@ -1058,7 +908,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       if (!tugged) {
         tugged = true;
         e.pass.take(tug);
-        aside();
         say.over(null);
         canvas.style.cursor = 'grabbing';
       }
@@ -1070,10 +919,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return drag3();
     }
     if (!press) return point(ev);
-    // Looking round, the hand still goes after the finger.
+    // Looking round, the pointer still goes with the finger.
     aim(ev);
-    seen = true;
-    reach(null);
     wake();
   });
   const let_go = (ev: PointerEvent): void => {
@@ -1138,7 +985,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const h = under();
     if (h && h.what === focus && lean(h.p)) return;
     if (h) pick(h.what);
-    else if (e.phase === HOLD || e.phase === 5 || focus) back();
+    else if (focus) back();
     if (ev.pointerType !== 'mouse') over = null;
   };
   canvas.addEventListener('pointerleave', () => {
@@ -1165,7 +1012,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
   });
   const home = (): void => {
-    if (focus || later >= 0 || e.phase !== FREE) {
+    if (focus) {
       mine = homeView;
       return back();
     }
@@ -1178,8 +1025,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   // The first pictures are ready before the opening starts, so it never stops on the way.
   mark('laid out');
   e.step(0.016);
-  arm.set(e.joints, e.jaw);
-  cael.set(e.cael.out());
   if (!still) {
     ink = sketch(r, new Vector3(0.6, 0, 1.2));
     ink.size(size.w, size.h);
@@ -1210,28 +1055,35 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   open = params.get('rec') !== 'ink';
   if (open) opening();
   wake();
-  rest();
 
   const api: Bench3 = {
     pick,
     back,
     home,
-    paint(way) {
-      coats.to(way, still);
-      wake();
-    },
     scramble() {
-      if (snap || thinking) return;
+      if (snap || thinking || turn3 || queue.length) return;
       solving = false;
-      e.cael.scramble(Math.floor(Math.random() * 1e6) + 1, 12);
+      // Never the same face twice in a row, nor the one across from it.
+      let last = -1;
+      queue = Array.from({ length: 12 }, () => {
+        let f = 0;
+        do f = Math.floor(Math.random() * 6);
+        while (f % 3 === last % 3 && last >= 0);
+        last = f;
+        return f * 3 + Math.floor(Math.random() * 3);
+      });
+      total = queue.length;
       wake();
     },
     solve() {
-      if (snap || thinking || e.cael.out()[1] === WORK) return;
+      if (snap || thinking || turn3 || queue.length || e.cube.solved()) return;
       thinking = true;
       cubeSays();
-      void e.cael.solve().then(() => {
-        [thinking, solving] = [false, true];
+      void e.cube.way().then((way) => {
+        thinking = false;
+        // Gone back to the bench meanwhile: it is left as it is.
+        if (focus === 'cube') [queue, total, solving] = [way, way.length, true];
+        cubeSays();
         wake();
       });
       wake();
@@ -1239,7 +1091,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     turn,
     next,
     stop() {
-      e.cael.stop();
+      queue = [];
       wake();
     },
     opening() {

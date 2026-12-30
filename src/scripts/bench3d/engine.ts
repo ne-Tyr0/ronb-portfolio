@@ -1,31 +1,24 @@
-// The bench's machine, in Rust (engine/, built by `npm run engine`): the arm's joints, its work, and where each thing is. The
-// page tells it what was pointed at and clicked, and reads the answers out of its one buffer.
+// The bench's machine, in Rust (engine/, built by `npm run engine`): the pass on its sling, the beads in their jars, and the
+// way back for the 3x3. The page tells it what is pulled and turned, and reads the answers out of its one buffer. The arm and
+// Cael are in there too, for when they come back (design/put-away/robots).
 import wasm from './engine.wasm?url';
-import { pack, packSling } from './layout.js';
+import { packSling } from './layout.js';
 
-export const FREE = 0;
-export const HOLD = 6;
 export interface Engine {
-  /** Six joints, and half the jaws' opening. */
-  joints: Float32Array;
-  jaw: number;
-  /** What is going on (engine/src/work.rs, Phase), about which thing (or -1), and the seconds from the click to it shown. */
-  phase: number;
-  about: number;
-  took: number;
-  moved: boolean;
-  /** Where each thing is: three for its place, four for its turn. */
-  thing(i: number): Float32Array;
   lay(which: 'wide' | 'tall'): void;
-  /** Where the pointer is in the room, and the thing under it (or -1; -2: stand aside there, further round than it goes for a pointer). */
-  point(x: number, y: number, z: number, over: number): void;
-  tilt(x: number, y: number): void;
-  pick(i: number): void;
-  back(): void;
   step(dt: number): void;
-  cael: Cael;
+  cube: Turns;
   pass: Pass;
   jars: Jars;
+}
+/** The 3x3 (engine/src/cube.rs). A move: which face (U R F D L B) times three, and how many quarters clockwise, less one. */
+export interface Turns {
+  turn(move: number): void;
+  solved(): boolean;
+  /** The way back, worked out on a thread of its own. */
+  way(): Promise<number[]>;
+  /** Gets that thread ready. */
+  ready(): void;
 }
 /** The two jars of beads (engine/src/beads.rs). */
 export interface Jars {
@@ -49,45 +42,13 @@ export interface Pass {
 }
 /** How many points the loop has, the hook not counted (engine/src/sling.rs, N). */
 export const LOOP = 28;
-/** What Cael is doing: engine/src/cael.rs, Mode. */
-export const IDLE = 0;
-export const OFFER = 1;
-export const WORK = 2;
-export const SHOW = 3;
-export interface Cael {
-  /** What it tells the page (engine/src/cael.rs, write). */
-  out(): Float32Array;
-  /** All of these in its own place. */
-  look(x: number, y: number, z: number): void;
-  play(on: boolean): void;
-  twist(axis: number, side: number, by: number): void;
-  scramble(seed: number, n: number): number;
-  /** Worked out on a thread of its own, then done; how many moves. */
-  solve(): Promise<number>;
-  /** Gets that thread ready. */
-  ready(): void;
-  stop(): void;
-  fiddle(seed: number): void;
-}
 interface Raw {
   memory: WebAssembly.Memory;
   buffer(): number;
-  setup(): void;
-  point(x: number, y: number, z: number, over: number): void;
-  tilt(x: number, y: number): void;
-  pick(i: number): void;
-  back(): void;
   step(dt: number): void;
-  cael_setup(): void;
-  cael_look(x: number, y: number, z: number): void;
-  cael_play(on: number): void;
-  cael_twist(axis: number, side: number, by: number): void;
-  cael_scramble(seed: number, n: number): number;
   cael_cube(): void;
-  cael_run(n: number): number;
-  cael_stop(): void;
-  cael_fiddle(seed: number): void;
-  cael_step(dt: number): void;
+  cube_turn(m: number): void;
+  cube_solved(): number;
   sling_setup(): void;
   sling_take(k: number): void;
   sling_pull(x: number, y: number, z: number, rx: number, rz: number): void;
@@ -97,7 +58,7 @@ interface Raw {
   jar_step(i: number, dt: number): number;
   jar_out(i: number): number;
 }
-/** Where Cael's part of the buffer starts (engine/src/lib.rs, THEIRS). */
+/** Where the cube's part of the buffer starts, and the pass' (engine/src/lib.rs). */
 const THEIRS = 200;
 const PASS = 400;
 
@@ -110,60 +71,29 @@ export async function engine(): Promise<Engine> {
   let io = new Float32Array(x.memory.buffer, at, 512);
   const view = (): Float32Array => (io.byteLength ? io : (io = new Float32Array(x.memory.buffer, at, 512)));
   let mind: Worker | null = null;
-  const cael: Cael = {
-    out: () => view().subarray(THEIRS, PASS),
-    look: (a, b, c) => x.cael_look(a, b, c),
-    play: (on) => x.cael_play(on ? 1 : 0),
-    twist: (a, s, by) => x.cael_twist(a, s, by),
-    scramble: (seed, n) => x.cael_scramble(seed, n),
+  const cube: Turns = {
+    turn: (m) => x.cube_turn(m),
+    solved: () => x.cube_solved() > 0,
     ready() {
       mind ??= new Worker(new URL('./solver.ts', import.meta.url), { type: 'module' });
     },
-    solve() {
-      cael.ready();
+    way() {
+      cube.ready();
       x.cael_cube();
-      const cube = view().slice(THEIRS, THEIRS + 40);
-      x.cael_step(0);
+      const now = view().slice(THEIRS, THEIRS + 40);
       return new Promise((done) => {
-        mind!.onmessage = (ev: MessageEvent<number[]>) => {
-          view().set(ev.data, THEIRS);
-          done(x.cael_run(ev.data.length));
-        };
-        mind!.postMessage([wasm, cube]);
+        mind!.onmessage = (ev: MessageEvent<number[]>) => done(ev.data);
+        mind!.postMessage([wasm, now]);
       });
     },
-    stop: () => x.cael_stop(),
-    fiddle: (seed) => x.cael_fiddle(seed),
   };
-  const e: Engine = {
-    joints: io.subarray(0, 6),
-    jaw: 0,
-    phase: 0,
-    about: -1,
-    took: 0,
-    moved: true,
-    thing: (i) => view().subarray(11 + i * 7, 18 + i * 7),
+  return {
     lay(w) {
-      // Nothing lies before Cael: only the cube, in its hands.
-      view()[0] = 0;
-      x.cael_setup();
       view().set(packSling(w));
       x.sling_setup();
-      view().set(pack(w));
-      x.setup();
-      x.cael_step(0);
-      read();
     },
-    point: (a, b, c, over) => x.point(a, b, c, over),
-    tilt: (a, b) => x.tilt(a, b),
-    pick: (i) => x.pick(i),
-    back: () => x.back(),
-    step(dt) {
-      x.step(dt);
-      x.cael_step(dt);
-      read();
-    },
-    cael,
+    step: (dt) => x.step(dt),
+    cube,
     pass: {
       out: () => view().subarray(PASS, 512),
       take: (k) => x.sling_take(k),
@@ -177,14 +107,4 @@ export async function engine(): Promise<Engine> {
       out: (i, n) => new Float32Array(x.memory.buffer, x.jar_out(i), (n + 1) * 7),
     },
   };
-  const read = (): void => {
-    const v = view();
-    e.joints = v.subarray(0, 6);
-    e.jaw = v[6]!;
-    e.phase = v[7]!;
-    e.about = v[8]!;
-    e.took = v[9]!;
-    e.moved = v[10]! > 0;
-  };
-  return e;
 }

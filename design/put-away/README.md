@@ -39,3 +39,16 @@ stand for Ron Archive, side by side to be compared; the owner picked the journal
 in moves.js `BOX`, `TAPE` and `PRINTER` with what follows each; in layout.js their sizes (`KEEPS`) and places (`keeps`); their
 checks in scripts/phase-check.mjs and their words in bench.astro. The view was a little wider for them (stills.js `HOLDS`), and on
 the tall layout the arm and Cael stood one unit further back.
+
+### The arm and Cael
+
+The owner likes both, but a robot arm and a robot on the bench can read as things he has built, so they are off for now and kept
+for later. The last commit with everything of theirs working is `fe4a8d7`; bench-before-robots-off.png shows it.
+
+- `robots/`: `arm.ts`, `cael.ts` (their bodies on the page), `paint.ts`, `colours.ts` (Cael's coats), `models.ts`, `unpack.ts`,
+  `robots.bin` (their meshes), and as they were: `layout.js` (where each stood, `pack()`), `arm-check.mjs`, `cael-check.mjs`,
+  `phase-check.mjs` (with their real meshes).
+- Still in `engine/`: how both move (`arm.rs`, `cael.rs`, exports `setup`, `pick`, `point`, `cael_*`) and how they are sculpted
+  (`models/`; `npm run models` writes to `robots/robots.bin`).
+- To bring them back: read `git show fe4a8d7:src/scripts/bench3d/index.ts` and `engine.ts` beside today's.
+- What they did is done by the page now: Ronsole comes up by itself, the 3x3 lies on the bench and turns itself.

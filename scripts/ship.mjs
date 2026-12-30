@@ -89,9 +89,9 @@ console.log(`ok    ${ahead.length} files to go out, no private words`);
 
 // ---- The checks. What does not depend on another runs beside it; what measures speed runs alone.
 await all(run('types', 'npm run check'), run('contrast', 'npm run contrast'));
-if (ahead.some((f) => /^engine\/|bench3d|^scripts\/(engine|cael|beads|phase)-check/.test(f)))
+if (ahead.some((f) => /^engine\/|bench3d|^scripts\/(engine|beads|phase)-check/.test(f)))
   await all(
-    run('engine', 'node scripts/engine-check.mjs && node scripts/cael-check.mjs && node scripts/beads-check.mjs'),
+    run('engine', 'node scripts/engine-check.mjs && node scripts/beads-check.mjs'),
     run('phasing, wide', 'node scripts/phase-check.mjs -w'),
     run('phasing, tall', 'node scripts/phase-check.mjs -t'),
   );

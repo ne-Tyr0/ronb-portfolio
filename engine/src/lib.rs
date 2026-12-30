@@ -186,6 +186,16 @@ pub extern "C" fn cael_run(n: u32) -> u32 {
     let way = io()[THEIRS..].iter().take((n as usize).min(30)).map(|&m| (m as u8).min(17)).collect();
     cael().run(way)
 }
+/// The 3x3 with nobody's hands on it: one of its eighteen moves, and whether it is whole again.
+#[no_mangle]
+pub extern "C" fn cube_turn(m: u32) {
+    let c = cael();
+    c.cube = c.cube.turn(m.min(17) as u8);
+}
+#[no_mangle]
+pub extern "C" fn cube_solved() -> u32 {
+    u32::from(cael().cube == cube::SOLVED)
+}
 /// In a thread of its own: the way back from the cube at the buffer's start, written there; how many moves.
 #[no_mangle]
 pub extern "C" fn way_back() -> u32 {

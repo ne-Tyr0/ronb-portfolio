@@ -47,6 +47,8 @@ function lifted(which, from, t, first = 0) {
   const [k, up] = [soft((t - first) / (1 - first)), 1 - (1 - soft(t * 1.12)) ** 1.35];
   return { p: from.p.map((v, i) => mix(v, to.p[i] ?? 0, i === 1 ? up : k)), q: slerp(from.q, to.q, soft((t - 0.08) / 0.92)) };
 }
+/** The handheld, up out of its dock. @param {Which} which @param {number} t @returns {Pose} */
+export const handheld = (which, t) => lifted(which, laid(at(which, 'console')), t, 0.1);
 /** The phone: up to be read (t), or out of the list's way (off). @param {Which} which @param {number} t @param {number} off @returns {Pose} */
 export function phone(which, t, off) {
   const f = at(which, 'phone');

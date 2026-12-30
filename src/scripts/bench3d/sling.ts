@@ -1,6 +1,6 @@
 // The pass hangs on a woven sling. The engine (engine/src/sling.rs) says where its points are; here they become webbing.
 import { BoxGeometry, BufferAttribute, BufferGeometry, CatmullRomCurve3, CylinderGeometry, DynamicDrawUsage, Group, Mesh, MeshStandardMaterial, type Object3D, SphereGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
-import type { Look } from './arm';
+import type { Look } from './make';
 import { LOOP } from './engine';
 import { HOOK, THINGS } from './layout.js';
 import { box, css, fuse, own, picture, put, relief, slab, stuff, tiled } from './make';

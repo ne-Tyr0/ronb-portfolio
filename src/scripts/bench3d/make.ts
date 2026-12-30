@@ -4,6 +4,13 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, Color, ExtrudeGeometry,
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rgb } from '../color';
 
+/** The surfaces most things share. */
+export interface Look {
+  paint: Material;
+  black: Material;
+  steel: Material;
+  rubber: Material;
+}
 export const tone = (name: string): Color => new Color().setRGB(...rgb(name), SRGBColorSpace);
 export const css = (name: string, a = 1): string => `rgb(${rgb(name).map((v) => Math.round(v * 255)).join(' ')} / ${a})`;
 

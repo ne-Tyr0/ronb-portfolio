@@ -1,7 +1,7 @@
 // What lies on the bench: each a section of the site. Built to THINGS' sizes (layout.js), standing or lying on y 0, its
 // front up. What the owner has not sent yet says so on itself.
 import { type BufferGeometry, CylinderGeometry, Group, LatheGeometry, type Material, Mesh, MeshStandardMaterial, type Object3D, Shape, SphereGeometry, Vector2, VideoTexture, SRGBColorSpace, TextureLoader, type Texture } from 'three';
-import type { Look } from './arm';
+import type { Look } from './make';
 import scratches from '../../assets/bench/scratches.webp?url';
 import { rimmed } from './clear';
 import { CLOTH, PENCIL, THINGS } from './layout.js';

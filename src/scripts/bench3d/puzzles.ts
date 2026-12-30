@@ -1,4 +1,4 @@
-// The 3x3 in Cael's hands, built of its 26 pieces, so its layers turn: each tile a small raised piece of its colour on a
+// The 3x3, built of its 26 pieces, so its layers turn: each tile a small raised piece of its colour on a
 // dark body.
 import { BatchedMesh, BoxGeometry, type BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Group, Matrix4, MeshStandardMaterial, Object3D, Quaternion, Shape, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
