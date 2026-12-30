@@ -28,11 +28,10 @@ What is written on the desk now. Write yours after the arrow and hand the file b
 - Learning now: Claude 101, public speaking, content creation →
 - Certificates, awards, résumé: [PLACEHOLDER] →
 
-## Tools (13, 14)
+## Tools (13)
 - Built with: Claude Code, Astro, React →
 - Languages: Python, HTML and CSS, JavaScript, C++, Java →
 - Next: Pygame →
-- Pinout, WHAT RON WORKS WITH →
 - For each tool, one thing you made with it: [PLACEHOLDER] →
 
 ## Phone (15)

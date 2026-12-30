@@ -3,7 +3,7 @@
 //   node scripts/templates.mjs [part of a name]
 // Sizes are what the code draws now ("base"), given larger ("by") where that is small. Guides are light blue, so that they can be
 // taken out of a photograph of a sheet. Change a print's size in the code, and change it here. design/templates/now is what was on
-// each thing on 2026-12-30, before anything of the owner's: taken once from the page, shown on a sheet's second page and in the list.
+// each thing on 2026-12-30, before anything of the owner's (the keys on 2026-12-31): taken once from the page, shown on a sheet's second page and in the list.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { channel } from './serve.mjs';
@@ -18,7 +18,7 @@ const lying = (which, W, H) => {
   const [m, l] = [MATS[which], LAYOUTS[which]];
   const at = (x, z, w, d, name, turn = 0) => [((x - w / 2 - m.x) / m.w + 0.5) * W, ((z - d / 2 - m.z) / m.h + 0.5) * H, (w / m.w) * W, (d / m.h) * H, name, -turn];
   return [
-    ...l.stay.filter((s) => s.kind !== 'phone').map((s) => at(s.x, s.z, THINGS[s.kind].size[0], THINGS[s.kind].size[2], s.kind === 'card' ? 'pass' : s.kind, s.turn)),
+    ...l.stay.map((s) => at(s.x, s.z, THINGS[s.kind].size[0], THINGS[s.kind].size[2], s.kind === 'card' ? 'pass' : s.kind, s.turn)),
     ...l.loose.map((s) => at(s.x, s.z, s.kind === 'jar' ? 0.75 : 2.1, s.kind === 'jar' ? 0.75 : 2.1, s.kind)),
     ...l.keeps.map((s) => at(s.x, s.z, 2.1, 3, s.kind, s.turn)),
     at(l.kit.box[0], l.kit.box[1], 3.4, 2.4, 'ESP32 box', l.kit.box[2]),
@@ -46,8 +46,7 @@ const items = [
   paper('10d', 'Learning', ''),
   { id: '11-start-here', name: 'START HERE slip', base: [520, 368], by: 3, unit: [1.3, 0.92], code: 'folder.ts, slip', zones: [[190, 0, 140, 130, 'paper clip']], note: 'Good first one to write by hand.' },
   { id: '12-folder-tag', name: 'RON tag on the folder', base: [520, 286], by: 3, unit: [1.02, 0.56], code: 'folder.ts, tag', note: 'It is sewn cloth, with stitches near the edge: leave the outer 24 dots plain.' },
-  { id: '13-tools-list', name: 'Tools list', base: [900, 1800], by: 2, unit: [1.95, 3.9], code: 'handset.ts, list', zones: [[172, 362, 593, 1214, 'the phone lies here until it is picked up']], note: 'Only the edge shows at first; all of it shows once the phone moves off.' },
-  { id: '14-pinout', name: 'Pinout chart (the other tools)', base: [1000, 2000], by: 2, unit: [1.95, 3.9], code: 'others.ts, chart', zones: [[191, 402, 659, 1349, 'the phone lies here until it is picked up'], [408, 410, 184, 1230, 'the board is drawn here now']], note: 'Tools go left and right of the board, one to a pin.' },
+  { id: '13-keys', name: 'One key of the tools', base: [384, 384], by: 2, unit: [0.6, 0.6], code: 'keys.ts, legend', zones: [[0, 0, 384, 42, 'side'], [0, 342, 384, 42, ''], [0, 42, 42, 300, ''], [342, 42, 42, 300, '']], note: 'Make one for each tool: Claude Code, Astro, React, Python, HTML and CSS, JavaScript, C++, Java. The middle is the top of the key; the edge runs down its sides, so give it plain colour and keep the words off it.' },
   { id: '15-phone-wallpaper', name: 'Phone wallpaper', base: [1080, 2340], by: 1, unit: [1.152, 2.497], code: 'assets/bench/wall-back.webp', zones: [[314, 0, 452, 96, 'notch'], [200, 143, 680, 127, 'date'], [130, 330, 820, 520, 'clock'], ...[0, 1, 2, 3].map((i) => [36, 1338 + i * 204, 1008, 190, 'link']), [78, 2160, 132, 132, 'torch'], [870, 2160, 132, 132, 'camera']], note: 'The free part is between the clock and the links. The links are see-through white, so dark or strong colours still show behind them.' },
   { id: '16-phone-wallpaper-front', name: 'Phone wallpaper, what stands in front of the clock', base: [1080, 2340], by: 1, unit: [1.152, 2.497], code: 'assets/bench/wall-front.webp', zones: [[130, 330, 820, 520, 'clock'], [0, 720, 1080, 1620, 'what is drawn in this box may stand in front of the clock']], note: 'Optional. A see-through PNG of one part of the wallpaper (a head, a peak), in the same place as on 15.' },
   { id: '17-phone-icons', name: 'Phone icon', base: [512, 512], by: 1, unit: [0.129, 0.129], round: 0.24, code: 'handset.ts, signs', note: 'One each for GitHub, Instagram, LinkedIn and Say hello: make four. Fill the square, the corners are cut for you. For the three companies, keep their own mark.' },
