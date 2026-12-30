@@ -459,9 +459,8 @@ export function buildFolder(m: Look, words: Portfolio, still: boolean): Folder {
     c.beginPath();
     c.roundRect(24, 24, w - 48, h - 48, 24);
     c.stroke();
-    c.textAlign = 'center';
-    c.font = mono(54, 700);
-    c.fillText('[STICKER]', w / 2, h / 2 + 18);
+    const high = 128;
+    letters(c, 'RON', (w - (widthOf('RON') * high) / 100) / 2, (h - high) / 2, high);
   }) }), -2.75, 0.004, 0.1);
   tag.rotation.y = 0.12;
   tag.castShadow = false;
