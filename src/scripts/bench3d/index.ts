@@ -77,7 +77,7 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 /** Looking at a place: from how far, how steeply down, from which side; and how far up the picture it is moved, for the bar. */
 interface View { at: Vector3; d: number; down: number; side: number; shift: number }
 
-export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing; choices: Choices }): Promise<Bench3> {
+export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing; choices: Choices; names: Record<string, readonly [name: string, tag: string]> }): Promise<Bench3> {
   let chosen = first.choices;
   const still = document.documentElement.dataset.motion === 'still';
   const params = new URLSearchParams(location.search);
@@ -519,6 +519,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     handset.over(null);
     focus = null;
     say.focus(null);
+    tell();
   };
   const back = (): void => {
     if (focus) {
@@ -558,6 +559,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const was = focus;
     focus = what;
     if (what === 'laptop') browser.fit(across());
+    tell();
     go(viewOf(what), what === 'laptop' ? 2.3 : 1.35);
     if (what === 'cube') {
       e.cube.ready();
@@ -843,6 +845,12 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const h = o && desk3.open(focus as Opens) ? ray.intersectObject(o, false)[0] : null;
     return h?.uv ? { x: h.uv.x, y: h.uv.y } : null;
   };
+  /** The clock's screen says what is open, or pointed at; else the time. */
+  const tell = (): void => {
+    const of = focus ?? over;
+    const n = of && of !== 'clock' ? first.names[of] : null;
+    clock.note(n ? { head: focus ? 'OPEN' : 'POINTING AT', name: n[0], line: n[1] } : null);
+  };
   const point = (ev: PointerEvent): void => {
     aim(ev);
     const on = lit3();
@@ -853,6 +861,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (what !== over) {
       over = what;
       say.over(what === focus ? null : what);
+      tell();
     }
     // It comes on while it is pointed at, and goes off when it is not.
     things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
@@ -1039,6 +1048,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   canvas.addEventListener('pointerleave', () => {
     things.console.near?.(false);
     if (over) say.over((over = null));
+    tell();
   });
   canvas.addEventListener('pointerup', let_go);
   canvas.addEventListener('pointercancel', let_go);
@@ -1153,6 +1163,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       // The page's drawing shows it as it was.
       drop();
       dress(which);
+      tell();
       wake();
     },
   };

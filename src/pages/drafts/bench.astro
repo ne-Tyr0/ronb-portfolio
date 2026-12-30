@@ -165,7 +165,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
 
     <button type="button" class="home-view" data-home hidden>Reset view</button>
 
-    <script type="application/json" data-words is:inline set:html={JSON.stringify({ words, hints: Object.fromEntries(all.map((c) => [c.kind, [c.name, c.hint]])) }).replace(/</g, '\\u003c')} />
+    <script type="application/json" data-words is:inline set:html={JSON.stringify({ words, hints: Object.fromEntries(all.map((c) => [c.kind, [c.name, c.hint, c.tag]])) }).replace(/</g, '\\u003c')} />
   </main>
 </Base>
 
@@ -565,10 +565,11 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
   const $ = <T extends HTMLElement>(q: string): T => stage.querySelector<T>(q)!;
   const [read, chip] = [$('[data-read]'), $('[data-chip]')];
-  const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string]> };
+  const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string, string]> };
   // What is said of a thing while something else lies in its place.
   const other = (kind: string): string | undefined =>
     kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : kind === 'tools' && choices.tools === 'chart' ? 'Every tool is a pin of the chip.' : undefined;
+  const called: Record<string, [string, string]> = Object.fromEntries(Object.entries(hints).map(([k, [name, , tag]]) => [k, [name, tag]]));
   const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
   const card = (kind: string | null): void => {
     for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;
@@ -639,7 +640,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
     },
-  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, choices }).then(
+  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, choices, names: called }).then(
     (b) => {
       panel.addEventListener('change', () => {
         choices = { ...choices, ...Object.fromEntries(new FormData(panel)) };

@@ -250,15 +250,23 @@ export function buildClock(m: Look, wake: () => void) {
   };
   const rule = (y: number): void => void lit.fill(1, y * W, (y + 1) * W);
   let note: Note | null = null;
+  /** How many of the glass's eight strips have been sent since it changed: such a screen is filled from the top down. */
+  let sent = 8;
   const two = (n: number): string => String(n).padStart(2, '0');
   const paint = (): void => {
     lit.fill(0);
     if (note) {
       text(note.head.slice(0, 21), 0, 0);
       rule(10);
-      const big = note.name.length <= 10 ? 2 : 1;
-      text(note.name.slice(0, 21), 0, big === 2 ? 18 : 22, big);
-      text(note.line.slice(0, 21), 0, 40);
+      // As large as it goes on the glass, a word a line if that is larger.
+      const words = note.name.split(' ');
+      const fits = (l: string[]): number => Math.min(4, Math.floor((W + 1) / (6 * Math.max(...l.map((s) => s.length)))), Math.floor(40 / (9 * l.length)));
+      const one = fits([note.name]);
+      const set = words.length > 1 && fits(words) > one ? words : [note.name];
+      const big = Math.max(1, fits(set));
+      const top = 13 + Math.floor((40 - set.length * 9 * big) / 2);
+      set.forEach((s, i) => text(s.slice(0, 21), 0, top + i * 9 * big, big));
+      text(note.line.slice(0, 21), 0, 56);
     } else {
       const t = new Date();
       text('ORBITALIS', 0, 0);
@@ -270,15 +278,17 @@ export function buildClock(m: Look, wake: () => void) {
       rule(48);
       text(navigator.onLine ? 'WIFI CONNECTED' : 'NO WIFI', 0, 53);
     }
+    const rows = sent * 8 * DOT;
     el.fillStyle = css('--b3-glass');
-    el.fillRect(0, 0, W * DOT, H * DOT);
+    el.fillRect(0, 0, W * DOT, rows);
     el.fillStyle = css('--b3-glow');
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (lit[y * W + x]) el.fillRect(x * DOT, y * DOT, DOT - 0.6, DOT - 0.6);
+    for (let y = 0; y < sent * 8; y++) for (let x = 0; x < W; x++) if (lit[y * W + x]) el.fillRect(x * DOT, y * DOT, DOT - 0.6, DOT - 0.6);
     shown.needsUpdate = true;
   };
   paint();
   // Once a second, on the second, and only while somebody can see it.
   let timer = 0;
+  let sending = 0;
   const tick = (): void => {
     window.clearTimeout(timer);
     if (document.hidden) return;
@@ -303,13 +313,22 @@ export function buildClock(m: Look, wake: () => void) {
     ],
     /** Something else than the time, or the time again. */
     note(n: Note | null): void {
-      if (n === note || (n && note && n.name === note.name)) return;
+      if (n === note || (n && note && n.name === note.name && n.head === note.head)) return;
       note = n;
-      paint();
-      wake();
+      window.clearInterval(sending);
+      sent = document.documentElement.dataset.motion === 'still' ? 8 : 0;
+      const send = (): void => {
+        sent = Math.min(8, sent + 1);
+        paint();
+        wake();
+        if (sent === 8) window.clearInterval(sending);
+      };
+      sending = window.setInterval(send, 28);
+      send();
     },
     stop(): void {
       window.clearTimeout(timer);
+      window.clearInterval(sending);
       document.removeEventListener('visibilitychange', start);
     },
   };
