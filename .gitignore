@@ -30,3 +30,7 @@ Thumbs.db
 
 # Design hook cache, regenerated on every run
 /.impeccable/hook.cache.json
+
+# What the owner hands in on a template, until it has been looked at and put in its place.
+design/templates/filled/*
+!design/templates/filled/.gitkeep
