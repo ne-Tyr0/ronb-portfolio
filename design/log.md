@@ -2532,3 +2532,10 @@ Owner: "give me sizes or templates of everything I can customize, so that when I
 - **The size of each is read off the code**, a few times larger, and the script checks each against its size on the desk.
 - **Light blue is the guide**, as it can be taken out of a photograph; four black corners straighten one.
 - **Six ideas for the tools** are drawings only (design/tools-ideas). Which project uses what is from src/data/missions.ts.
+
+## Bench: the tools as keys, and as a roll (2026-12-31)
+
+Owner, of the six drawn ideas: "I prefer either keys or tool roll". Both are built for real, to pick by using them.
+- **Keys**: nine moulded caps in a tray. One pressed stays down and the clock's screen says what was made with it. Held up beside the clock, not in the middle, as the answer was out of sight at first. Pygame is a switch with no cap.
+- **Tool roll**: the canvas is really wound (`coil` in moves.js: it keeps its length), so it unwinds rather than swapping one shape for another. Straps first, then the canvas; shut the other way round. On a phone it hangs upright, so the names read across. Pygame's pocket is empty, its name only stitched.
+- **What each made** is from the owner's own projects. Java has none, so it says "Still learning".
