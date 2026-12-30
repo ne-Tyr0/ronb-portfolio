@@ -113,9 +113,13 @@ export function buildClock(m: Look, wake: () => void) {
   // ---- The board, lying on its pins: x along it, the cable's end on the left.
   const esp = new Group();
   const up = 0.17;
-  const pcb = stuff('--b3-black', 0.4);
+  const pcb = stuff('--b3-black', 0.78);
   esp.add(put(slab(box(w, d, 0.05), 0.05, 0.01), pcb, 0, up, 0));
-  const print = picture(1024, Math.round((1024 * d) / w), (c, X, Y) => {
+  // The screen's four go to these: 3V3, GND, D22 and D21, counted from the cable's end of their row.
+  const used = [0, 1, 13, 10];
+  const across = (i: number): number => w * (-0.39 + (i * 0.8) / 14);
+  /** What is printed on it. The row the wires go to is the one with those four in it, whichever way round it lies. */
+  const print = (back: boolean): MeshStandardMaterial['map'] => picture(1024, Math.round((1024 * d) / w), (c, X, Y) => {
     c.fillStyle = css('--b3-black');
     c.fillRect(0, 0, X, Y);
     c.fillStyle = css('--b3-paint', 0.8);
@@ -126,10 +130,16 @@ export function buildClock(m: Look, wake: () => void) {
     const far = ['3V3', 'GND', 'D15', 'D2', 'D4', 'RX2', 'TX2', 'D5', 'D18', 'D19', 'D21', 'RX0', 'TX0', 'D22', 'D23'];
     for (let i = 0; i < 15; i++) {
       const x = X * (0.11 + (i * 0.8) / 14);
-      for (const [t, y, s] of [[near[i]!, Y - 74, -1], [far[i]!, 74, 1]] as const) {
+      for (const [t, y, on] of [[near[i]!, back ? Y - 76 : 76, false], [far[i]!, back ? 76 : Y - 76, used.includes(i)]] as const) {
         c.save();
         c.translate(x, y);
-        c.rotate((-Math.PI / 2) * s * s);
+        c.rotate(-Math.PI / 2);
+        if (on) {
+          c.beginPath();
+          c.roundRect(-30, -17, 60, 34, 5);
+          c.fill();
+          c.fillStyle = css('--b3-black');
+        }
         c.fillText(t, 0, 0);
         c.restore();
       }
@@ -144,11 +154,14 @@ export function buildClock(m: Look, wake: () => void) {
     c.font = '700 26px "Space Grotesk Variable", "Space Grotesk", sans-serif';
     c.fillText('ESP32 DEVKIT V1', X * 0.36, Y / 2 + 92);
   });
-  esp.add(put(plate(box(w - 0.02, d - 0.02, 0.04), w - 0.02, d - 0.02), new MeshStandardMaterial({ map: print, roughness: 0.42 }), 0, up + 0.0512, 0));
-  // Its pins, under it, and what they are held in.
+  const skinOn = new MeshStandardMaterial({ roughness: 0.78 });
+  esp.add(put(plate(box(w - 0.02, d - 0.02, 0.04), w - 0.02, d - 0.02), skinOn, 0, up + 0.0512, 0));
+  // Its pins, under it, and what they are held in; and the plugs on four of them, on the side the wires come from.
+  const plugs = new Group();
+  for (const i of used) plugs.add(put(slab(box(0.084, 0.36, 0.01), 0.084, 0.008), m.black, across(i), 0.03, 0));
   for (const z of [-1, 1]) {
     esp.add(put(slab(box(w * 0.86, 0.1, 0.01), 0.1, 0.01), m.black, 0, up - 0.1, z * (d / 2 - 0.062)));
-    for (let i = 0; i < 15; i++) esp.add(put(slab(box(0.026, 0.026, 0), up + 0.09, 0), gold, w * (-0.39 + (i * 0.8) / 14), 0, z * (d / 2 - 0.062)));
+    for (let i = 0; i < 15; i++) esp.add(put(slab(box(0.026, 0.026, 0), up + 0.09, 0), gold, across(i), 0, z * (d / 2 - 0.062)));
   }
   const over = up + 0.05;
   // The radio under its metal can, with the wire that talks drawn on its end.
@@ -202,6 +215,12 @@ export function buildClock(m: Look, wake: () => void) {
     oled.position.set(...(p as [number, number, number]));
     oled.quaternion.set(...(q as [number, number, number, number]));
     seat(jack, k.jack, CLOTH + 0.17);
+    // Whichever of the board's long sides is nearer the screen has the plugs.
+    const far = Math.cos(esp.rotation.y) > 0 ? -1 : 1;
+    seat(plugs, k.board, CLOTH);
+    plugs.translateZ(far * (d / 2 + 0.17));
+    skinOn.map?.dispose();
+    skinOn.map = print(far < 0);
     root.updateMatrixWorld(true);
     const at = (o: Object3D, x: number, y: number, z: number): Vector3 => new Vector3(x, y, z).applyMatrix4(o.matrixWorld);
     const pin = (v: Vector3): Pin => [root, v.x, v.y, v.z];
@@ -209,10 +228,8 @@ export function buildClock(m: Look, wake: () => void) {
       // Out of the plugs, up and over the way they do in the photograph, down in front of the box and in under the board's far side.
       const a0 = at(oled, x, -0.035, -sh / 2 - 0.36);
       const a1 = at(oled, x * 1.1, -0.02, -sh / 2 - 0.62);
-      // Under whichever of its long sides is nearer.
-      const far = Math.cos(esp.rotation.y) > 0 ? -1 : 1;
-      const b1 = at(esp, w * (-0.39 + ([0, 1, 13, 10][i]! * 0.8) / 14), 0.1, far * (d / 2 - 0.06));
-      const b0 = b1.clone().add(new Vector3(0, -0.04, far * (0.3 + i * 0.05)).applyAxisAngle(new Vector3(0, 1, 0), esp.rotation.y));
+      const b1 = at(esp, across(used[i]!), 0.072, far * (d / 2 + 0.33));
+      const b0 = b1.clone().add(new Vector3(0, 0, far * (0.2 + i * 0.03)).applyAxisAngle(new Vector3(0, 1, 0), esp.rotation.y));
       const s = Math.sign(k.board[0]! - k.screen[0]!) || 1;
       const top = a1.clone().add(new Vector3(s * (0.3 + i * 0.05), 0.24 + (3 - i) * 0.1, 0.02));
       const down = new Vector3(k.screen[0]! + s * (sw / 2 + 0.36 + i * 0.09), CLOTH + 0.42 - i * 0.05, k.screen[1]! + 0.1 + i * 0.05);
@@ -229,8 +246,8 @@ export function buildClock(m: Look, wake: () => void) {
     root.add(loom);
     loom.lay(root);
   };
-  root.add(kit, oled, esp, jack);
-  for (const o of [kit, oled, esp, jack]) {
+  root.add(kit, oled, esp, plugs, jack);
+  for (const o of [kit, oled, esp, plugs, jack]) {
     o.userData.own = true;
     fuse(o);
   }

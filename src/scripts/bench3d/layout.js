@@ -107,7 +107,7 @@ export const LAYOUTS = {
     // On the box of the clock.
     cube: { x: 5.95, z: -1.05, turn: 24, up: 0.85 },
     /** @type {Kit} */
-    kit: { box: [5.3, -0.95, -3], screen: [4.55, 0.75, 8], board: [6.05, 1.85, -6], jack: [2.76, 1.72, -5], lead: [[4.12, 2.3]] },
+    kit: { box: [5.3, -0.95, -3], screen: [4.55, 0.75, 8], board: [6.05, 1.85, -6], jack: [2.76, 1.72, -5], lead: [[4.1, 1.9]] },
     /** @type {Place[]} */
     stay: [
       { kind: 'console', x: -5.85, z: -1.35, turn: 16, lean: 40 },
