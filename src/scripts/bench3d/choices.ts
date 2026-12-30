@@ -1,0 +1,17 @@
+// What can be tried another way on the bench draft, side by side: the row of each, and what it can be, first as it is now. The
+// page's Compare panel (Compare.astro) sets them; so does the address, as in ?drink=bowl.
+export const CHOICES = {
+  drink: { name: 'Drink', of: { glass: 'Glass, coaster', bare: 'Glass alone', bowl: 'Bowl, whisk', off: 'Nothing' } },
+} as const;
+type All = typeof CHOICES;
+export type Choices = { [K in keyof All]: keyof All[K]['of'] };
+const first = <K extends keyof All>(k: K): Choices[K] => Object.keys(CHOICES[k].of)[0] as Choices[K];
+/** What the address asks for; the rest as it is now. */
+export function asked(q: URLSearchParams): Choices {
+  return Object.fromEntries((Object.keys(CHOICES) as (keyof All)[]).map((k) => { const v = q.get(k); return [k, v && v in CHOICES[k].of ? v : first(k)]; })) as Choices;
+}
+/** The address that asks for these. */
+export function asking(c: Choices, q: URLSearchParams): string {
+  for (const k of Object.keys(c) as (keyof All)[]) c[k] === first(k) ? q.delete(k) : q.set(k, c[k]);
+  return q.size ? `?${q}` : location.pathname;
+}

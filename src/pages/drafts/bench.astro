@@ -8,6 +8,7 @@ import Mark from '../../components/Mark.astro';
 import { url } from '../../lib/url';
 import { missions } from '../../data/missions';
 import { ronsole } from '../../data/ronsole';
+import Compare from '../../components/Compare.astro';
 import { sheet } from '../../data/profile';
 import { archive, posts } from '../../data/archive';
 import { channels } from '../../data/transmit';
@@ -97,6 +98,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       <a class="home" href={url('')} aria-label="Ron Araneta, the site as it is now"><Mark /></a>
       <p class="label read" data-read aria-live="polite">Setting up the bench</p>
       <button type="button" class="again" data-again>Play the opening</button>
+      <Compare />
     </header>
     <div class="lede" data-lede>
       <h1>A high-school builder making software for space science.</h1>
@@ -237,6 +239,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   }
   header {
     position: absolute;
+    z-index: 2;
     inset-block-start: 0;
     inset-inline: 0;
     display: flex;
@@ -260,6 +263,9 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     padding: var(--space-1) var(--space-2);
     background: var(--mono-ground);
     color: var(--mono-muted);
+  }
+  .read:empty {
+    background: none;
   }
   /* What this is, in the dark over the bench. */
   .lede {
@@ -553,6 +559,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
 
 <script>
   import { startBench } from '../../scripts/bench3d';
+  import { asked, asking } from '../../scripts/bench3d/choices';
   import type { Words } from '../../scripts/bench3d/print';
 
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
@@ -581,6 +588,21 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     await Promise.all(sheet.getAnimations({ subtree: true }).map((a) => a.finished));
     return true;
   };
+  // What is being compared: from the address, and back into it, so a way of having it can be sent to somebody.
+  const [panel, opener] = [$<HTMLFormElement>('[data-compare]'), $('[data-compare-open]')];
+  let choices = asked(new URLSearchParams(location.search));
+  for (const [k, v] of Object.entries(choices)) panel.querySelector<HTMLInputElement>(`[name=${k}][value=${v}]`)!.checked = true;
+  const show = (on: boolean): void => {
+    panel.inert = !on;
+    opener.setAttribute('aria-expanded', `${on}`);
+  };
+  opener.addEventListener('click', () => show(panel.inert));
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    e.stopPropagation();
+    show(false);
+    opener.focus();
+  });
   startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
     ready() {
       stage.dataset.ready = '';
@@ -613,8 +635,13 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
     },
-  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned } }).then(
+  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, choices }).then(
     (b) => {
+      panel.addEventListener('change', () => {
+        choices = { ...choices, ...Object.fromEntries(new FormData(panel)) };
+        history.replaceState(null, '', asking(choices, new URLSearchParams(location.search)));
+        b.choose(choices);
+      });
       stage.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
         if (t.closest('[data-back]')) b.back();

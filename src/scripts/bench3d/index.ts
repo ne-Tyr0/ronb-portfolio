@@ -25,6 +25,7 @@ import { engine, LOOP } from './engine';
 import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which } from './room';
 import { only, shades } from './shade';
 import { sling } from './sling';
+import type { Choices } from './choices';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
 /** What the cube is doing, for its buttons. */
@@ -64,6 +65,8 @@ export interface Bench3 {
   solve(): void;
   stop(): void;
   opening(): void;
+  /** Something on the bench had another way (choices.ts), at once. */
+  choose(c: Choices): void;
 }
 const FOV = 24;
 const T = Math.tan((FOV * Math.PI) / 360);
@@ -73,7 +76,8 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 /** Looking at a place: from how far, how steeply down, from which side; and how far up the picture it is moved, for the bar. */
 interface View { at: Vector3; d: number; down: number; side: number; shift: number }
 
-export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing }): Promise<Bench3> {
+export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing; choices: Choices }): Promise<Bench3> {
+  let chosen = first.choices;
   const still = document.documentElement.dataset.motion === 'still';
   const params = new URLSearchParams(location.search);
   const rec = params.has('rec');
@@ -168,22 +172,32 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   /** What has a dark of its own under it: in this order. */
   const DARK = ['console', 'laptop', 'phone'] as const;
+  /** What only lies about, once it has been made: for this shape of screen, with this drink. */
+  const lain = new Map<string, Group>();
+  const about = (w: Which): Group => {
+    const key = `${w} ${chosen.drink}`;
+    let g = lain.get(key);
+    if (!g) {
+      g = new Group();
+      g.add(lay(w), extras(look, w === 'wide'), desk(w, chosen.drink));
+      fuse(g);
+      shades(g, 0.05);
+      alone(g)();
+      lain.set(key, g);
+    }
+    return g;
+  };
   const dress = (w: Which): void => {
     which = w;
     scene.remove(set);
     set = new Group();
     const l = LAYOUTS[w];
-    const lying = new Group();
-    lying.add(lay(w), extras(look, w === 'wide'), desk(w));
-    fuse(lying);
-    shades(lying, 0.05);
-    alone(lying)();
     seat.position.set(l.cube.x, top(l.cube.x, l.cube.z, w) + l.cube.up + CUBE, l.cube.z);
     seat.rotation.set(0, rad(l.cube.turn), 0);
     jars.lay(w);
     keeps.lay(w);
     clock.lay(w);
-    set.add(lying, seat, clock.root, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
+    set.add(about(w), seat, clock.root, pass.root, jars.root, keeps.dark(), ...keeps.all.map((k) => k.root));
     blots = contacts([...DARK.map((k) => {
       const p = l.stay.find((q) => q.kind === k)!;
       const [x, , z] = THINGS[p.kind].size as [number, number, number];
@@ -1111,6 +1125,14 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     opening() {
       drop();
       opening();
+    },
+    choose(c) {
+      chosen = c;
+      if (focus) back();
+      // The page's drawing shows it as it was.
+      drop();
+      dress(which);
+      wake();
     },
   };
   if (rec) Object.assign(window, { __bench: { trace: (s: (typeof STILLS)[number]): string => {
