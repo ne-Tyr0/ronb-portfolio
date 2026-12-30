@@ -159,7 +159,8 @@ export function buildKeys(all: readonly (readonly [string, readonly string[]])[]
       round.at = near(round.at, round.to, 11);
       for (const { act, o } of pad.parts) {
         if (act === 'next') o.rotation.y = -(round.at * Math.PI * 2) / count;
-        if (act === 'back') o.rotation.x = -round.at * 0.7;
+        // Going back is a roller lying down, or a second knob.
+        if (act === 'back') o.userData.lies ? (o.rotation.x = -round.at * 0.7) : (o.rotation.y = (round.at * Math.PI * 2) / count);
         if (act === 'flip') o.position.x = near(o.position.x, (o.userData.mid as number) + side * SLIDE.by, 26);
       }
       return moved;

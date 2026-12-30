@@ -4,7 +4,7 @@ import { CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, Pat
 import type { Cap, Coat } from './caps';
 import type { Choices } from './choices';
 import { KEYS, THINGS } from './layout.js';
-import { box, css, own, picture, plate, put, slab, stuff } from './make';
+import { box, css, grain, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
 import { mono } from './print';
 
 export type Act = 'next' | 'back' | 'flip';
@@ -77,6 +77,7 @@ export function roller(x: number, z: number, long: number, r = 0.15, ink: Materi
   // It was made standing: laid down, it turns about its own length.
   m.rotation.z = Math.PI / 2;
   m.position.x = long / 2;
+  o.userData.lies = true;
   o.add(m);
   o.position.set(x, y, z);
   return { act: 'back', o, size: [long + 0.08, 0.3, r * 2 + 0.06], mid: [x, y + 0.05, z] };
@@ -167,4 +168,87 @@ function flat(): Pad {
   };
 }
 
-export const PADS: Readonly<Partial<Record<Choices['pad'], () => Pad>>> & { plate: () => Pad } = { plate: flat };
+/** Shot with fine grit: a case that does not shine. */
+const gritty = (name: string): MeshStandardMaterial => stuff(name, 0.72, 0, { normalMap: tiled(relief(128, 128, (c, w, h) => grain(c, w, h, 7, 150), 0.9), 2.6) });
+/** The board inside, seen through a smoky window let into the case: its tracks, its chip, what else is on it, its socket. */
+function window3(g: Group, x: number, z: number, w: number, h: number, seed = 5): void {
+  const r = rng(seed);
+  const floor = TOP - 0.085;
+  g.add(put(plate(box(w, h, 0.03), w, h), new MeshStandardMaterial({ roughness: 0.5, map: picture(Math.round(w * 420), Math.round(h * 420), (c, W, H) => {
+    c.fillStyle = css('--b3-pcb');
+    c.fillRect(0, 0, W, H);
+    // Tracks run straight, then slant, then straight again.
+    c.strokeStyle = css('--b3-wire-blue');
+    c.lineWidth = 3;
+    for (let i = 0; i < 26; i++) {
+      const [y, by, from, long] = [r() * H, (r() - 0.5) * H * 0.5, r() * W, W * (0.12 + r() * 0.3)];
+      c.beginPath();
+      c.moveTo(from - long, y);
+      c.lineTo(from, y);
+      c.lineTo(from + Math.abs(by), y + by);
+      c.lineTo(from + Math.abs(by) + long, y + by);
+      c.stroke();
+    }
+    c.fillStyle = css('--b3-pin');
+    for (let i = 0; i < 34; i++) {
+      c.beginPath();
+      c.arc(r() * W, r() * H, 3.4, 0, 7);
+      c.fill();
+    }
+  }) }), x, floor, z));
+  const dark = stuff('--b3-glass', 0.4);
+  const tin = stuff('--b3-steel', 0.3, 0.9);
+  g.add(put(slab(box(0.2, 0.2, 0.008), 0.03, 0.005), dark, x - w * 0.12, floor, z));
+  for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) {
+    g.add(put(slab(box(0.012, 0.03, 0), 0.01, 0), tin, x - w * 0.12 + i * 0.026, floor, z + s * 0.112));
+    g.add(put(slab(box(0.03, 0.012, 0), 0.01, 0), tin, x - w * 0.12 + s * 0.112, floor, z + i * 0.026));
+  }
+  g.add(put(slab(box(0.15, 0.1, 0.03), 0.05, 0.012), tin, x + w / 2 - 0.13, floor, z - h / 2 + 0.07));
+  g.add(put(slab(box(0.11, 0.05, 0.02), 0.03, 0.008), tin, x + w * 0.16, floor, z + h * 0.24));
+  for (let i = 0; i < 9; i++) g.add(put(slab(box(0.034, 0.018, 0.002), 0.014, 0.002), i % 3 ? stuff('--b3-cork', 0.6) : dark, x - w * 0.42 + (i % 3) * 0.05, floor, z - h * 0.3 + Math.floor(i / 3) * h * 0.28));
+  const lamp = put(slab(box(0.03, 0.02, 0.003), 0.014, 0.002), stuff('--b3-led', 0.4, 0, { emissive: 0xff2010, emissiveIntensity: 1.6 }), x + w * 0.34, floor, z + h * 0.18);
+  g.add(lamp);
+  const pane = put(slab(box(w + 0.03, h + 0.03, 0.05), 0.024, 0.01), stuff('--b3-glass', 0.08, 0, { transparent: true, opacity: 0.42, depthWrite: false }), x, TOP - 0.022, z);
+  pane.castShadow = false;
+  g.add(pane);
+}
+/** A black case like a small instrument's, taller than it is wide: a window on to its board, two knobs, and caps cut to the
+ * finger's reach, each row leaning its own way. */
+function tall(): Pad {
+  const g = new Group();
+  const [w, p, first] = [1.74, 0.5, -0.27];
+  const at = Array.from({ length: 9 }, (_, i) => [((i % 3) - 1) * p, first + Math.floor(i / 3) * p] as [number, number]);
+  const foot = z3(at);
+  g.add(put(slab(box(w - 0.08, W - 0.08, 0.12), 0.05, 0.015), stuff('--b3-rubber', 0.9)));
+  g.add(put(slab(box(w - 0.12, W - 0.12, 0.08), 0.03, 0), black(), 0, 0.07));
+  const [ww, wh, wx, wz] = [0.82, 0.4, -0.34, -0.83];
+  const rim = holed(box(w, W, 0.11), [[0, first + p, p * 3 + 0.03, p * 3 + 0.03, 0.05], [wx, wz, ww, wh, 0.045]]);
+  g.add(put(slab(rim, TOP - 0.035, 0.035), gritty('--b3-satin'), 0, 0.035));
+  window3(g, wx, wz, ww, wh);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) screw(g, x * (w / 2 - 0.075), TOP, z * (W / 2 - 0.065), 0.034);
+  ink(g, w, W, TOP, (c) => {
+    c.fillStyle = css('--print-paper', 0.85);
+    sides(c, -0.34, foot);
+    for (let i = 0; i < 9; i++) for (const x of [0.29, 0.62]) {
+      const a = ((i / 8) * 1.5 + 0.75) * Math.PI;
+      c.beginPath();
+      c.arc(x + 0.193 * Math.cos(a), wz + 0.193 * Math.sin(a), 0.006, 0, 7);
+      c.fill();
+    }
+    next(c, 0.5, foot, 0.044);
+  });
+  const metal = stuff('--b3-steel', 0.32, 0.9);
+  const back = knob(0.29, wz, 0.15, metal, turned(), black());
+  return {
+    body: g,
+    cap: { foot: 0.47, top: 0.345, h: 0.215, round: 0.07, hollow: 0.03 },
+    at,
+    lean: [0.05, 0, -0.045],
+    coat: () => ({ ground: '--b3-satin', ink: '--print-paper' }),
+    parts: [{ ...back, act: 'back' }, knob(0.62, wz, 0.15, metal, turned(), black()), slide(g, -0.34, foot, metal)],
+  };
+}
+/** The strip left under the last row of keys. */
+const z3 = (at: readonly (readonly [number, number])[]): number => (Math.max(...at.map(([, z]) => z)) + 0.25 + W / 2) / 2;
+
+export const PADS: Readonly<Partial<Record<Choices['pad'], () => Pad>>> & { plate: () => Pad } = { plate: flat, tall };
