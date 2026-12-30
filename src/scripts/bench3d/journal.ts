@@ -694,8 +694,8 @@ export function buildJournal(posts: readonly Post[]): Keep {
       }
       const rest = !going && to === now;
       const p = all[now]!;
-      // The stamp comes down once on each post; sent away before it has, it turns back.
-      const due = wanted && rest && open.at === 1 && !done.has(p.n);
+      // The stamp comes down once on each post, where its first page shows it; sent away before it has, it turns back.
+      const due = wanted && rest && open.at === 1 && !done.has(p.n) && (set().both || !p.at);
       const was = ink.at;
       if (due || was > 0) {
         moving = ink.to(due || was >= JOURNAL.hit ? 1 : 0, dt, still) || moving;
