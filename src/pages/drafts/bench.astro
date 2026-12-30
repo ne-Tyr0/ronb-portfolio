@@ -568,7 +568,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string]> };
   // What is said of a thing while something else lies in its place.
   const other = (kind: string): string | undefined =>
-    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : undefined;
+    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : kind === 'tools' && choices.tools === 'chart' ? 'Every tool is a pin of the chip.' : undefined;
   const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
   const card = (kind: string | null): void => {
     for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;

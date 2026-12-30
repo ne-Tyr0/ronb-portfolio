@@ -8,7 +8,7 @@ import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propp
 import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
 
 const all = process.argv.includes('-v');
-if (process.argv.includes('-b')) vary({ plate: true });
+if (process.argv.includes('-b')) vary({ plate: true, apart: true });
 const at = (f) => readFileSync(new URL(`../src/scripts/bench3d/${f}`, import.meta.url));
 /** A plain box, its middle at m. */
 function block(sx, sy, sz, m = [0, 0, 0]) {

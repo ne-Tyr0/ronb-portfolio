@@ -26,7 +26,7 @@ import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which 
 import { only, shades } from './shade';
 import { sling } from './sling';
 import type { Choices } from './choices';
-import { buildPlate } from './others';
+import { buildChart, buildPlate } from './others';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
 /** What the cube is doing, for its buttons. */
@@ -204,8 +204,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const dress = (w: Which): void => {
     which = w;
-    vary({ plate: chosen.pass === 'plate' });
+    vary({ plate: chosen.pass === 'plate', apart: chosen.tools === 'chart' });
     wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
+    wear('tools', 'chart', chosen.tools === 'chart' ? () => buildChart(first.words.tools) : null);
     pass.root.visible = chosen.pass === 'sling';
     scene.remove(set);
     set = new Group();

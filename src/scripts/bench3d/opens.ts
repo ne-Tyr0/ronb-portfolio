@@ -5,6 +5,7 @@ import type { Desktop } from './desktop';
 import type { Folder } from './folder';
 import type { Handset } from './handset';
 import type { Laptop } from './laptop';
+import { LAYOUTS } from './layout.js';
 import { handheld, lid, phone, slid, tools } from './moves.js';
 import type { Which } from './room';
 import type { Thing3 } from './things';
@@ -87,6 +88,9 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
       go(cover, want === 'laptop' && slip.at > 0.86 && folded);
       go(up, want === 'phone' && (up.at > 0 || (cover.at === 0 && list.at === 0 && off.at === 0 && game.at === 0)));
       go(off, want === 'tools' && (off.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && game.at === 0)), list.at === 0);
+      // Nothing on the list: it is up at once.
+      const { stay, off: aside } = LAYOUTS[which];
+      if (off.at > 0 && stay.some((p) => p.kind === 'phone' && p.x === aside.x)) off.at = want === 'tools' || list.at > 0 ? 1 : 0;
       go(list, want === 'tools' && off.at > 0.7);
       go(game, want === 'console' && (game.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && off.at === 0 && list.at === 0)));
       // It plays while it is up in front of the visitor.

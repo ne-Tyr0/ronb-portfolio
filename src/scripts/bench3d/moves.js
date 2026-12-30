@@ -53,8 +53,9 @@ export const handheld = (which, t) => lifted(which, laid(at(which, 'console')), 
 export function phone(which, t, off) {
   const f = at(which, 'phone');
   const rest = laid(f);
-  if (off <= 0) return lifted(which, rest, t);
   const b = LAYOUTS[which].off;
+  // It may lie there anyway.
+  if (off <= 0 || (f.x === b.x && f.z === b.z)) return lifted(which, rest, t);
   const k = soft((off - 0.08) / 0.84);
   return { p: [mix(f.x, b.x, k), mix(rest.p[1] ?? 0, CLOTH, k) + 0.4 * Math.sin(Math.PI * unit(off)) ** 1.5, mix(f.z, b.z, k)], q: turned(mix(f.turn, b.turn, k)) };
 }

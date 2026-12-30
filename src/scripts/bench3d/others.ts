@@ -1,7 +1,7 @@
 // Other things that could lie on the bench instead of what does (choices.ts): each made to lie, open and be read as what it
 // stands in for. The facts on them are the same ones.
-import { CylinderGeometry, Group, MeshStandardMaterial } from 'three';
-import { PLATE } from './layout.js';
+import { CylinderGeometry, DoubleSide, Group, MeshStandardMaterial } from 'three';
+import { PLATE, THINGS } from './layout.js';
 import { box, css, picture, plate, put, rng, slab, stuff } from './make';
 import { mono, sans } from './print';
 
@@ -62,4 +62,94 @@ export function buildPlate(mission: string): Group {
     g.add(put(new CylinderGeometry(0.025, 0.025, 0.004, 6), stuff('--b3-dark', 0.8), u, T + 0.0235, v));
   }
   return g;
+}
+
+/** Instead of the list: the same tools as the pins of one chip, as the chart that comes with a board shows its own. */
+export function buildChart(all: readonly (readonly [string, readonly string[]])[]): Group {
+  const root = new Group();
+  const [W, T, H] = THINGS.tools.size as [number, number, number];
+  // Which side each group is on, and its colour; what is only next is an open pin.
+  const looks: Record<string, [side: -1 | 1, ink: string, open?: true]> = { LANGUAGES: [-1, '--print-raised'], 'BUILT WITH': [1, '--b3-wire-green'], NEXT: [1, '--print-ground', true] };
+  const pins = all.flatMap(([group, list]) => list.map((name) => ({ name, group, look: looks[group] ?? ([1, '--print-ground'] as [1, string]) })));
+  const face = new MeshStandardMaterial({ roughness: 0.92, side: DoubleSide, map: picture(1000, 2000, (c, w, h) => {
+    const ink = (a = 1): string => css('--print-ground', a);
+    c.fillStyle = css('--print-paper');
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = ink();
+    c.letterSpacing = '-6px';
+    c.font = sans(168, 700);
+    c.fillText('Pinout', 60, 204);
+    c.letterSpacing = '0px';
+    c.font = mono(38, 700);
+    c.fillText('WHAT RON WORKS WITH', 66, 276);
+    c.fillRect(66, 318, w - 132, 7);
+    // The chip, and as many legs down each side as the fuller side needs.
+    const sides = ([-1, 1] as const).map((s) => pins.filter((p) => p.look[0] === s));
+    const rows = Math.max(...sides.map((s) => s.length));
+    const [top, foot, mid, half] = [410, 1640, w / 2, 92];
+    const step = (foot - top) / rows;
+    c.beginPath();
+    c.roundRect(mid - half, top, half * 2, foot - top, 16);
+    c.fill();
+    c.fillStyle = css('--print-paper');
+    c.beginPath();
+    c.arc(mid, top, 30, 0, Math.PI);
+    c.fill();
+    c.beginPath();
+    c.arc(mid - half + 34, top + 38, 11, 0, 7);
+    c.fill();
+    c.save();
+    c.translate(mid, (top + foot) / 2);
+    c.rotate(-Math.PI / 2);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.letterSpacing = '14px';
+    c.font = sans(104, 700);
+    c.fillText('RON', 0, 6);
+    c.restore();
+    sides.forEach((list, k) => {
+      const s = k ? 1 : -1;
+      for (let i = 0; i < rows; i++) {
+        const y = top + step * (i + 0.5);
+        c.fillStyle = css('--b3-grey');
+        c.fillRect(s > 0 ? mid + half : mid - half - 40, y - 17, 40, 34);
+        const p = list[i];
+        if (!p) continue;
+        const [a, b] = s > 0 ? [mid + half + 58, w - 40] : [40, mid - half - 58];
+        c.strokeStyle = c.fillStyle = css(p.look[1]);
+        c.lineWidth = 6;
+        c.setLineDash(p.look[2] ? [16, 11] : []);
+        c.beginPath();
+        c.roundRect(a, y - 58, b - a, 116, 14);
+        if (p.look[2]) c.stroke();
+        else c.fill();
+        c.setLineDash([]);
+        c.fillStyle = p.look[2] ? ink() : css('--print-paper');
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        fit(c, p.name, b - a - 44, 62, sans, 700);
+        c.fillText(p.name, (a + b) / 2, y + 4);
+        c.textBaseline = 'alphabetic';
+        c.textAlign = 'left';
+      }
+    });
+    // What the colours say.
+    c.fillStyle = ink();
+    c.fillRect(66, 1722, w - 132, 7);
+    let x = 66;
+    for (const [group] of all.toSorted((a, b) => (looks[a[0]]?.[0] ?? 1) - (looks[b[0]]?.[0] ?? 1))) {
+      const look = looks[group] ?? [1, '--print-ground'];
+      c.strokeStyle = c.fillStyle = css(look[1] as string);
+      c.beginPath();
+      c.roundRect(x, 1786, 44, 44, 8);
+      if (look[2]) { c.setLineDash([10, 7]); c.stroke(); c.setLineDash([]); } else c.fill();
+      c.fillStyle = ink();
+      c.font = mono(34, 700);
+      c.fillText(group, x + 60, 1820);
+      x += 60 + c.measureText(group).width + 52;
+    }
+  }) });
+  face.color.setScalar(0.86);
+  root.add(put(plate(box(W, H, 0.02), W, H), face, 0, T));
+  return root;
 }

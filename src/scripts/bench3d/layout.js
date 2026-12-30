@@ -199,8 +199,10 @@ export const LOOK = 24;
  * @param {{x:number,y:number,z:number}} at @returns {{p:number[],q:number[]}} */
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
 const PASS = THINGS.card.size;
-/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass.
- * @param {{ plate?: boolean }} how */
-export function vary({ plate = false }) {
+const PHONES = Object.values(LAYOUTS).map((l) => ({ l, p: /** @type {Place} */ (l.stay.find((p) => p.kind === 'phone')) })).map((o) => ({ ...o, was: { ...o.p } }));
+/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass, and the phone beside the list, not on it.
+ * @param {{ plate?: boolean, apart?: boolean }} how */
+export function vary({ plate = false, apart = false }) {
   THINGS.card.size = plate ? PLATE : PASS;
+  for (const { l, p, was } of PHONES) Object.assign(p, apart ? { ...l.off, up: 0 } : was);
 }

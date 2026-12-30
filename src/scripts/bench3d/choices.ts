@@ -3,6 +3,7 @@
 export const CHOICES = {
   drink: { name: 'Drink', of: { glass: 'Glass, coaster', bare: 'Glass alone', bowl: 'Bowl, whisk', off: 'Nothing' } },
   pass: { name: 'About', of: { sling: 'Pass on a sling', plate: 'Nameplate' } },
+  tools: { name: 'Tools', of: { list: 'List under the phone', chart: 'Pinout chart' } },
 } as const;
 type All = typeof CHOICES;
 export type Choices = { [K in keyof All]: keyof All[K]['of'] };
