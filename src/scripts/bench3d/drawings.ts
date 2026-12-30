@@ -1,5 +1,6 @@
 // What is drawn on the mat under the things, in the ink of its own grid: where each stands, seen from above, with its middle
-// lines, its corners and its number. Lift one and its drawing is what is left. One picture for the whole mat.
+// lines, its corners and its number. Lift one and its drawing is what is left. Round
+// the drink, the planets' ways, with each planet where it stands on the visitor's own day. One picture for the whole mat.
 import { Mesh, MeshLambertMaterial } from 'three';
 import type { Choices } from './choices';
 import { KEEPS, KIT, LAYOUTS, LOOSE, MATS, PENCIL, THINGS } from './layout.js';
@@ -76,6 +77,65 @@ function away(q: Fig, f: Fig): number {
   const a = (f.turn * Math.PI) / 180;
   const [x, z] = [q.x - f.x, q.z - f.z];
   return Math.hypot(Math.max(0, Math.abs(x * Math.cos(a) - z * Math.sin(a)) - f.w / 2), Math.max(0, Math.abs(x * Math.sin(a) + z * Math.cos(a)) - f.d / 2));
+}
+
+/** The six planets the eye can find: where each was at the start of 2000 (JPL's mean elements), how far it goes in a day, where it is nearest the sun, and how far from round its way is. */
+const PLANETS: [name: string, at: number, day: number, near: number, oval: number, size: number][] = [
+  ['Mercury', 252.25, 4.0923388, 77.46, 0.2056, 0.1], ['Venus', 181.98, 1.6021302, 131.6, 0.0068, 0.14], ['Earth', 100.46, 0.9856091, 102.94, 0.0167, 0.145],
+  ['Mars', 355.45, 0.5240330, 336.06, 0.0934, 0.12], ['Jupiter', 34.4, 0.0830868, 14.73, 0.0484, 0.26], ['Saturn', 49.95, 0.0334700, 92.6, 0.0539, 0.21],
+];
+/** Which way a planet stands from the sun on a day, in turns of a circle, seen from the north. */
+function heading([, at, day, near, oval]: (typeof PLANETS)[number], when: Date): number {
+  const l = at + day * (when.getTime() / 864e5 - 10957.5);
+  const m = ((l - near) * Math.PI) / 180;
+  return (l * Math.PI) / 180 + 2 * oval * Math.sin(m) + 1.25 * oval ** 2 * Math.sin(2 * m);
+}
+/** Their ways round the drink, which stands where the sun does, with each one where it is today. The ways are evenly apart, not to scale. */
+function planets(c: C, k: number, m: { x: number; z: number; w: number; h: number }, sun: { x: number; z: number }, ink: (a: number, wide: number, dash?: number[]) => void, high: number, taken: Fig[]): void {
+  const now = new Date();
+  const from = (x: number, z: number): [number, number] => [(x - m.x + m.w / 2) * k, (z - m.z + m.h / 2) * k];
+  const [sx, sz] = from(sun.x, sun.z);
+  // A chart of the sky has no right way up: turned so that as many of them as can lie on the bare mat, the nearer the visitor the better.
+  const spots = (turn: number): { x: number; z: number; far: number; seen: boolean }[] => PLANETS.map((p, i) => {
+    const [a, far] = [heading(p, now) + turn, 1.75 + i * 1.42];
+    const [x, z] = [sun.x + Math.cos(a) * far, sun.z - Math.sin(a) * far];
+    return { x, z, far, seen: bare(m, taken, { kind: '', x, z, turn: 0, w: p[5] * 2.4, d: p[5] * 2.4 }) };
+  });
+  const worth = (l: ReturnType<typeof spots>): number => l.reduce((n, q) => n + (q.seen ? 1 + (q.z - sun.z) / 5 : 0), 0);
+  const all = Array.from({ length: 180 }, (_, i) => spots((i * Math.PI) / 90)).reduce((a, b) => (worth(b) > worth(a) ? b : a));
+  c.save();
+  c.beginPath();
+  c.rect(0.62 * k, 0.62 * k, (m.w - 1.24) * k, (m.h - 1.24) * k);
+  c.clip();
+  PLANETS.forEach((p, i) => {
+    const { x, z, far, seen } = all[i]!;
+    ink(0.62, 0.03 * k);
+    c.beginPath();
+    c.arc(sx, sz, far * k, 0, Math.PI * 2);
+    c.stroke();
+    if (!seen) return;
+    const [u, v] = from(x, z);
+    ink(1, 0.03 * k);
+    c.beginPath();
+    c.arc(u, v, p[5] * k, 0, Math.PI * 2);
+    c.fill();
+    if (p[0] === 'Saturn') {
+      c.beginPath();
+      c.ellipse(u, v, 0.4 * k, 0.11 * k, -0.35, 0, Math.PI * 2);
+      c.stroke();
+    }
+    // Its name beside it, where there is room for it.
+    c.font = `700 ${high * k}px 'Space Mono', monospace`;
+    const long = c.measureText(p[0]).width / k;
+    const off = p[5] + (p[0] === 'Saturn' ? 0.32 : 0.14);
+    const spot = [1, -1].map((t): Fig => ({ kind: '', x: x + t * (off + long / 2), z, turn: 0, w: long, d: high })).find((q) => bare(m, taken, q));
+    if (!spot) return;
+    taken.push(spot);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(p[0], ...from(spot.x, spot.z));
+  });
+  c.restore();
 }
 
 export function buildDrawings(which: Which, chosen: Choices, names: Record<string, string>): Mesh {
@@ -168,6 +228,7 @@ export function buildDrawings(which: Which, chosen: Choices, names: Record<strin
       c.font = `700 ${spot.d * k}px 'Space Mono', monospace`;
       c.fillText(`FIG. ${i + 1}  ${name}`, 0, 0);
     }));
+    planets(c, k, m, l.loose.find((o) => o.kind === 'matcha')!, ink, high * 0.72, taken);
   });
   const o = own(new Mesh(overcloth(which), new MeshLambertMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
   o.position.set(m.x, 0, m.z);
