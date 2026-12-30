@@ -301,4 +301,37 @@ function toy(): Pad {
   };
 }
 
-export const PADS: Readonly<Record<Choices['pad'], () => Pad>> = { plate: flat, tall, toy };
+/** What is best of all three: the plate and its smoky case, the window, the turned knob, the clear colours. */
+function mixed(): Pad {
+  const g = new Group();
+  const p = 0.51;
+  const at = Array.from({ length: 9 }, (_, i) => [-0.72 + (i % 3) * p, -0.28 + Math.floor(i / 3) * p] as [number, number]);
+  const side = 0.8;
+  g.add(put(slab(box(W - 0.1, W - 0.1, 0.2), 0.06, 0.02), stuff('--b3-rubber', 0.9)));
+  g.add(put(slab(box(W, W, 0.24), 0.13, 0.05, 14), stuff('--b3-grey', 0.28, 0, { transparent: true, opacity: 0.62 }), 0, 0.025));
+  g.add(put(slab(box(W - 0.2, W - 0.2, 0.14), 0.03, 0), black(), 0, 0.075));
+  const [ww, wh, wx, wz] = [1.32, 0.42, -0.36, -0.77];
+  const holes = at.map(([x, z]) => [x, z, 0.488, 0.488, 0.075] as const);
+  g.add(put(slab(holed(box(W - 0.14, W - 0.14, 0.17), [...holes, [wx, wz, ww, wh, 0.05], [side, -0.12, 0.45, 0.36, 0.05]]), TOP - 0.1, 0.012), stuff('--b3-satin', 0.55, 0.3), 0, 0.1));
+  window3(g, wx, wz, ww, wh, 9);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) screw(g, x * 1.02, TOP, z * 1.02, 0.034);
+  ink(g, W - 0.14, W - 0.14, TOP, (c) => {
+    c.fillStyle = css('--print-paper', 0.9);
+    word(c, 'NAMES', side, 0.23, 0.05);
+    word(c, 'LOGOS', side, 0.52, 0.05);
+    squares(c, RA, side, 0.76, 0.022);
+  });
+  ink(g, W - 0.14, W - 0.14, TOP, (c) => {
+    c.fillStyle = css('--print-paper', 0.9);
+    next(c, 0.3, 1.032, 0.036);
+  });
+  return {
+    body: g,
+    cap: { foot: 0.465, top: 0.42, h: 0.17, round: 0.07, hollow: 0.028 },
+    at,
+    coat: (i) => [clear('--bead-sky'), clear('--b3-wire-green'), clear('--bead-orange')][i] ?? { ground: '--b3-satin', ink: '--print-paper' },
+    parts: [roller(side, -0.12, 0.4), knob(side, wz, 0.21, stuff('--b3-steel', 0.34, 0.9), turned(), black()), slide(g, side, 0.375, stuff('--bead-orange', 0.4))],
+  };
+}
+
+export const PADS: Readonly<Record<Choices['pad'], () => Pad>> = { plate: flat, tall, toy, mix: mixed };

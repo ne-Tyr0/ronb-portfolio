@@ -5,7 +5,7 @@ export const CHOICES = {
   drink: { name: 'Drink', of: { glass: 'Glass, coaster', bare: 'Glass alone', bowl: 'Bowl, whisk', off: 'Nothing' } },
   pass: { name: 'About', of: { sling: 'Pass on a sling', plate: 'Nameplate' } },
   folder: { name: 'Portfolio', of: { folder: 'Folder', set: 'Drawing set' } },
-  pad: { name: 'Keys', of: { plate: 'Black plate', tall: 'Tall, a window', toy: 'Colour toy' } },
+  pad: { name: 'Keys', of: { mix: 'Mix of all three', plate: 'Black plate', tall: 'Tall, a window', toy: 'Colour toy' } },
   caps: { name: 'On the keys', of: { logos: 'Logos', names: 'Names' } },
   ink: { name: 'Logo colours', of: { press: 'Lit when pressed', brand: 'Always their own', pale: 'One pale colour' } },
   screens: { name: 'Screens', of: { dark: 'Dark until used', on: 'Always on' } },
