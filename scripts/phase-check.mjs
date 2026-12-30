@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { Box3, Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
 import { ARM, CLOTH, HAND, KEEPS, LAYOUTS, LOOSE, lean, laid, pack, PENCIL, packSling, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
-import { BOX, bound, drawer, feed, index, JOURNAL, LID, lid, opened, phone, press, PRINTER, slid, strapped, TAPE, tools, transcript } from '../src/scripts/bench3d/moves.js';
+import { bound, JOURNAL, LID, lid, opened, phone, press, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
 import { part } from '../src/scripts/bench3d/unpack.ts';
 
 const all = process.argv.includes('-v');
@@ -247,23 +247,7 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
   now = 'the blog'; {
     const others = s.parts.filter((p) => !/^(yaw|upper|fore|roll|wrist|claw|finger|nail)/.test(p.name)), room = s.room, set = (o, at) => { o.position.set(...at.p); o.quaternion.set(...at.q); };
     const try3 = (what, i, mine, but) => { room.updateMatrixWorld(true); for (const p of mine) p.inv = new Matrix4().copy(p.o.matrixWorld).invert(); for (const p of mine) for (const B of others) { if (B.name === but) continue; const d = Math.max(into(p, B), into(B, p)), id = `${p.name} / ${B.name}`; if (d > (worst.get(id)?.d ?? 0.005)) worst.set(id, { d, now: what, phase: i }); } };
-    const on = (kind) => s.parts.find((p) => p.name === kind).o, [w, , d] = KEEPS.cards, box = on('cards');
-    const tray = { name: 'drawer', o: node(box), s: block(w - 0.14, 1.3, d - 0.1, [0, 0.8, 0]) }, card = { name: 'index card', o: node(box), s: block(...BOX.card, 0.02) };
-    for (let i = 0; i <= 60; i++) { tray.o.position.z = drawer(i / 60); try3('the drawer comes out', i, [tray], 'cards'); }
-    for (const kind of ['yap', 'progress', 'fail']) for (let i = 0; i <= 60; i++) { set(card.o, index(kind, BOX.out, i / 60)); try3(`a ${kind} comes up`, i, [card]); }
-    for (let i = 0; i <= 60; i++) { set(card.o, index('yap', BOX.out, 1, i / 60)); try3('the card turns over', i, [card]); }
-    const sheet = { name: 'typed sheet', o: node(on('tape')), s: block(TAPE.sheet[0], 0.01, TAPE.sheet[1]) };
-    for (let i = 0; i <= 80; i++) { set(sheet.o, transcript(which, i / 80)); try3('the typed sheet comes up', i, [sheet], i < 40 ? 'tape' : ''); }
-    const [foot, head] = [1, 2].map(() => ({ name: 'printed strip', o: node(on('printer')), s: block(PRINTER.strip, 0.25, 0.01) }));
-    for (let i = 0; i <= 60; i++) {
-      const pts = feed(PRINTER.tab + (i / 60) * 24, PRINTER.high), top = pts[46], a = Math.atan2(PRINTER.slot.z - top[1], top[0] - PRINTER.slot.y);
-      foot.s = block(PRINTER.strip, Math.max(0.05, Math.hypot(top[0] - PRINTER.slot.y, PRINTER.slot.z - top[1]) - 0.2), 0.04);
-      head.s = block(PRINTER.strip, 0.1, 0.1 + 0.6 * Math.min(1, i / 60));
-      const mid = 0.6;
-      set(foot.o, { p: [0, PRINTER.slot.y + (top[0] - PRINTER.slot.y) * mid, PRINTER.slot.z + (top[1] - PRINTER.slot.z) * mid], q: [-Math.sin(a / 2), 0, 0, Math.cos(a / 2)] });
-      set(head.o, { p: [0, top[0] + 0.1, top[1] - 0.3 * (i / 60)], q: [0, 0, 0, 1] });
-      try3('the printer prints', i, [foot, head], 'printer');
-    }
+    const on = (kind) => s.parts.find((p) => p.name === kind).o;
     // The journal: a board with its pages on either side of the spine, its strap, and its stamp on the page of either layout.
     const [cw, cd] = JOURNAL.cover, half = JOURNAL.half, book = node(on('journal')), spine = node(book, -cw / 2, half, 0), edge = node(book, cw / 2, 0.02, 0), lap = node(edge, JOURNAL.strap.rise, 0, 0);
     const back = { name: 'journal', o: spine, s: block(cw, half, cd, [cw / 2, -half / 2, 0]) }, front = { name: 'journal cover', o: node(spine), s: block(cw, half, cd, [-cw / 2, -half / 2, 0]) };

@@ -86,10 +86,10 @@ export const lay = (w) => { whichMat = w; };
 
 /** lean: in a dock, its far end up this many degrees; up: on something else, this high; on: leaning against that. @typedef {{ kind: Kind, x: number, z: number, turn: number, lean?: number, up?: number, on?: Kind }} Place */
 /** jar: which of the two. @typedef {{ kind: 'matcha'|'jar', x: number, z: number, turn: number, jar?: number }} Loose */
-/** What stands for the owner's blog, each opening where it stands (moves.js says how).
- * @typedef {{ kind: 'cards'|'tape'|'printer'|'journal', x: number, z: number, turn: number }} Keep */
-/** How large they are, shut: across, high, deep. @type {Record<Keep['kind'], [number, number, number]>} */
-export const KEEPS = { cards: [2.2, 1.65, 2.15], tape: [1.95, 0.56, 2.6], printer: [1.6, 1.46, 1.86], journal: [2.3, 1.22, 3.1] };
+/** What stands for the owner's blog, opening where it stands (moves.js says how).
+ * @typedef {{ kind: 'journal', x: number, z: number, turn: number }} Keep */
+/** How large it is, shut: across, high, deep. @type {Record<Keep['kind'], [number, number, number]>} */
+export const KEEPS = { journal: [2.3, 1.22, 3.1] };
 /** How far a thing leaning on another is tipped, in radians: its right edge on the mat, its left up on the other's lid. As much
  * as clears the lid wherever it is over it, and no more. @param {Place} p @returns {number} */
 export function tip(p) {
@@ -153,16 +153,13 @@ export const LAYOUTS = {
     ],
     /** @type {Keep[]} */
     keeps: [
-      { kind: 'cards', x: -1.35, z: -3.95, turn: 3 },
-      { kind: 'tape', x: 9, z: 1.9, turn: -5 },
-      { kind: 'printer', x: -9.15, z: 1.3, turn: 9 },
-      { kind: 'journal', x: 1.2, z: -3.65, turn: -4 },
+      { kind: 'journal', x: 0.6, z: -3.65, turn: -4 },
     ],
   },
   tall: {
-    base: [-2.9, 0, -5.9],
+    base: [-2.9, 0, -4.9],
     room: [-2.0, -0.35, 8.4],
-    cael: { x: 2.7, z: -6.1, turn: -17 },
+    cael: { x: 2.7, z: -5.1, turn: -17 },
     shy: 3.0,
     /** @type {Place[]} */
     places: [
@@ -190,9 +187,6 @@ export const LAYOUTS = {
     ],
     /** @type {Keep[]} */
     keeps: [
-      { kind: 'cards', x: -1.12, z: -2.95, turn: 4 },
-      { kind: 'tape', x: 3.94, z: 3.95, turn: -5 },
-      { kind: 'printer', x: 1.16, z: -3.3, turn: -3 },
       { kind: 'journal', x: 1.225, z: 0.1, turn: 4 },
     ],
   },

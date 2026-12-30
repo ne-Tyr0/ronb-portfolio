@@ -1,6 +1,6 @@
 // How the things that open by themselves move, as plain numbers: the page draws by them (opens.ts) and the phasing test
 // (scripts/phase-check.mjs) asks the same ones. Each is a place and a turn for how far along it is, 0 (at rest) to 1.
-import { CLOTH, KEEPS, LAYOUTS, laid, LOOK, mul, shown, THINGS, tip, turned } from './layout.js';
+import { CLOTH, LAYOUTS, laid, mul, shown, THINGS, tip, turned } from './layout.js';
 
 /** @param {number} x */
 const unit = (x) => Math.max(0, Math.min(1, x));
@@ -59,59 +59,9 @@ export function phone(which, t, off) {
 /** The list under it. @param {Which} which @param {number} t @returns {Pose} */
 export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t, 0.16);
 
-// ---- What stands for the blog. Each of these is in the thing's own place: x right, y up, z out towards the visitor.
+// ---- What stands for the blog, in its own place: x right, y up, z out towards the visitor.
 /** @param {number} a radians @returns {number[]} */
 const nod = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
-const EYE = (-LOOK * Math.PI) / 180;
-/** The card box: how far its drawer comes out, a card's size, how high the cards stand over the ground and how far they lean
- * back, where in the drawer each kind's cards are (from its front), and where one is held up. */
-export const BOX = { out: 1.5, card: [1.9, 1.16], foot: 0.15, lean: -0.07, slots: { yap: -0.36, progress: -0.84, fail: -1.26 }, show: [0, 2.32, 2.3] };
-/** @param {number} t */
-export const drawer = (t) => soft(t) * BOX.out;
-/** A card, up out of the drawer and over to the eye; over: to its other side. @param {'yap'|'progress'|'fail'} kind
- * @param {number} out how far the drawer is @param {number} t @param {number} over @returns {Pose} */
-export function index(kind, out, t, over = 0) {
-  const [X = 0, Y = 0, Z = 0] = BOX.show;
-  const [y, z] = [BOX.foot + (BOX.card[1] ?? 0) / 2, KEEPS.cards[2] / 2 + BOX.slots[kind] + out];
-  const [up, k] = [1.34 * soft(t / 0.52), soft((t - 0.4) / 0.6)];
-  const a = (Math.PI * soft(over)) / 2;
-  return { p: [X * k, mix(y + up, Y, k), mix(z, Z, k) + 0.25 * Math.sin(2 * a)], q: mul(nod(mix(BOX.lean, EYE, k)), [0, Math.sin(a), 0, Math.cos(a)]) };
-}
-/** The tape recorder: its size, how thick the typed sheets under it are and how large, how steeply one looks down on it, and
- * where the sheet on top is read: beside it, or on an upright screen over its far half. */
-export const TAPE = { body: [1.6, 0.44, 2.3], sheet: [1.95, 2.6], pile: 0.037, down: 52, clear: 1.98, show: { wide: [2.02, 0.98, 0.42], tall: [0, 1.7, -1.2] } };
-/** That sheet: out from under it to the right, then up. @param {Which} which @param {number} t @returns {Pose} */
-export function transcript(which, t) {
-  const [X = 0, Y = 0, Z = 0] = TAPE.show[which];
-  const [out, k] = [TAPE.clear * soft(t / 0.46), soft((t - 0.36) / 0.64)];
-  return { p: [mix(out, X, soft((t - 0.64) / 0.36)), mix(TAPE.pile - 0.0084, Y, k), Z * k], q: nod((k * (90 - TAPE.down) * Math.PI) / 180) };
-}
-/** The receipt printer: how wide its strip is, where that comes out, how much hangs out at rest, how steeply it is read, how far
- * it stands up before it rolls (low: on a phone on its side), and how much one line pushes out. */
-export const PRINTER = { strip: 1.34, slot: { y: 1, z: 0.4 }, tab: 0.2, down: 22, high: 2.5, low: 1.3, row: 0.1 };
-/** The strip, so much of it out: up from the slot, over to face the eye, and what is past its height wound up behind it.
- * @param {number} long @param {number} high @param {number} stand steps up to there @param {number} wound and in the roll
- * @returns {[number, number, number, number][]} height, depth, how far it leans back, how far along it is */
-export function feed(long, high, stand = 46, wound = 120) {
-  const [up, rest] = [Math.min(long, high), Math.max(0, long - high)];
-  // Of what is wound up only the outer turns show.
-  const seen = Math.min(rest, 5);
-  /** @type {[number, number, number, number][]} */
-  const out = [];
-  let [y, z, curl, s] = [PRINTER.slot.y, PRINTER.slot.z, 0, 0];
-  for (let i = 0; i <= stand + wound; i++) {
-    const to = i <= stand ? (up * i) / stand : up + (seen * (i - stand)) / wound;
-    const [d, end] = [to - s, long - to];
-    // Paper off a roll never lies quite flat again: its free end bends back.
-    curl += d * (to > high ? soft((to - high) / 0.12) / Math.sqrt(0.02 + 0.0045 * end) : end < 0.6 ? 1.5 * (1 - end / 0.6) ** 2 : 0);
-    const a = ((PRINTER.down * Math.PI) / 180) * soft(to / 0.7) + curl;
-    y += d * Math.cos(a);
-    z -= d * Math.sin(a);
-    s = to;
-    out.push([y, z, a, s]);
-  }
-  return out;
-}
 /** The journal: its boards and pages, half as thick as it is shut, how thick a board is, how steeply it is read, its strap (up its
  * edge, over its front, how broad), its stamp, when in its stroke that is down on the page, and where it is held up. */
 export const JOURNAL = { cover: [2.1, 3], page: [1.97, 2.84], half: 0.2, board: 0.045, down: 56, strap: { rise: 0.42, over: 0.66, band: 0.34 }, stamp: [1.06, 0.36], hit: 0.46, show: { wide: [-0.75, 2.3, 1.5], tall: [-0.18, 2, 0.6] } };

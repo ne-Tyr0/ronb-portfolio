@@ -29,14 +29,11 @@ const cards: Card[] = [
   { kind: 'card', tag: 'About', name: 'Ron Araneta', line: 'A high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills.', facts: sheet.map((s) => [s.label, s.value] as [string, string]), hint: 'From the bench, drag it to swing it.' },
   { kind: 'beads2025', tag: 'On the bench', name: 'Beads, 2025', line: 'A small corked jar of beads in nine colours. Its label says 2025.', hint: 'Touch it again to rattle it.' },
   { kind: 'beads2026', tag: 'On the bench', name: 'Beads, 2026', line: 'A small corked jar of beads in eight colours. Its label says 2026.', hint: 'Touch it again to rattle it.' },
-  { kind: 'cards', tag: 'Ron Archive', name: 'Card box', line: `Ron Archive, Ron’s blog, as a box of index cards: a card for every post.`, link: { name: 'Open Ron Archive', href: archive.href }, hint: 'Touch the card for more.' },
-  { kind: 'tape', tag: 'Ron Archive', name: 'Tape recorder', line: `Ron Archive, Ron’s blog, on tape: every post, with a typed sheet of what it says.`, link: { name: 'Open Ron Archive', href: archive.href }, hint: 'Touch it to wind on to the next.' },
-  { kind: 'printer', tag: 'Ron Archive', name: 'Receipt printer', line: `Ron Archive, Ron’s blog, on a receipt: it prints every post, one after the other.`, link: { name: 'Open Ron Archive', href: archive.href }, hint: 'Touch it to print the next.' },
   { kind: 'journal', tag: 'Ron Archive', name: 'Journal', line: `Ron Archive, Ron’s blog, as a worn journal: a leaf for every post, and a rubber stamp for the kind of day it was.`, link: { name: 'Open Ron Archive', href: archive.href }, hint: 'Touch a page or a picture.' },
   { kind: 'tools', tag: 'About', name: 'Tools', line: 'What Ron works with.', hint: 'It lies under the phone.' },
 ];
-/** What stands for the blog on the bench (scripts/bench3d/keeps.ts): each shows its newest posts. */
-const KEEPS = ['cards', 'tape', 'printer', 'journal'];
+/** What stands for the blog on the bench (scripts/bench3d/keeps.ts): it shows its newest posts. */
+const KEEPS = ['journal'];
 const all = [
   ...cards,
   { kind: 'cube', tag: 'Cael', name: '3x3', line: 'Cael is a 3D model of a robot, made for this site. It holds the cube, and can mix it up or solve it.', hint: 'Drag a tile to turn its layer.' },

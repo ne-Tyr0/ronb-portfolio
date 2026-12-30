@@ -1,16 +1,13 @@
-// What stands on the bench for Ron Archive, the owner's blog: things that open where they stand and show its newest posts.
-// Here is what they share: how a post is set on their paper, the blog's stamps and marks, and who opens when. Each has a file
-// of its own; how they move is in moves.js, where they stand in layout.js.
+// What stands on the bench for Ron Archive, the owner's blog: a thing that opens where it stands and shows its newest posts.
+// It is the journal (journal.ts); three others stood beside it to be picked from (design/put-away). Here is how a post is set
+// on paper, the blog's stamps and marks, and what opens when. How it moves is in moves.js, where it stands in layout.js.
 import { type Group, type Object3D, Quaternion, Vector3 } from 'three';
 import type { Kind, Post } from '../../data/archive';
-import { buildCards } from './cards';
 import { letters } from './folder';
 import { buildJournal } from './journal';
 import { KEEPS, LAYOUTS, under } from './layout.js';
 import { css, own, rng } from './make';
-import { buildPrinter } from './printer';
 import { contacts, type Which } from './room';
-import { buildTape } from './tape';
 
 /** What a close look must hold: its middle in the thing's own place, half as high and half as wide as that, how steeply. */
 export interface Seen { at: [number, number, number]; tall: number; wide: number; down: number }
@@ -164,9 +161,9 @@ export function stamp(c: C, kind: Kind, x: number, y: number, high: number, seed
   return wide;
 }
 /** Old paper: its fibres, and darker towards its edges. */
-export function aged(c: C, w: number, h: number, seed: number, by = 1, tone = '--b3-leaf'): void {
+export function aged(c: C, w: number, h: number, seed: number, by = 1): void {
   const r = rng(seed);
-  c.fillStyle = css(tone);
+  c.fillStyle = css('--b3-leaf');
   c.fillRect(0, 0, w, h);
   for (let i = 0; i < 900; i++) {
     c.fillStyle = r() > 0.5 ? css('--b3-coffee', 0.05 * r() * by) : css('--b3-paint', 0.25 * r());
@@ -187,7 +184,7 @@ export const pose = (o: Object3D, at: { p: number[]; q: number[] }): void => {
 
 // ---- All of them.
 export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
-  const all: Keep[] = [buildCards(posts), buildTape(posts), buildPrinter(posts), buildJournal(posts)];
+  const all: Keep[] = [buildJournal(posts)];
   const by = (kind: string | null): Keep | undefined => all.find((k) => k.kind === kind);
   for (const k of all) own(k.root);
   let which: Which = 'wide';

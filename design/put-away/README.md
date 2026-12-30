@@ -32,3 +32,10 @@ could be read as places they had worked with. They are in commit d2dbafe (laptop
 ## 2026-12-30
 
 The laptop's first screen, drawn as pictures with films of the projects (`src/scripts/bench3d/browser.ts`), gave way to a real one (`desktop.ts`). It is in git as of commit 164c4ac.
+
+The same day the card box, the tape recorder and the receipt printer came off. They and the journal were four things that could
+stand for Ron Archive, side by side to be compared; the owner picked the journal, with the blog's pictures in it.
+`bench-before-2026-12-30.png` is how the four looked. All of it is in commit e886452: `cards.ts`, `tape.ts` and `printer.ts` whole;
+in moves.js `BOX`, `TAPE` and `PRINTER` with what follows each; in layout.js their sizes (`KEEPS`) and places (`keeps`); their
+checks in scripts/phase-check.mjs and their words in bench.astro. The view was a little wider for them (stills.js `HOLDS`), and on
+the tall layout the arm and Cael stood one unit further back.
