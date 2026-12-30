@@ -596,7 +596,7 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
   const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string, string]> };
   // What is said of a thing while something else lies in its place.
   const other = (kind: string): string | undefined =>
-    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : kind === 'tools' && choices.tools === 'chart' ? 'Every tool is a pin of the chip.' : kind === 'tools' && choices.tools === 'keys' ? 'Press a key to see what it made.' : undefined;
+    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : kind === 'tools' && choices.tools === 'chart' ? 'Every tool is a pin of the chip.' : kind === 'tools' && choices.tools === 'keys' ? 'Press a key to see what it made.' : kind === 'tools' && choices.tools === 'roll' ? 'Pick a tool to see what it made.' : undefined;
   const called: Record<string, [string, string]> = Object.fromEntries(Object.entries(hints).map(([k, [name, , tag]]) => [k, [name, tag]]));
   const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
   const card = (kind: string | null): void => {
@@ -604,7 +604,8 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
     stage.toggleAttribute('data-with', !!kind);
     if (!kind) return;
     for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = !c.dataset.for!.split(' ').includes(kind);
-    if (choices.tools !== 'keys') $('[data-next-key]').hidden = true;
+    if (choices.tools !== 'keys' && choices.tools !== 'roll') $('[data-next-key]').hidden = true;
+    $('[data-next-key]').textContent = choices.tools === 'roll' ? 'Next tool' : 'Next key';
     const [name, hint] = hints[kind]!;
     [$('[data-name]').textContent, $('[data-hint]').textContent] = [name, other(kind) ?? hint];
   };

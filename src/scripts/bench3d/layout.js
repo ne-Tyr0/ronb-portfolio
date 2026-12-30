@@ -203,7 +203,16 @@ export const LOOK = 24;
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
 const PASS = THINGS.card.size;
 const PHONES = Object.values(LAYOUTS).map((l) => ({ l, p: /** @type {Place} */ (l.stay.find((p) => p.kind === 'phone')) })).map((o) => ({ ...o, was: { ...o.p } }));
-/** @type {Record<'wide'|'tall', { x: number, y: number, z: number }> | null} */
+/** The tools in a roll of canvas (roll.ts): how far apart the pockets are, the canvas before the first and after the last, how high it
+ * is, how thick, how high the pockets; a tool drawn out; the straps, and how much is left rolled when it is open. Wound, each turn is
+ * thick more than the last, round a core. Upright it is turned, so that its names read across. */
+const POCKETS = { pitch: 0.46, edge: 0.14, tail: 0.44, high: 2.5, cloth: 0.022, mouth: 1.3, out: 0.3, strap: 1.72, left: 0.34, lift: 0.036 };
+export const ROLL = {
+  ...POCKETS, long: POCKETS.edge + 9 * POCKETS.pitch + POCKETS.tail, thick: 0.19, core: 0.13, size: [1.12, 1.12, 2.5],
+  held: { wide: { x: 1.2, y: 2.4, z: 2.6 }, tall: { x: 0, y: 4.4, z: 2.4, turn: -90 } },
+  wide: { x: -1.25, z: 6.1, turn: -150 }, tall: { x: 3.7, z: 3.85, turn: -165 },
+};
+/** @type {Record<'wide'|'tall', { x: number, y: number, z: number, turn?: number }> | null} */
 let held = null;
 /** Where the tools are held up. @param {'wide'|'tall'} which */
 export const toolsUp = (which) => (held ?? { wide: LAYOUTS.wide.show, tall: LAYOUTS.tall.show })[which];
@@ -213,7 +222,7 @@ const LISTS = Object.entries(LAYOUTS).map(([w, l]) => ({ w: /** @type {'wide'|'t
  * something else that is the tools. @param {{ plate?: boolean, apart?: boolean, tools?: string }} how */
 export function vary({ plate = false, apart = false, tools = '' }) {
   THINGS.card.size = plate ? PLATE : PASS;
-  const other = tools === 'keys' ? KEYS : null;
+  const other = tools === 'keys' ? KEYS : tools === 'roll' ? ROLL : null;
   held = other?.held ?? null;
   THINGS.tools.size = other?.size ?? LIST;
   for (const { w, p, was } of LISTS) Object.assign(p, other?.[w] ?? was);

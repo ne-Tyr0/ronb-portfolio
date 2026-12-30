@@ -1,14 +1,14 @@
 // Looks for one thing going through another, as the page moves them: every thing as a box of its own size, the pass swung by
 // the real engine, and each of what opens at every step of its way.
-// node scripts/phase-check.mjs [-v] [-w | -t: only the wide layout, or the tall one] [-b: as it can be compared, see vary; keys: with the tools as that]
+// node scripts/phase-check.mjs [-v] [-w | -t: only the wide layout, or the tall one] [-b: as it can be compared, see vary; keys, roll: with the tools as that]
 import { readFileSync } from 'node:fs';
 import { Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
-import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, swing, THINGS, under, vary } from '../src/scripts/bench3d/layout.js';
-import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
+import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, ROLL, swing, THINGS, under, vary } from '../src/scripts/bench3d/layout.js';
+import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, rolled, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
 
 const all = process.argv.includes('-v');
-const other = ['keys'].find((k) => process.argv.includes(k));
+const other = ['keys', 'roll'].find((k) => process.argv.includes(k));
 if (process.argv.includes('-b') || other) vary({ plate: true, apart: true, tools: other });
 const at = (f) => readFileSync(new URL(`../src/scripts/bench3d/${f}`, import.meta.url));
 /** A plain box, its middle at m. */
@@ -114,8 +114,11 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
     const set = (o, at) => { o.position.set(...at.p); o.quaternion.set(...at.q); };
     const others = s.parts.filter((p) => !['laptop', 'folder', 'phone', 'tools', 'console'].includes(p.like));
     const film = [['the console comes up', (t) => ({ game: t })], ['the folder slips off', (t) => ({ slip: t })], ['the laptop opens', (t) => ({ slip: 1, cover: t })], ['the phone comes up', (t) => ({ up: t })], ['the phone steps aside', (t) => ({ off: t })], ['the list comes up', (t) => ({ off: 0.7 + 0.3 * Math.min(1, t * 2), list: t })]];
+    if (other === 'roll') film.push(['the roll opens', (t) => ({ off: 1, list: 1, roll: t })]);
     for (const [what, f] of film) for (let i = 0; i <= 60; i++) {
-      const { slip = 0, cover: c = 0, up = 0, off = 0, list = 0, game = 0 } = f(i / 60);
+      const { slip = 0, cover: c = 0, up = 0, off = 0, list = 0, game = 0, roll = 0 } = f(i / 60);
+      // From its straps, curled away on one side, to what is left of the coil on the other.
+      if (roll) { const { u } = rolled(roll), w = u + 1.2, h = u > 2 ? 0.9 : 1.1; own.tools.s = block(w, h, ROLL.high, [0, h / 2 - 0.35, 0]); }
       set(own.folder.o, slid(which, slip)); set(own.phone.o, phone(which, up, off)); set(own.tools.o, tools(which, list)); set(own.console.o, handheld(which, game)); hinge.rotation.x = lid(c);
       room.updateMatrixWorld(true);
       const mine = Object.values(own);

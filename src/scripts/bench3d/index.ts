@@ -28,6 +28,7 @@ import { only, shades } from './shade';
 import { sling } from './sling';
 import type { Choices } from './choices';
 import { buildKeys, type Keys } from './keys';
+import { buildRoll, type Roll } from './roll';
 import { buildChart, buildPlate } from './others';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
@@ -132,7 +133,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const handset = buildHandset(first.words.channels, wake);
   const tools: Thing3 = { root: buildTools(first.words.tools) };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
-  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
+  /** The tools as things that are pressed or picked, one by one: the keys, or the roll. */
+  let keys: Keys | null = null;
+  let pad: Keys | null = null;
+  let roll: Roll | null = null;
+  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console, roll: () => (chosen.tools === 'roll' ? roll?.unroll ?? null : null) }, still);
   const cube = cube3(CUBE);
   /** Where it lies: turned as a whole, it is this that turns. */
   const seat = new Group();
@@ -180,7 +185,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** What only lies about, once it has been made: for this shape of screen, with this drink. */
   const lain = new Map<string, Group>();
   const about = (w: Which): Group => {
-    const key = `${w} ${chosen.drink} ${chosen.tools === 'keys' ? 'keys' : ''}`;
+    const key = `${w} ${chosen.drink} ${chosen.tools === 'keys' || chosen.tools === 'roll' ? chosen.tools : ''}`;
     let g = lain.get(key);
     if (!g) {
       g = new Group();
@@ -206,8 +211,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     for (const c of root.children) if (!c.userData.what) c.visible = make ? c === others.get(key) : !c.userData.other;
   };
-  /** The tools as keys, once they have been asked for. */
-  let keys: Keys | null = null;
   /** What is drawn on the mat, while the drawings are asked for: only the last kept. */
   let drawn: { key: string; o: Mesh } | null = null;
   const drawings = (w: Which): Mesh | null => {
@@ -228,8 +231,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     which = w;
     vary({ plate: chosen.pass === 'plate', apart: chosen.tools !== 'list', tools: chosen.tools });
     wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
-    if (chosen.tools === 'keys') wear('tools', 'keys', () => (keys = buildKeys(first.words.tools)).root);
+    if (chosen.tools === 'keys') wear('tools', 'keys', () => (pad ??= buildKeys(first.words.tools)).root);
+    else if (chosen.tools === 'roll') wear('tools', 'roll', () => (roll ??= buildRoll(first.words.tools)).root);
     else wear('tools', 'chart', chosen.tools === 'chart' ? () => buildChart(first.words.tools) : null);
+    keys = chosen.tools === 'keys' ? pad : chosen.tools === 'roll' ? roll : null;
     pass.root.visible = chosen.pass === 'sling';
     folder.as(chosen.folder);
     things.console.rest?.(chosen.screens === 'on');
@@ -260,11 +265,15 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       t.root.quaternion.set(...(q as [number, number, number, number]));
       set.add(t.root);
       if (p.kind === 'folder') return [];
-      if (p.kind === 'tools' && chosen.tools === 'keys') return [hit(t.root, [x, KEYS.tray, z], [0, KEYS.tray / 2, 0], p.kind), ...keys!.touch.map((k, i) => {
-        const o = hit(t.root, k.size, k.mid, p.kind);
-        o.userData.key = i;
-        return o;
-      })];
+      if (p.kind === 'tools' && keys) {
+        const [whole, each, tall] = keys === roll ? [roll.shut, roll.open, y] : [t.root, t.root, KEYS.tray];
+        for (const g of [whole, each]) g.children.filter((c) => c.userData.what).forEach((c) => g.remove(c));
+        return [hit(whole, [x, tall, z], [0, tall / 2, 0], p.kind), ...keys.touch.map((k, i) => {
+          const o = hit(each, k.size, k.mid, p.kind);
+          o.userData.key = i;
+          return o;
+        })];
+      }
       return hit(t.root, [x + 0.16, y + 0.1, z + 0.16], [0, y / 2, 0], p.kind);
     });
     targets.push(...folder.touch.map((h) => {
@@ -444,9 +453,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return { at: new Vector3(l.show.x, l.show.y + up * Math.cos(rad(LOOK)), l.show.z - up * Math.sin(rad(LOOK))), d: fill(tall, wide), down: LOOK, side: 0, shift: s };
     }
     // The clock is in the picture too: it answers.
-    if (what === 'tools' && chosen.tools === 'keys') {
+    if (what === 'tools' && keys) {
       const p = toolsUp(which);
-      const [right, up, tall, wide] = which === 'wide' ? [1.4, 0, 1.45, 2.75] : [0, -0.72, 2, 1.22];
+      const [right, up, tall, wide] = keys === roll ? (which === 'wide' ? [0.75, 0, 1.6, 3.15] : [0, 0.1, 2.6, 1.42]) : which === 'wide' ? [1.4, 0, 1.45, 2.75] : [0, -0.72, 2, 1.22];
       return { at: new Vector3(p.x + right, p.y + up * Math.cos(rad(LOOK)), p.z - up * Math.sin(rad(LOOK))), d: fill(tall, wide), down: LOOK, side: 0, shift: s };
     }
     return { at: new Vector3(l.show.x, l.show.y, l.show.z), d: fill(...SEEN[what as Kind]), down: LOOK, side: 0, shift: s };
@@ -577,8 +586,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     wake();
     return true;
   };
-  /** The tools' keys, while they are up in front of the visitor. */
-  const typing = (): Keys | null => (focus === 'tools' && chosen.tools === 'keys' ? keys : null);
+  /** The keys or the roll, while they are up in front of the visitor. */
+  const typing = (): Keys | null => (focus === 'tools' ? keys : null);
   /** A key pressed; the one that is down already comes up again. */
   const type = (i: number): void => {
     const k = typing();
