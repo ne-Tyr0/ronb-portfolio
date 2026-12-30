@@ -27,6 +27,10 @@ export interface Keep {
   /** The next post, or the one before. */
   turn(by: number): void;
   seen(which: Which): Seen;
+  /** There is something here that can be leant in to. */
+  over?(p: Vector3): boolean;
+  /** Leant in to it, or, if that is so already or there is nothing there, back from it. Whether that changed anything. */
+  lean?(p: Vector3 | null): boolean;
   /** Shut, all of it back in its place. */
   shut(): boolean;
   /** Something in it still runs, though it moves nothing that throws a shadow. */
@@ -43,6 +47,8 @@ export interface Keeps {
   live(): boolean;
   want(kind: string | null): void;
   turn(kind: string, by: number): void;
+  over(kind: string, p: Vector3): boolean;
+  lean(kind: string, p: Vector3 | null): boolean;
   /** What a close look at it holds, on the bench, and the way it faces, in degrees. */
   seen(kind: string): { at: Vector3; tall: number; wide: number; down: number; side: number };
   calm(): boolean;
@@ -202,6 +208,8 @@ export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
       wanted = kind;
     },
     turn: (kind, n) => by(kind)?.turn(n),
+    over: (kind, p) => !!by(kind)?.over?.(p),
+    lean: (kind, p) => !!by(kind)?.lean?.(p),
     seen(kind) {
       const k = by(kind)!;
       const s = k.seen(which);

@@ -1,7 +1,7 @@
 // Ron Archive as a worn journal, held shut by its strap, with its rubber stamp standing on the cover. Touched, the strap comes
 // undone, the journal rises and falls open, and the stamp comes down on the page: yap, progress or fail. The next post is a
-// leaf further, and the leaf is turned. A post's pictures are stuck in, made to fit the page.
-import { BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, LatheGeometry, Mesh, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three';
+// leaf further, and the leaf is turned. A post's pictures are stuck in, made to fit the page; touched, one is seen close.
+import { type Vector3, BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, LatheGeometry, Mesh, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three';
 import { type Kind, type Pic, type Post, source } from '../../data/archive';
 import { letters } from './folder';
 import { aged, byline, INK, type Keep, mark, type Page, pages, pose, stamp } from './keeps';
@@ -548,6 +548,8 @@ export function buildJournal(posts: readonly Post[]): Keep {
   let [next, aim] = [0, 1];
   let done = new Set<number>();
   let jobs: (() => void)[] = [];
+  /** The picture the visitor leans in to. */
+  let close: Stuck | null = null;
   // Its pictures come while the bench is looked at. One that is late is stuck in when it is there.
   let [late, fresh] = [0, false];
   for (const pic of posts.flatMap((p) => p.pics ?? [])) {
@@ -599,6 +601,13 @@ export function buildJournal(posts: readonly Post[]): Keep {
     pose(tool, press(open.at, ink.at, [-CW / 2 + (at.left ? at.x / PX - 1 : at.x / PX) * PW, (at.y / PY - 0.5) * PD]));
     if (going) bend([up.geometry, under.geometry], turn.at, 0.012);
   };
+  /** The picture at this point of the room, if the journal lies open there. */
+  const find = (p: Vector3): Stuck | null => {
+    if (going || open.at < 1) return null;
+    const v = spine.worldToLocal(p.clone());
+    const [x, y] = [((v.x / PW + 1) % 1) * PX, (v.z / PD + 0.5) * PY];
+    return stuck(all[now]!, set()).find((q) => q.left === v.x < 0 && Math.abs(x - q.x) < q.w / 2 + 24 && Math.abs(y - q.y) < q.h / 2 + 24) ?? null;
+  };
   const [W, H, D] = KEEPS.journal as [number, number, number];
   return {
     kind: 'journal',
@@ -616,6 +625,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
       which = w;
       const s = set();
       all = leaves(posts, s);
+      close = null;
       for (const p of [open, turn, ink]) p.at = 0;
       [now, to, way, wanted, lie, going] = [0, 0, 1, false, 0, false];
       done = new Set();
@@ -626,13 +636,25 @@ export function buildJournal(posts: readonly Post[]): Keep {
     },
     want(on) {
       wanted = on;
+      if (!on) close = null;
     },
     turn(by) {
       to = (to + by + all.length) % all.length;
       way = by;
+      close = null;
+    },
+    over: (p) => !!find(p),
+    lean(p) {
+      const was = close;
+      close = p && !was ? find(p) : null;
+      return close !== was;
     },
     seen(w) {
       const { p: [x = 0, y = 0, z = 0] } = bound(w, 1);
+      if (close) {
+        const [a, up] = [((90 - JOURNAL.down) * Math.PI) / 180, (0.5 - close.y / PY) * PD];
+        return { at: [x - CW / 2 + (close.x / PX - (close.left ? 1 : 0)) * PW, y + up * Math.sin(a), z - up * Math.cos(a)], tall: (close.h / PY) * PD * 0.57, wide: (close.w / PX) * PW * 0.53, down: JOURNAL.down };
+      }
       if (w === 'tall') return { at: [x, y, z], tall: 2.25, wide: 1.12, down: JOURNAL.down };
       // On a phone on its side, the upper part of the pages: all that is written is there.
       const a = ((90 - JOURNAL.down) * Math.PI) / 180;

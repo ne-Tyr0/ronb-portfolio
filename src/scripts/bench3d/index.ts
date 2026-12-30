@@ -528,8 +528,16 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     wake();
   };
+  /** Up to a picture stuck in the journal, or back to all of the page. Whether it was one or the other. */
+  const lean = (p: Vector3 | null): boolean => {
+    if (!focus || !keeps.lean(focus, p)) return false;
+    go(viewOf(focus), 0.9);
+    wake();
+    return true;
+  };
   const next = (by: number): void => {
     if (!focus || !keeps.has(focus)) return;
+    lean(null);
     keeps.turn(focus, by);
     wake();
   };
@@ -938,7 +946,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     // It comes on while it is pointed at, and goes off when it is not.
     things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
-    canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : what ? 'pointer' : '';
+    canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
     reach(h);
     gaze.copy(h ? h.p : place(null));
     rested = 0;
@@ -1128,6 +1136,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return wake();
     }
     const h = under();
+    if (h && h.what === focus && lean(h.p)) return;
     if (h) pick(h.what);
     else if (e.phase === HOLD || e.phase === 5 || focus) back();
     if (ev.pointerType !== 'mouse') over = null;
@@ -1143,7 +1152,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (!focus && !under()) home();
   });
   addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape') back();
+    if (ev.key === 'Escape' && !lean(null)) back();
     const by = ['ArrowDown', 'ArrowRight', 'PageDown'].includes(ev.key) ? 1 : ['ArrowUp', 'ArrowLeft', 'PageUp'].includes(ev.key) ? -1 : 0;
     if (by && focus && keeps.has(focus)) {
       ev.preventDefault();
