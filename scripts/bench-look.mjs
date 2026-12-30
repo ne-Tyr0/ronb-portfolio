@@ -2,14 +2,14 @@
 //   node scripts/bench-look.mjs out.png [WxH] shot ...      (after npm run build)
 // A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing, or +2 for two posts on. After a colon, how
 // many seconds to wait. LIVE=1 looks at it under the live site's own address, for what may only be shown there (the blog in the
-// laptop); DO is run in the page before the last picture.  "laptop:5" is the laptop, five seconds on.
+// laptop); ADDR=http://localhost:4399 at a dev server that is already up, so no build is needed; DO is run in the page before the last picture.  "laptop:5" is the laptop, five seconds on.
 import { chromium } from 'playwright-core';
 import sharp from 'sharp';
 import { channel, serve } from './serve.mjs';
 
 const [out, ...rest] = process.argv.slice(2);
 const [w, h] = /^\d+x\d+$/.test(rest[0]) ? rest.shift().split('x').map(Number) : [1280, 800];
-const local = await serve();
+const local = process.env.ADDR ? { url: process.env.ADDR, close: async () => {} } : await serve();
 const { close } = local;
 const live = 'https://ne-tyr0.github.io';
 const url = process.env.LIVE ? `${live}/` : local.url;
