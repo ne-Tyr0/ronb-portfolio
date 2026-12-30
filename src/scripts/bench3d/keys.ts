@@ -109,7 +109,7 @@ export function buildKeys(all: readonly (readonly [string, readonly string[]])[]
       if (other) {
         if (pad) root.remove(pad.body);
         if (!built.has(to.pad)) {
-          const p = (PADS[to.pad] ?? PADS.plate)();
+          const p = PADS[to.pad]();
           p.body.add(...p.parts.map((q) => (fuse(q.o), q.o)));
           own(p.body);
           fuse(p.body);
