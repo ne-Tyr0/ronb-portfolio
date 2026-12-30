@@ -566,13 +566,17 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   const $ = <T extends HTMLElement>(q: string): T => stage.querySelector<T>(q)!;
   const [read, chip] = [$('[data-read]'), $('[data-chip]')];
   const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string]> };
+  // What is said of a thing while something else lies in its place.
+  const other = (kind: string): string | undefined =>
+    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : undefined;
   const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
   const card = (kind: string | null): void => {
     for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;
     stage.toggleAttribute('data-with', !!kind);
     if (!kind) return;
     for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = !c.dataset.for!.split(' ').includes(kind);
-    [$('[data-name]').textContent, $('[data-hint]').textContent] = hints[kind]!;
+    const [name, hint] = hints[kind]!;
+    [$('[data-name]').textContent, $('[data-hint]').textContent] = [name, other(kind) ?? hint];
   };
   // What the visitor has gone up to.
   let by: string | null = null;

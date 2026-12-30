@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { phone } from '../tokens';
 import { alone } from './cords';
 import { sketch, type Ink } from './ink';
-import { CLOTH, CUBE, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top } from './layout.js';
+import { CLOTH, CUBE, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top, vary } from './layout.js';
 import { buildClock } from './clock';
 import { buildDesktop } from './desktop';
 import { desk } from './desk';
@@ -26,6 +26,7 @@ import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which 
 import { only, shades } from './shade';
 import { sling } from './sling';
 import type { Choices } from './choices';
+import { buildPlate } from './others';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
 /** What the cube is doing, for its buttons. */
@@ -187,8 +188,25 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     return g;
   };
+  /** Another look of a thing, made the first time it is asked for: what it stands in for is only put out of sight. */
+  const others = new Map<string, Group>();
+  const wear = (kind: Kind, key: string, make: (() => Group) | null): void => {
+    const root = things[kind].root;
+    if (make && !others.has(key)) {
+      const o = make();
+      fuse(o);
+      shades(o, 0.04);
+      o.userData.other = true;
+      others.set(key, o);
+      root.add(o);
+    }
+    for (const c of root.children) if (!c.userData.what) c.visible = make ? c === others.get(key) : !c.userData.other;
+  };
   const dress = (w: Which): void => {
     which = w;
+    vary({ plate: chosen.pass === 'plate' });
+    wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
+    pass.root.visible = chosen.pass === 'sling';
     scene.remove(set);
     set = new Group();
     const l = LAYOUTS[w];
@@ -380,7 +398,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return { at: new Vector3(x, 0.62, z), d: fill(1.02, 1.12), down: 21, side: 7, shift: s };
     }
     const lies = l.stay.find((p) => p.kind === what && what === 'card');
-    if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...SEEN[what as Kind]), down: 80, side: lies.turn, shift: s };
+    if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...(chosen.pass === 'plate' ? ([0.72, 1.36] as [number, number]) : SEEN[what as Kind])), down: 80, side: lies.turn, shift: s };
     // On a phone on its side, the whole of it would be too small to read: its screen fills the picture instead.
     if (size.h < 480 && what === 'phone') {
       // Its notes, one under the other: the bar's buttons stand to either side of it.
@@ -836,7 +854,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     // It comes on while it is pointed at, and goes off when it is not.
     things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
-    canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
+    canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus && chosen.pass === 'sling') ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
     wake();
   };
   // ---- The pass on its sling: taken by the card or anywhere along the loop, it hangs from the pointer and swings; let go,
@@ -845,6 +863,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let tugged = false;
   /** Which point of the loop is under the pointer, if any. */
   const looped = (): number => {
+    if (chosen.pass !== 'sling') return -2;
     const o = e.pass.out();
     let [best, near] = [-2, 15];
     for (let k = 1; k <= LOOP; k++) {
@@ -881,7 +900,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (!focus && !fly && ev.isPrimary && !ev.button && desk3.calm()) {
       aim(ev);
       const h = under();
-      tug = h?.what === 'card' ? -1 : h ? -2 : looped();
+      tug = h?.what === 'card' && chosen.pass === 'sling' ? -1 : h ? -2 : looped();
       if (tug > -2) {
         orbit.enabled = false;
         canvas.setPointerCapture(ev.pointerId);

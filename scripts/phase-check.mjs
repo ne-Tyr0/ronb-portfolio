@@ -1,13 +1,14 @@
 // Looks for one thing going through another, as the page moves them: every thing as a box of its own size, the pass swung by
 // the real engine, and each of what opens at every step of its way.
-// node scripts/phase-check.mjs [-v] [-w | -t: only the wide layout, or the tall one]
+// node scripts/phase-check.mjs [-v] [-w | -t: only the wide layout, or the tall one] [-b: as it can be compared, see vary]
 import { readFileSync } from 'node:fs';
 import { Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
-import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
+import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, swing, THINGS, under, vary } from '../src/scripts/bench3d/layout.js';
 import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
 
 const all = process.argv.includes('-v');
+if (process.argv.includes('-b')) vary({ plate: true });
 const at = (f) => readFileSync(new URL(`../src/scripts/bench3d/${f}`, import.meta.url));
 /** A plain box, its middle at m. */
 function block(sx, sy, sz, m = [0, 0, 0]) {

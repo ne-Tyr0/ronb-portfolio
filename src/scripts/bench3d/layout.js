@@ -27,6 +27,8 @@ export const THINGS = {
   laptop: { size: [7.17, 0.44, 4.99] },
   tools: { size: [1.95, 0.014, 3.9] },
 };
+/** A name in metal, that may lie where the pass does (others.ts). */
+export const PLATE = [2.4, 0.1, 1.16];
 /** What only lies about (desk.ts, jars.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5
  * across; a jar 3.9 cm across and 6 high.
  * @type {Record<'matcha'|'jar', number[]>} */
@@ -196,3 +198,9 @@ export const LOOK = 24;
 /** A thing held up to the visitor: square to the eye.
  * @param {{x:number,y:number,z:number}} at @returns {{p:number[],q:number[]}} */
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
+const PASS = THINGS.card.size;
+/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass.
+ * @param {{ plate?: boolean }} how */
+export function vary({ plate = false }) {
+  THINGS.card.size = plate ? PLATE : PASS;
+}
