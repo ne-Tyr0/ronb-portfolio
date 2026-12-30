@@ -1,8 +1,8 @@
 // Ron Archive as a worn journal, held shut by its strap, with its rubber stamp standing on the cover. Touched, the strap comes
 // undone, the journal rises and falls open, and the stamp comes down on the page: yap, progress or fail. The next post is a
-// leaf further, and the leaf is turned.
+// leaf further, and the leaf is turned. A post's pictures are stuck in, made to fit the page.
 import { BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, LatheGeometry, Mesh, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three';
-import type { Kind, Post } from '../../data/archive';
+import { type Kind, type Pic, type Post, source } from '../../data/archive';
 import { letters } from './folder';
 import { aged, byline, INK, type Keep, mark, type Page, pages, pose, stamp } from './keeps';
 import { KEEPS } from './layout.js';
@@ -22,7 +22,6 @@ const { half: HALF, board: BOARD } = JOURNAL;
 // otherwise both are, and the left one says what kind of day it was.
 const PX = 1200;
 const PY = Math.round((PX * PD) / PW);
-const LEFT = 0.75;
 interface Set { px: number; lead: number; head: number; foot: number; both: boolean }
 const SET: Record<Which | 'low', Set> = {
   wide: { px: 55, lead: 78, head: 210, foot: 120, both: true },
@@ -37,7 +36,126 @@ let probe: C | null = null;
 /** How wide the stamp's print comes out (keeps.ts). */
 const span = (kind: Kind): number => Math.ceil(letters((probe ??= document.createElement('canvas').getContext('2d')!), kind.toUpperCase(), 0, 0, HIGH * 0.46) + HIGH * 0.68);
 /** Where the stamp's print has its middle, on which page. */
-const spot = (p: Page, s: Set): { left: boolean; x: number; y: number } => (s.both ? { left: true, x: PX / 2, y: s.head + 330 } : { left: false, x: SIDE + span(p.post.kind) / 2, y: 206 });
+const spot = (p: Page, s: Set): { left: boolean; x: number; y: number } => {
+  if (!s.both) return { left: false, x: SIDE + span(p.post.kind) / 2, y: 206 };
+  return beside(p, s) ? { left: true, x: EDGE + 14 + span(p.post.kind) / 2, y: s.head + 124 } : { left: true, x: PX / 2, y: s.head + 330 };
+};
+
+// ---- A post's pictures. A print is taped to the left-hand page, by itself; one that is long and low, a line or two cut out of
+// a page, is glued in under the words, where it has all the page's width. Where only one page is seen they all follow the words.
+interface Stuck { pic: Pic; left: boolean; x: number; y: number; w: number; h: number; tilt: number }
+const thin = (pics: readonly Pic[]): boolean => pics.every((q) => q.w > q.h * 3);
+const beside = (p: Page, s: Set): boolean => s.both && !p.at && !!p.post.pics && !thin(p.post.pics);
+/** In rows of two, each as wide as the page has room for; all of them smaller where they would be too high. */
+const rows = (pics: readonly Pic[], wide: number): { row: Pic[]; h: number }[] => {
+  const by = thin(pics) || pics.length < 2 ? 1 : 2;
+  return Array.from({ length: Math.ceil(pics.length / by) }, (_, i) => pics.slice(i * by, (i + 1) * by)).map((row) => ({ row, h: (wide - GAP * (row.length - 1)) / row.reduce((n, q) => n + q.w / q.h, 0) }));
+};
+const GAP = 64;
+/** The most one is enlarged. */
+const MOST = 1.3;
+const high = (r: readonly { h: number }[]): number => r.reduce((n, q) => n + q.h, GAP * (r.length - 1));
+const FROM = 76;
+const WIDE = 1064;
+/** How far down the words of a page come, and how much is left under them. */
+const under = (p: Page, s: Set): number => s.head + p.lines.length * s.lead + (p.lines.length ? 62 : 0);
+const stuck = (p: Page, s: Set): Stuck[] => {
+  const pics = p.post.pics;
+  const left = beside(p, s);
+  if (!pics || (!left && (p.at + 1 < p.of || (s.both && !thin(pics))))) return [];
+  const x0 = left ? 70 : FROM + 24;
+  const wide = left ? 1010 : WIDE;
+  const [top, foot] = left ? [s.head + 268, Math.min(PY - s.foot, PY - 250)] : [under(p, s), PY - s.foot];
+  const r = rows(pics, wide);
+  const k = Math.min(1, (foot - top) / high(r));
+  // A print stands in the middle of what room there is; what follows the words follows close.
+  let y = left ? top + (foot - top - high(r) * k) / 2 : top;
+  return r.flatMap(({ row, h }, i) => {
+    const by = Math.min(k, ...row.map((q) => (MOST * q.h) / h));
+    let x = x0 + (wide - (row.reduce((n, q) => n + (h * q.w) / q.h, 0) + GAP * (row.length - 1)) * by) / 2;
+    const at = y;
+    y += h * by + GAP * k;
+    return row.map((pic, j) => {
+      const w = (h * by * pic.w) / pic.h;
+      x += w + GAP * by;
+      return { pic, left, x: x - w / 2 - GAP * by, y: at + (h * by) / 2, w, h: h * by, tilt: ((i + j) % 2 ? 1 : -1) * (thin(pics) ? 0.006 : pic.cut ? 0.05 : 0.018) };
+    });
+  });
+};
+/** The pages of every post; a post whose pictures have no room under its words has a page more for them. */
+const leaves = (posts: readonly Post[], s: Set): Page[] => {
+  const all = pages(posts, { wide: PX - SIDE - EDGE, lines: room(s), font: sans(s.px, 600), bold: sans(s.px, 700), indent: s.px });
+  return all.flatMap((p) => {
+    const pics = p.post.pics;
+    if (!pics || (s.both && !thin(pics))) return [p];
+    const last = all.filter((q) => q.n === p.n).pop()!;
+    if (PY - s.foot - under(last, s) >= high(rows(pics, WIDE)) * 0.7) return [p];
+    const of = p.of + 1;
+    return p === last ? [{ ...p, of }, { ...p, at: p.of, of, lines: [] }] : [{ ...p, of }];
+  });
+};
+/** Those that have come. */
+const shots = new Map<string, HTMLImageElement>();
+/** A strip of paper tape: its ends torn, its paper seen through. */
+const taped = (c: C, x: number, y: number, turn: number, seed: number): void => {
+  const q = rng(seed);
+  const [w, h] = [172, 50];
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.shadowColor = css('--b3-coffee', 0.3);
+  c.shadowBlur = 7;
+  c.shadowOffsetY = 3;
+  c.beginPath();
+  for (let i = 0; i <= 8; i++) c.lineTo(-w / 2 + q() * 8, -h / 2 + (i / 8) * h);
+  for (let i = 8; i >= 0; i--) c.lineTo(w / 2 - q() * 8, -h / 2 + (i / 8) * h);
+  c.closePath();
+  c.fillStyle = css('--b3-sand', 0.8);
+  c.fill();
+  c.fillStyle = css('--b3-cork', 0.38);
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.clip();
+  for (let i = 0; i < 34; i++) {
+    c.fillStyle = css(q() > 0.5 ? '--b3-leaf' : '--b3-cork', 0.1 + q() * 0.16);
+    c.fillRect(-w / 2 + q() * w, -h / 2, 1 + q() * 4, h);
+  }
+  c.restore();
+};
+const stick = (c: C, q: Stuck, seed: number): void => {
+  const img = shots.get(q.pic.file);
+  const long = q.w > q.h * 3;
+  const rim = long ? 7 : q.pic.cut ? 11 : 24;
+  c.save();
+  c.translate(q.x, q.y);
+  c.rotate(q.tilt);
+  c.shadowColor = css('--b3-coffee', long ? 0.5 : 0.62);
+  c.shadowBlur = long ? 9 : 20;
+  c.shadowOffsetY = long ? 4 : 9;
+  const [w, h] = [Math.ceil(q.w + rim * 2), Math.ceil(q.h + rim * 2)];
+  if (q.pic.cut && img) {
+    // A sticker: cut out along its own shape, a white edge left round it.
+    const el = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const k = el.getContext('2d')!;
+    for (let i = 0; i < 28; i++) k.drawImage(img, rim + Math.cos((i / 14) * Math.PI) * (rim - 1), rim + Math.sin((i / 14) * Math.PI) * (rim - 1), q.w, q.h);
+    k.globalCompositeOperation = 'source-in';
+    k.fillStyle = css('--b3-paint');
+    k.fillRect(0, 0, w, h);
+    k.globalCompositeOperation = 'source-over';
+    k.drawImage(img, rim, rim, q.w, q.h);
+    c.drawImage(el, -w / 2, -h / 2);
+  } else if (!q.pic.cut) {
+    c.fillStyle = css('--b3-paint');
+    c.fillRect(-w / 2, -h / 2, w, h);
+    c.shadowColor = 'transparent';
+    if (img) c.drawImage(img, -q.w / 2, -q.h / 2, q.w, q.h);
+    if (!long) {
+      taped(c, -w / 2 + 26, -h / 2 + 22, -0.72, seed);
+      taped(c, w / 2 - 26, -h / 2 + 22, 0.66, seed + 1);
+    }
+  }
+  c.restore();
+};
 const print = (c: C, p: Page, s: Set): void => {
   const { x, y } = spot(p, s);
   stamp(c, p.post.kind, x - span(p.post.kind) / 2, y - HIGH / 2, HIGH, p.n + 21);
@@ -87,6 +205,7 @@ const right = (c: C, p: Page, s: Set, inked: boolean): void => {
     c.fillText('over the page', PX - EDGE, s.head + (room(s) + 0.9) * s.lead);
     c.textAlign = 'left';
   }
+  for (const q of stuck(p, s)) if (!q.left) stick(c, q, p.n);
 };
 const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void => {
   ruled(c, s, 90 + p.n * 7 + p.at, true);
@@ -100,16 +219,19 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
   c.fillText('Ron Archive', EDGE, s.head - s.lead * 0.62);
   if (inked) print(c, p, s);
   c.fillStyle = ink;
-  c.textAlign = 'center';
-  c.font = sans(92, 700);
-  c.fillText(p.post.day, mid, s.head + 590);
+  // Over a picture they stand at the head of the page, beside the stamp.
+  const over = beside(p, s);
+  const x0 = over ? PX - EDGE - 60 : mid;
+  c.textAlign = over ? 'right' : 'center';
+  c.font = sans(over ? 80 : 92, 700);
+  c.fillText(p.post.day, x0, s.head + (over ? 118 : 590));
   c.font = sans(s.px, 500);
   const by = byline(p.post);
-  if (by) c.fillText(by, mid, s.head + 670);
+  if (by) c.fillText(by, x0, s.head + (over ? 194 : 670));
   // One mark for every post there is, and a ring by hand round this one.
   const posts = [...new Map(all.map((q) => [q.n, q.post])).values()];
   const step = Math.min(96, (PX - EDGE * 2) / posts.length);
-  const y = s.head + 850;
+  const y = over ? PY - 130 : s.head + 850;
   posts.forEach((q, i) => {
     const x = mid + (i - (posts.length - 1) / 2) * step;
     c.fillStyle = c.strokeStyle = css(INK[q.kind], i === p.n ? 1 : 0.62);
@@ -127,6 +249,7 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
     c.stroke();
   });
   c.textAlign = 'left';
+  for (const q of stuck(p, s)) if (q.left) stick(c, q, p.n);
 };
 
 // ---- A leaf: a sheet that goes down into the spine, however far it is turned.
@@ -338,9 +461,9 @@ export function buildJournal(posts: readonly Post[]): Keep {
   front.add(...block(-1));
 
   // ---- The pages one reads, and the leaf that is turned.
-  const paint = (late: number): ReturnType<typeof picture> => picture(PX * late, Math.round(PY * late), () => {}, true, true);
-  const rights = [paint(1), paint(1)];
-  const lefts = [paint(LEFT), paint(LEFT)];
+  const paint = (): ReturnType<typeof picture> => picture(PX, PY, () => {}, true, true);
+  const rights = [paint(), paint()];
+  const lefts = [paint(), paint()];
   const page = (side: typeof FrontSide | typeof BackSide, map: (typeof rights)[number]): Mesh => {
     const o = own(put(leaf(side === BackSide), new MeshStandardMaterial({ map, roughness: 0.9, side })));
     o.castShadow = false;
@@ -425,17 +548,25 @@ export function buildJournal(posts: readonly Post[]): Keep {
   let [next, aim] = [0, 1];
   let done = new Set<number>();
   let jobs: (() => void)[] = [];
+  // Its pictures come while the bench is looked at. One that is late is stuck in when it is there.
+  let [late, fresh] = [0, false];
+  for (const pic of posts.flatMap((p) => p.pics ?? [])) {
+    const img = Object.assign(new Image(), { fetchPriority: 'low', src: source(pic) });
+    late += 1;
+    img.decode().then(() => {
+      shots.set(pic.file, img);
+      fresh = true;
+    }, () => {}).finally(() => (late -= 1));
+  }
   const set = (): Set => SET[low ? 'low' : which];
-  const draw = (t: (typeof rights)[number], k: number, f: (c: C) => void): void => {
-    const c = (t.image as HTMLCanvasElement).getContext('2d')!;
-    c.setTransform(k, 0, 0, k, 0, 0);
-    f(c);
+  const draw = (t: (typeof rights)[number], f: (c: C) => void): void => {
+    f((t.image as HTMLCanvasElement).getContext('2d')!);
     t.needsUpdate = true;
   };
   const write = (n: number, i: number): (() => void)[] => {
     // The later pages of a post are not stamped again: only its first is.
     const inked = done.has(all[i]!.n);
-    return [() => draw(rights[n]!, 1, (c) => right(c, all[i]!, set(), inked)), () => draw(lefts[n]!, LEFT, (c) => left(c, all[i]!, set(), all, inked))];
+    return [() => draw(rights[n]!, (c) => right(c, all[i]!, set(), inked)), () => draw(lefts[n]!, (c) => left(c, all[i]!, set(), all, inked))];
   };
   const lay = (): void => {
     skin(lieR).map = rights[lie]!;
@@ -484,7 +615,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
     lay(w) {
       which = w;
       const s = set();
-      all = pages(posts, { wide: PX - SIDE - EDGE, lines: room(s), font: sans(s.px, 600), bold: sans(s.px, 700), indent: s.px });
+      all = leaves(posts, s);
       for (const p of [open, turn, ink]) p.at = 0;
       [now, to, way, wanted, lie, going] = [0, 0, 1, false, 0, false];
       done = new Set();
@@ -509,6 +640,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
       return { at: [x - CW / 2, y + lift * Math.sin(a), z - lift * Math.cos(a)], tall: low ? 1.02 : 1.62, wide: 2.16, down: JOURNAL.down };
     },
     shut: () => open.at === 0,
+    live: () => wanted && (late > 0 || fresh),
     tick(dt, still) {
       let moving = false;
       const run = (): boolean => {
@@ -516,6 +648,10 @@ export function buildJournal(posts: readonly Post[]): Keep {
         f?.();
         return !!f;
       };
+      if (fresh && !going && !jobs.length) {
+        fresh = false;
+        jobs = write(lie, now);
+      }
       if (still) while (run());
       else if (run()) return true;
       // Another page: written while it is still under the leaf, then the leaf is turned.
@@ -544,7 +680,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
         if (was < JOURNAL.hit && ink.at >= JOURNAL.hit) {
           done.add(p.n);
           const s = set();
-          draw((s.both ? lefts : rights)[lie]!, s.both ? LEFT : 1, (c) => print(c, p, s));
+          draw((s.both ? lefts : rights)[lie]!, (c) => print(c, p, s));
         }
         if (ink.at === 1) ink.at = 0;
       }

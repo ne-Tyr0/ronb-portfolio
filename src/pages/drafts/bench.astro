@@ -136,6 +136,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
               <h3><a href={p.href}>{p.title || `${p.kind[0]!.toUpperCase()}${p.kind.slice(1)}, ${p.day}`}</a></h3>
               <p>{p.title && `${p.kind}, ${p.day}, `}{p.by === 'Cael' ? 'by Cael, Ron’s Claude' : `by ${p.by}`}</p>
               {p.text.map((x) => <p>{x}</p>)}
+              {p.pics && <p>{p.pics.map((x) => (x.alt ? `Picture: ${x.alt}. ` : 'A picture, on the blog. '))}</p>}
             </article>
           ))}
           {c.facts && <dl>{c.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
