@@ -48,11 +48,12 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
       <a href={ronsole} target="_blank" rel="noopener" data-out>Open in its own tab</a>
     </div>
     <div class="page live ronsole" role="group" aria-labelledby="pc-t-ronsole" data-page="ronsole" data-at={address(ronsole)} data-href={ronsole}>
-      <p class="wait" aria-hidden="true"><span data-ico="ronsole"></span></p>
+      <img class="still" src={url('film/ronsole.webp')} alt="" loading="lazy" width="640" height="480" />
+      <p class="wait" aria-hidden="true"><span data-ico="ronsole"></span>Opening Ronsole</p>
       <iframe title="Ronsole" data-src={ronsole} allow="fullscreen; gamepad; autoplay" allowfullscreen></iframe>
     </div>
     <div class="page live archive" role="group" aria-labelledby="pc-t-archive" data-page="archive" data-at={address(archive)} data-href={archive} hidden>
-      <p class="wait" aria-hidden="true"><span data-ico="archive"></span></p>
+      <p class="wait" aria-hidden="true"><span data-ico="archive"></span>Opening Ron Archive</p>
       <iframe title="Ron Archive" data-src={archive}></iframe>
     </div>
     <div class="page abante" role="group" aria-labelledby="pc-t-abante" data-page="abante" data-at="Abante Minds">
@@ -428,12 +429,26 @@ const strips = [['one', 7], ['two', 7], ['three', 7]] as const;
   .live iframe[data-here] {
     opacity: 1;
   }
-  .wait {
-    --i: 64px;
+  /* Until the site itself is here: a picture of it, and which one is coming. */
+  .still {
     position: absolute;
     inset: 0;
-    display: grid;
-    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: top;
+  }
+  .wait {
+    --i: 28px;
+    position: absolute;
+    inset-block-end: 28px;
+    inset-inline: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    color: var(--ron-ink);
+    font-size: 18px;
   }
 
   /* ---- Abante Minds, taped up. */
