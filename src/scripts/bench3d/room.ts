@@ -200,10 +200,11 @@ function print(m: { w: number; h: number }): (c: CanvasRenderingContext2D, w: nu
     }
     line(0.5, 1.7);
     c.strokeRect(ox, oy, w - ox * 2, h - oy * 2);
-    for (let i = 0; i <= nx * 2; i++) across(ox + i * (step / 2) * k, h - oy, ox + i * (step / 2) * k, h - oy + (i % 8 ? (i % 4 ? 0.045 : 0.075) : 0.13) * k);
+    // A ruler in centimetres, five to a unit, as a cutting mat has.
+    for (let i = 0; i <= (nx * step) * 5; i++) across(ox + (i / 5) * k, h - oy, ox + (i / 5) * k, h - oy + (i % 5 ? 0.06 : 0.13) * k);
     c.fillStyle = css('--print-paper', 0.6);
     c.font = `${0.12 * k}px 'Space Mono', monospace`;
-    for (let i = 0; i <= nx / 4; i++) c.fillText(String(i), ox + i * step * 4 * k + 0.03 * k, h - oy + 0.24 * k);
+    for (let i = 0; i <= nx / 4; i++) c.fillText(String(i * 5), ox + i * step * 4 * k + 0.03 * k, h - oy + 0.24 * k);
     c.textAlign = 'right';
     c.fillText('BENCH 01', w - ox, oy - 0.1 * k);
   };
