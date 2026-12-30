@@ -90,7 +90,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   const rec = params.has('rec');
   const mark = (s: string): void => void (rec && performance.mark(`bench ${s}`));
   mark('start');
-  const [e] = await Promise.all([engine(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'"), document.fonts.load("500 40px 'Jost Variable'")]);
+  const [e] = await Promise.all([engine(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'"), document.fonts.load("500 40px 'Jost Variable'"), document.fonts.load("40px 'Special Elite'"), document.fonts.load("40px 'Reenie Beanie'")]);
   mark('engine and fonts');
   // Nothing shows through it, so the browser need not look.
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });

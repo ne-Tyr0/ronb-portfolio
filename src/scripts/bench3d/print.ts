@@ -33,6 +33,9 @@ export interface Portfolio {
 }
 export const sans = (px: number, w = 600): string => `${w} ${px}px 'Space Grotesk Variable', sans-serif`;
 export const mono = (px: number, w = 400): string => `${w} ${px}px 'Space Mono', monospace`;
+/** Typed on a machine, and written by hand. */
+export const typed = (px: number): string => `${px}px 'Special Elite', monospace`;
+export const hand = (px: number): string => `${px}px 'Reenie Beanie', cursive`;
 
 /** Words broken to fit this width; the last line's foot. */
 export function write(c: CanvasRenderingContext2D, text: string, x: number, y: number, wide: number, lead: number): number {
