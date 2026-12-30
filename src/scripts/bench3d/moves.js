@@ -57,9 +57,9 @@ export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t, 0.
 // ---- What stands for the blog, in its own place: x right, y up, z out towards the visitor.
 /** @param {number} a radians @returns {number[]} */
 const nod = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)];
-/** The journal: its boards and pages, half as thick as it is shut, how thick a board is, how steeply it is read, its strap (up its
- * edge, over its front, how broad), its stamp, when in its stroke that is down on the page, and where it is held up. */
-export const JOURNAL = { cover: [2.1, 3], page: [1.97, 2.84], half: 0.2, board: 0.045, down: 56, strap: { rise: 0.42, over: 0.66, band: 0.34 }, stamp: [1.06, 0.36], hit: 0.46, show: { wide: [-0.75, 2.3, 1.5], tall: [-0.18, 2, 0.6] } };
+/** The journal: its boards and pages, half as thick as it is shut, how thick a board is, how steeply it is read, its elastic (how
+ * far in from the edge it turns, how high it stands, how broad), its stamp, when in its stroke that is down on the page, and where it is held up. */
+export const JOURNAL = { cover: [2.1, 3], page: [1.97, 2.84], half: 0.2, board: 0.045, down: 56, elastic: { in: 0.25, y: 0.02, up: 0.4, wide: 0.12, thick: 0.012 }, stamp: [1.06, 0.36], hit: 0.46, show: { wide: [-0.75, 2.3, 1.5], tall: [-0.18, 2, 0.6] } };
 /** The whole of it, up to the eye. @param {Which} which @param {number} t @returns {Pose} */
 export function bound(which, t) {
   const [X = 0, Y = 0, Z = 0] = JOURNAL.show[which];
@@ -68,8 +68,8 @@ export function bound(which, t) {
 }
 /** Its front board, about the middle of the spine. @param {number} t */
 export const opened = (t) => Math.PI * soft((t - 0.4) / 0.6);
-/** The strap: off its stud first, then down behind. @param {number} t */
-export const strapped = (t) => ({ flap: mix(Math.PI / 2, 0.2, soft(t / 0.2)), side: mix(Math.PI / 2, -1.8, soft((t - 0.29) / 0.3)) });
+/** The elastic: stretched up off the cover, over its edge, and in behind the back one. @param {number} t */
+export const stretched = (t) => ({ turn: (-Math.PI / 2) * (soft((t - 0.035) / 0.2) + soft((t - 0.26) / 0.2)), reach: 1 + 0.24 * soft(t / 0.07) - 1.12 * soft((t - 0.27) / 0.2) });
 /** The rubber stamp: off the cover to wait below the pages, and from there down on one of them (spot: across, along) and back.
  * @param {number} t @param {number} ink @param {number[]} spot @returns {Pose} */
 export function press(t, ink, [sx = 0, sz = 0] = []) {

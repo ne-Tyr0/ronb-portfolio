@@ -148,6 +148,7 @@
   --b3-silver: oklch(0.78 0.008 260);   /* or bare metal */
   --b3-satin: oklch(0.27 0.005 265);    /* or black */
   --b3-blue: oklch(0.44 0.115 258);     /* Cael's other coats: the mat's blue, */
+  --b3-slate: oklch(0.36 0.035 245);     /* the band across the binder's title page */
   --b3-sage: oklch(0.62 0.045 155);     /* and quiet ones for window light */
   --b3-sand: oklch(0.79 0.045 80);
   --b3-clay: oklch(0.56 0.115 40);

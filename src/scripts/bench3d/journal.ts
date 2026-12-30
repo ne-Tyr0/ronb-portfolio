@@ -1,16 +1,19 @@
-// Ron Archive as a worn journal, held shut by its strap, with its rubber stamp standing on the cover. Touched, the strap comes
-// undone, the journal rises and falls open, and the stamp comes down on the page: yap, progress or fail. The next post is a
+// Ron Archive as a clear ring binder (binder.ts), held shut by an elastic, with its rubber stamp standing on the cover. Touched,
+// the elastic comes off, the journal rises and falls open, and the stamp comes down on the page: yap, progress or fail. The next post is a
 // leaf further, and the leaf is turned. A post's pictures are stuck in, made to fit the page; touched, one is seen close.
 import { type Vector3, BackSide, BufferAttribute, BufferGeometry, CylinderGeometry, ExtrudeGeometry, FrontSide, Group, LatheGeometry, Mesh, MeshStandardMaterial, Shape, SphereGeometry, Vector2 } from 'three';
 import { type Kind, type Pic, type Post, source } from '../../data/archive';
+import { boards, elastic, face, RINGS, rings, tabs } from './binder';
 import { letters } from './folder';
 import { aged, byline, INK, type Keep, mark, type Page, pages, pose, stamp } from './keeps';
 import { KEEPS } from './layout.js';
 import { box, css, fuse, grain, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
-import { bound, JOURNAL, opened, press, strapped } from './moves.js';
+import { bound, JOURNAL, opened, press, stretched } from './moves.js';
+
 import { Part } from './opens';
-import { sans } from './print';
+import { hand, sans, typed } from './print';
 import type { Which } from './room';
+import { COVER, cutout, loops, paper, pen, photo, sewn, shown, slip, squared, star, swatch, tooth, type as strike, vellum, washi } from './scraps';
 import { shades } from './shade';
 
 type C = CanvasRenderingContext2D;
@@ -24,11 +27,13 @@ const PX = 1200;
 const PY = Math.round((PX * PD) / PW);
 interface Set { px: number; lead: number; head: number; foot: number; both: boolean }
 const SET: Record<Which | 'low', Set> = {
-  wide: { px: 55, lead: 78, head: 210, foot: 120, both: true },
-  tall: { px: 53, lead: 75, head: 372, foot: 120, both: false },
-  low: { px: 72, lead: 94, head: 160, foot: PY - 1190, both: true },
+  wide: { px: 50, lead: 75, head: 224, foot: 150, both: true },
+  tall: { px: 49, lead: 73, head: 392, foot: 150, both: false },
+  low: { px: 66, lead: 92, head: 160, foot: PY - 1190, both: true },
 };
-const [SIDE, EDGE, HIGH] = [118, 84, 178];
+const [SIDE, EDGE, HIGH] = [204, 96, 178];
+/** The holes the rings go through: how far in from the spine, and how far down the page (binder.ts). */
+const HOLE = Math.round((RINGS.in / PW) * PX);
 const room = (s: Set): number => Math.floor((PY - s.head - s.foot) / s.lead);
 /** Which page of a post, and how many: only where there is more than one. */
 const part = (p: Page): string => (p.of > 1 ? `page ${p.at + 1} of ${p.of}` : '');
@@ -38,7 +43,7 @@ const span = (kind: Kind): number => Math.ceil(letters((probe ??= document.creat
 /** Where the stamp's print has its middle, on which page. */
 const spot = (p: Page, s: Set): { left: boolean; x: number; y: number } => {
   if (!s.both) return { left: false, x: SIDE + span(p.post.kind) / 2, y: 206 };
-  return beside(p, s) ? { left: true, x: EDGE + 14 + span(p.post.kind) / 2, y: s.head + 124 } : { left: true, x: PX / 2, y: s.head + 330 };
+  return beside(p, s) ? { left: true, x: 130 + span(p.post.kind) / 2, y: s.head + 110 } : { left: true, x: PX - 190 - span(p.post.kind) / 2, y: s.foot > 400 ? 900 : 1240 };
 };
 
 // ---- A post's pictures. A print is taped to the left-hand page, by itself; one that is long and low, a line or two cut out of
@@ -55,16 +60,16 @@ const GAP = 64;
 /** The most one is enlarged. */
 const MOST = 1.3;
 const high = (r: readonly { h: number }[]): number => r.reduce((n, q) => n + q.h, GAP * (r.length - 1));
-const FROM = 76;
-const WIDE = 1064;
+const FROM = 158;
+const WIDE = 936;
 /** How far down the words of a page come, and how much is left under them. */
 const under = (p: Page, s: Set): number => s.head + p.lines.length * s.lead + (p.lines.length ? 62 : 0);
 const stuck = (p: Page, s: Set): Stuck[] => {
   const pics = p.post.pics;
   const left = beside(p, s);
   if (!pics || (!left && (p.at + 1 < p.of || (s.both && !thin(pics))))) return [];
-  const x0 = left ? 70 : FROM + 24;
-  const wide = left ? 1010 : WIDE;
+  const x0 = left ? 110 : FROM + 24;
+  const wide = left ? 900 : WIDE;
   const [top, foot] = left ? [s.head + 268, Math.min(PY - s.foot, PY - 250)] : [under(p, s), PY - s.foot];
   const r = rows(pics, wide);
   const k = Math.min(1, (foot - top) / high(r));
@@ -84,7 +89,7 @@ const stuck = (p: Page, s: Set): Stuck[] => {
 };
 /** The pages of every post; a post whose pictures have no room under its words has a page more for them. */
 const leaves = (posts: readonly Post[], s: Set): Page[] => {
-  const all = pages(posts, { wide: PX - SIDE - EDGE, lines: room(s), font: sans(s.px, 600), bold: sans(s.px, 700), indent: s.px });
+  const all = pages(posts, { wide: PX - SIDE - EDGE, lines: room(s), font: typed(s.px), bold: typed(s.px), indent: s.px });
   return all.flatMap((p) => {
     const pics = p.post.pics;
     if (!pics || (s.both && !thin(pics))) return [p];
@@ -96,97 +101,69 @@ const leaves = (posts: readonly Post[], s: Set): Page[] => {
 };
 /** Those that have come. */
 const shots = new Map<string, HTMLImageElement>();
-/** A strip of paper tape: its ends torn, its paper seen through. */
-const taped = (c: C, x: number, y: number, turn: number, seed: number): void => {
-  const q = rng(seed);
-  const [w, h] = [172, 50];
-  c.save();
-  c.translate(x, y);
-  c.rotate(turn);
-  c.shadowColor = css('--b3-coffee', 0.3);
-  c.shadowBlur = 7;
-  c.shadowOffsetY = 3;
-  c.beginPath();
-  for (let i = 0; i <= 8; i++) c.lineTo(-w / 2 + q() * 8, -h / 2 + (i / 8) * h);
-  for (let i = 8; i >= 0; i--) c.lineTo(w / 2 - q() * 8, -h / 2 + (i / 8) * h);
-  c.closePath();
-  c.fillStyle = css('--b3-sand', 0.8);
-  c.fill();
-  c.fillStyle = css('--b3-cork', 0.38);
-  c.fill();
-  c.shadowColor = 'transparent';
-  c.clip();
-  for (let i = 0; i < 34; i++) {
-    c.fillStyle = css(q() > 0.5 ? '--b3-leaf' : '--b3-cork', 0.1 + q() * 0.16);
-    c.fillRect(-w / 2 + q() * w, -h / 2, 1 + q() * 4, h);
-  }
-  c.restore();
-};
 const stick = (c: C, q: Stuck, seed: number): void => {
   const img = shots.get(q.pic.file);
-  const long = q.w > q.h * 3;
-  const rim = long ? 7 : q.pic.cut ? 11 : 24;
-  c.save();
-  c.translate(q.x, q.y);
-  c.rotate(q.tilt);
-  c.shadowColor = css('--b3-coffee', long ? 0.5 : 0.62);
-  c.shadowBlur = long ? 9 : 20;
-  c.shadowOffsetY = long ? 4 : 9;
-  const [w, h] = [Math.ceil(q.w + rim * 2), Math.ceil(q.h + rim * 2)];
-  if (q.pic.cut && img) {
-    // A sticker: cut out along its own shape, a white edge left round it.
-    const el = Object.assign(document.createElement('canvas'), { width: w, height: h });
-    const k = el.getContext('2d')!;
-    for (let i = 0; i < 28; i++) k.drawImage(img, rim + Math.cos((i / 14) * Math.PI) * (rim - 1), rim + Math.sin((i / 14) * Math.PI) * (rim - 1), q.w, q.h);
-    k.globalCompositeOperation = 'source-in';
-    k.fillStyle = css('--b3-paint');
-    k.fillRect(0, 0, w, h);
-    k.globalCompositeOperation = 'source-over';
-    k.drawImage(img, rim, rim, q.w, q.h);
-    c.drawImage(el, -w / 2, -h / 2);
-  } else if (!q.pic.cut) {
-    c.fillStyle = css('--b3-paint');
-    c.fillRect(-w / 2, -h / 2, w, h);
-    c.shadowColor = 'transparent';
-    if (img) c.drawImage(img, -q.w / 2, -q.h / 2, q.w, q.h);
-    if (!long) {
-      taped(c, -w / 2 + 26, -h / 2 + 22, -0.72, seed);
-      taped(c, w / 2 - 26, -h / 2 + 22, 0.66, seed + 1);
-    }
-  }
-  c.restore();
+  if (!img) return;
+  if (q.pic.cut) return cutout(c, img, q.x, q.y, q.w, q.h, q.tilt, 11);
+  photo(c, img, q.x, q.y, q.w, q.h, q.tilt, seed);
+  if (q.w > q.h * 3) return;
+  washi(c, q.x - q.w / 2 + 20, q.y - q.h / 2 + 6, 190, -0.72, seed, 'film');
+  washi(c, q.x + q.w / 2 - 20, q.y - q.h / 2 + 6, 180, 0.66, seed + 1, 'check', '--bead-sky');
 };
 const print = (c: C, p: Page, s: Set): void => {
   const { x, y } = spot(p, s);
   stamp(c, p.post.kind, x - span(p.post.kind) / 2, y - HIGH / 2, HIGH, p.n + 21);
 };
-/** Paper with faint rules, and the shade where the pages go down into the spine. */
-const ruled = (c: C, s: Set, seed: number, left: boolean): void => {
-  aged(c, PX, PY, seed, 1);
-  c.fillStyle = css('--b3-blue', 0.2);
-  for (let y = s.head + s.lead; y < PY - 60; y += s.lead) c.fillRect(0, y, PX, 2);
+/** The paper, the holes punched in it, and the shade where the pages go down between the rings. */
+const sheet = (c: C, kind: number, left: boolean): void => {
+  paper(c, PX, PY, kind);
   const x = left ? PX : 0;
-  const g = c.createLinearGradient(x, 0, left ? PX * 0.86 : PX * 0.14, 0);
-  for (const [k, a] of [[0, 0.55], [0.18, 0.27], [0.5, 0.09], [1, 0]] as const) g.addColorStop(k, css('--b3-coffee', a));
+  const g = c.createLinearGradient(x, 0, left ? PX * 0.9 : PX * 0.1, 0);
+  for (const [k, a] of [[0, 0.42], [0.3, 0.16], [1, 0]] as const) g.addColorStop(k, css('--b3-coffee', a));
   c.fillStyle = g;
   c.fillRect(0, 0, PX, PY);
 };
+const holes = (c: C, left: boolean): void => {
+  for (const z of RINGS.at) {
+    const [x, y, r] = [left ? PX - HOLE : HOLE, (z / PD + 0.5) * PY, 27];
+    // A ring of white where it was punched, and the dark under it.
+    c.fillStyle = css('--b3-paint', 0.9);
+    c.beginPath();
+    c.arc(x, y + 1.5, r + 3, 0, 7);
+    c.fill();
+    c.fillStyle = css('--b3-black', 0.88);
+    c.beginPath();
+    c.arc(x, y, r, 0, 7);
+    c.fill();
+  }
+};
+const RED = '--b3-clay';
+const PEN = '--b3-blue';
+/** Something written by hand, a little uphill. */
+const jot = (c: C, text: string, x: number, y: number, px: number, ink: string, turn = -0.025): void => {
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.font = hand(px);
+  c.fillStyle = css(ink, 0.94);
+  c.fillText(text, 0, 0);
+  c.fillText(text, 1.2, 0.8);
+  c.restore();
+};
 const right = (c: C, p: Page, s: Set, inked: boolean): void => {
-  ruled(c, s, 60 + p.n * 7 + p.at, false);
-  const ink = css('--tape-ink');
+  const seed = 60 + p.n * 7 + p.at;
+  sheet(c, 1 + (p.n % 2), false);
   c.textBaseline = 'alphabetic';
-  c.fillStyle = css('--b3-clay', 0.42);
-  c.fillRect(SIDE - 30, 0, 3, PY);
-  c.fillStyle = ink;
+  // What is typed is on a sheet of its own, glued in; how far down it goes is how much there is on it.
+  const end = Math.max(stuck(p, s).reduce((n, q) => Math.max(n, q.left ? 0 : q.y + q.h / 2 + 40), 0), s.head + p.lines.length * s.lead + (p.at + 1 < p.of ? s.lead * 1.2 : 0) + 60);
+  const [x0, x1, y0] = [SIDE - 46, PX - 40, s.both ? s.head - 78 : s.head - 40];
+  leafed(c, x0, y0, x1, Math.min(end, PY - 60), seed);
+  washi(c, x1 - 120, y0 + 4, 210, 0.05, seed + 2, p.n % 2 ? 'check' : 'film', p.n % 4 > 1 ? '--bead-pink' : '--bead-sky');
   c.textAlign = 'right';
-  if (s.both) {
-    c.font = sans(s.px * 0.86, 600);
-    c.fillText(part(p) || `${p.n + 1} of ${p.posts}`, PX - EDGE, s.head - s.lead * 0.62);
-  } else {
-    c.font = sans(s.px * 1.02, 700);
-    c.fillText(p.post.day, PX - EDGE, 186);
-    c.font = sans(s.px * 0.86, 500);
-    c.fillText(part(p) || byline(p.post) || `${p.n + 1} of ${p.posts}`, PX - EDGE, 256);
+  if (s.both) jot(c, part(p) || `${p.n + 1} of ${p.posts}`, PX - EDGE, y0 - 34, s.px * 1.5, PEN);
+  else {
+    jot(c, p.post.day, PX - EDGE, 168, 118, '--tape-ink', -0.03);
+    jot(c, part(p) || byline(p.post) || `${p.n + 1} of ${p.posts}`, PX - EDGE - 6, 262, 72, PEN);
     if (!p.at && inked) print(c, p, s);
     if (p.at) {
       c.fillStyle = c.strokeStyle = css(INK[p.post.kind]);
@@ -194,62 +171,144 @@ const right = (c: C, p: Page, s: Set, inked: boolean): void => {
     }
   }
   c.textAlign = 'left';
-  c.fillStyle = ink;
+  c.font = typed(s.px);
   p.lines.forEach((l, i) => {
-    c.font = sans(s.px, l.bold ? 700 : 600);
-    c.fillText(l.text, SIDE + (l.first && !l.bold ? s.px : 0), s.head + (i + 1) * s.lead - s.px * 0.24);
+    strike(c, l.text, SIDE + (l.first && !l.bold ? s.px : 0), s.head + (i + 1) * s.lead - s.px * 0.24, '--tape-ink', seed + i, l.bold);
   });
+  // Marked in the margin by hand where a post begins, and an arrow where it goes on.
+  if (!p.at && p.lines.length > 2) {
+    pen(c, [x0 + 22, s.head + 24], [x0 + 19, s.head + s.lead * Math.min(3, p.lines.length) - 6], 0.05, RED);
+  }
   if (p.at + 1 < p.of) {
-    c.font = sans(s.px * 0.86, 600);
+    const y = s.head + (room(s) + 0.86) * s.lead;
     c.textAlign = 'right';
-    c.fillText('over the page', PX - EDGE, s.head + (room(s) + 0.9) * s.lead);
+    jot(c, 'over the page', PX - EDGE - 150, y, s.px * 1.5, RED);
     c.textAlign = 'left';
+    pen(c, [PX - EDGE - 128, y - 14], [PX - EDGE - 10, y - 20], -0.24, RED, 26);
   }
   for (const q of stuck(p, s)) if (!q.left) stick(c, q, p.n);
+  // What room is left under it is not left empty.
+  if (s.both && end < PY - 560 && s.foot < 400) {
+    const y = (end + PY) / 2;
+    if (p.n % 3 === 0) {
+      squared(c, 760, y + 30, 520, 330, 0.06, seed);
+      swatch(c, 420, y + 90, 210, 190, -0.14, '--b3-clay', '--b3-paint');
+      loops(c, 640, y + 10, 7, 58, -0.06, PEN, seed);
+    } else if (p.n % 3 === 1) {
+      vellum(c, 700, y + 40, 760, 250, -0.05, seed, [14, 22, 0, 18]);
+      star(c, 420, y - 10, 92, 0.2);
+      star(c, 590, y + 86, 48, -0.3, '--bead-yellow');
+      sewn(c, 720, y + 40, 8, 38, -0.05, RED, seed);
+    } else {
+      swatch(c, 860, y + 20, 300, 230, 0.12, '--b3-blue', '--b3-paint');
+      squared(c, 510, y + 50, 430, 260, -0.07, seed);
+      star(c, 420, y + 30, 70, 0.4);
+      loops(c, 520, y + 90, 5, 44, 0.1, RED, seed);
+    }
+  }
+  holes(c, false);
+};
+/** The sheet that is typed on: whiter and thinner than the page, torn off at the foot. */
+const leafed = (c: C, x0: number, y0: number, x1: number, y1: number, seed: number): void => {
+  const q = rng(seed);
+  c.save();
+  c.shadowColor = css('--b3-coffee', 0.42);
+  c.shadowBlur = 12;
+  c.shadowOffsetY = 5;
+  c.fillStyle = css('--b3-paint');
+  c.beginPath();
+  c.moveTo(x0, y0);
+  c.lineTo(x1, y0 + 3);
+  let d = 0;
+  for (let x = x1; x > x0; x -= 12) {
+    d = d * 0.88 + (q() - 0.5) * 13;
+    c.lineTo(x, y1 + d);
+  }
+  c.closePath();
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.clip();
+  c.globalAlpha = 0.34;
+  c.globalCompositeOperation = 'multiply';
+  paper(c, PX, PY, 1);
+  c.restore();
 };
 const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void => {
-  ruled(c, s, 90 + p.n * 7 + p.at, true);
-  if (!s.both) return;
-  const ink = css('--tape-ink');
-  const mid = PX / 2;
-  c.fillStyle = ink;
+  const seed = 90 + p.n * 7 + p.at;
+  sheet(c, 2 - (p.n % 2), true);
+  if (!s.both) return holes(c, true);
   c.textBaseline = 'alphabetic';
   c.textAlign = 'left';
-  c.font = sans(s.px * 0.86, 600);
-  c.fillText('Ron Archive', EDGE, s.head - s.lead * 0.62);
-  if (inked) print(c, p, s);
-  c.fillStyle = ink;
-  // Over a picture they stand at the head of the page, beside the stamp.
   const over = beside(p, s);
-  const x0 = over ? PX - EDGE - 60 : mid;
-  c.textAlign = over ? 'right' : 'center';
-  c.font = sans(over ? 80 : 92, 700);
-  c.fillText(p.post.day, x0, s.head + (over ? 118 : 590));
-  c.font = sans(s.px, 500);
+  const low = s.foot > 400;
+  const pics = shown(p.post, p.n).map((q) => ({ ...q, img: shots.get(q.file) })).filter((q) => !!q.img);
+  if (!over) {
+    // The big print, with what is stuck round it, over it and under it.
+    const [mx, my, w, h] = low ? [560, 380, 700, 540] : [556, 556, 800, 720];
+    squared(c, mx + w * 0.36, my + h * 0.42, 420, 330, 0.09, seed);
+    swatch(c, mx - w * 0.36, my + h * 0.49, 230, 210, 0.1, p.n % 2 ? '--b3-blue' : '--b3-clay', '--b3-paint');
+    const big = pics[0];
+    if (big) {
+      const img = big.img!;
+      const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+      const [pw, ph] = [img.naturalWidth * k, img.naturalHeight * k];
+      const t = p.n % 2 ? 0.03 : -0.035;
+      photo(c, img, mx, my, pw, ph, t, seed);
+      washi(c, mx + pw / 2 - 40, my - ph / 2 + 8, 230, 0.6 + t, seed, 'film');
+      washi(c, mx - pw / 2 + 70, my - ph / 2 + 4, 200, -0.5 + t, seed + 1, 'check', p.n % 3 ? '--bead-pink' : '--bead-green');
+      slip(c, big.says, mx + pw * 0.2, my + ph / 2 + 6, 27, t + 0.02, seed + 3);
+      const cuts = pics.filter((q) => q.cut);
+      cuts.forEach((q, i) => {
+        const H = low ? 190 : 250;
+        cutout(c, q.img!, mx - pw * 0.36 + (i * pw * 0.76) / Math.max(1, cuts.length - 1), my + ph * (i % 2 ? 0.2 : 0.3), (H * q.img!.naturalWidth) / q.img!.naturalHeight, H, (i % 2 ? 1 : -1) * 0.08);
+      });
+      const app = pics.find((q) => !q.cut && q !== big);
+      if (app) photo(c, app.img!, mx + pw * 0.4, my - ph * 0.2, (330 * app.img!.naturalWidth) / app.img!.naturalHeight, 330, 0.07, seed + 5);
+    }
+    star(c, mx + w * 0.52, my + h * 0.12, 74, 0.25);
+    star(c, mx + w * 0.44, my + h * 0.28, 38, -0.2, '--bead-yellow');
+    vellum(c, 62, PY / 2, 150, PY + 40, 0, seed + 6, [0, 34, 0, 0]);
+    sewn(c, 134, PY * 0.62, 7, 40, Math.PI / 2 - 0.05, RED, seed);
+  } else {
+    vellum(c, 40, PY / 2, 96, PY + 40, 0, seed + 6, [0, 26, 0, 0]);
+    star(c, PX - 200, PY - 300, 66, 0.2);
+    sewn(c, 300, PY - 232, 9, 40, 0.03, RED, seed);
+  }
+  if (inked) print(c, p, s);
+  // When it was, by hand.
+  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : [196, 1210, 176];
+  c.textAlign = over ? 'right' : 'left';
+  jot(c, p.post.day.replace(/ (\d{4})$/, over ? ' $1' : ''), x, y, big, '--tape-ink', -0.045);
   const by = byline(p.post);
-  if (by) c.fillText(by, x0, s.head + (over ? 194 : 670));
-  // One mark for every post there is, and a ring by hand round this one.
+  jot(c, over ? by : `${p.post.day.slice(-4)}${by ? `, ${by}` : ''}`, x + 6, y + big * 0.62, big * 0.52, PEN, -0.04);
+  if (!over) pen(c, [x - 6, y + 22], [x + big * 2.5, y + 2], 0.03, RED);
+  c.textAlign = 'left';
+  // One mark for every post there is, on a strip of its own, and a ring by hand round this one.
   const posts = [...new Map(all.map((q) => [q.n, q.post])).values()];
-  const step = Math.min(96, (PX - EDGE * 2) / posts.length);
-  const y = over ? PY - 130 : s.head + 850;
+  const step = Math.min(84, (PX - 400) / posts.length);
+  const [cx, cy] = [PX / 2 - 10, low ? 1090 : over ? PY - 116 : PY - 200];
+  slip(c, ' '.repeat(Math.round((posts.length * step + 60) / 30)), cx, cy, 58, -0.006, seed + 8, '--b3-paint');
   posts.forEach((q, i) => {
-    const x = mid + (i - (posts.length - 1) / 2) * step;
+    const X = cx + (i - (posts.length - 1) / 2) * step;
     c.fillStyle = c.strokeStyle = css(INK[q.kind], i === p.n ? 1 : 0.62);
-    mark(c, q.kind, x - 19, y - 19, 38);
+    mark(c, q.kind, X - 19, cy - 19, 38);
     if (i !== p.n) return;
-    c.strokeStyle = ink;
-    c.lineWidth = 5;
+    c.strokeStyle = css(RED);
+    c.lineWidth = 6;
     c.lineCap = 'round';
     c.beginPath();
-    for (let k = 0; k <= 40; k++) {
+    for (let k = 0; k <= 44; k++) {
       const a = -2 + (k / 40) * 6.7;
-      const r = 42 + k * 0.12;
-      c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.94);
+      const r = 44 + k * 0.2;
+      c.lineTo(X + Math.cos(a) * r, cy + Math.sin(a) * r * 0.94);
     }
     c.stroke();
   });
-  c.textAlign = 'left';
+  if (!over && !low) {
+    jot(c, `no. ${p.n + 1}`, cx + (p.n - (posts.length - 1) / 2) * step - 30, cy + 118, 74, RED);
+  }
   for (const q of stuck(p, s)) if (q.left) stick(c, q, p.n);
+  holes(c, true);
 };
 
 // ---- A leaf: a sheet that goes down into the spine, however far it is turned.
@@ -276,10 +335,11 @@ function leaf(back: boolean): BufferGeometry {
  * over the pages. */
 function bend(gs: readonly BufferGeometry[], turned: number, over: number): void {
   const k = turned * turned * (3 - 2 * turned);
-  let [x, y] = [0, BOARD - HALF + DEEP * swell(0) + over];
+  let [x, y] = [0, 0];
   gs.forEach((g) => {
     const [p, n] = [g.getAttribute('position') as BufferAttribute, g.getAttribute('normal') as BufferAttribute];
-    [x, y] = [0, BOARD - HALF + DEEP * swell(0) + over];
+    // Its holes go up over the rings and down again.
+    [x, y] = [0, BOARD - HALF + DEEP * swell(0) + over + (HALF - RINGS.in + 0.06) * Math.sin(Math.PI * k)];
     for (let i = 0; i <= N; i++) {
       const u = (i / N) * PW;
       // Its slope here, and halfway from the last: that one takes it there.
@@ -315,123 +375,18 @@ export function buildJournal(posts: readonly Post[]): Keep {
   const front = own(new Group());
   spine.add(front);
 
-  // ---- Its leather: brown, dark where hands have been, pale where it rubbed.
-  const pores = relief(512, 512, (c, w, h) => {
-    grain(c, w, h, 12, 80);
-    for (let i = 0; i < 900; i++) {
-      c.strokeStyle = `rgb(${r() > 0.5 ? '40 40 40' : '200 200 200'} / ${0.05 + r() * 0.12})`;
-      c.lineWidth = 1 + r() * 2.4;
-      const [x, y, a] = [r() * w, r() * h, r() * 7];
-      c.beginPath();
-      c.moveTo(x, y);
-      c.quadraticCurveTo(x + Math.cos(a) * 14, y + Math.sin(a) * 14, x + Math.cos(a + 0.9) * 26, y + Math.sin(a + 0.9) * 26);
-      c.stroke();
-    }
-  }, 1.6);
-  const hide = stuff('--b3-wood', 0.72, 0, { normalMap: tiled(pores, 1.3) });
-  hide.normalScale.set(0.7, 0.7);
-  const worn = (seed: number, hinge: 'left' | 'right') => (c: C, w: number, h: number): void => {
-    const q = rng(seed);
-    c.fillStyle = css('--b3-wood');
-    c.fillRect(0, 0, w, h);
-    for (let i = 0; i < 46; i++) {
-      const [x, y, s] = [q() * w, q() * h, (0.08 + q() * 0.26) * w];
-      const g = c.createRadialGradient(x, y, 0, x, y, s);
-      const dark = q() > 0.42;
-      g.addColorStop(0, css(dark ? '--b3-coffee' : '--b3-bronze', dark ? 0.2 : 0.1));
-      g.addColorStop(1, css(dark ? '--b3-coffee' : '--b3-bronze', 0));
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-    }
-    // Its edges and corners, handled for years.
-    for (const [x0, y0, x1, y1] of [[0, 0, w * 0.1, 0], [w, 0, w * 0.9, 0], [0, 0, 0, h * 0.07], [0, h, 0, h * 0.93]] as const) {
-      const g = c.createLinearGradient(x0, y0, x1, y1);
-      g.addColorStop(0, css('--b3-coffee', 0.62));
-      g.addColorStop(1, css('--b3-coffee', 0));
-      c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
-    }
-    c.lineCap = 'round';
-    for (let i = 0; i < 150; i++) {
-      const rim = q() > 0.45;
-      const [x, y, a] = [rim ? (q() > 0.5 ? q() * 30 : w - q() * 30) : q() * w, q() * h, rim ? Math.PI / 2 + (q() - 0.5) * 0.7 : q() * 7];
-      const s = 5 + q() * q() * (rim ? 60 : 110);
-      c.strokeStyle = css(q() > 0.35 ? '--b3-sand' : '--b3-coffee', 0.1 + q() * 0.3);
-      c.lineWidth = 0.8 + q() * 1.8;
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s);
-      c.stroke();
-    }
-    // Where it folds, a groove pressed into it, and a line of stitches round the rest.
-    const x = hinge === 'left' ? w * 0.085 : w * 0.915;
-    c.fillStyle = css('--b3-coffee', 0.55);
-    c.fillRect(x - 5, 0, 10, h);
-    c.fillStyle = css('--b3-sand', 0.28);
-    c.fillRect(x + 5, 0, 3, h);
-    c.strokeStyle = css('--b3-sand', 0.85);
-    c.lineWidth = 5;
-    c.setLineDash([17, 12]);
-    c.lineCap = 'butt';
-    const [a, b] = hinge === 'left' ? [w * 0.125, w - 34] : [34, w * 0.875];
-    c.strokeRect(a, 34, b - a, h - 68);
-    c.setLineDash([]);
-  };
-  const FACE = [CW - 0.05, CD - 0.05] as const;
-  // As it lies shut: the front one's spine is at its left. Both boards are alike but for the label.
-  const out = picture(900, Math.round((900 * FACE[1]) / FACE[0]), worn(4, 'left'));
-  const lies = put(plate(box(FACE[0], FACE[1], [0.02, 0.13, 0.13, 0.02]), FACE[0], FACE[1]), new MeshStandardMaterial({ map: out, roughness: 0.7, normalMap: hide.normalMap }));
-  (lies.material as MeshStandardMaterial).normalScale.set(0.6, 0.6);
-  lies.castShadow = false;
-  // The boards. The front one is built as it lies open, to the left, and turned over to shut it.
-  const board = (s: 1 | -1) => put(slab(box(CW, CD, s > 0 ? [0.02, 0.15, 0.15, 0.02] : [0.15, 0.02, 0.02, 0.15]), BOARD, 0.018, 12), hide, (s * CW) / 2, -HALF, 0);
-  spine.add(board(1));
+  // ---- Its cover: two clear boards, the front one built as it lies open, to the left, and turned over to shut it.
+  const { board } = boards();
+  spine.add(board(1), rings());
   front.add(board(-1));
-  const cover = new Group();
+  const cover = own(new Group());
   cover.position.set(-CW / 2, -HALF - 0.0015, 0);
   cover.rotation.z = Math.PI;
-  cover.add(lies);
+  const { print: name, title, sky } = face(posts);
+  title.position.set((PW - CW) / 2, -BOARD - 0.0005, 0);
+  name.renderOrder = 1;
+  cover.add(name, title);
   front.add(cover);
-  // Its label, glued on, one corner lifting.
-  const [lw, ld] = [1.16, 0.72];
-  const label = put(plate(box(lw, ld, [0.03, 0.03, 0.03, 0.03]), lw, ld), new MeshStandardMaterial({ roughness: 0.85, map: picture(1160, 720, (c, w, h) => {
-    aged(c, w, h, 19, 1.1);
-    const ink = css('--tape-ink');
-    c.strokeStyle = c.fillStyle = ink;
-    c.lineWidth = 7;
-    c.strokeRect(38, 38, w - 76, h - 76);
-    c.lineWidth = 2.5;
-    c.strokeRect(54, 54, w - 108, h - 108);
-    const m = document.createElement('canvas').getContext('2d')!;
-    const [a, b] = [letters(m, 'RON', 0, 0, 190), letters(m, 'ARCHIVE', 0, 0, 128)];
-    letters(c, 'RON', (w - a) / 2, 118, 190);
-    letters(c, 'ARCHIVE', (w - b) / 2, 350, 128);
-    (['yap', 'progress', 'fail'] as const).forEach((k, i) => {
-      c.fillStyle = c.strokeStyle = css(INK[k]);
-      mark(c, k, w / 2 - 35 + (i - 1) * 130, 540, 70);
-    });
-  }) }), -0.03, 0.0035, -0.73);
-  label.rotation.y = 0.012;
-  label.castShadow = false;
-  cover.add(label);
-  // The spine's leather, half of it on either board: round while it is shut, drawn flat as it falls open.
-  const quarter = (): BufferGeometry => {
-    const s = new Shape();
-    const [a, b] = [HALF, HALF - 0.05];
-    s.moveTo(0, -a);
-    s.absarc(0, 0, a, -Math.PI / 2, -Math.PI, true);
-    s.lineTo(-b, 0);
-    s.absarc(0, 0, b, Math.PI, Math.PI * 1.5, false);
-    s.closePath();
-    const g = new ExtrudeGeometry(s, { depth: CD - 0.03, bevelEnabled: false, curveSegments: 14 });
-    g.translate(0, 0, -(CD - 0.03) / 2);
-    return g;
-  };
-  const near = own(put(quarter(), hide));
-  const far = own(put(quarter(), hide));
-  far.rotation.y = Math.PI;
-  spine.add(near);
-  front.add(far);
 
   // ---- Its pages, a block on either side: sheets not quite in line, some yellower than others.
   const papers = [stuff('--b3-leaf', 0.9), stuff('--b3-milk', 0.92), stuff('--b3-leaf', 0.9), stuff('--b3-sand', 0.94)];
@@ -461,11 +416,12 @@ export function buildJournal(posts: readonly Post[]): Keep {
   front.add(...block(-1));
 
   // ---- The pages one reads, and the leaf that is turned.
+  const touch = tiled(tooth(), 3);
   const paint = (): ReturnType<typeof picture> => picture(PX, PY, () => {}, true, true);
   const rights = [paint(), paint()];
   const lefts = [paint(), paint()];
   const page = (side: typeof FrontSide | typeof BackSide, map: (typeof rights)[number]): Mesh => {
-    const o = own(put(leaf(side === BackSide), new MeshStandardMaterial({ map, roughness: 0.9, side })));
+    const o = own(put(leaf(side === BackSide), new MeshStandardMaterial({ map, roughness: 0.94, side, normalMap: touch, normalScale: new Vector2(0.5, 0.5) })));
     o.castShadow = false;
     return o;
   };
@@ -477,42 +433,15 @@ export function buildJournal(posts: readonly Post[]): Keep {
   front.add(lieL);
   const skin = (o: Mesh): MeshStandardMaterial => o.material as MeshStandardMaterial;
 
-  // A ribbon to keep the place, hanging out below.
-  {
-    const s = new Shape();
-    const pts: [number, number][] = Array.from({ length: 15 }, (_, i) => [PD / 2 - 0.3 + i * 0.05, -0.036 - 0.145 * Math.max(0, (i - 6) / 8) ** 1.7]);
-    pts.forEach(([z, y], i) => (i ? s.lineTo(z, y + 0.004) : s.moveTo(z, y + 0.004)));
-    for (const [z, y] of [...pts].reverse()) s.lineTo(z, y - 0.004);
-    s.closePath();
-    const g = new ExtrudeGeometry(s, { depth: 0.085, bevelEnabled: false });
-    g.rotateY(-Math.PI / 2);
-    const o = put(g, stuff('--b3-clay', 0.6), 0.33, 0, 0);
-    o.rotation.y = 0.06;
-    spine.add(o);
-  }
-
-  // ---- The strap: from under it up its edge and over the front, held by a stud.
-  const dark = stuff('--b3-coffee', 0.62, 0, { normalMap: hide.normalMap });
-  const brass = stuff('--b3-bronze', 0.3, 0.85);
-  const { rise, over, band } = JOURNAL.strap;
-  const side = own(new Group());
-  side.position.set(CW / 2 + 0.006, 0.02, 0);
-  side.add(put(slab(box(rise, band, 0, rise / 2), 0.035, 0.01), dark, 0, -0.035, 0));
-  const flap = own(new Group());
-  flap.position.x = rise;
-  flap.add(put(slab(box(over + 0.03, band, [0.01, band * 0.48, band * 0.48, 0.01], over / 2 - 0.015), 0.035, 0.012, 14), dark, 0, -0.035, 0));
-  flap.add(put(new CylinderGeometry(0.07, 0.076, 0.02, 32), brass, over - 0.17, -0.042, 0));
-  const dome = put(new SphereGeometry(0.056, 28, 12, 0, Math.PI * 2, 0, Math.PI / 2), brass, over - 0.17, -0.05, 0);
-  dome.scale.y = 0.5;
-  dome.rotation.x = Math.PI;
-  flap.add(dome);
-  side.add(flap);
-  book.add(side);
+  spine.add(tabs());
+  const band = elastic();
+  book.add(band.root);
 
   // ---- Its rubber stamp.
   const tool = own(new Group());
   book.add(tool);
   const [bw, bd] = JOURNAL.stamp as [number, number];
+  const brass = stuff('--b3-bronze', 0.3, 0.85);
   const beech = picture(512, 256, (c, w, h) => {
     const q = rng(9);
     c.fillStyle = css('--b3-cork');
@@ -533,7 +462,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
   const lathe = (pts: readonly (readonly [number, number])[]): LatheGeometry => new LatheGeometry(pts.map(([x, y]) => new Vector2(x, y)), 48);
   tool.add(put(lathe([[0.115, 0.205], [0.125, 0.212], [0.125, 0.252], [0.112, 0.262], [0, 0.262]]), brass));
   tool.add(put(lathe([[0.1, 0.258], [0.088, 0.3], [0.078, 0.37], [0.085, 0.44], [0.112, 0.51], [0.142, 0.58], [0.153, 0.65], [0.142, 0.72], [0.108, 0.772], [0.056, 0.798], [0, 0.804]]), stuff('--b3-black', 0.28)));
-  for (const g of [front, spine, side, flap, tool]) fuse(g);
+  for (const g of [front, spine, tool]) fuse(g);
   shades(root, 0.05);
 
   // ---- How it goes.
@@ -551,13 +480,15 @@ export function buildJournal(posts: readonly Post[]): Keep {
   /** The picture the visitor leans in to. */
   let close: Stuck | null = null;
   // Its pictures come while the bench is looked at. One that is late is stuck in when it is there.
-  let [late, fresh] = [0, false];
-  for (const pic of posts.flatMap((p) => p.pics ?? [])) {
-    const img = Object.assign(new Image(), { fetchPriority: 'low', src: source(pic) });
+  let [late, fresh, covered] = [0, false, false];
+  const from = new Map([...posts.flatMap((p) => p.pics ?? []).map((q) => [q.file, source(q)] as const), ...posts.flatMap((p, n) => shown(p, n)).map((q) => [q.file, q.file] as const), [COVER, COVER]]);
+  for (const [name, src] of from) {
+    const img = Object.assign(new Image(), { fetchPriority: 'low', src });
     late += 1;
     img.decode().then(() => {
-      shots.set(pic.file, img);
+      shots.set(name, img);
       fresh = true;
+      if (name === COVER) covered = true;
     }, () => {}).finally(() => (late -= 1));
   }
   const set = (): Set => SET[low ? 'low' : which];
@@ -589,13 +520,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
   const show = (): void => {
     pose(book, bound(which, open.at));
     front.rotation.z = opened(open.at) - Math.PI;
-    // The leather of the spine goes flat as the boards part, and down below the gutter: standing in it, it would shade the page.
-    const flat = Math.max(0.04, 1 - opened(open.at) / Math.PI);
-    near.scale.x = far.scale.x = flat;
-    near.position.y = far.position.y = -0.75 * HALF * (1 - flat);
-    const s = strapped(open.at);
-    side.rotation.z = s.side;
-    flap.rotation.z = s.flap;
+    band.set(stretched(open.at));
     const p = all[now]!;
     const at = spot(p, set());
     pose(tool, press(open.at, ink.at, [-CW / 2 + (at.left ? at.x / PX - 1 : at.x / PX) * PW, (at.y / PY - 0.5) * PD]));
@@ -662,9 +587,14 @@ export function buildJournal(posts: readonly Post[]): Keep {
       return { at: [x - CW / 2, y + lift * Math.sin(a), z - lift * Math.cos(a)], tall: low ? 1.02 : 1.62, wide: 2.16, down: JOURNAL.down };
     },
     shut: () => open.at === 0,
-    live: () => wanted && (late > 0 || fresh),
+    live: () => covered || (wanted && (late > 0 || fresh)),
     tick(dt, still) {
-      let moving = false;
+      let moving = covered;
+      if (covered) {
+        const img = shots.get(COVER)!;
+        sky(img, img.naturalWidth, img.naturalHeight);
+        covered = false;
+      }
       const run = (): boolean => {
         const f = jobs.shift();
         f?.();

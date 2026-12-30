@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
 import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, swing, THINGS, under, vary } from '../src/scripts/bench3d/layout.js';
-import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, strapped, tools } from '../src/scripts/bench3d/moves.js';
+import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, stretched, tools } from '../src/scripts/bench3d/moves.js';
 
 const all = process.argv.includes('-v');
 if (process.argv.includes('-b')) vary({ plate: true });
@@ -132,13 +132,13 @@ for (const which of process.argv.includes('-w') ? ['wide'] : process.argv.includ
     const others = s.parts, room = s.room, set = (o, at) => { o.position.set(...at.p); o.quaternion.set(...at.q); };
     const try3 = (what, i, mine, but) => { room.updateMatrixWorld(true); for (const p of mine) p.inv = new Matrix4().copy(p.o.matrixWorld).invert(); for (const p of mine) for (const B of others) { if (B.name === but) continue; const d = Math.max(into(p, B), into(B, p)), id = `${p.name} / ${B.name}`; if (d > (worst.get(id)?.d ?? 0.005)) worst.set(id, { d, now: what, phase: i }); } };
     const on = (kind) => s.parts.find((p) => p.name === kind).o;
-    // The journal: a board with its pages on either side of the spine, its strap, and its stamp on the page of either layout.
-    const [cw, cd] = JOURNAL.cover, half = JOURNAL.half, book = node(on('journal')), spine = node(book, -cw / 2, half, 0), edge = node(book, cw / 2, 0.02, 0), lap = node(edge, JOURNAL.strap.rise, 0, 0);
+    // The journal: a board with its pages on either side of the spine, its elastic, and its stamp on the page of either layout.
+    const [cw, cd] = JOURNAL.cover, half = JOURNAL.half, book = node(on('journal')), spine = node(book, -cw / 2, half, 0), E = JOURNAL.elastic, edge = node(book, cw / 2 - E.in, E.y, 0), run = node(edge);
     const back = { name: 'journal', o: spine, s: block(cw, half, cd, [cw / 2, -half / 2, 0]) }, front = { name: 'journal cover', o: node(spine), s: block(cw, half, cd, [-cw / 2, -half / 2, 0]) };
-    const strap = { name: 'strap', o: edge, s: block(JOURNAL.strap.rise, 0.03, JOURNAL.strap.band, [JOURNAL.strap.rise / 2, 0, 0]) }, tip = { name: 'strap end', o: lap, s: block(JOURNAL.strap.over, 0.03, JOURNAL.strap.band, [JOURNAL.strap.over / 2, 0, 0]) };
+    const strap = { name: 'elastic', o: run, s: block(E.wide, E.thick, cd + 0.03, [0, 0, 0]) };
     const stamp = { name: 'rubber stamp', o: node(book), s: block(JOURNAL.stamp[0], 0.8, JOURNAL.stamp[1], [0, 0.4, 0]) }, spot = which === 'wide' ? [-cw / 2 - 0.98, -0.6] : [-cw / 2 + 0.6, -1.08];
-    const place = (t, ink) => { set(book, bound(which, t)); front.o.rotation.z = opened(t) - Math.PI; const a = strapped(t); edge.rotation.z = a.side; lap.rotation.z = a.flap; set(stamp.o, press(t, ink, spot)); };
-    for (let i = 0; i <= 100; i++) { place(i / 100, 0); try3('the journal opens', i, [back, front, strap, tip, stamp], 'journal'); }
+    const place = (t, ink) => { set(book, bound(which, t)); front.o.rotation.z = opened(t) - Math.PI; const a = stretched(t); edge.rotation.z = a.turn; run.position.y = E.up * a.reach; set(stamp.o, press(t, ink, spot)); };
+    for (let i = 0; i <= 100; i++) { place(i / 100, 0); try3('the journal opens', i, [back, front, strap, stamp], 'journal'); }
     for (let i = 0; i <= 60; i++) { place(1, i / 60); try3('the stamp comes down', i, [stamp], 'journal'); }
   }
   const list = [...worst].sort((a, c) => c[1].d - a[1].d);
