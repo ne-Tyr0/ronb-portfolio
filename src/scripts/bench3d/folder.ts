@@ -443,9 +443,9 @@ export function buildFolder(m: Look, words: Portfolio, still: boolean): Folder {
     c.fillStyle = blue();
     c.font = mono(48, 700);
     c.textAlign = 'center';
-    c.fillText('[YOUR NOTE]', w / 2, 214);
+    c.fillText('START HERE', w / 2, 214);
     c.font = sans(29, 500);
-    c.fillText('in your handwriting', w / 2, 266);
+    c.fillText('Projects, skills, learning', w / 2, 266);
   }) })), 0, 0.004);
   const wire = clip(m);
   wire.position.set(0.32, 0.006, -0.5);
