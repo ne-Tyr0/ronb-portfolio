@@ -41,7 +41,7 @@ export const JARS = [
   { kind: 'beads2026', year: 2026, beads: [['--bead-green', 14], ['--bead-yellow', 11], ['--bead-mist', 9], ['--bead-blush', 6], ['--bead-magenta', 3], ['--bead-orange', 3], ['--bead-purple', 2], ['--bead-red', 1]] },
 ];
 /** The pencil (things.ts, extras): its middle on the cloth, x and z, and its turn in radians; its length and how thick. */
-export const PENCIL = { wide: [-2.42, 6.1, 1.68], tall: [-4.5, 12.4, 1.5], long: 3.5, thick: 0.148 };
+export const PENCIL = { wide: [-2.85, 5.9, 1.68], tall: [-3.9, 12.7, 1.5], long: 3.5, thick: 0.148 };
 /** How far over the pass' top its hook is. */
 export const HOOK = 0.3;
 /** Half the 3x3. */
@@ -51,7 +51,7 @@ export const DOCK = { up: 0.12, lip: 0.2 };
 
 /** The mat, a cloth on the felt: its middle, how wide and deep, how thick. */
 /** @type {Record<'wide'|'tall', { x: number, z: number, w: number, h: number }>} */
-export const MATS = { wide: { x: 0, z: 3.4, w: 16, h: 9.2 }, tall: { x: 0, z: 6.4, w: 10.4, h: 16 } };
+export const MATS = { wide: { x: 0, z: 2.5, w: 15, h: 10.6 }, tall: { x: 0, z: 5.9, w: 9.9, h: 17 } };
 export const CLOTH = 0.036;
 /** On the cloth, a thing stands that much higher than on the felt. @param {number} x @param {number} z */
 export const under = (x, z, which = whichMat) => { const m = MATS[which]; return Math.abs(x - m.x) < m.w / 2 && Math.abs(z - m.z) < m.h / 2 ? CLOTH : 0; };
@@ -95,62 +95,62 @@ export function laid(p) {
 /** wide and tall: each thing where it lies; where one is held up; the 3x3 (puzzles.ts), its middle and its turn. */
 export const LAYOUTS = {
   wide: {
-    cube: { x: 5.3, z: -2.3, turn: 24 },
+    cube: { x: 4.3, z: -1.3, turn: 24 },
     /** @type {Place[]} */
     stay: [
-      { kind: 'console', x: -6.75, z: 1.2, turn: 16, lean: 40 },
-      { kind: 'laptop', x: -1.4, z: 1.35, turn: -5 },
+      { kind: 'console', x: -5.85, z: -1.35, turn: 16, lean: 40 },
+      { kind: 'laptop', x: -0.85, z: 1.75, turn: -5 },
       // Over the lid's one corner with nothing on it.
-      { kind: 'folder', x: 4.3, z: 4.95, turn: -6, on: 'laptop' },
-      { kind: 'card', x: -6.3, z: 6.3, turn: -8 },
-      { kind: 'tools', x: -1, z: 6.02, turn: 6 },
-      { kind: 'phone', x: -0.96, z: 6.17, turn: 3, up: 0.016 },
+      { kind: 'folder', x: 3.75, z: 5.3, turn: -6, on: 'laptop' },
+      { kind: 'card', x: -6.15, z: 6.4, turn: -8 },
+      { kind: 'tools', x: -1.3, z: 6.35, turn: 6 },
+      { kind: 'phone', x: -1.26, z: 6.5, turn: 3, up: 0.016 },
     ],
     /** @type {number[][]} */
     sling: [[-0.3, -1.75], [-0.62, -2.35], [-0.2, -2.95], [0.55, -2.9], [1.05, -2.4], [0.85, -1.85], [0.2, -1.95], [-0.35, -2.5], [0.15, -3.15], [0.95, -2.75], [0.7, -2.1], [0.15, -1.65]],
     show: { x: -0.6, y: 4.4, z: 1.9 },
     /** Where the hand that has the pass may go: x from and to, z from and to. */
-    pull: [-7.4, -6.2, 6.1, 7.2],
+    pull: [-7, -6, 6.2, 7.2],
     /** Where the folder lies when it has slipped off, and how high it is carried; where the phone waits for the list. */
-    slid: { x: 5.1, z: 3.1, turn: 1.5, lift: 0.56 },
-    off: { x: -4.05, z: 6.2, turn: 7 },
+    slid: { x: 4.1, z: 6.65, turn: -2, lift: 0.8 },
+    off: { x: -4, z: 6.2, turn: 7 },
     /** @type {Loose[]} */
     loose: [
-      { kind: 'matcha', x: 6.95, z: -0.13, turn: -4 },
-      { kind: 'jar', jar: 0, x: 3.05, z: -0.3, turn: 6 },
-      { kind: 'jar', jar: 1, x: 4.1, z: -0.52, turn: -9 },
+      { kind: 'matcha', x: 2.05, z: -1.7, turn: -4 },
+      { kind: 'jar', jar: 0, x: -0.9, z: -1.75, turn: 6 },
+      { kind: 'jar', jar: 1, x: 0.12, z: -1.95, turn: -9 },
     ],
     /** @type {Keep[]} */
     keeps: [
-      { kind: 'journal', x: 0.6, z: -3.65, turn: -4 },
+      { kind: 'journal', x: -5.95, z: 2, turn: 7 },
     ],
   },
   tall: {
-    cube: { x: 1.9, z: -3.3, turn: 20 },
+    cube: { x: -3.1, z: 3, turn: 20 },
     /** @type {Place[]} */
     stay: [
-      { kind: 'console', x: -3.35, z: 0, turn: 10, lean: 40 },
-      { kind: 'laptop', x: -1.4, z: 4.3, turn: -4 },
-      { kind: 'folder', x: 1.9, z: 7.6, turn: 4, on: 'laptop' },
-      { kind: 'card', x: 3.5, z: 0.6, turn: -6 },
-      { kind: 'tools', x: 4.1, z: 11.6, turn: -3 },
-      { kind: 'phone', x: 4.06, z: 11.75, turn: 2, up: 0.016 },
+      { kind: 'console', x: -3.35, z: -0.6, turn: 10, lean: 40 },
+      { kind: 'laptop', x: -1, z: 8.5, turn: -4 },
+      { kind: 'folder', x: 1.9, z: 11.8, turn: 4, on: 'laptop' },
+      { kind: 'card', x: 3.7, z: 0.5, turn: -6 },
+      { kind: 'tools', x: 3.6, z: 4, turn: -3 },
+      { kind: 'phone', x: 3.56, z: 4.15, turn: 2, up: 0.016 },
     ],
     /** @type {number[][]} */
     sling: [[-0.3, -1.75], [-0.62, -2.35], [-0.2, -2.95], [0.55, -2.9], [1.05, -2.4], [0.85, -1.85], [0.2, -1.95], [-0.35, -2.5], [0.15, -3.15], [0.95, -2.75], [0.7, -2.1], [0.15, -1.65]],
     show: { x: 0, y: 4.3, z: 2.4 },
-    pull: [3.45, 4.6, -1.15, -0.65],
-    slid: { x: 0, z: 9.12, turn: 1, lift: 1.1 },
-    off: { x: 1.9, z: 11.8, turn: 6 },
+    pull: [3.5, 4.4, -1.2, -0.7],
+    slid: { x: 0, z: 13.4, turn: 1, lift: 1.1 },
+    off: { x: 1.72, z: 4.2, turn: 3 },
     /** @type {Loose[]} */
     loose: [
-      { kind: 'matcha', x: -4.1, z: 9.58, turn: 3 },
-      { kind: 'jar', jar: 0, x: -4.35, z: 7.15, turn: 8 },
-      { kind: 'jar', jar: 1, x: -3.35, z: 7.32, turn: -5 },
+      { kind: 'matcha', x: 3.86, z: 7.6, turn: 3 },
+      { kind: 'jar', jar: 0, x: -0.55, z: 3.35, turn: 8 },
+      { kind: 'jar', jar: 1, x: 0.45, z: 3.15, turn: -5 },
     ],
     /** @type {Keep[]} */
     keeps: [
-      { kind: 'journal', x: 1.225, z: 0.1, turn: 4 },
+      { kind: 'journal', x: -0.2, z: -0.4, turn: 4 },
     ],
   },
 };

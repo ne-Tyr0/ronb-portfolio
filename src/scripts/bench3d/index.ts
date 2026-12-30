@@ -385,9 +385,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const [half, tallest] = HOLDS[which] as [number, number];
     const d = Math.max(half / T / camera.aspect, tallest / T);
     const was = homeView;
-    const at = which === 'wide' ? new Vector3(0, 2.7, 0.4) : new Vector3(0, 2.1, 1.6);
+    const at = which === 'wide' ? new Vector3(0, 1.2, 2.3) : new Vector3(0, 1.4, 4.4);
     // Low and close, from the front and a little above; on an upright screen steeper, so it fills the height.
-    homeView = { at, d, down: which === 'wide' ? 26 : 46, side: which === 'wide' ? 4 : 1, shift: 0 };
+    homeView = { at, d, down: which === 'wide' ? 38 : 50, side: which === 'wide' ? 4 : 1, shift: 0 };
     orbit.maxDistance = Math.max(d * 1.5, 60);
     if (!focus) {
       if (!away || was.d === 30) put(homeView);
