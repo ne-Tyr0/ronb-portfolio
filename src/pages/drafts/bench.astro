@@ -81,7 +81,19 @@ const place = (s: Drawn) => `.drawing img { inline-size: calc(${unit(s.which)} *
 const placed = [place(wide), ...[...shapes].reverse().map(([q, s]) => `@media ${q} { ${place(s)} }`)].join('\n');
 /** The pen's edge, not quite straight, from the top left down: across and down, in hundredths of the sheet that is drawn off. */
 const edge = Array.from({ length: 41 }, (_, i) => `${(22.9 * (1 - i / 40) + Math.sin(i * 2.4) * 0.8 + Math.sin(i * 5.1) * 0.5 + 1.3).toFixed(2)}% ${(i * 2.5).toFixed(1)}%`).join(', ');
-const words = { channels: reach, tools, console: paper('console'), card: paper('card'), folder: portfolio, archive: posts };
+// What each has gone into (missions.ts; the clock is Ron's own sketch); at most 21 letters a line, for the clock's screen.
+const made: Record<string, { on: string; and?: string; say: string }> = {
+  'Claude Code': { on: 'Ronsole', and: 'Abante Minds', say: 'Ronsole and Abante Minds.' },
+  Astro: { on: 'Ronsole', and: 'This site', say: 'Ronsole and this site.' },
+  React: { on: 'Ronsole', say: 'some of Ronsole.' },
+  Python: { on: 'ORBIT', say: 'ORBIT.' },
+  'HTML and CSS': { on: 'This site', say: 'this site.' },
+  JavaScript: { on: 'Ronsole', and: 'Abante Minds', say: 'Ronsole and Abante Minds.' },
+  'C++': { on: 'This clock', say: 'the clock on the ESP32.' },
+  Java: { on: 'Still learning', say: 'still learning.' },
+  Pygame: { on: 'Next', and: 'For ORBIT', say: 'next, for ORBIT.' },
+};
+const words = { channels: reach, tools, made, console: paper('console'), card: paper('card'), folder: portfolio, archive: posts };
 ---
 
 <Base title="Bench, draft" description="Draft of the bench." noindex>
@@ -131,7 +143,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
             </>
           )}
           {c.kind === 'laptop' && sites.map((s) => <><h3>{s.name}</h3><p>{s.line} {s.about}</p><dl><div><dt>Status</dt><dd>{s.status}</dd></div>{s.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>)}
-          {c.kind === 'tools' && <dl>{tools.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}</dd>)}</div>)}</dl>}
+          {c.kind === 'tools' && <dl>{tools.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}: {made[x]!.say}</dd>)}</div>)}</dl>}
           {KEEPS.includes(c.kind) && posts.map((p) => (
             <article>
               <h3><a href={p.href}>{p.title || `${p.kind[0]!.toUpperCase()}${p.kind.slice(1)}, ${p.day}`}</a></h3>
@@ -152,6 +164,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       <button type="button" class="act" data-scramble data-for="cube" hidden>Scramble</button>
       <button type="button" class="act full" data-solve data-for="cube" hidden>Solve</button>
       <button type="button" class="act" data-next data-for={KEEPS.join(' ')} hidden>Next post</button>
+      <button type="button" class="act" data-next-key data-for="tools" hidden>Next key</button>
       <p class="hint"><b data-name></b><span data-hint></span></p>
     </div>
 
@@ -583,7 +596,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
   const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string, string]> };
   // What is said of a thing while something else lies in its place.
   const other = (kind: string): string | undefined =>
-    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : kind === 'tools' && choices.tools === 'chart' ? 'Every tool is a pin of the chip.' : undefined;
+    kind === 'card' && choices.pass === 'plate' ? 'A nameplate, screwed to a steel back.' : kind === 'tools' && choices.tools === 'chart' ? 'Every tool is a pin of the chip.' : kind === 'tools' && choices.tools === 'keys' ? 'Press a key to see what it made.' : undefined;
   const called: Record<string, [string, string]> = Object.fromEntries(Object.entries(hints).map(([k, [name, , tag]]) => [k, [name, tag]]));
   const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
   const card = (kind: string | null): void => {
@@ -591,6 +604,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
     stage.toggleAttribute('data-with', !!kind);
     if (!kind) return;
     for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = !c.dataset.for!.split(' ').includes(kind);
+    if (choices.tools !== 'keys') $('[data-next-key]').hidden = true;
     const [name, hint] = hints[kind]!;
     [$('[data-name]').textContent, $('[data-hint]').textContent] = [name, other(kind) ?? hint];
   };
@@ -651,6 +665,9 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
       $<HTMLButtonElement>('[data-scramble]').disabled = busy;
       $<HTMLButtonElement>('[data-solve]').disabled = busy || c.solved;
     },
+    tool(name) {
+      $('[data-hint]').textContent = name ? `${name}: ${words.made[name]!.say}` : other('tools')!;
+    },
     over(kind) {
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
@@ -668,7 +685,7 @@ const words = { channels: reach, tools, console: paper('console'), card: paper('
         else if (t.closest('[data-again]')) b.opening();
         else if (t.closest('[data-home]')) b.home();
         else if (t.closest('[data-turn]')) b.turn(1);
-        else if (t.closest('[data-next]')) b.next(1);
+        else if (t.closest('[data-next], [data-next-key]')) b.next(1);
         else if (t.closest('[data-scramble]')) b.scramble();
         else if (t.closest('[data-solve]')) b.solve();
         const p = t.closest<HTMLElement>('[data-pick]');

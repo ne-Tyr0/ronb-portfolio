@@ -29,6 +29,9 @@ export const THINGS = {
 };
 /** A name in metal, that may lie where the pass does (others.ts). */
 export const PLATE = [2.4, 0.1, 1.16];
+/** The tools as keys (keys.ts), three by three: how far apart (real ones are 0.38: these can be read), how high the tray's rim is, how
+ * far one goes down; the whole, and where it lies in either layout. Held up it is by the clock, which answers. */
+export const KEYS = { pitch: 0.66, tray: 0.2, travel: 0.125, held: { wide: { x: 1.6, y: 2.2, z: 2.6 }, tall: { x: -2.9, y: 3, z: 5.6 } }, size: [2.3, 0.44, 2.3], wide: { x: -1.2, z: 6.12, turn: 4 }, tall: { x: 3.68, z: 3.9, turn: -3 } };
 /** What only lies about (desk.ts, jars.ts), at its real size, across, high and down: a glass 10 cm high on a coaster 10.5
  * across; a jar 3.9 cm across and 6 high.
  * @type {Record<'matcha'|'jar', number[]>} */
@@ -200,9 +203,19 @@ export const LOOK = 24;
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
 const PASS = THINGS.card.size;
 const PHONES = Object.values(LAYOUTS).map((l) => ({ l, p: /** @type {Place} */ (l.stay.find((p) => p.kind === 'phone')) })).map((o) => ({ ...o, was: { ...o.p } }));
-/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass, and the phone beside the list, not on it.
- * @param {{ plate?: boolean, apart?: boolean }} how */
-export function vary({ plate = false, apart = false }) {
+/** @type {Record<'wide'|'tall', { x: number, y: number, z: number }> | null} */
+let held = null;
+/** Where the tools are held up. @param {'wide'|'tall'} which */
+export const toolsUp = (which) => (held ?? { wide: LAYOUTS.wide.show, tall: LAYOUTS.tall.show })[which];
+const LIST = THINGS.tools.size;
+const LISTS = Object.entries(LAYOUTS).map(([w, l]) => ({ w: /** @type {'wide'|'tall'} */ (w), p: /** @type {Place} */ (l.stay.find((p) => p.kind === 'tools')) })).map((o) => ({ ...o, was: { ...o.p } }));
+/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass, the phone beside the list and not on it, and
+ * something else that is the tools. @param {{ plate?: boolean, apart?: boolean, tools?: string }} how */
+export function vary({ plate = false, apart = false, tools = '' }) {
   THINGS.card.size = plate ? PLATE : PASS;
+  const other = tools === 'keys' ? KEYS : null;
+  held = other?.held ?? null;
+  THINGS.tools.size = other?.size ?? LIST;
+  for (const { w, p, was } of LISTS) Object.assign(p, other?.[w] ?? was);
   for (const { l, p, was } of PHONES) Object.assign(p, apart ? { ...l.off, up: 0 } : was);
 }

@@ -4,7 +4,7 @@ export const CHOICES = {
   direction: { name: 'Idea', of: { on: 'Switched on', drawn: 'Drawn', both: 'Both' } },
   drink: { name: 'Drink', of: { glass: 'Glass, coaster', bare: 'Glass alone', bowl: 'Bowl, whisk', off: 'Nothing' } },
   pass: { name: 'About', of: { sling: 'Pass on a sling', plate: 'Nameplate' } },
-  tools: { name: 'Tools', of: { list: 'List under the phone', chart: 'Pinout chart' } },
+  tools: { name: 'Tools', of: { list: 'List under the phone', chart: 'Pinout chart', keys: 'Keys' } },
   folder: { name: 'Portfolio', of: { folder: 'Folder', set: 'Drawing set' } },
   screens: { name: 'Screens', of: { dark: 'Dark until used', on: 'Always on' } },
 } as const;

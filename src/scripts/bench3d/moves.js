@@ -1,6 +1,6 @@
 // How the things that open by themselves move, as plain numbers: the page draws by them (opens.ts) and the phasing test
 // (scripts/phase-check.mjs) asks the same ones. Each is a place and a turn for how far along it is, 0 (at rest) to 1.
-import { CLOTH, LAYOUTS, laid, mul, shown, THINGS, tip, turned } from './layout.js';
+import { CLOTH, LAYOUTS, laid, mul, shown, THINGS, tip, toolsUp, turned } from './layout.js';
 
 /** @param {number} x */
 const unit = (x) => Math.max(0, Math.min(1, x));
@@ -41,9 +41,9 @@ export function slid(which, t) {
   return { p: [mix(f.x, b.x, k), CLOTH + half * Math.sin(a) + up, mix(f.z, b.z, k)], q: mul(turned(mix(f.turn, b.turn, k)), [0, 0, -Math.sin(a / 2), Math.cos(a / 2)]) };
 }
 /** Up to the visitor's eyes: off the mat at once, then over and round; first: how much of the way it only rises.
- * @param {Which} which @param {Pose} from @param {number} t @param {number} first @returns {Pose} */
-function lifted(which, from, t, first = 0) {
-  const to = shown(LAYOUTS[which].show);
+ * @param {Which} which @param {Pose} from @param {number} t @param {number} first @param {{ x: number, y: number, z: number }} show @returns {Pose} */
+function lifted(which, from, t, first = 0, show = LAYOUTS[which].show) {
+  const to = shown(show);
   const [k, up] = [soft((t - first) / (1 - first)), 1 - (1 - soft(t * 1.12)) ** 1.35];
   return { p: from.p.map((v, i) => mix(v, to.p[i] ?? 0, i === 1 ? up : k)), q: slerp(from.q, to.q, soft((t - 0.08) / 0.92)) };
 }
@@ -60,7 +60,7 @@ export function phone(which, t, off) {
   return { p: [mix(f.x, b.x, k), mix(rest.p[1] ?? 0, CLOTH, k) + 0.4 * Math.sin(Math.PI * unit(off)) ** 1.5, mix(f.z, b.z, k)], q: turned(mix(f.turn, b.turn, k)) };
 }
 /** The list under it. @param {Which} which @param {number} t @returns {Pose} */
-export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t, 0.16);
+export const tools = (which, t) => lifted(which, laid(at(which, 'tools')), t, 0.16, toolsUp(which));
 
 // ---- What stands for the blog, in its own place: x right, y up, z out towards the visitor.
 /** @param {number} a radians @returns {number[]} */

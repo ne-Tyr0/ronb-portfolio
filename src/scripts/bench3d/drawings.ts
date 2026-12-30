@@ -48,6 +48,7 @@ function plan(c: C, f: Fig): void {
   else if (f.kind === 'console') { r(0, -d * 0.22, w * 0.76, d * 0.4); o(w * 0.18, d * 0.24, w * 0.08); o(w * 0.34, d * 0.17, w * 0.08); s(-w * 0.36, d * 0.21, -w * 0.12, d * 0.21); s(-w * 0.24, d * 0.13, -w * 0.24, d * 0.29); }
   else if (f.kind === 'card') { r(0, -d * 0.42, w * 0.28, 0.1); r(0, -d * 0.12, w * 0.5, d * 0.36); for (const y of [0.18, 0.27, 0.36]) s(-w * 0.34, d * y, w * 0.34, d * y); }
   else if (f.kind === 'plate') for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) o(x * (w / 2 - 0.15), y * (d / 2 - 0.15), 0.07);
+  else if (f.kind === 'tools' && w > d * 0.9) for (let i = 0; i < 9; i++) r((i % 3 - 1) * w * 0.29, (Math.floor(i / 3) - 1) * d * 0.29, w * 0.24, d * 0.24, 0.07);
   else if (f.kind === 'tools') for (let y = -d * 0.36; y < d * 0.42; y += 0.3) s(-w * 0.4, y, w * 0.4, y);
   else if (f.kind === 'journal') { s(-w * 0.4, -d / 2, -w * 0.4, d / 2); r(w * 0.06, -d * 0.2, w * 0.56, d * 0.2); }
   else if (f.kind === 'laptop') { s(-w * 0.42, -d / 2 + 0.14, w * 0.42, -d / 2 + 0.14); r(0, -d * 0.1, w * 0.86, d * 0.44); r(0, d * 0.32, w * 0.32, d * 0.24); }

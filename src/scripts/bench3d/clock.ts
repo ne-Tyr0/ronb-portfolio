@@ -330,7 +330,7 @@ export function buildClock(m: Look, wake: () => void) {
     ],
     /** Something else than the time, or the time again. */
     note(n: Note | null): void {
-      if (n === note || (n && note && n.name === note.name && n.head === note.head)) return;
+      if (n === note || (n && note && n.name === note.name && n.head === note.head && n.line === note.line)) return;
       note = n;
       window.clearInterval(sending);
       sent = document.documentElement.dataset.motion === 'still' ? 8 : 0;
