@@ -46,6 +46,8 @@ const rows = Object.entries(CHOICES) as [string, { name: string; of: Record<stri
     border: var(--border-strong);
     border-radius: 1rem;
     background: var(--mono-ground);
+    /* The bar it hangs from lets the pointer through to the bench. */
+    pointer-events: auto;
     touch-action: pan-y;
     transition: transform var(--dur-base) var(--ease-out), visibility 0s;
   }
