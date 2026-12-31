@@ -791,6 +791,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         if (keeps.live()) film = true;
         if (folder.tick?.(dt)) moving = shade = true;
         if (keys.tick(dt, still)) moving = shade = true;
+        if (handset.tick(dt)) moving = true;
       }
       // The dark under a thing stays on the ground, and pales as it is lifted.
       const rise = things.console.root.position.y - laid(LAYOUTS[which].stay.find((p) => p.kind === 'console')!).p[1]!;
@@ -899,7 +900,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       tell();
     }
     // It comes on while it is pointed at, and goes off when it is not.
-    things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
+    const mouse = ev.pointerType === 'mouse' && !focus;
+    things.console.near?.(mouse && what === 'console');
+    handset.near(mouse && what === 'phone');
     canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
     wake();
   };
@@ -1091,6 +1094,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   canvas.addEventListener('pointerleave', () => {
     things.console.near?.(false);
+    handset.near(false);
     if (over) say.over((over = null));
     tell();
   });

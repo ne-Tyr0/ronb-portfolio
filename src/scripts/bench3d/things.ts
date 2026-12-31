@@ -19,8 +19,6 @@ export interface Thing3 {
   root: Object3D;
   /** Held up to the visitor (or let go): what it does then. */
   held?(on: boolean): void;
-  /** Whether its screen is on while nobody is at it. */
-  rest?(on: boolean): void;
   /** Pointed at where it stands, or no longer. */
   near?(on: boolean): void;
   /** Whether it is doing something by itself, so pictures go on. */
@@ -328,7 +326,7 @@ export function buildThings(m: Look, wake: () => void, words: Words): Record<'co
     fuse(cart);
 
     // Off, 0, to on, 1. The cartridge first, then the dial, the light and the screen; off, the screen first.
-    let [near, held, rest, moves, at] = [false, false, false, false, 0];
+    let [near, held, moves, at] = [false, false, false, 0];
     const soft = (x: number): number => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
     const pose = (): void => {
       cart.position.z = H / 2 - 0.31 + 0.27 - 0.17 * soft(at / 0.5);
@@ -347,10 +345,9 @@ export function buildThings(m: Look, wake: () => void, words: Words): Record<'co
         set();
       },
       tap: s3.tap,
-      rest(on) { if (on !== rest) { rest = on; set(); } },
-      busy: () => near || held || moves || at !== Number(rest),
+      busy: () => near || held || moves || at > 0,
       tick(dt) {
-        const on = near || held || rest;
+        const on = near || held;
         const was = at;
         at = STILL() ? Number(on) : Math.max(0, Math.min(1, at + (on ? dt / 0.62 : -dt / 0.5)));
         if (at !== was) pose();

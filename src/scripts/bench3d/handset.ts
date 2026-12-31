@@ -14,8 +14,10 @@ export interface Handset {
   screen: Mesh;
   /** Lit, or dark: 0 to 1. */
   lit(k: number): void;
-  /** Whether it is on while it lies there, less bright. */
-  rest(on: boolean): void;
+  /** Pointed at where it lies, or no longer: it comes on, less bright than in the hand, and goes dark again. */
+  near(on: boolean): void;
+  /** Its glass on its way to lit or dark; true while it still goes. */
+  tick(dt: number): boolean;
   /** Its clock is right again. */
   wake(): void;
   /** The pointer is on it here (0 to 1, from the left and from the foot), or gone; whether there is something to press. */
@@ -27,6 +29,8 @@ const [PX, PY, FINE] = [1080, 2340, 900 / 1080];
 /** Its glass: 5.4 inches across the corners. */
 export const GLASS = { w: 1.152, h: 2.497 };
 /** The notes: how high the first stands, how high each is, and from one to the next. */
+/** How bright it is while it is pointed at, and how long it takes to come on and to go dark, seconds: as the handheld does. */
+const [NEAR, ON, OFF] = [0.5, 0.4, 0.5];
 const NOTE = { top: 1338, high: 190, step: 204 };
 /** Where they are, for a screen too low to show the whole phone: their middle under its own, and half their height. */
 export const NOTES = { down: ((NOTE.top + NOTE.step * 2 - PY / 2) / PY) * GLASS.h, half: ((NOTE.step * 2 + 30) / PY) * GLASS.h };
@@ -384,13 +388,28 @@ export function buildHandset(channels: readonly Channel[], wake: () => void): Ha
   guard.raycast = () => {};
   root.add(guard);
   fuse(root);
-  let [up, asleep] = [0, 0];
+  let [up, near, glow] = [0, false, 0];
+  const shine = (): void => void (face.emissiveIntensity = Math.max(0.84 * up, NEAR * glow * glow * (3 - 2 * glow)));
   const row = (x: number, y: number): number => rows.findIndex((r) => r.href && x > 0.04 && x < 0.96 && (1 - y) * PY > r.y && (1 - y) * PY < r.y + NOTE.high);
   return {
     root,
     screen,
-    lit: (k) => void (face.emissiveIntensity = Math.max(0.84 * (up = k), asleep)),
-    rest: (on) => void (face.emissiveIntensity = Math.max(0.84 * up, (asleep = on ? 0.5 : 0))),
+    lit(k) {
+      up = k;
+      shine();
+    },
+    near(on) {
+      if (on === near) return;
+      near = on;
+      wake();
+    },
+    tick(dt) {
+      const to = Number(near);
+      if (glow === to) return false;
+      glow = document.documentElement.dataset.motion === 'still' ? to : Math.max(0, Math.min(1, glow + (near ? dt / ON : -dt / OFF)));
+      shine();
+      return glow !== to;
+    },
     wake: () => void (clock() !== time && again()),
     over(at) {
       const i = at ? row(at.x, at.y) : -1;
