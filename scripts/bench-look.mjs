@@ -1,6 +1,6 @@
 // Pictures of the bench as it is now, all on one sheet, for looking at while something on it is being made.
 //   node scripts/bench-look.mjs out.png [WxH] shot ...      (after npm run build)
-// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing, or +2 for two posts on. After a colon, how
+// A shot is a thing to open or pick (laptop, console, phone ...), or "home", or a view: @x,y,z,d,down,side, or ~thing to point at it, ~ to point at nothing, or +2 for two posts on, or !flip() for the bench's own `flip`. After a colon, how
 // many seconds to wait. LIVE=1 looks at it under the live site's own address, for what may only be shown there (the blog in the
 // laptop); ADDR=http://localhost:4399 at a dev server that is already up, so no build is needed; DO is run in the page before the last picture.  "laptop:5" is the laptop, five seconds on.
 import { chromium } from 'playwright-core';
@@ -25,7 +25,7 @@ const bad = [];
 p.on('pageerror', (e) => bad.push(e.message));
 p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
 await p.goto(`${url.replace(/\/$/, '')}/drafts/bench/?rec${process.env.Q ? `&${process.env.Q}` : ''}`);
-await Promise.race([p.waitForFunction(() => window.__bench, null, { timeout: 40_000 }).catch(() => { console.log('it never got up:', ...bad); process.exit(1); }), p.waitForEvent('pageerror', { timeout: 0 }).then((e) => { console.log(e.stack.slice(0, 600)); process.exit(1); })]);
+await Promise.race([p.waitForFunction(() => window.__bench, null, { timeout: 80_000 }).catch(() => { console.log('it never got up:', ...bad); process.exit(1); }), p.waitForEvent('pageerror', { timeout: 0 }).then((e) => { console.log(e.stack.slice(0, 600)); process.exit(1); })]);
 await p.waitForTimeout(6500);
 const all = [];
 for (const shot of rest) {
@@ -33,6 +33,7 @@ for (const shot of rest) {
   if (what[0] === '~') await p.mouse.move(...(what[1] ? await p.evaluate((k) => window.__bench.at(k), what.slice(1)) : [2, 2]), { steps: 4 });
   else await p.evaluate((what) => {
     const t = window.__bench;
+    if (what[0] === '!') return void new Function('b', `b.${what.slice(1)}`)(t.api);
     if (what[0] === '+') { for (let i = 0; i < Number(what); i++) t.api.next(1); return; }
     if (what[0] !== '@') return what === 'home' ? t.api.home() : t.api.pick(what);
     const [x, y, z, d, down, side] = what.slice(1).split(',').map(Number);

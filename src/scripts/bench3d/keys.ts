@@ -1,8 +1,8 @@
 // The tools, nine keys on a macropad: one pressed clicks down and stays a little lower, and the clock says what it is. What
 // Ron takes up next is a switch that has no cap yet. Its two knobs go back a key and on to the next; its switch sets names or
-// marks on the caps. What it is all built into is in pad.ts, the caps in caps.ts.
-import { Group, MeshStandardMaterial, type Object3D } from 'three';
-import { moulded, printed } from './caps';
+// marks on the caps, which turn over one after another, away from the switch. What it is all built into is in pad.ts, the caps in caps.ts.
+import { Group, type Object3D } from 'three';
+import { drum, moulded } from './caps';
 import { KEYS } from './layout.js';
 import { box, fuse, own, put, slab, stuff } from './make';
 import { type Act, buildPad, SLIDE } from './pad';
@@ -21,7 +21,10 @@ export interface Keys {
   at(): number;
   tick(dt: number, still: boolean): boolean;
 }
-interface Key { o: Object3D; m: MeshStandardMaterial | null; rest: number; x: number; z: number; low: number; dip: number }
+/** `roll`: how far its print has turned, 0 its mark to 1 its name; `wait`, until its turn comes, in seconds. */
+interface Key { o: Object3D; print: ReturnType<typeof drum> | null; rest: number; x: number; z: number; low: number; dip: number; roll: number; wait: number }
+/** How long a print takes to turn over, how much later each goes than the one before, seconds; how far a cap gives under it. */
+const [ROLL, LATER, GIVE] = [0.52, 0.16, 0.022];
 const { tray, travel } = KEYS;
 
 export function buildKeys(all: readonly (readonly [string, readonly string[]])[]): Keys {
@@ -46,7 +49,7 @@ export function buildKeys(all: readonly (readonly [string, readonly string[]])[]
   const keys: Key[] = list.map(({ group }, i) => {
     const [x, z] = pad.at[i]!;
     let o: Object3D;
-    let m: MeshStandardMaterial | null = null;
+    let print: Key['print'] = null;
     let rest = tray + 0.02;
     if (group === 'NEXT') {
       housing(caps, x, z);
@@ -57,25 +60,18 @@ export function buildKeys(all: readonly (readonly [string, readonly string[]])[]
     } else {
       const lean = pad.lean[rows.indexOf(z)] ?? 0;
       if (!shapes.has(lean)) shapes.set(lean, moulded({ ...pad.cap, lean }));
-      m = new MeshStandardMaterial({ roughness: 0.6 });
-      o = put(shapes.get(lean)!, m);
+      print = drum(list[i]!.name, pad.cap);
+      o = put(shapes.get(lean)!, print.m);
     }
     o.position.set(x, rest, z);
     caps.add(own(o));
-    return { o, m, rest, x, z, low: 0, dip: 0 };
+    return { o, print, rest, x, z, low: 0, dip: 0, roll: 0, wait: 0 };
   });
   fuse(caps);
   pad.body.add(...pad.parts.map((q) => (fuse(q.o), q.o)));
   own(pad.body);
   fuse(pad.body);
   root.add(pad.body, caps);
-  const paint = (): void => keys.forEach(({ m }, i) => {
-    if (!m) return;
-    m.map?.dispose();
-    m.map = printed(list[i]!.name, pad.cap, names);
-    m.needsUpdate = true;
-  });
-  paint();
   return {
     root,
     names: list.map((t) => t.name),
@@ -85,7 +81,9 @@ export function buildKeys(all: readonly (readonly [string, readonly string[]])[]
     },
     flip() {
       names = !names;
-      paint();
+      // From the switch, at the foot of the pad on the left, up and across it.
+      const [left, foot] = [Math.min(...keys.map((k) => k.x)), Math.max(...keys.map((k) => k.z))];
+      for (const k of keys) k.wait = (Math.hypot(k.x - left, foot - k.z) / pad.cap.foot) * LATER * 0.8;
       return names;
     },
     hold(i) {
@@ -116,7 +114,16 @@ export function buildKeys(all: readonly (readonly [string, readonly string[]])[]
         if (k.dip > 0) moved = true;
         k.low = near(k.low, to, to > k.low ? 46 : 24);
         if (k.low > travel * 0.97) k.dip = still ? 0 : k.dip - dt;
-        k.o.position.y = k.rest - k.low;
+        const end = Number(names);
+        if (k.print?.two && k.roll !== end) {
+          moved = true;
+          if (still) k.roll = end;
+          else if (k.wait > 0) k.wait -= dt;
+          else k.roll = names ? Math.min(1, k.roll + dt / ROLL) : Math.max(0, k.roll - dt / ROLL);
+          // Slowly off, slowly home, as a thing with some weight.
+          k.print.turn.value = k.roll * k.roll * k.roll * (k.roll * (k.roll * 6 - 15) + 10);
+        }
+        k.o.position.y = k.rest - k.low - Math.sin(k.roll * Math.PI) * GIVE;
       });
       round.at = near(round.at, round.to, 11);
       for (const { act, o } of pad.parts) {

@@ -1,5 +1,5 @@
 // A key's cap: how it is moulded, and what is printed on it, a name or a mark.
-import { BufferAttribute, BufferGeometry, type CanvasTexture } from 'three';
+import { BufferAttribute, BufferGeometry, type CanvasTexture, MeshStandardMaterial } from 'three';
 import { logo, marked } from './logos';
 import { css, picture } from './make';
 import { sans } from './print';
@@ -67,7 +67,7 @@ function named(c: CanvasRenderingContext2D, name: string, w: number, wide: numbe
   words.forEach((s, i) => c.fillText(s, w / 2, w / 2 + n * 0.04 + (i - (words.length - 1) / 2) * n * 1.02));
 }
 /** The cap from above, dark, with the tool's name on it in the cap's ink, or its mark in its own colours. */
-export const printed = (name: string, cap: Cap, names: boolean): CanvasTexture => picture(320, 320, (c, w) => {
+const printed = (name: string, cap: Cap, names: boolean): CanvasTexture => picture(320, 320, (c, w) => {
   c.fillStyle = css('--b3-satin');
   c.fillRect(0, 0, w, w);
   const wide = (w * cap.top) / cap.foot;
@@ -75,3 +75,35 @@ export const printed = (name: string, cap: Cap, names: boolean): CanvasTexture =
   if (names || !marked(name)) named(c, name, w, wide * 0.86);
   else logo(c, name, w / 2, w / 2, wide * 0.6);
 });
+/** Its cap's own: a drum in the round hollow, the mark on one side of it and the name on the other, turned from one to the
+ * other. `turn`: 0 the mark, 1 the name. What has no mark has its name on both, and does not turn. */
+export function drum(name: string, cap: Cap): { m: MeshStandardMaterial; turn: { value: number }; two: boolean } {
+  const two = marked(name);
+  const [turn, back] = [{ value: 0 }, { value: printed(name, cap, true) }];
+  const m = new MeshStandardMaterial({ roughness: 0.6, map: two ? printed(name, cap, false) : back.value });
+  if (!two) return { m, turn, two };
+  // How far the hollow reaches, as the picture is measured.
+  const half = ((cap.top * 0.465) / cap.foot).toFixed(4);
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { turn, back });
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float turn;\nuniform sampler2D back;')
+      .replace('#include <map_fragment>', `
+        vec2 off = (vMapUv - 0.5) / ${half};
+        vec2 lie = vMapUv;
+        float side = turn, shade = 1.0;
+        if (dot(off, off) < 1.0 && turn > 0.0 && turn < 1.0) {
+          float up = asin(clamp(off.y, -1.0, 1.0));
+          float a = up - turn * PI;
+          side = step(cos(a), 0.0);
+          lie.y = 0.5 + sin(a) * (1.0 - 2.0 * side) * ${half};
+          shade = mix(1.0, cos(up), sin(turn * PI) * 0.75);
+        }
+        // Asked for on both sides at the same place, so the seam has no wrong pixels.
+        vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv);
+        vec4 ink = side < 0.5 ? textureGrad(map, lie, dx, dy) : textureGrad(back, lie, dx, dy);
+        diffuseColor.rgb *= ink.rgb * shade;`);
+  };
+  m.customProgramCacheKey = () => `drum ${half}`;
+  return { m, turn, two };
+}
