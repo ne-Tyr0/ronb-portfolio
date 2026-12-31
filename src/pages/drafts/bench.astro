@@ -188,7 +188,8 @@ const words = { channels: reach, tools, made, console: paper('console'), card: p
 </Base>
 
 <style is:global>
-  :root {
+  /* Heavier than the tokens' own rule: once built, this comes before it. */
+  html:root {
     --screen-lines: 0.025;
   }
 </style>
