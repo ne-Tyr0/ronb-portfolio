@@ -28,10 +28,10 @@ what was decided and why, what was checked, what is open. Change this file only 
 ## The bench draft (/drafts/bench/, live but not linked)
 - The whole site as one real place: endless dark felt in warm window light, a blue cloth mat, no table. Low and close at first, then free to look round.
 - No robots for now: the arm and Cael are put away for later, as they could be read as things the owner has built. Things lie close together on the mat; Ronsole comes up by itself and the 3x3 turns itself.
-- The owner's first ESP32 project: a board wired to a 0.96 inch screen with the visitor's own time, plugged into the laptop, beside its closed box.
+- The owner's first ESP32 project: a real 30-pin DevKit V1 wired to a 0.96 inch screen with the visitor's own time, plugged into the laptop, beside its closed box. The jumper wires push on to its pins from below (`clock.ts`); they hang by weight, rest on what is under them, and sway when the pointer passes (`wires.ts`). Still under reduced motion.
 - The mat is a drawing: a ruler in real centimetres, captions, and the planets where they stand on the day, round the drink.
-- **The tools** are nine keys on a macropad (`keys.ts`, its four bodies in `pads.ts`, caps in `caps.ts`, marks in `logos.ts`). Held up beside the clock, a pressed key clicks down and the clock's screen says what was made with it; what Ron learns next is a switch without a cap. The slide switch on the pad and the button below swap names for logos. Body, logo colours and which one it starts on are in Compare, not picked yet.
-- **Compare**, a panel on the draft for the owner to pick with (`choices.ts`): idea, drink, about, portfolio, screens. It goes when they have picked.
+- **The tools** are nine keys on a tall macropad with a window (`keys.ts`, `pad.ts`, caps in `caps.ts`, marks in `logos.ts`). Held up beside the clock, a pressed key clicks down and the clock's screen types the tool's name and what it is: no projects, nothing that needs context. What Ron learns next is a switch without a cap. The slide switch on the pad and the button below roll the caps from logo to name. Logos keep their own colours.
+- **Screens** are dark until pointed at or used, and go dark again after.
 - Everything that can be the owner's own has a template and its present placeholder in design/templates (`node scripts/templates.mjs`).
 - Laptop (Work), folder, phone (contacts) and pass open by themselves. Two bead jars rattle. Real sizes; a unit is 5 cm.
 - The laptop and phone are the owner's own, as they are today, wear and all: a Vivobook 16 (X1605VA) with its stickers, an iPhone 13 mini in Midnight under a cracked protector. The Ronsole is a machine of our own, dark until it is pointed at or held.

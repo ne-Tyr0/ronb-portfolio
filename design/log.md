@@ -2555,3 +2555,18 @@ Owner's file and ten pictures (star scrapbook page, "Vouloir c'est pouvoir", Dos
 - **One page at a time** (phones) had no scrapbook at all, as it lives on the left: the print now goes under the words.
 - **Found on the way**: in the built site tokens.css loads after the page's own style, so the old screen's lines were seven times too strong.
   The page now says `html:root`. The dev server never showed it: look at the build.
+
+## Bench: the picks, and the clock wired for real (2026-12-31)
+
+Owner, of Compare: "For the Idea, let's do both, for the drink let's do glass, coaster. for the about, let's do the sling. for the
+portfolio, let's keep it at folder. for the keys let's use tall, a window." Logos in "always their own" colours, screens "dark until hovered
+and used". The panel, and what was not picked, are out of the code.
+- **Names and logos**: each cap rolls to its other face, one after the other across the pad, in place of a swap.
+- **The clock's screen**: "Name, typed out, and what it is" (picked). No projects, as those need context.
+- **Screens**: "Go dark again" (picked) once the pointer or the hand is gone.
+- **The board**: the owner saw the wires going into its side. It is now a 30-pin DevKit V1 with its pins down, and the black plugs push up on
+  to them from below ("Plugs from below", picked, over a breadboard). It stands propped on its plugs, its other pins on the cloth.
+- **The wires**: "Real, and wires move" (picked). Points on a line with weight and a stiffness, kept out of the cloth, the box, the screen, the
+  board and each other. Hung once as the page loads, about a tenth of a second, then still until the pointer passes; at rest in about two seconds.
+- **On a phone** the gap behind the board is too tight for the long arch, and the wires fell over the screen's face. They are shorter there and
+  go straight across.
