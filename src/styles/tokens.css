@@ -227,6 +227,7 @@
   --b3-mat: oklch(0.275 0.082 260);
   --b3-pcb: oklch(0.29 0.075 256);      /* the clock: its screen's board, */
   --b3-film: oklch(0.52 0.095 165);     /* the film round its side, */
+  --b3-mask: oklch(0.13 0.005 260);    /* the ESP32's own board, black, */
   --b3-pin: oklch(0.8 0.1 88);          /* gilt pins, */
   --b3-led: oklch(0.64 0.24 27);        /* the light that says it has power, */
   --b3-wire-red: oklch(0.55 0.19 27);   /* and its wires */

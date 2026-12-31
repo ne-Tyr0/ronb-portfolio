@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { Matrix4, Object3D, Vector3 } from 'three';
 import { cover, FOLD, paper, SHEET, SHEETS } from '../src/scripts/bench3d/leaves.js';
-import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, packSling, propped, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
+import { CLOTH, CUBE, KEEPS, KIT, LAYOUTS, LOOSE, laid, PENCIL, PINS, packSling, propped, stood, swing, THINGS, under } from '../src/scripts/bench3d/layout.js';
 import { bound, handheld, JOURNAL, LID, lid, opened, phone, press, slid, stretched, tools } from '../src/scripts/bench3d/moves.js';
 
 const all = process.argv.includes('-v');
@@ -28,10 +28,13 @@ function scene(which) {
   {
     const k = l.kit, [sx, sy, sz] = KIT.screen, turned = (o, a) => { o.rotation.y = (a * Math.PI) / 180; };
     turned(add('kit box', node(room, k.box[0], CLOTH, k.box[1]), block(...KIT.box, [0, KIT.box[1] / 2, 0])), k.box[2]);
-    turned(add('board', node(room, k.board[0], CLOTH, k.board[1]), block(KIT.board[0] + 0.4, KIT.board[1], KIT.board[2], [-0.2, KIT.board[1] / 2, 0])), k.board[2]);
     turned(add('plug', node(room, k.jack[0], CLOTH, k.jack[1]), block(0.56, 0.15, 0.3, [0.3, 0.17, 0])), k.jack[2]);
-    const o = add('screen', node(room), block(sx, sy, sz + KIT.plugs, [0, 0.01, -KIT.plugs / 2])), r = propped(k);
-    o.position.set(...r.p); o.quaternion.set(...r.q);
+    const put = (o, r) => { o.position.set(...r.p); o.quaternion.set(...r.q); };
+    put(add('screen', node(room), block(sx, sy, sz + KIT.plugs, [0, 0.01, -KIT.plugs / 2])), propped(k));
+    // The board with its cable's end, and under it the row of pins it stands on and the row of plugs.
+    const [w, , d] = KIT.board;
+    put(add('board', node(room), block(w + 0.5, 0.25, d, [-0.25, 0.045, 0])), stood(k));
+    for (const [s, deep] of [[-1, PINS.deep], [1, PINS.plug]]) put(add(s < 0 ? 'pins' : 'plugs', node(room), block(PINS.pitch * 15, deep - 0.08, PINS.pitch, [0, -(deep + 0.08) / 2, s * PINS.row]), 'board'), stood(k));
   }
   { const [x, z, turn] = PENCIL[which]; add('pencil', node(room, x, CLOTH, z), block(PENCIL.long, PENCIL.thick, PENCIL.thick, [0, PENCIL.thick / 2, 0])).rotation.y = turn; }
   const pose = (o, b, i) => { o.position.set(b[i], b[i + 1], b[i + 2]); o.quaternion.set(b[i + 3], b[i + 4], b[i + 5], b[i + 6]); };

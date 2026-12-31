@@ -47,11 +47,19 @@ export const JARS = [
 export const PENCIL = { wide: [-2.85, 5.9, 1.68], tall: [-3.9, 12.7, 1.5], long: 3.5, thick: 0.148 };
 /** The ESP32 clock (clock.ts): the kit's shut box, the screen leaning on it, the board; and how far it leans back, degrees. Board
  * and screen are half as large again as the real ones (5.15 by 2.85 cm, 2.7 square), so the time can be read from the bench. */
-export const KIT = { box: [3.4, 0.85, 2.4], screen: [0.88, 0.1, 0.88], board: [1.6, 0.31, 0.9], plugs: 0.38, lean: 32 };
+export const KIT = { box: [3.4, 0.85, 2.4], screen: [0.88, 0.1, 0.88], board: [1.6, 0.31, 0.885], plugs: 0.38, lean: 32 };
+/** The board's own: how far apart two pins are (2.54 mm); how far its two rows are from its middle; how far below it its pins
+ * go, and the plugs that are pushed up on to four of them; how far those are off the cloth, for the wires to come out and bend. */
+export const PINS = { pitch: 0.079, row: 0.394, deep: 0.27, plug: 0.515, clear: 0.1 };
 /** Each its middle and its turn: the box, the screen, the board, the plug in the laptop; and the way its cable takes there.
  * @typedef {{ box: number[], screen: number[], board: number[], jack: number[], lead: [number, number][] }} Kit */
 /** Where the screen is, as it leans. @param {Kit} k @returns {{ p: number[], q: number[] }} */
 export const propped = (k) => ({ p: [k.screen[0] ?? 0, CLOTH + ((KIT.screen[2] ?? 0) / 2) * Math.cos(rad(KIT.lean)) + 0.03, k.screen[1] ?? 0], q: mul(turned(k.screen[2] ?? 0), about([1, 0, 0], rad(90 - KIT.lean))) });
+/** How far the board leans: its one row stands on its pins, the other on the plugs on them, which are longer. */
+const STANDS = Math.asin(PINS.clear / Math.hypot(PINS.row * 2, PINS.plug - PINS.deep)) + Math.atan2(PINS.plug - PINS.deep, PINS.row * 2);
+/** Where the board is, from the middle of its underside: the row with the plugs is on its +z, and up.
+ * @param {Kit} k @returns {{ p: number[], q: number[] }} */
+export const stood = (k) => ({ p: [k.board[0] ?? 0, CLOTH + PINS.deep * Math.cos(STANDS) + PINS.row * Math.sin(STANDS), k.board[1] ?? 0], q: mul(turned(k.board[2] ?? 0), about([1, 0, 0], -STANDS)) });
 /** How far over the pass' top its hook is. */
 export const HOOK = 0.3;
 /** Half the 3x3. */
@@ -108,7 +116,7 @@ export const LAYOUTS = {
     // On the box of the clock.
     cube: { x: 5.95, z: -1.05, turn: 24, up: 0.85 },
     /** @type {Kit} */
-    kit: { box: [5.3, -0.95, -3], screen: [4.55, 0.75, 8], board: [6.05, 1.85, -6], jack: [2.76, 1.72, -5], lead: [[4.1, 1.9]] },
+    kit: { box: [5.3, -0.95, -3], screen: [4.55, 0.75, 8], board: [5.55, 1.95, 175], jack: [2.76, 1.72, -5], lead: [[7.16, 2.3], [6.9, 2.82], [6, 2.94], [4.7, 2.7], [4, 2.1]] },
     /** @type {Place[]} */
     stay: [
       { kind: 'console', x: -5.85, z: -1.35, turn: 16, lean: 40 },
@@ -140,7 +148,7 @@ export const LAYOUTS = {
   tall: {
     cube: { x: -2.4, z: 3.12, turn: 20, up: 0.85 },
     /** @type {Kit} */
-    kit: { box: [-2.75, 2.95, 3], screen: [-3.55, 4.62, 8], board: [-1.7, 5, 180], jack: [2.72, 6.85, -4], lead: [[0.7, 5.15], [2.3, 5.55], [3.6, 6.2]] },
+    kit: { box: [-2.75, 2.95, 3], screen: [-3.55, 4.62, 8], board: [-1.7, 5.1, 180], jack: [2.72, 6.85, -4], lead: [[0.7, 5.15], [2.3, 5.55], [3.6, 6.2]] },
     /** @type {Place[]} */
     stay: [
       { kind: 'console', x: -3.35, z: -0.6, turn: 10, lean: 40 },
