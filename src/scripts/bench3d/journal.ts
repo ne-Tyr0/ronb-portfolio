@@ -198,6 +198,26 @@ const right = (c: C, p: Page, s: Set, inked: boolean): void => {
     pen(c, [PX - EDGE - 128, y - 14], [PX - EDGE - 10, y - 20], -0.24, RED, 26);
   }
   for (const q of stuck(p, s)) if (!q.left) stick(c, q, p.n);
+  // One page at a time, as on a phone: the day's print has no page of its own, so it is stuck in under the words.
+  if (!s.both && s.foot < 400 && PY - end > 640) {
+    const [day] = shown(p.post, p.n);
+    const img = day && shots.get(day.file);
+    if (day && img) {
+      const [mx, my] = [650, (end + PY) / 2 - 10];
+      const k = Math.min(760 / img.naturalWidth, Math.min(620, PY - end - 300) / img.naturalHeight);
+      const [w, h] = [img.naturalWidth * k, img.naturalHeight * k];
+      const t = p.n % 2 ? 0.03 : -0.035;
+      squared(c, mx + w * 0.4, my + h * 0.4, 380, 300, 0.09, seed);
+      swatch(c, mx - w * 0.44, my + h * 0.46, 210, 190, 0.1, p.n % 2 ? '--b3-blue' : '--b3-clay', '--b3-paint');
+      photo(c, img, mx, my, w, h, t, seed);
+      acetate(c, mx + w * 0.4, my + h * 0.26, 230, 290, 0.07);
+      washi(c, mx + w / 2 - 40, my - h / 2 + 8, 220, 0.6 + t, seed, 'film');
+      washi(c, mx - w / 2 + 60, my - h / 2 + 4, 190, -0.5 + t, seed + 1, 'check', p.n % 3 ? '--bead-pink' : '--bead-green');
+      slip(c, day.says, mx - w * 0.1, my + h / 2 + 12, 38, t + 0.02, seed + 3);
+      star(c, mx + w * 0.55, my - h * 0.04, 70, 0.25);
+      star(c, mx + w * 0.46, my + h * 0.16, 38, -0.2, '--bead-yellow');
+    }
+  }
   // What room is left under it is not left empty.
   if (s.both && end < PY - 560 && s.foot < 400) {
     const y = (end + PY) / 2;
