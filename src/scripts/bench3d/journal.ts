@@ -7,7 +7,7 @@ import { boards, elastic, face, RINGS, rings, tabs } from './binder';
 import { letters } from './folder';
 import { aged, byline, INK, type Keep, mark, type Page, pages, pose, stamp } from './keeps';
 import { KEEPS } from './layout.js';
-import { box, css, fuse, grain, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
+import { box, css, fuse, grain, own, picture, plate, put, relief, rng, slab, stuff, tiled, tone } from './make';
 import { bound, JOURNAL, opened, press, stretched } from './moves.js';
 
 import { Part } from './opens';
@@ -228,7 +228,7 @@ const leafed = (c: C, x0: number, y0: number, x1: number, y1: number, seed: numb
   c.fill();
   c.shadowColor = 'transparent';
   c.clip();
-  c.globalAlpha = 0.34;
+  c.globalAlpha = 0.62;
   c.globalCompositeOperation = 'multiply';
   paper(c, PX, PY, 1);
   c.restore();
@@ -421,7 +421,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
   const rights = [paint(), paint()];
   const lefts = [paint(), paint()];
   const page = (side: typeof FrontSide | typeof BackSide, map: (typeof rights)[number]): Mesh => {
-    const o = own(put(leaf(side === BackSide), new MeshStandardMaterial({ map, roughness: 0.94, side, normalMap: touch, normalScale: new Vector2(0.5, 0.5) })));
+    const o = own(put(leaf(side === BackSide), new MeshStandardMaterial({ map, color: tone('--b3-key'), roughness: 0.96, side, normalMap: touch, normalScale: new Vector2(1.1, 1.1) })));
     o.castShadow = false;
     return o;
   };

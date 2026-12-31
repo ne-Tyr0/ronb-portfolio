@@ -37,19 +37,32 @@ export function paper(c: C, w: number, h: number, kind: number): void {
     const q = rng(kind * 17 + 3);
     k.fillStyle = css('--b3-leaf');
     k.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) cloud(k, q() * w, q() * h, (0.06 + q() * 0.2) * w, q() > 0.5 ? '--b3-milk' : '--b3-paint', 0.1 + q() * 0.2);
-    hairs(k, w, h, q, 2600, (i) => css(i % 3 ? '--b3-coffee' : '--b3-paint', i % 3 ? 0.05 + q() * 0.1 : 0.2 + q() * 0.4));
-    hairs(k, w, h, q, 46, () => css(q() > 0.4 ? '--b3-coffee' : '--b3-blue', 0.3 + q() * 0.25), 44);
-    for (let i = 0; i < 26; i++) cloud(k, q() * w, q() * h, 4 + q() * q() * 22, '--b3-cork', 0.12 + q() * 0.22);
-    // Folded once, and opened again.
-    const y = h * (0.36 + q() * 0.3);
-    for (const [d, name, a] of [[-3, '--b3-coffee', 0.13], [1, '--b3-paint', 0.6]] as const) {
-      k.strokeStyle = css(name, a);
-      k.lineWidth = 2.4;
-      k.beginPath();
-      for (let x = 0; x <= w; x += 40) k.lineTo(x, y + d + (q() - 0.5) * 2.4);
-      k.stroke();
+    for (let i = 0; i < 90; i++) cloud(k, q() * w, q() * h, (0.05 + q() * 0.2) * w, ['--b3-milk', '--b3-paint', '--b3-cork'][i % 3]!, i % 3 === 2 ? 0.05 + q() * 0.08 : 0.16 + q() * 0.26);
+    hairs(k, w, h, q, 4200, (i) => css(i % 3 ? '--b3-coffee' : '--b3-paint', i % 3 ? 0.09 + q() * 0.17 : 0.3 + q() * 0.5), 34);
+    // Bits of bark in the pulp.
+    for (let i = 0; i < 700; i++) {
+      k.fillStyle = css('--b3-coffee', 0.12 + q() * 0.3);
+      k.fillRect(q() * w, q() * h, 1 + q() * 3, 1 + q() * 2);
     }
+    hairs(k, w, h, q, 70, () => css(q() > 0.4 ? '--b3-coffee' : '--b3-blue', 0.3 + q() * 0.25), 44);
+    for (let i = 0; i < 26; i++) cloud(k, q() * w, q() * h, 4 + q() * q() * 22, '--b3-cork', 0.2 + q() * 0.3);
+    // Folded once and opened again, and creased at a corner or two.
+    const crease = (x0: number, y0: number, x1: number, y1: number, by: number): void => {
+      const n = 26;
+      const at = Array.from({ length: n + 1 }, () => (q() - 0.5) * 5);
+      for (const [d, name, a, wide] of [[-9, '--b3-coffee', 0.05, 18], [-3, '--b3-coffee', 0.22, 3], [1, '--b3-paint', 0.85, 3]] as const) {
+        k.strokeStyle = css(name, a * by);
+        k.lineWidth = wide;
+        k.beginPath();
+        at.forEach((o, i) => k.lineTo(x0 + ((x1 - x0) * i) / n + (Math.abs(x1 - x0) < w / 2 ? o : 0), y0 + ((y1 - y0) * i) / n + o + d));
+        k.stroke();
+      }
+    };
+    const y = h * (0.36 + q() * 0.3);
+    crease(0, y, w, y + 14, 1);
+    for (let i = 0; i < 5; i++) crease(w * q(), h * q(), w * q(), h * q(), 0.35);
+    crease(w * 0.8, 0, w, h * (0.1 + q() * 0.06), 0.9);
+    crease(0, h * 0.93, w * 0.16, h, 0.9);
     for (const [x0, y0, x1, y1] of [[0, 0, w * 0.05, 0], [w, 0, w * 0.95, 0], [0, 0, 0, h * 0.04], [0, h, 0, h * 0.95]] as const) {
       const g = k.createLinearGradient(x0, y0, x1, y1);
       g.addColorStop(0, css('--b3-cork', 0.32));
