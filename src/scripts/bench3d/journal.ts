@@ -13,7 +13,7 @@ import { bound, JOURNAL, opened, press, stretched } from './moves.js';
 import { Part } from './opens';
 import { hand, sans, typed } from './print';
 import type { Which } from './room';
-import { COVER, cutout, loops, paper, pen, photo, sewn, shown, slip, squared, star, swatch, tooth, type as strike, vellum, washi } from './scraps';
+import { acetate, card, clip, COVER, cutout, loops, paper, pen, photo, sewn, shown, slip, squared, star, swatch, tooth, torn, type as strike, vellum, washi } from './scraps';
 import { shades } from './shade';
 
 type C = CanvasRenderingContext2D;
@@ -47,8 +47,10 @@ const span = (kind: Kind): number => {
 /** Where the stamp's print has its middle, on which page. */
 const spot = (p: Page, s: Set): { left: boolean; x: number; y: number } => {
   if (!s.both) return { left: false, x: SIDE + span(p.post.kind) / 2, y: 206 };
-  return beside(p, s) ? { left: true, x: 130 + span(p.post.kind) / 2, y: s.head + 110 } : { left: true, x: PX - 190 - span(p.post.kind) / 2, y: s.foot > 400 ? 900 : 1240 };
+  return beside(p, s) ? { left: true, x: 130 + span(p.post.kind) / 2, y: s.head + 110 } : { left: true, x: PX - 190 - span(p.post.kind) / 2, y: s.foot > 400 ? 900 : laidOut(p, s) === 1 ? 474 : 1240 };
 };
+/** Which of the ways its left-hand page is laid out: by turns, so that no two one after another are alike. */
+const laidOut = (p: Page, s: Set): number => (s.foot > 400 ? 0 : p.n % 3);
 
 // ---- A post's pictures. A print is taped to the left-hand page, by itself; one that is long and low, a line or two cut out of
 // a page, is glued in under the words, where it has all the page's width. Where only one page is seen they all follow the words.
@@ -248,10 +250,12 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
   c.textAlign = 'left';
   const over = beside(p, s);
   const low = s.foot > 400;
+  const way = laidOut(p, s);
   const pics = shown(p.post, p.n).map((q) => ({ ...q, img: shots.get(q.file) })).filter((q) => !!q.img);
   if (!over) {
     // The big print, with what is stuck round it, over it and under it.
-    const [mx, my, w, h] = low ? [560, 380, 700, 540] : [556, 556, 800, 720];
+    const [mx, my, w, h] = low ? [560, 380, 700, 540] : way === 1 ? [566, 1030, 780, 690] : way === 2 ? [560, 470, 1010, 900] : [556, 556, 800, 720];
+    if (way === 1) card(c, 'Ron Archive', 570, 350, 850, 440, -0.018, seed + 9);
     squared(c, mx + w * 0.36, my + h * 0.42, 420, 330, 0.09, seed);
     swatch(c, mx - w * 0.36, my + h * 0.49, 230, 210, 0.1, p.n % 2 ? '--b3-blue' : '--b3-clay', '--b3-paint');
     const big = pics[0];
@@ -260,10 +264,14 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
       const k = Math.min(w / img.naturalWidth, h / img.naturalHeight);
       const [pw, ph] = [img.naturalWidth * k, img.naturalHeight * k];
       const t = p.n % 2 ? 0.03 : -0.035;
-      photo(c, img, mx, my, pw, ph, t, seed);
-      washi(c, mx + pw / 2 - 40, my - ph / 2 + 8, 230, 0.6 + t, seed, 'film');
-      washi(c, mx - pw / 2 + 70, my - ph / 2 + 4, 200, -0.5 + t, seed + 1, 'check', p.n % 3 ? '--bead-pink' : '--bead-green');
-      slip(c, big.says, mx + pw * 0.14, my + ph / 2 + 10, 38, t + 0.02, seed + 3);
+      if (way === 2) {
+        torn(c, img, mx, my, w, h, -0.02, seed);
+        acetate(c, mx + w * 0.3, my + h * 0.3, 380, 470, 0.06);
+        clip(c, mx - w * 0.28, my - h / 2 - 6, 190, 0.05);
+      } else photo(c, img, mx, my, pw, ph, t, seed);
+      if (way !== 2) washi(c, mx + pw / 2 - 40, my - ph / 2 + 8, 230, 0.6 + t, seed, 'film');
+      if (way !== 2) washi(c, mx - pw / 2 + 70, my - ph / 2 + 4, 200, -0.5 + t, seed + 1, 'check', p.n % 3 ? '--bead-pink' : '--bead-green');
+      slip(c, big.says, way === 2 ? 400 : mx + pw * 0.14, my + (way === 2 ? h : ph) / 2 + (way === 2 ? -30 : 10), 38, t + 0.02, seed + 3);
       const cuts = pics.filter((q) => q.cut);
       cuts.forEach((q, i) => {
         const H = low ? 190 : 250;
@@ -283,12 +291,12 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
   }
   if (inked) print(c, p, s);
   // When it was, by hand.
-  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : [196, 1210, 176];
+  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : way === 1 ? [286, 356, 176] : [196, 1210, 176];
   c.textAlign = over ? 'right' : 'left';
   jot(c, p.post.day.replace(/ (\d{4})$/, over ? ' $1' : ''), x, y, big, '--tape-ink', -0.045);
   const by = byline(p.post);
   jot(c, over ? by : `${p.post.day.slice(-4)}${by ? `, ${by}` : ''}`, x + 6, y + big * 0.62, big * 0.52, PEN, -0.04);
-  if (!over) pen(c, [x - 6, y + 22], [x + big * 2.5, y + 2], 0.03, RED);
+  if (!over && way !== 1) pen(c, [x - 6, y + 22], [x + big * 2.5, y + 2], 0.03, RED);
   c.textAlign = 'left';
   // One mark for every post there is, on a strip of its own, and a ring by hand round this one.
   const posts = [...new Map(all.map((q) => [q.n, q.post])).values()];
