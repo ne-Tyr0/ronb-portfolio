@@ -38,8 +38,12 @@ const room = (s: Set): number => Math.floor((PY - s.head - s.foot) / s.lead);
 /** Which page of a post, and how many: only where there is more than one. */
 const part = (p: Page): string => (p.of > 1 ? `page ${p.at + 1} of ${p.of}` : '');
 let probe: C | null = null;
-/** How wide the stamp's print comes out (keeps.ts). */
-const span = (kind: Kind): number => Math.ceil(letters((probe ??= document.createElement('canvas').getContext('2d')!), kind.toUpperCase(), 0, 0, HIGH * 0.46) + HIGH * 0.68);
+/** How wide the stamp's print comes out (keeps.ts): asked for in every frame, measured once. */
+const spans = new Map<Kind, number>();
+const span = (kind: Kind): number => {
+  if (!spans.has(kind)) spans.set(kind, Math.ceil(letters((probe ??= document.createElement('canvas').getContext('2d')!), kind.toUpperCase(), 0, 0, HIGH * 0.46) + HIGH * 0.68));
+  return spans.get(kind)!;
+};
 /** Where the stamp's print has its middle, on which page. */
 const spot = (p: Page, s: Set): { left: boolean; x: number; y: number } => {
   if (!s.both) return { left: false, x: SIDE + span(p.post.kind) / 2, y: 206 };
