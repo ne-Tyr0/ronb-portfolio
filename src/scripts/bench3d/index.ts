@@ -791,6 +791,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
         if (keeps.live()) film = true;
         if (folder.tick?.(dt)) moving = shade = true;
         if (keys.tick(dt, still)) moving = shade = true;
+        if (clock.tick(dt)) moving = shade = true;
         if (handset.tick(dt)) moving = true;
       }
       // The dark under a thing stays on the ground, and pales as it is lifted.
@@ -888,6 +889,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const point = (ev: PointerEvent): void => {
     aim(ev);
+    if (!still) clock.brush(ray.ray);
     const on = lit3();
     const hot = !!on && handset.over(on);
     if (!on && focus === 'phone') handset.over(null);
@@ -1095,6 +1097,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     things.console.near?.(false);
     handset.near(false);
     if (over) say.over((over = null));
+    clock.brush(null);
     tell();
   });
   canvas.addEventListener('pointerup', let_go);

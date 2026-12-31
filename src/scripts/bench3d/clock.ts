@@ -1,7 +1,7 @@
 // Ron's first ESP32 project, after his own photographs of it: the board on its cable from the laptop, four wires, and a small
 // screen that tells the time, leant on the kit's shut box. The screen is drawn dot by dot as the real one is (128 by 64, the
 // letters of Adafruit's library). Board and screen are half as large again as they are, so the time can be read from the bench.
-import { CatmullRomCurve3, CylinderGeometry, Group, MeshBasicMaterial, MeshStandardMaterial, type Object3D, Path, type Shape, SphereGeometry, Vector3 } from 'three';
+import { CatmullRomCurve3, CylinderGeometry, Group, MeshBasicMaterial, MeshStandardMaterial, type Object3D, Path, type Ray, type Shape, SphereGeometry, Vector3 } from 'three';
 import { Cord, Loom, type Pin } from './cords';
 import { CLOTH, KIT, LAYOUTS, PINS, propped, stood } from './layout.js';
 import { box, css, fuse, type Look, own, picture, plate, put, slab, stuff, tone } from './make';
@@ -319,6 +319,8 @@ export function buildClock(m: Look, wake: () => void) {
   // ---- Four wires, and the cable to the laptop.
   let loom: Loom | null = null;
   let hung: Wires | null = null;
+  /** Where the pointer was a moment ago. */
+  let was: Ray | null = null;
   let ends: Pin[][] = [];
   const skin = (name: string, dull = 0.5) => ({ color: tone(name), roughness: dull, metalness: 0 });
   const wires = ['--b3-wire-red', '--b3-satin', '--b3-wire-green', '--b3-wire-blue'].map((n) => skin(n));
@@ -491,6 +493,20 @@ export function buildClock(m: Look, wake: () => void) {
     root,
     lay,
     start,
+    /** The wires a moment on; true while they move. */
+    tick(dt: number): boolean {
+      if (!hung?.tick(dt)) return false;
+      hung.all.forEach(({ p, n }, w) => {
+        for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) ends[w]![i]![(j + 1) as 1 | 2 | 3] = p[i * 3 + j]!;
+      });
+      loom?.lay(root);
+      return true;
+    },
+    /** The pointer along this line, and the wires it passes sway; null, and it is away. */
+    brush(ray: Ray | null): void {
+      if (ray && was && hung?.brush(ray.origin.toArray(), ray.direction.toArray(), was.origin.toArray(), was.direction.toArray())) wake();
+      was = ray?.clone() ?? null;
+    },
     /** What a visitor may touch. */
     touch: [
       { on: oled, size: [sw + 0.16, 0.5, sh + 0.2] as const, mid: [0, -0.1, -0.04] as const },
