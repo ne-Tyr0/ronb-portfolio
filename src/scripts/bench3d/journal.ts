@@ -145,9 +145,12 @@ const jot = (c: C, text: string, x: number, y: number, px: number, ink: string, 
   c.translate(x, y);
   c.rotate(turn);
   c.font = hand(px);
-  c.fillStyle = css(ink, 0.94);
+  // A felt tip, thicker than the letters were drawn.
+  c.fillStyle = c.strokeStyle = css(ink, 0.94);
+  c.lineWidth = Math.max(2, px / 44);
+  c.lineJoin = 'round';
+  c.strokeText(text, 0, 0);
   c.fillText(text, 0, 0);
-  c.fillText(text, 1.2, 0.8);
   c.restore();
 };
 const right = (c: C, p: Page, s: Set, inked: boolean): void => {
@@ -256,7 +259,7 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
       photo(c, img, mx, my, pw, ph, t, seed);
       washi(c, mx + pw / 2 - 40, my - ph / 2 + 8, 230, 0.6 + t, seed, 'film');
       washi(c, mx - pw / 2 + 70, my - ph / 2 + 4, 200, -0.5 + t, seed + 1, 'check', p.n % 3 ? '--bead-pink' : '--bead-green');
-      slip(c, big.says, mx + pw * 0.2, my + ph / 2 + 6, 27, t + 0.02, seed + 3);
+      slip(c, big.says, mx + pw * 0.14, my + ph / 2 + 10, 38, t + 0.02, seed + 3);
       const cuts = pics.filter((q) => q.cut);
       cuts.forEach((q, i) => {
         const H = low ? 190 : 250;
@@ -287,7 +290,7 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
   const posts = [...new Map(all.map((q) => [q.n, q.post])).values()];
   const step = Math.min(84, (PX - 400) / posts.length);
   const [cx, cy] = [PX / 2 - 10, low ? 1090 : over ? PY - 116 : PY - 200];
-  slip(c, ' '.repeat(Math.round((posts.length * step + 60) / 30)), cx, cy, 58, -0.006, seed + 8, '--b3-paint');
+  slip(c, '', cx, cy, 58, -0.006, seed + 8, '--b3-paint', '--tape-ink', posts.length * step + 50);
   posts.forEach((q, i) => {
     const X = cx + (i - (posts.length - 1) / 2) * step;
     c.fillStyle = c.strokeStyle = css(INK[q.kind], i === p.n ? 1 : 0.62);
