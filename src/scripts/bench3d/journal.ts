@@ -285,12 +285,13 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
       } else photo(c, img, mx, my, pw, ph, t, seed);
       if (way !== 2) washi(c, mx + pw / 2 - 40, my - ph / 2 + 8, 230, 0.6 + t, seed, 'film');
       if (way !== 2) washi(c, mx - pw / 2 + 70, my - ph / 2 + 4, 200, -0.5 + t, seed + 1, 'check', p.n % 3 ? '--bead-pink' : '--bead-green');
-      slip(c, big.says, way === 2 ? 400 : mx + pw * 0.14, my + (way === 2 ? h : ph) / 2 + (way === 2 ? -30 : 10), 38, t + 0.02, seed + 3);
       const cuts = pics.filter((q) => q.cut);
       cuts.forEach((q, i) => {
         const H = low ? 190 : 250;
         cutout(c, q.img!, mx - pw * 0.36 + (i * pw * 0.76) / Math.max(1, cuts.length - 1), my + ph * (i % 2 ? 0.2 : 0.3), (H * q.img!.naturalWidth) / q.img!.naturalHeight, H, (i % 2 ? 1 : -1) * 0.08);
       });
+      // Over the cut-outs' feet: it is what is read.
+      slip(c, big.says, way === 2 ? 400 : mx + pw * 0.14, my + (way === 2 ? h : ph) / 2 + (way === 2 ? -30 : 10), 38, t + 0.02, seed + 3);
       const app = pics.find((q) => !q.cut && q !== big);
       if (app) photo(c, app.img!, mx + pw * 0.4, my - ph * 0.2, (330 * app.img!.naturalWidth) / app.img!.naturalHeight, 330, 0.07, seed + 5);
     }
@@ -305,7 +306,7 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
   }
   if (inked) print(c, p, s);
   // When it was, by hand.
-  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : way === 1 ? [286, broad(p) ? 306 : 356, broad(p) ? 146 : 176] : [196, broad(p) ? 1160 : 1210, broad(p) ? 160 : 176];
+  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : way === 1 ? [286, broad(p) ? 318 : 356, broad(p) ? 146 : 176] : [196, broad(p) ? 1160 : 1210, broad(p) ? 160 : 176];
   c.textAlign = over ? 'right' : 'left';
   jot(c, p.post.day.replace(/ (\d{4})$/, over ? ' $1' : ''), x, y, big, '--tape-ink', -0.045);
   const by = byline(p.post);
