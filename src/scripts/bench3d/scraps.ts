@@ -331,6 +331,26 @@ export function slip(c: C, text: string, x: number, y: number, px: number, turn:
     type(c, text, -w / 2 + px * 0.65, px * 0.36, ink, seed);
   }, 4);
 }
+/** A card out of a library's drawer: ruled, a red line down its side, what it is typed at its head, a hole punched at its foot. */
+export function card(c: C, says: string, x: number, y: number, w: number, h: number, turn: number, seed: number): void {
+  laid(c, x, y, turn, () => outline(c, w, h, rng(seed), [0, 0, 0, 0]), css('--b3-key'), () => {
+    const q = rng(seed + 3);
+    for (let i = 0; i < 12; i++) cloud(c, (q() - 0.5) * w, (q() - 0.5) * h, 60 + q() * 190, i % 2 ? '--b3-milk' : '--b3-cork', 0.07 + q() * 0.13);
+    c.fillStyle = css('--b3-blue', 0.42);
+    for (let k = -h / 2 + 104; k < h / 2 - 16; k += 62) c.fillRect(-w / 2, k, w, 2.4);
+    c.fillStyle = css('--b3-clay', 0.75);
+    c.fillRect(-w / 2, -h / 2 + 96, w, 3);
+    c.fillRect(-w / 2 + 92, -h / 2, 3, h);
+    c.fillRect(-w / 2 + 100, -h / 2, 2, h);
+    c.font = typed(40);
+    c.textAlign = 'left';
+    type(c, says, -w / 2 + 128, -h / 2 + 66, '--tape-ink', seed);
+    c.fillStyle = css('--b3-coffee', 0.55);
+    c.beginPath();
+    c.arc(-w / 2 + 46, h / 2 - 48, 17, 0, 7);
+    c.fill();
+  }, 9);
+}
 /** A photograph, its white edge cut by hand. */
 export function photo(c: C, img: CanvasImageSource, x: number, y: number, w: number, h: number, turn: number, seed: number): void {
   const rim = 13;
