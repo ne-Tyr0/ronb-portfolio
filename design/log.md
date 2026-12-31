@@ -2542,3 +2542,16 @@ Owner, of the six drawn ideas: "I prefer either keys or tool roll". Both are bui
 
 Owner picked: "Keys" (2026-12-31). The other three are put away (design/put-away/README.md). With no list under it the phone
 lies by itself on both layouts, so nothing steps aside for anything any more. The key has a template (13).
+
+## Bench: the binder and the macropad (2026-12-31)
+
+Owner's file and ten pictures (star scrapbook page, "Vouloir c'est pouvoir", Dossier, Bird Strike, iPod Forever): the journal should
+"match the feeling and vibe", with texture in the paper; the keys a "1000x improvement"; logos instead of names as a toggle. Built overnight.
+- **Answers**: clear ring binder; posts typed, notes by hand; all four pad bodies and all three logo colours in Compare; the toggle both as a
+  switch on the pad and a button, starting on logos; a draft pull request, not main.
+- **Scraps**: the owner's own project pictures, and NASA photographs in the public domain in grainy black and white. The reference pictures
+  themselves are not in the repository. Tapes, vellum, film, stitches and stars are drawn.
+- **Layouts** go by the post's number, not chance, so a page looks the same each time. Three for the left page, five for a page's empty foot.
+- **One page at a time** (phones) had no scrapbook at all, as it lives on the left: the print now goes under the words.
+- **Found on the way**: in the built site tokens.css loads after the page's own style, so the old screen's lines were seven times too strong.
+  The page now says `html:root`. The dev server never showed it: look at the build.
