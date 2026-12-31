@@ -324,6 +324,8 @@ export function type(c: C, text: string, x: number, y: number, name: string, see
 export function slip(c: C, text: string, x: number, y: number, px: number, turn: number, seed: number, name = '--b3-paint', ink = '--tape-ink', wide = 0): void {
   c.font = typed(px);
   const w = wide || c.measureText(text).width + px * 1.3;
+  // Its words stay clear of the page's torn strip and of its holes.
+  if (text) x = Math.min(Math.max(x, 172 + w / 2), 1070 - w / 2);
   const h = px * 1.75;
   laid(c, x, y, turn, () => outline(c, w, h, rng(seed), [0, 5, 0, 5]), css(name), () => {
     c.font = typed(px);
