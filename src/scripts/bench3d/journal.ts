@@ -201,15 +201,27 @@ const right = (c: C, p: Page, s: Set, inked: boolean): void => {
   // What room is left under it is not left empty.
   if (s.both && end < PY - 560 && s.foot < 400) {
     const y = (end + PY) / 2;
-    if (p.n % 3 === 0) {
+    if (p.n % 5 === 0) {
       squared(c, 760, y + 30, 520, 330, 0.06, seed);
       swatch(c, 420, y + 90, 210, 190, -0.14, '--b3-clay', '--b3-paint');
       loops(c, 640, y + 10, 7, 58, -0.06, PEN, seed);
-    } else if (p.n % 3 === 1) {
+    } else if (p.n % 5 === 1) {
       vellum(c, 700, y + 40, 760, 250, -0.05, seed, [14, 22, 0, 18]);
       star(c, 420, y - 10, 92, 0.2);
       star(c, 590, y + 86, 48, -0.3, '--bead-yellow');
       sewn(c, 720, y + 40, 8, 38, -0.05, RED, seed);
+    } else if (p.n % 5 === 2) {
+      // Every tape there is, tried out one under the other.
+      const tapes = [['film', '--b3-sand'], ['check', '--bead-pink'], ['plain', '--b3-clay'], ['check', '--bead-green'], ['plain', '--b3-blue']] as const;
+      tapes.forEach(([kind, name], i) => washi(c, 560 + ((i * 53) % 90), y - 110 + i * 74, 520 - ((i * 97) % 210), -0.03 + ((i * 7) % 5) * 0.014, seed + i, kind, name));
+      star(c, 930, y + 60, 84, 0.25);
+    } else if (p.n % 5 === 3) {
+      // A drawing under blue film, held by a clip.
+      squared(c, 640, y + 40, 600, 400, -0.035, seed);
+      loops(c, 470, y + 80, 6, 66, -0.12, '--tape-ink', seed);
+      acetate(c, 780, y + 60, 300, 330, 0.08, '--b3-blue');
+      clip(c, 560, y - 176, 170, -0.06);
+      star(c, 400, y + 180, 52, -0.2, '--bead-yellow');
     } else {
       swatch(c, 860, y + 20, 300, 230, 0.12, '--b3-blue', '--b3-paint');
       squared(c, 510, y + 50, 430, 260, -0.07, seed);
