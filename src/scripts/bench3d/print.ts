@@ -13,8 +13,8 @@ export interface Channel { name: string; who: string; line: string; href?: strin
 export interface Words {
   channels: readonly Channel[];
   tools: readonly (readonly [string, readonly string[]])[];
-  /** What each of them has gone into: as the clock says it, in one line or two, and in a sentence. */
-  made: Readonly<Record<string, { on: string; and?: string; say: string }>>;
+  /** What each of them is, in a word or two: at most 21 letters, for the clock's screen. */
+  is: Readonly<Record<string, string>>;
   console: Paper;
   card: Paper;
   folder: Portfolio;

@@ -16,8 +16,11 @@ const FONT: Record<string, number[]> = Object.fromEntries((
   + '|a2054547840|b7F28444438|c3844444428|d384444287F|e3854545418|f00087E0902|g18A4A49C78|h7F08040478|i00447D4000|j2040403D00|k7F10284400|l00417F4000|m7C04780478|n7C08040478|o3844444438|pFC18242418|q18242418FC|r7C08040408|s4854545424|t04043F4424|u3C4040207C|v1C2040201C|w3C4030403C|x4428102844|y4C9090907C|z4464544C44'
 ).split('|').map((s) => [s[0]!, s.slice(1).match(/../g)!.map((h) => parseInt(h, 16))]));
 
-/** What the screen shows in place of the clock: what it is called, what the visitor has, a line under it. */
-export interface Note { head: string; name: string; line: string }
+/** What the screen shows in place of the clock: what it is called, what the visitor has, a line under it. Typed, its name
+ * comes a letter at a time behind a cursor, as large as the glass takes it, then the line. */
+export interface Note { head?: string; name: string; line: string; typed?: boolean }
+/** Milliseconds a letter, a letter of the line under it, and between the cursor's on and off. */
+const [LETTER, SMALL, BLINK] = [62, 22, 530];
 
 export function buildClock(m: Look, wake: () => void) {
   const root = new Group();
@@ -267,13 +270,41 @@ export function buildClock(m: Look, wake: () => void) {
   };
   const rule = (y: number): void => void lit.fill(1, y * W, (y + 1) * W);
   let note: Note | null = null;
+  /** How many of its letters are there, of the name and then of the line, and whether the cursor shows. */
+  let typed = 0;
+  let cursor = true;
+  /** A name in one line or in two, whichever comes out larger; there is room for the cursor behind its last letter. */
+  const lined = (name: string): { rows: string[]; big: number } => {
+    const words = name.replace(' and ', ' & ').split(' ');
+    const ways = words.map((_, i) => [words.slice(0, i).join(' '), words.slice(i).join(' ')].filter(Boolean));
+    return ways.map((rows) => ({ rows, big: Math.min(4, Math.floor((W + 1) / (6 * Math.max(...rows.map((s) => s.length)) + 4)), Math.floor(50 / (8 * rows.length))) }))
+      .reduce((a, b) => (b.big > a.big ? b : a));
+  };
   /** How many of the glass's eight strips have been sent since it changed: such a screen is filled from the top down. */
   let sent = 8;
   const two = (n: number): string => String(n).padStart(2, '0');
   const paint = (): void => {
     lit.fill(0);
-    if (note) {
-      text(note.head.slice(0, 21), 0, 0);
+    if (note?.typed) {
+      const { rows, big } = lined(note.name);
+      const [step, all] = [8 * big + 1, rows.join('').length];
+      const top = Math.max(0, Math.floor((50 - rows.length * step) / 2));
+      let left = Math.min(typed, all);
+      rows.forEach((s, i) => {
+        if (left < 0) return;
+        const part = s.slice(0, left);
+        text(part, 0, top + i * step, big);
+        // Behind the last letter that is there: a bar, as tall as a capital.
+        if (cursor && part.length === left && (left < s.length || i === rows.length - 1)) {
+          const x = Math.min(W - 2 * big, part.length * 6 * big);
+          for (let y = top + i * step; y < top + i * step + 7 * big; y++) lit.fill(1, y * W + x, y * W + Math.min(W, x + 2 * big));
+        }
+        left = part.length === s.length ? left - s.length : -1;
+      });
+      if (typed > all) rule(53);
+      text(note.line.slice(0, typed - Math.min(typed, all)), 0, 56);
+    } else if (note) {
+      text((note.head ?? '').slice(0, 21), 0, 0);
       rule(10);
       // As large as it goes on the glass, a word a line if that is larger.
       const words = note.name.split(' ');
@@ -315,7 +346,12 @@ export function buildClock(m: Look, wake: () => void) {
     }
     timer = window.setTimeout(tick, 1004 - (Date.now() % 1000));
   };
-  const start = (): void => tick();
+  /** Its next letter, or the cursor's next blink. */
+  let type: (() => void) | null = null;
+  const start = (): void => {
+    type?.();
+    tick();
+  };
   document.addEventListener('visibilitychange', start);
 
   return {
@@ -333,6 +369,25 @@ export function buildClock(m: Look, wake: () => void) {
       if (n === note || (n && note && n.name === note.name && n.head === note.head && n.line === note.line)) return;
       note = n;
       window.clearInterval(sending);
+      type = null;
+      if (n?.typed) {
+        const [name, all] = [lined(n.name).rows.join('').length, lined(n.name).rows.join('').length + n.line.length];
+        const still = document.documentElement.dataset.motion === 'still';
+        [sent, typed, cursor] = [8, still ? all : 0, true];
+        type = () => {
+          paint();
+          wake();
+          window.clearTimeout(sending);
+          if (still || document.hidden) return;
+          sending = window.setTimeout(() => {
+            if (typed < all) typed++;
+            else cursor = !cursor;
+            type?.();
+          }, typed < name ? LETTER : typed < all ? SMALL : BLINK);
+        };
+        type();
+        return;
+      }
       sent = document.documentElement.dataset.motion === 'still' ? 8 : 0;
       const send = (): void => {
         sent = Math.min(8, sent + 1);

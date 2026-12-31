@@ -883,8 +883,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const of = focus ?? over;
     const n = of && of !== 'clock' ? first.names[of] : null;
     const tool = typing()?.names[keys.at()];
-    const made = tool ? first.words.made[tool] : null;
-    if (made) return clock.note({ head: tool!.toUpperCase(), name: made.on, line: made.and ?? '' });
+    if (tool) return clock.note({ name: tool, line: first.words.is[tool]!.toUpperCase(), typed: true });
     clock.note(n ? { head: focus ? 'OPEN' : 'POINTING AT', name: n[0], line: n[1] } : null);
   };
   const point = (ev: PointerEvent): void => {
