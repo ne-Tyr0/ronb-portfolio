@@ -369,6 +369,69 @@ export function photo(c: C, img: CanvasImageSource, x: number, y: number, w: num
     }
   }, 13);
 }
+/** A big print torn across its foot and let run off the page: it fills what room it is given, whatever its own shape. */
+export function torn(c: C, img: HTMLImageElement, x: number, y: number, w: number, h: number, turn: number, seed: number): void {
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const [iw, ih] = [img.naturalWidth * k, img.naturalHeight * k];
+  const edge = [0, 0, 44, 0] as const;
+  // Its white inside shows below the picture, where it tore.
+  laid(c, x, y, turn, () => outline(c, w, h + 26, rng(seed), edge), css('--b3-paint'), () => undefined, 13);
+  c.save();
+  c.translate(x, y - 8);
+  c.rotate(turn);
+  outline(c, w, h, rng(seed + 1), edge);
+  c.clip();
+  c.drawImage(img, -iw / 2, -ih / 2, iw, ih);
+  c.restore();
+}
+/** Coloured acetate: what is under it shows through, in its colour. */
+export function acetate(c: C, x: number, y: number, w: number, h: number, turn: number, name = '--b3-led'): void {
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  c.globalCompositeOperation = 'multiply';
+  c.fillStyle = css(name, 0.8);
+  c.fillRect(-w / 2, -h / 2, w, h);
+  c.globalCompositeOperation = 'screen';
+  c.fillStyle = css(name, 0.34);
+  c.fillRect(-w / 2, -h / 2, w, h);
+  c.globalCompositeOperation = 'source-over';
+  const g = c.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+  for (const [k, a] of [[0, 0.02], [0.3, 0.2], [0.36, 0.03], [0.7, 0.02], [0.76, 0.12], [0.84, 0]] as const) g.addColorStop(k, css('--b3-paint', a));
+  c.fillStyle = g;
+  c.fillRect(-w / 2, -h / 2, w, h);
+  c.strokeStyle = css('--b3-paint', 0.5);
+  c.lineWidth = 2;
+  c.strokeRect(-w / 2, -h / 2, w, h);
+  c.restore();
+}
+/** A paper clip of brass wire, pushed on from above: the near half of it is seen, the rest is behind the paper. */
+export function clip(c: C, x: number, y: number, long: number, turn: number): void {
+  c.save();
+  c.translate(x, y);
+  c.rotate(turn);
+  const r = long * 0.13;
+  const wire = (dx: number, dy: number, name: string, a: number, wide: number): void => {
+    c.strokeStyle = css(name, a);
+    c.lineWidth = wide;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-r + dx, dy);
+    c.lineTo(-r + dx, long - r + dy);
+    c.arc(dx, long - r + dy, r, Math.PI, 0, true);
+    c.lineTo(r + dx, r * 0.2 + dy);
+    c.arc(r * 0.2 + dx, r * 0.2 + dy, r * 0.8, 0, -Math.PI, true);
+    c.lineTo(-r * 0.6 + dx, long * 0.62 + dy);
+    c.stroke();
+  };
+  c.filter = 'blur(4px)';
+  wire(6, 9, '--b3-coffee', 0.5, 9);
+  c.filter = 'none';
+  wire(0, 0, '--b3-bronze', 1, 9);
+  wire(1.6, 1.6, '--b3-coffee', 0.45, 3);
+  wire(-1.8, -1.8, '--b3-paint', 0.75, 2.4);
+  c.restore();
+}
 /** Cut out along its own shape, a white edge left round it. */
 export function cutout(c: C, img: CanvasImageSource, x: number, y: number, w: number, h: number, turn: number, rim = 9): void {
   const el = Object.assign(document.createElement('canvas'), { width: Math.ceil(w + rim * 2), height: Math.ceil(h + rim * 2) });
