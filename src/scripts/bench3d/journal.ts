@@ -44,10 +44,12 @@ const span = (kind: Kind): number => {
   if (!spans.has(kind)) spans.set(kind, Math.ceil(letters((probe ??= document.createElement('canvas').getContext('2d')!), kind.toUpperCase(), 0, 0, HIGH * 0.46) + HIGH * 0.68));
   return spans.get(kind)!;
 };
+/** A word too long to stand beside the date: it goes under it. */
+const broad = (p: Page): boolean => span(p.post.kind) > 420;
 /** Where the stamp's print has its middle, on which page. */
 const spot = (p: Page, s: Set): { left: boolean; x: number; y: number } => {
   if (!s.both) return { left: false, x: SIDE + span(p.post.kind) / 2, y: 206 };
-  return beside(p, s) ? { left: true, x: 130 + span(p.post.kind) / 2, y: s.head + 110 } : { left: true, x: PX - 190 - span(p.post.kind) / 2, y: s.foot > 400 ? 900 : laidOut(p, s) === 1 ? 474 : 1240 };
+  return beside(p, s) ? { left: true, x: 130 + span(p.post.kind) / 2, y: s.head + 110 } : { left: true, x: PX - 190 - span(p.post.kind) / 2, y: s.foot > 400 ? 900 : laidOut(p, s) === 1 ? (broad(p) ? 492 : 474) : broad(p) ? 1362 : 1240 };
 };
 /** Which of the ways its left-hand page is laid out: by turns, so that no two one after another are alike. */
 const laidOut = (p: Page, s: Set): number => (s.foot > 400 ? 0 : p.n % 3);
@@ -291,11 +293,11 @@ const left = (c: C, p: Page, s: Set, all: readonly Page[], inked: boolean): void
   }
   if (inked) print(c, p, s);
   // When it was, by hand.
-  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : way === 1 ? [286, 356, 176] : [196, 1210, 176];
+  const [x, y, big] = over ? [PX - 170, s.head + 96, 132] : low ? [190, 860, 128] : way === 1 ? [286, broad(p) ? 306 : 356, broad(p) ? 146 : 176] : [196, broad(p) ? 1160 : 1210, broad(p) ? 160 : 176];
   c.textAlign = over ? 'right' : 'left';
   jot(c, p.post.day.replace(/ (\d{4})$/, over ? ' $1' : ''), x, y, big, '--tape-ink', -0.045);
   const by = byline(p.post);
-  jot(c, over ? by : `${p.post.day.slice(-4)}${by ? `, ${by}` : ''}`, x + 6, y + big * 0.62, big * 0.52, PEN, -0.04);
+  jot(c, over ? by : `${p.post.day.slice(-4)}${by ? `, ${by}` : ''}`, x + 6, y + big * (broad(p) && !over && !low ? 0.5 : 0.62), broad(p) && !over && !low ? 72 : big * 0.52, PEN, -0.04);
   if (!over && way !== 1) pen(c, [x - 6, y + 22], [x + big * 2.5, y + 2], 0.03, RED);
   c.textAlign = 'left';
   // One mark for every post there is, on a strip of its own, and a ring by hand round this one.
