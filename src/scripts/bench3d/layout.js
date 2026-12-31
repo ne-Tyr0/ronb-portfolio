@@ -27,8 +27,6 @@ export const THINGS = {
   laptop: { size: [7.17, 0.44, 4.99] },
   tools: { size: [2.3, 0.44, 2.3] },
 };
-/** A name in metal, that may lie where the pass does (others.ts). */
-export const PLATE = [2.4, 0.1, 1.16];
 /** The tools as keys (keys.ts), three by three: how far apart (real ones are 0.38: these can be read), how high the tray's rim is, how
  * far one goes down; where it is held up, which is by the clock, as that answers. */
 export const KEYS = { pitch: 0.66, tray: 0.2, travel: 0.125, held: { wide: { x: 1.6, y: 2.2, z: 2.6 }, tall: { x: -2.9, y: 3, z: 5.6 } } };
@@ -199,8 +197,3 @@ export const LOOK = 24;
 /** A thing held up to the visitor: square to the eye.
  * @param {{x:number,y:number,z:number}} at @returns {{p:number[],q:number[]}} */
 export const shown = (at) => ({ p: [at.x, at.y, at.z], q: about([1, 0, 0], rad(90 - LOOK)) });
-const PASS = THINGS.card.size;
-/** Some of it another way, as is being compared (choices.ts): a nameplate for the pass. @param {{ plate?: boolean }} how */
-export function vary({ plate = false }) {
-  THINGS.card.size = plate ? PLATE : PASS;
-}

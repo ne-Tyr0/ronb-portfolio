@@ -2,7 +2,6 @@
 // lines, its corners and its number. Lift one and its drawing is what is left. Round
 // the drink, the planets' ways, with each planet where it stands on the visitor's own day. One picture for the whole mat.
 import { Mesh, MeshLambertMaterial } from 'three';
-import type { Choices } from './choices';
 import { KEEPS, KIT, LAYOUTS, LOOSE, MATS, PENCIL, THINGS } from './layout.js';
 import { css, own, picture } from './make';
 import { overcloth } from './room';
@@ -13,19 +12,16 @@ type C = CanvasRenderingContext2D;
 interface Fig { kind: string; x: number; z: number; turn: number; w: number; d: number; name?: string }
 
 const size = (a: readonly number[]): { w: number; d: number } => ({ w: a[0] ?? 1, d: a[2] ?? 1 });
-function figures(which: Which, chosen: Choices, names: Record<string, string>): Fig[] {
+function figures(which: Which, names: Record<string, string>): Fig[] {
   const l = LAYOUTS[which];
   const all: Fig[] = [];
   for (const p of l.stay) {
     if (p.kind === 'folder') continue;
     const s = size(THINGS[p.kind].size);
-    all.push({ kind: p.kind === 'card' && chosen.pass === 'plate' ? 'plate' : p.kind, x: p.x, z: p.z, turn: p.turn, w: s.w, d: p.lean ? s.d * Math.cos((p.lean * Math.PI) / 180) + 0.3 : s.d, name: names[p.kind] });
+    all.push({ kind: p.kind, x: p.x, z: p.z, turn: p.turn, w: s.w, d: p.lean ? s.d * Math.cos((p.lean * Math.PI) / 180) + 0.3 : s.d, name: names[p.kind] });
   }
   for (const k of l.keeps) all.push({ kind: k.kind, x: k.x, z: k.z, turn: k.turn, ...size(KEEPS.journal), name: names[k.kind] });
-  for (const o of l.loose) {
-    if (o.kind === 'matcha' && chosen.drink === 'off') continue;
-    all.push({ kind: 'round', x: o.x, z: o.z, turn: o.turn, ...size(o.kind === 'jar' ? LOOSE.jar : LOOSE.matcha) });
-  }
+  for (const o of l.loose) all.push({ kind: 'round', x: o.x, z: o.z, turn: o.turn, ...size(o.kind === 'jar' ? LOOSE.jar : LOOSE.matcha) });
   const { box, screen, board } = l.kit;
   const at = (a: readonly number[]): { x: number; z: number; turn: number } => ({ x: a[0] ?? 0, z: a[1] ?? 0, turn: a[2] ?? 0 });
   all.push({ kind: 'box', ...at(box), ...size(KIT.box), name: 'Maker lab' }, { kind: 'screen', ...at(screen), ...size(KIT.screen) }, { kind: 'board', ...at(board), ...size(KIT.board), name: 'Clock 1.5:1' });
@@ -46,7 +42,6 @@ function plan(c: C, f: Fig): void {
   if (f.kind === 'phone') { r(0, 0, w - 0.14, d - 0.14, 0.15); for (let i = 0; i < 8; i++) r((i % 4 - 1.5) * w * 0.21, -d * 0.28 + Math.floor(i / 4) * w * 0.24, w * 0.15, w * 0.15, 0.05); }
   else if (f.kind === 'console') { r(0, -d * 0.22, w * 0.76, d * 0.4); o(w * 0.18, d * 0.24, w * 0.08); o(w * 0.34, d * 0.17, w * 0.08); s(-w * 0.36, d * 0.21, -w * 0.12, d * 0.21); s(-w * 0.24, d * 0.13, -w * 0.24, d * 0.29); }
   else if (f.kind === 'card') { r(0, -d * 0.42, w * 0.28, 0.1); r(0, -d * 0.12, w * 0.5, d * 0.36); for (const y of [0.18, 0.27, 0.36]) s(-w * 0.34, d * y, w * 0.34, d * y); }
-  else if (f.kind === 'plate') for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) o(x * (w / 2 - 0.15), y * (d / 2 - 0.15), 0.07);
   else if (f.kind === 'tools') for (let i = 0; i < 9; i++) r((i % 3 - 1) * w * 0.29, (Math.floor(i / 3) - 1) * d * 0.29, w * 0.24, d * 0.24, 0.07);
   else if (f.kind === 'journal') { s(-w * 0.4, -d / 2, -w * 0.4, d / 2); r(w * 0.06, -d * 0.2, w * 0.56, d * 0.2); }
   else if (f.kind === 'laptop') { s(-w * 0.42, -d / 2 + 0.14, w * 0.42, -d / 2 + 0.14); r(0, -d * 0.1, w * 0.86, d * 0.44); r(0, d * 0.32, w * 0.32, d * 0.24); }
@@ -137,9 +132,9 @@ function planets(c: C, k: number, m: { x: number; z: number; w: number; h: numbe
   c.restore();
 }
 
-export function buildDrawings(which: Which, chosen: Choices, names: Record<string, string>): Mesh {
+export function buildDrawings(which: Which, names: Record<string, string>): Mesh {
   const m = MATS[which];
-  const all = figures(which, chosen, names);
+  const all = figures(which, names);
   const l = LAYOUTS[which];
   const px = which === 'wide' ? 3072 : 2048;
   const map = picture(px, Math.round((px * m.h) / m.w), (c) => {
@@ -171,10 +166,8 @@ export function buildDrawings(which: Which, chosen: Choices, names: Record<strin
       const [u, v] = way[i]!;
       taken.push({ kind: '', x: (x + u) / 2, z: (z + v) / 2, turn: (-Math.atan2(z - v, x - u) * 180) / Math.PI, w: Math.hypot(x - u, z - v) + 0.2, d: 0.35 });
     });
-    if (chosen.pass === 'sling') {
-      const a = (card.turn * Math.PI) / 180;
-      for (const [x = 0, z = 0] of l.sling) taken.push({ kind: '', x: card.x + x * Math.cos(a) + z * Math.sin(a), z: card.z - x * Math.sin(a) + z * Math.cos(a), turn: 0, w: 0.3, d: 0.3 });
-    }
+    const a = (card.turn * Math.PI) / 180;
+    for (const [x = 0, z = 0] of l.sling) taken.push({ kind: '', x: card.x + x * Math.cos(a) + z * Math.sin(a), z: card.z - x * Math.sin(a) + z * Math.cos(a), turn: 0, w: 0.3, d: 0.3 });
     const said: { spot: Fig; name: string }[] = [];
     for (const f of all) {
       const [w, d] = [f.w / 2, f.d / 2];

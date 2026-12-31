@@ -63,3 +63,19 @@ three, the list under the phone, the pinout chart and the tool roll. The last co
   `strapAt`, in layout.js `ROLL`, in opens.ts `wide`, and `--b3-canvas` in tokens.css.
 - With the list, the phone lay on it and stepped aside first: in 41e138a, layout.js `off` and `PHONES`, moves.js `phone`,
   opens.ts `off`.
+
+## 2026-12-31: what was compared
+
+The owner picked, and the Compare panel went with what was not picked. All of it is still in commit 7773a6d, whole and working
+(`/drafts/bench/` there has the panel):
+
+| What | Picked | Not picked | Where in 7773a6d |
+|---|---|---|---|
+| Idea | The bench with its drawing | The bench alone, the drawing alone | choices.ts, index.ts `drawings`, `tell` |
+| Drink | Glass on a coaster | Glass alone, a whisked bowl, none | desk.ts `bowl` |
+| About | The pass on its sling | A nameplate | others.ts; layout.js `PLATE`, `vary` |
+| Portfolio | A folder | A drawing set | folder.ts `title`, `as` |
+| Keys | Tall, with a window | Flat, toy, mixed | pads.ts `flat`, `toy`, `mixed` |
+| On the keys | Marks, and a switch to names | (both kept) | |
+| Mark colours | Always their own | Pale, or their own when pressed | caps.ts, keys.ts `paint` |
+| Screens | Dark until pointed at or used | Always on | things.ts, handset.ts `rest` |

@@ -1,8 +1,7 @@
-// The macropad's bodies, to be had side by side (choices.ts): what the nine keys stand on, where, and what else is on it to
-// turn, roll and switch. Each fits on the ground THINGS.tools.size gives it.
-import { CatmullRomCurve3, CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, Path, Shape, TubeGeometry, Vector3 } from 'three';
-import type { Cap, Coat } from './caps';
-import type { Choices } from './choices';
+// The macropad's body: what the nine keys stand on, where, and what else is on it to turn and switch. It fits on the ground
+// THINGS.tools.size gives it.
+import { CylinderGeometry, Group, type Material, Mesh, MeshStandardMaterial, Path, Shape } from 'three';
+import type { Cap } from './caps';
 import { KEYS, THINGS } from './layout.js';
 import { box, css, grain, own, picture, plate, put, relief, rng, slab, stuff, tiled } from './make';
 import { mono } from './print';
@@ -15,9 +14,8 @@ export interface Pad {
   cap: Cap;
   /** Where each key stands. */
   at: readonly (readonly [x: number, z: number])[];
-  coat(i: number, group: string): Coat;
   /** How much a row's caps lean, the far one first. */
-  lean?: readonly number[];
+  lean: readonly number[];
   parts: Part[];
 }
 const { tray: TOP } = KEYS;
@@ -70,18 +68,6 @@ export function knob(x: number, z: number, r: number, side: Material, face: Mate
   o.position.set(x, y, z);
   return { act: 'next', o, size: [r * 2, 0.26, r * 2], mid: [x, y + 0.13, z] };
 }
-/** A roller lying across, sunk in as far as its axle. */
-export function roller(x: number, z: number, long: number, r = 0.15, ink: Material = stuff('--b3-steel', 0.24, 1), y = TOP - 0.02): Part {
-  const o = own(new Group());
-  const m = put(slab(toothed(r, 26, 0.012), long, 0.014, 1), ink);
-  // It was made standing: laid down, it turns about its own length.
-  m.rotation.z = Math.PI / 2;
-  m.position.x = long / 2;
-  o.userData.lies = true;
-  o.add(m);
-  o.position.set(x, y, z);
-  return { act: 'back', o, size: [long + 0.08, 0.3, r * 2 + 0.06], mid: [x, y + 0.05, z] };
-}
 /** A slide switch: what it slides in belongs to the body, its thumb goes from side to side. */
 export function slide(g: Group, x: number, z: number, thumb: Material, y = TOP): Part {
   g.add(put(slab(box(SLIDE.w, 0.13, 0.065), 0.012, 0.004), black(), x, y - 0.004, z));
@@ -119,17 +105,6 @@ const word = (c: CanvasRenderingContext2D, s: string, x: number, z: number, n = 
   c.fillText(s, 0, 0);
   c.restore();
 };
-const pluses = (c: CanvasRenderingContext2D, x: number, z: number, across: number, down: number, by = 0.075): void => {
-  for (let i = 0; i < across; i++) for (let j = 0; j < down; j++) {
-    const [u, v] = [x + (i - (across - 1) / 2) * by, z + (j - (down - 1) / 2) * by];
-    c.fillRect(u - 0.016, v - 0.004, 0.032, 0.008);
-    c.fillRect(u - 0.004, v - 0.016, 0.008, 0.032);
-  }
-};
-/** Drawn in squares: # is one. */
-const squares = (c: CanvasRenderingContext2D, rows: readonly string[], x: number, z: number, by: number): void =>
-  rows.forEach((row, j) => [...row].forEach((v, i) => v === '#' && c.fillRect(x + (i - row.length / 2) * by, z + (j - rows.length / 2) * by, by * 1.02, by * 1.02)));
-const RA = ['####...###.', '#..##.##.##', '#..##.##.##', '####..#####', '#.##..##.##', '#..##.##.##', '#..##.##.##'];
 /** What the switch says on either side of it. */
 const sides = (c: CanvasRenderingContext2D, x: number, z: number): void => {
   word(c, 'NAMES', x - SLIDE.w / 2 - 0.04, z, 0.056, 'right');
@@ -138,35 +113,6 @@ const sides = (c: CanvasRenderingContext2D, x: number, z: number): void => {
 
 /** Under the switch that has no cap: what will be learnt next. */
 const next = (c: CanvasRenderingContext2D, x: number, z: number, n = 0.05): void => word(c, 'PYGAME: NEXT', x, z, n);
-
-/** A flat dark plate in a smoky case: a roller and a knob at its far corners, the keys let into it. */
-function flat(): Pad {
-  const g = new Group();
-  const p = 0.52;
-  const [c0, c1, c2, c3] = [-1.5 * p, -0.5 * p, 0.5 * p, 1.5 * p];
-  const at = [[c1, c0], [c2, c0], ...[c0, c1, c2, c3].map((x) => [x, c1]), ...[c0, c1, c2].map((x) => [x, c2])] as [number, number][];
-  const smoke = stuff('--b3-grey', 0.28, 0, { transparent: true, opacity: 0.62 });
-  g.add(put(slab(box(W - 0.1, W - 0.1, 0.2), 0.06, 0.02), stuff('--b3-rubber', 0.9)));
-  g.add(put(slab(box(W, W, 0.24), 0.13, 0.05, 14), smoke, 0, 0.025));
-  g.add(put(slab(box(W - 0.2, W - 0.2, 0.14), 0.03, 0), black(), 0, 0.075));
-  const holes = at.map(([x, z]) => [x, z, 0.488, 0.488, 0.075] as const);
-  g.add(put(slab(holed(box(W - 0.14, W - 0.14, 0.17), [...holes, [c0, c0, 0.45, 0.36, 0.05]]), TOP - 0.1, 0.012), stuff('--b3-satin', 0.55, 0.3), 0, 0.1));
-  for (const x of [-1, 1]) for (const z of [-1, 1]) screw(g, x * 1.0, TOP, z * 1.0);
-  ink(g, W - 0.14, W - 0.14, TOP, (c) => {
-    c.fillStyle = css('--print-paper', 0.9);
-    squares(c, RA, c3, c2 - 0.03, 0.026);
-    next(c, c2, c2 + 0.305);
-    pluses(c, c0 + 0.02, c3 + 0.02, 5, 3);
-    sides(c, 0.42, c3 + 0.02);
-  });
-  return {
-    body: g,
-    cap: { foot: 0.465, top: 0.42, h: 0.17, round: 0.07, hollow: 0.028 },
-    at,
-    coat: () => ({ ground: '--b3-satin', ink: '--print-paper' }),
-    parts: [roller(c0, c0, 0.4), knob(c3, c0, 0.225, stuff('--b3-steel', 0.34, 0.9), turned(), black()), slide(g, 0.42, c3 + 0.02, stuff('--b3-steel', 0.35, 0.9))],
-  };
-}
 
 /** Shot with fine grit: a case that does not shine. */
 const gritty = (name: string): MeshStandardMaterial => stuff(name, 0.72, 0, { normalMap: tiled(relief(128, 128, (c, w, h) => grain(c, w, h, 7, 150), 0.9), 2.6) });
@@ -214,7 +160,7 @@ function window3(g: Group, x: number, z: number, w: number, h: number, seed = 5)
 }
 /** A black case like a small instrument's, taller than it is wide: a window on to its board, two knobs, and caps cut to the
  * finger's reach, each row leaning its own way. */
-function tall(): Pad {
+export function buildPad(): Pad {
   const g = new Group();
   const [w, p, first] = [1.74, 0.5, -0.27];
   const at = Array.from({ length: 9 }, (_, i) => [((i % 3) - 1) * p, first + Math.floor(i / 3) * p] as [number, number]);
@@ -244,94 +190,8 @@ function tall(): Pad {
     cap: { foot: 0.47, top: 0.345, h: 0.215, round: 0.07, hollow: 0.03 },
     at,
     lean: [0.05, 0, -0.045],
-    coat: () => ({ ground: '--b3-satin', ink: '--print-paper' }),
     parts: [{ ...back, act: 'back' }, knob(0.62, wz, 0.15, metal, turned(), black()), slide(g, -0.34, foot, metal)],
   };
 }
 /** The strip left under the last row of keys. */
 const z3 = (at: readonly (readonly [number, number])[]): number => (Math.max(...at.map(([, z]) => z)) + 0.25 + W / 2) / 2;
-
-/** A caps' colour one sees the switch through. */
-const clear = (ground: string): Coat => ({ ground, ink: '--print-paper', solid: 0.5 });
-
-/** A chunky white one to carry about: a steel handle, two ridged knobs, a speaker, and clear coloured caps for what the site
- * is built with. */
-function toy(): Pad {
-  const g = new Group();
-  const [p, h, mid, first] = [0.52, 1.94, 0.18, -0.265];
-  const at = Array.from({ length: 9 }, (_, i) => [first + (i % 3) * p, -0.43 + Math.floor(i / 3) * p] as [number, number]);
-  const white = stuff('--b3-white', 0.42);
-  const [orange, sky] = [stuff('--bead-orange', 0.4), stuff('--bead-sky', 0.4)];
-  const [left, low] = [-0.83, 0.985];
-  g.add(put(slab(box(W - 0.14, h - 0.14, 0.14), 0.05, 0.015), stuff('--b3-rubber', 0.9), 0, 0, mid));
-  g.add(put(slab(box(W - 0.2, h - 0.2, 0.14), 0.04, 0), black(), 0, 0.07, mid));
-  // Its speaker: small holes, set like a honeycomb.
-  for (let r = 0; r < 5; r++) for (let i = 0; i < 5 - (r % 2); i++) g.add(put(new CylinderGeometry(0.02, 0.02, 0.002, 16), black(), left + (i - 2 + (r % 2) / 2) * 0.075, TOP + 0.0005, 0.53 + r * 0.065));
-  const rim = holed(at2(0, mid, W, h, 0.2), [[first + p, -0.43 + p, p * 3 - 0.02, p * 3 - 0.02, 0.1]]);
-  g.add(put(slab(rim, TOP - 0.03, 0.03, 14), white, 0, 0.03));
-  // The handle: a bent rod that comes out of its far side and lies there.
-  const [far, reach] = [-0.79, W / 2 - 0.24];
-  const rod = new CatmullRomCurve3([[-reach, far + 0.08], [-reach, far - 0.08], [-reach + 0.02, far - 0.19], [-reach + 0.12, far - 0.27], [0, far - 0.27], [reach - 0.12, far - 0.27], [reach - 0.02, far - 0.19], [reach, far - 0.08], [reach, far + 0.08]].map(([x, z]) => new Vector3(x, 0.125, z)), false, 'centripetal');
-  g.add(put(new TubeGeometry(rod, 90, 0.045, 14), stuff('--b3-steel', 0.22, 0.95)));
-  for (const x of [-reach, reach]) g.add(put(new CylinderGeometry(0.075, 0.075, 0.05, 28).rotateX(Math.PI / 2), black(), x, 0.125, far - 0.01));
-  g.add(put(slab(box(0.78, 0.17, 0.085), 0.012, 0.005), orange, 0.72, TOP - 0.003, low));
-  g.add(put(slab(box(0.5, 0.17, 0.03), 0.01, 0.004), stuff('--b3-steel', 0.4, 0.8), -0.24, TOP - 0.003, low));
-  for (const x of [-0.45, -0.03]) screw(g, x, TOP + 0.006, low, 0.022);
-  ink(g, W, h, TOP + 0.0085, (c) => {
-    c.translate(0, -mid);
-    c.fillStyle = css('--b3-black');
-    next(c, -0.24, low, 0.045);
-    word(c, 'NAMES', 0.445, low, 0.042);
-    word(c, 'LOGOS', 1.0, low, 0.042);
-  }, mid);
-  ink(g, W, h, TOP, (c) => {
-    c.translate(0, -mid);
-    c.fillStyle = css('--b3-black');
-    word(c, 'BACK', left, -0.66, 0.046);
-    word(c, 'NEXT', left, 0.31, 0.046);
-    squares(c, RA, left, low, 0.017);
-  }, mid);
-  const dot = stuff('--b3-white', 0.5);
-  return {
-    body: g,
-    cap: { foot: 0.485, top: 0.4, h: 0.2, round: 0.11, hollow: -0.022 },
-    at,
-    coat: (i) => [clear('--bead-sky'), clear('--b3-wire-green'), clear('--bead-orange')][i] ?? { ground: '--b3-white', ink: '--b3-black' },
-    parts: [{ ...knob(left, -0.43, 0.17, sky, sky, dot), act: 'back' }, knob(left, 0.08, 0.17, stuff('--bead-yellow', 0.4), stuff('--bead-yellow', 0.4), black()), slide(g, 0.72, low, white, TOP + 0.009)],
-  };
-}
-
-/** What is best of all three: the plate and its smoky case, the window, the turned knob, the clear colours. */
-function mixed(): Pad {
-  const g = new Group();
-  const p = 0.51;
-  const at = Array.from({ length: 9 }, (_, i) => [-0.72 + (i % 3) * p, -0.28 + Math.floor(i / 3) * p] as [number, number]);
-  const side = 0.8;
-  g.add(put(slab(box(W - 0.1, W - 0.1, 0.2), 0.06, 0.02), stuff('--b3-rubber', 0.9)));
-  g.add(put(slab(box(W, W, 0.24), 0.13, 0.05, 14), stuff('--b3-grey', 0.28, 0, { transparent: true, opacity: 0.62 }), 0, 0.025));
-  g.add(put(slab(box(W - 0.2, W - 0.2, 0.14), 0.03, 0), black(), 0, 0.075));
-  const [ww, wh, wx, wz] = [1.32, 0.42, -0.36, -0.77];
-  const holes = at.map(([x, z]) => [x, z, 0.488, 0.488, 0.075] as const);
-  g.add(put(slab(holed(box(W - 0.14, W - 0.14, 0.17), [...holes, [wx, wz, ww, wh, 0.05], [side, -0.12, 0.45, 0.36, 0.05]]), TOP - 0.1, 0.012), stuff('--b3-satin', 0.55, 0.3), 0, 0.1));
-  window3(g, wx, wz, ww, wh, 9);
-  for (const x of [-1, 1]) for (const z of [-1, 1]) screw(g, x * 1.02, TOP, z * 1.02, 0.034);
-  ink(g, W - 0.14, W - 0.14, TOP, (c) => {
-    c.fillStyle = css('--print-paper', 0.9);
-    word(c, 'NAMES', side, 0.23, 0.05);
-    word(c, 'LOGOS', side, 0.52, 0.05);
-    squares(c, RA, side, 0.76, 0.022);
-  });
-  ink(g, W - 0.14, W - 0.14, TOP, (c) => {
-    c.fillStyle = css('--print-paper', 0.9);
-    next(c, 0.3, 1.032, 0.036);
-  });
-  return {
-    body: g,
-    cap: { foot: 0.465, top: 0.42, h: 0.17, round: 0.07, hollow: 0.028 },
-    at,
-    coat: (i) => [clear('--bead-sky'), clear('--b3-wire-green'), clear('--bead-orange')][i] ?? { ground: '--b3-satin', ink: '--print-paper' },
-    parts: [roller(side, -0.12, 0.4), knob(side, wz, 0.21, stuff('--b3-steel', 0.34, 0.9), turned(), black()), slide(g, side, 0.375, stuff('--bead-orange', 0.4))],
-  };
-}
-
-export const PADS: Readonly<Record<Choices['pad'], () => Pad>> = { plate: flat, tall, toy, mix: mixed };

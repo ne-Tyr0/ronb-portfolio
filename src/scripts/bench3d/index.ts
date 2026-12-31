@@ -6,7 +6,7 @@ import { phone } from '../tokens';
 import { alone } from './cords';
 import { sketch, type Ink } from './ink';
 import { buildDrawings } from './drawings';
-import { CLOTH, CUBE, KEYS, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top, vary } from './layout.js';
+import { CLOTH, CUBE, KEYS, KIT, type Kind, laid, LAYOUTS, LOOK, LOOSE, MATS, swing, THINGS, under as top } from './layout.js';
 import { buildClock } from './clock';
 import { buildDesktop } from './desktop';
 import { desk } from './desk';
@@ -26,9 +26,7 @@ import { engine, LOOP } from './engine';
 import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which } from './room';
 import { only, shades } from './shade';
 import { sling } from './sling';
-import type { Choices } from './choices';
 import { buildKeys } from './keys';
-import { buildPlate } from './others';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
 /** What the cube is doing, for its buttons. */
@@ -51,8 +49,8 @@ export interface Say {
   over(kind: string | null): void;
   /** One of the tools' keys is down, or none. */
   tool(name: string | null): void;
-  /** The switch on their pad: names on the caps, or marks, the other than it was. */
-  flip(): void;
+  /** The switch on their pad has gone over: names are on the caps now, or marks. */
+  caps(names: boolean): void;
   /** The folder: which of its stops the visitor is at, of how many. */
   folder(at: number, of: number): void;
   /** The visitor is somewhere other than where they came in. */
@@ -72,8 +70,8 @@ export interface Bench3 {
   solve(): void;
   stop(): void;
   opening(): void;
-  /** Something on the bench had another way (choices.ts), at once. */
-  choose(c: Choices): void;
+  /** The switch on the tools' pad: names on the caps, or marks, the other than it was. */
+  flip(): void;
 }
 const FOV = 24;
 const T = Math.tan((FOV * Math.PI) / 360);
@@ -83,8 +81,7 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 /** Looking at a place: from how far, how steeply down, from which side; and how far up the picture it is moved, for the bar. */
 interface View { at: Vector3; d: number; down: number; side: number; shift: number }
 
-export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing; choices: Choices; names: Record<string, readonly [name: string, tag: string]> }): Promise<Bench3> {
-  let chosen = first.choices;
+export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing; names: Record<string, readonly [name: string, tag: string]> }): Promise<Bench3> {
   const still = document.documentElement.dataset.motion === 'still';
   const params = new URLSearchParams(location.search);
   const rec = params.has('rec');
@@ -133,7 +130,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
   const keys = buildKeys(first.words.tools);
-  keys.as(chosen);
   const tools: Thing3 = { root: keys.root };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
   const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
@@ -181,60 +177,36 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   /** What has a dark of its own under it: in this order. */
   const DARK = ['console', 'laptop', 'phone'] as const;
-  /** What only lies about, once it has been made: for this shape of screen, with this drink. */
-  const lain = new Map<string, Group>();
+  /** What only lies about, once it has been made: for this shape of screen. */
+  const lain = new Map<Which, Group>();
   const about = (w: Which): Group => {
-    const key = `${w} ${chosen.drink}`;
-    let g = lain.get(key);
+    let g = lain.get(w);
     if (!g) {
       g = new Group();
-      g.add(lay(w), extras(look, w === 'wide'), desk(w, chosen.drink));
+      g.add(lay(w), extras(look, w === 'wide'), desk(w));
       fuse(g);
       shades(g, 0.05);
       alone(g)();
-      lain.set(key, g);
+      lain.set(w, g);
     }
     return g;
   };
-  /** Another look of a thing, made the first time it is asked for: what it stands in for is only put out of sight. */
-  const others = new Map<string, Group>();
-  const wear = (kind: Kind, key: string, make: (() => Group) | null): void => {
-    const root = things[kind].root;
-    if (make && !others.has(key)) {
-      const o = make();
-      fuse(o);
-      shades(o, 0.04);
-      o.userData.other = true;
-      others.set(key, o);
-      root.add(o);
-    }
-    for (const c of root.children) if (!c.userData.what) c.visible = make ? c === others.get(key) : !c.userData.other;
-  };
-  /** What is drawn on the mat, while the drawings are asked for: only the last kept. */
-  let drawn: { key: string; o: Mesh } | null = null;
-  const drawings = (w: Which): Mesh | null => {
-    if (chosen.direction === 'on') return null;
-    const key = [w, chosen.drink, chosen.pass].join(' ');
-    if (drawn?.key !== key) {
+  /** What is drawn on the mat: only the last kept. */
+  let drawn: { w: Which; o: Mesh } | null = null;
+  const drawings = (w: Which): Mesh => {
+    if (drawn?.w !== w) {
       if (drawn) {
         const m = drawn.o.material as MeshStandardMaterial;
         m.map?.dispose();
         m.dispose();
         drawn.o.geometry.dispose();
       }
-      drawn = { key, o: buildDrawings(w, chosen, Object.fromEntries(Object.entries(first.names).map(([k, [name]]) => [k, name]))) };
+      drawn = { w, o: buildDrawings(w, Object.fromEntries(Object.entries(first.names).map(([k, [name]]) => [k, name]))) };
     }
     return drawn.o;
   };
   const dress = (w: Which): void => {
     which = w;
-    vary({ plate: chosen.pass === 'plate' });
-    wear('card', 'plate', chosen.pass === 'plate' ? () => buildPlate(first.words.card.facts.find(([k]) => /mission/i.test(k))?.[1] ?? '') : null);
-    pass.root.visible = chosen.pass === 'sling';
-    folder.as(chosen.folder);
-    keys.as(chosen);
-    things.console.rest?.(chosen.screens === 'on');
-    handset.rest(chosen.screens === 'on');
     scene.remove(set);
     set = new Group();
     const l = LAYOUTS[w];
@@ -249,9 +221,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const [x, , z] = THINGS[p.kind].size as [number, number, number];
       return { x: p.x, y: CLOTH + 0.012, z: p.z, turn: rad(p.turn), w: x * 0.78, h: (p.lean ? z * Math.cos(rad(p.lean)) + 0.5 : z) * 0.78 };
     }), { x: l.cube.x, y: seat.position.y - CUBE + 0.012, z: l.cube.z, turn: rad(l.cube.turn), w: CUBE * 1.9, h: CUBE * 1.9 }, { x: l.kit.box[0]!, y: CLOTH + 0.012, z: l.kit.box[1]!, turn: rad(l.kit.box[2]!), w: KIT.box[0]! * 0.88, h: KIT.box[2]! * 0.88 }, { x: l.kit.board[0]!, y: CLOTH + 0.012, z: l.kit.board[1]!, turn: rad(l.kit.board[2]!), w: KIT.board[0]! * 0.9, h: KIT.board[2]! * 0.9 }]);
-    set.add(blots.o);
-    const ink = drawings(w);
-    if (ink) set.add(ink);
+    set.add(blots.o, drawings(w));
     targets = l.stay.flatMap((p) => {
       const t = things[p.kind];
       const [x, y, z] = THINGS[p.kind].size as [number, number, number];
@@ -433,7 +403,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       return { at: new Vector3(x, 0.62, z), d: fill(1.02, 1.12), down: 21, side: 7, shift: s };
     }
     const lies = l.stay.find((p) => p.kind === what && what === 'card');
-    if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...(chosen.pass === 'plate' ? ([0.72, 1.36] as [number, number]) : SEEN[what as keyof typeof SEEN])), down: 80, side: lies.turn, shift: s };
+    if (lies) return { at: new Vector3(lies.x, 0.1, lies.z), d: fill(...SEEN[what as keyof typeof SEEN]), down: 80, side: lies.turn, shift: s };
     // On a phone on its side, the whole of it would be too small to read: its screen fills the picture instead.
     if (size.h < 480 && what === 'phone') {
       // Its notes, one under the other: the bar's buttons stand to either side of it.
@@ -585,10 +555,15 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const k = typing();
     if (!k) return;
     const act = k.touch[i]?.act;
-    if (act) return act === 'flip' ? say.flip() : next(act === 'next' ? 1 : -1);
+    if (act) return act === 'flip' ? flip() : next(act === 'next' ? 1 : -1);
     k.set(i === k.at() ? -1 : i);
     tell();
     say.tool(k.names[k.at()] ?? null);
+    wake();
+  };
+  const flip = (): void => {
+    say.caps(keys.flip());
+    shade = true;
     wake();
   };
   const next = (by: number): void => {
@@ -905,7 +880,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** The clock's screen says what is open, or pointed at; else the time. */
   const tell = (): void => {
     const of = focus ?? over;
-    const n = of && of !== 'clock' && chosen.direction !== 'drawn' ? first.names[of] : null;
+    const n = of && of !== 'clock' ? first.names[of] : null;
     const tool = typing()?.names[keys.at()];
     const made = tool ? first.words.made[tool] : null;
     if (made) return clock.note({ head: tool!.toUpperCase(), name: made.on, line: made.and ?? '' });
@@ -925,7 +900,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     }
     // It comes on while it is pointed at, and goes off when it is not.
     things.console.near?.(ev.pointerType === 'mouse' && what === 'console' && !focus);
-    canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus && chosen.pass === 'sling') ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
+    canvas.style.cursor = on ? (focus === 'laptop' ? 'none' : hot ? 'pointer' : '') : (what === 'cube' && focus === 'cube') || (what === 'card' && !focus) ? 'grab' : h && what && what === focus && keeps.over(what, h.p) ? 'zoom-in' : what ? 'pointer' : '';
     wake();
   };
   // ---- The pass on its sling: taken by the card or anywhere along the loop, it hangs from the pointer and swings; let go,
@@ -934,7 +909,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let tugged = false;
   /** Which point of the loop is under the pointer, if any. */
   const looped = (): number => {
-    if (chosen.pass !== 'sling') return -2;
     const o = e.pass.out();
     let [best, near] = [-2, 15];
     for (let k = 1; k <= LOOP; k++) {
@@ -979,7 +953,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (!focus && !fly && ev.isPrimary && !ev.button && desk3.calm()) {
       aim(ev);
       const h = under();
-      tug = h?.what === 'card' && chosen.pass === 'sling' ? -1 : h ? -2 : looped();
+      tug = h?.what === 'card' ? -1 : h ? -2 : looped();
       if (tug > -2) {
         orbit.enabled = false;
         canvas.setPointerCapture(ev.pointerId);
@@ -1227,22 +1201,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       drop();
       opening();
     },
-    choose(c) {
-      // What is on the caps changes where it is held up.
-      const same = (Object.keys(c) as (keyof Choices)[]).every((k) => k === 'caps' || k === 'ink' || c[k] === chosen[k]);
-      chosen = c;
-      if (same && focus === 'tools') {
-        keys.as(c);
-        shade = true;
-        return wake();
-      }
-      if (focus) back();
-      // The page's drawing shows it as it was.
-      drop();
-      dress(which);
-      tell();
-      wake();
-    },
+    flip,
   };
   if (rec) Object.assign(window, { __bench: { trace: (s: (typeof STILLS)[number]): string => {
     // The bench as it first stands, seen from where fit() stands for that shape of screen, with more of it round the edge.

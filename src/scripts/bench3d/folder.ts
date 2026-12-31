@@ -14,8 +14,6 @@ export interface Folder {
   root: Group;
   /** What of it can be touched. */
   touch: { on: Object3D; size: [number, number, number]; mid: [number, number, number]; sheet: number }[];
-  /** What its cover says: a folder's front with a note clipped to it, or a set of drawings' first sheet. */
-  as(what: 'folder' | 'set'): void;
   /** Opened to be read, or shut again. */
   held(on: boolean): void;
   /** How far its papers should be spread, 0 to 1. */
@@ -273,54 +271,6 @@ const front = (c: C, w: number, h: number): void => {
   c.fillStyle = f;
   c.fillRect(0, h - 0.12 * k, w, 0.12 * k);
 };
-/** Instead of it, the first sheet of a set of drawings: whose, what is drawn in it, and what each sheet is. */
-const title = (c: C, w: number, h: number): void => {
-  const k = w / FOLD.w;
-  const [e, b] = [0.2 * k, 0.026 * k];
-  c.fillStyle = css('--print-paper');
-  c.fillRect(0, 0, w, h);
-  c.fillStyle = blue(0.1);
-  for (let x = 0; x < w; x += k / 4) c.fillRect(x, 0, 2, h);
-  for (let y = 0; y < h; y += k / 4) c.fillRect(0, y, w, 2);
-  c.strokeStyle = c.fillStyle = blue();
-  c.lineWidth = b;
-  c.strokeRect(e, e, w - e * 2, h - e * 2);
-  // The strip down the right that every drawing has.
-  const strip = w - e - 1.36 * k;
-  c.fillRect(strip, e, b * 0.6, h - e * 2);
-  const [x, right] = [strip + 0.14 * k, w - e - 0.12 * k];
-  let y = e + 0.3 * k;
-  c.font = mono(0.115 * k, 700);
-  c.fillText('IN THIS SET', x, y);
-  y += 0.14 * k;
-  SHEETS.forEach((s, i) => {
-    c.fillStyle = blue(0.4);
-    c.fillRect(strip, y, w - e - strip, 3);
-    y += 0.29 * k;
-    c.fillStyle = blue();
-    c.font = mono(0.15 * k, 700);
-    c.fillText(String(i + 1), x, y);
-    c.font = sans(0.185 * k, 700);
-    c.fillText(s.name[0]!.toUpperCase() + s.name.slice(1), x + 0.2 * k, y);
-    y += 0.1 * k;
-  });
-  c.fillRect(strip, y, w - e - strip, b * 0.6);
-  c.font = mono(0.115 * k, 700);
-  c.fillText('DRAWN BY', x, h - e - 0.5 * k);
-  c.fillText('2026', x, h - e - 0.13 * k);
-  c.font = sans(0.185 * k, 700);
-  c.fillText('Ron Araneta', x, h - e - 0.29 * k, right - x);
-  // What it is, as large as the sheet lets it be, and over it what is drawn.
-  const left = e + 0.2 * k;
-  const wide = strip - left - 0.2 * k;
-  const high = (wide / widthOf('PORTFOLIO')) * 100;
-  const foot = h - e - 0.2 * k;
-  letters(c, 'PORTFOLIO', left, foot - high, high);
-  const under = foot - high - 0.24 * k;
-  const size = Math.min(under - e - 0.24 * k, wide / 3.42);
-  const [from, up] = [left + (wide - size * 3.42) / 2 + size * 0.1, (under + e + 0.12 * k + size) / 2 - size];
-  ['phone', 'laptop', 'console'].forEach((one, n) => outline(c, one, from + size * [0, 0.86, 2.68][n]!, up, size, blue));
-};
 const inside = (c: C, w: number, h: number): void => {
   c.fillStyle = css('--b3-leaf');
   c.fillRect(0, 0, w, h);
@@ -437,9 +387,7 @@ export function buildFolder(m: Look, words: Portfolio, still: boolean): Folder {
 
   // The cover, and what is clipped to it.
   const lid = own(new Group());
-  const print = (draw: (c: C, w: number, h: number) => void): ReturnType<typeof picture> => picture(1792, Math.round((1792 * FOLD.front) / FOLD.w), draw);
-  const outer = card(print(front));
-  const faces: Partial<Record<'folder' | 'set', MeshStandardMaterial['map']>> = { folder: outer.map };
+  const outer = card(picture(1792, Math.round((1792 * FOLD.front) / FOLD.w), front));
   const b = board(outer, inner, edge);
   lid.add(...b.all);
   const note = own(new Group());
@@ -525,10 +473,6 @@ export function buildFolder(m: Look, words: Portfolio, still: boolean): Folder {
       { on: lid, size: [FOLD.w, 0.06, FOLD.front], mid: [0, 0, -FOLD.front / 2], sheet: -1 },
       ...all.map(({ g }, i) => ({ on: g as Object3D, size: [SHEET.w, 0.018, SHEET.h] as [number, number, number], mid: [0, 0, 0] as [number, number, number], sheet: i })),
     ],
-    as(what) {
-      outer.map = faces[what] ??= print(title);
-      pinned.visible = what === 'folder';
-    },
     held(go) {
       if (on === go) return;
       on = go;

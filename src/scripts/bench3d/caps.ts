@@ -52,11 +52,6 @@ export function moulded({ foot, top, h, round, hollow, lean = 0 }: Cap): BufferG
   return g;
 }
 
-/** What a cap is made of: its colour, what is printed on it, and how much of it one sees (1: all). */
-export interface Coat { ground: string; ink: string; solid?: number }
-/** What is printed: the tool's name, or its mark, all in the cap's ink or in its own colours. */
-export type Print = 'name' | 'mark' | 'own';
-
 /** A name, one word or two under one another, as large as they fit. */
 function named(c: CanvasRenderingContext2D, name: string, w: number, wide: number): void {
   const words = name.split(' ').filter((s) => s !== 'and');
@@ -71,12 +66,12 @@ function named(c: CanvasRenderingContext2D, name: string, w: number, wide: numbe
   c.textBaseline = 'middle';
   words.forEach((s, i) => c.fillText(s, w / 2, w / 2 + n * 0.04 + (i - (words.length - 1) / 2) * n * 1.02));
 }
-/** The cap from above; bare: only what is printed on it, for what lights up. */
-export const printed = (name: string, cap: Cap, coat: Coat, print: Print, bare = false): CanvasTexture => picture(320, 320, (c, w) => {
-  c.fillStyle = css(coat.ground, coat.solid ?? 1);
-  if (!bare) c.fillRect(0, 0, w, w);
+/** The cap from above, dark, with the tool's name on it in the cap's ink, or its mark in its own colours. */
+export const printed = (name: string, cap: Cap, names: boolean): CanvasTexture => picture(320, 320, (c, w) => {
+  c.fillStyle = css('--b3-satin');
+  c.fillRect(0, 0, w, w);
   const wide = (w * cap.top) / cap.foot;
-  c.fillStyle = css(coat.ink);
-  if (print === 'name' || !marked(name)) named(c, name, w, wide * 0.86);
-  else logo(c, name, w / 2, w / 2, wide * 0.6, print === 'own' ? null : css(coat.ink), css(coat.ground));
+  c.fillStyle = css('--print-paper');
+  if (names || !marked(name)) named(c, name, w, wide * 0.86);
+  else logo(c, name, w / 2, w / 2, wide * 0.6);
 });

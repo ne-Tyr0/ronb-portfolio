@@ -1,10 +1,10 @@
-// The tools' own marks, for their keys: drawn on a small canvas in their own colours, or all in one. Each belongs to whoever
+// The tools' own marks, for their keys: drawn on a small canvas in their own colours. Each belongs to whoever
 // makes the tool; they are here to say which tool a key stands for.
 import { css } from './make';
 
 type Ink = string | CanvasGradient;
-/** Draws one in a square 24 across; one: all of it in this colour, or null for its own. ground: what shows through its cuts. */
-type Mark = (c: CanvasRenderingContext2D, one: string | null, ground: string) => void;
+/** Draws one in a square 24 across. */
+type Mark = (c: CanvasRenderingContext2D) => void;
 
 const path = (c: CanvasRenderingContext2D, d: string, ink: Ink): void => {
   c.fillStyle = ink;
@@ -29,27 +29,27 @@ const ASTRO = [
 const CLAWD = ['.########.', '.#.####.#.', '##########', '.########.', '.#.#..#.#.', '.#.#..#.#.'];
 
 const MARKS: Readonly<Record<string, Mark>> = {
-  'Claude Code': (c, one) => {
-    c.fillStyle = one ?? css('--logo-claude');
+  'Claude Code': (c) => {
+    c.fillStyle = css('--logo-claude');
     const [w, h] = [2.4, 2.9];
     CLAWD.forEach((row, y) => [...row].forEach((v, x) => v === '#' && c.fillRect(x * w, 3.3 + y * h, w + 0.04, h + 0.04)));
   },
-  Astro: (c, one) => {
+  Astro: (c) => {
     c.save();
     c.scale(24 / 107, 24 / 107);
     c.translate(11, 0);
     const g = c.createLinearGradient(22.5, 107, 69.1, 84.9);
     g.addColorStop(0, css('--logo-astro-1'));
     g.addColorStop(1, css('--logo-astro-2'));
-    path(c, ASTRO[0], one ?? g);
+    path(c, ASTRO[0], g);
     // The rest of it is white on anything dark.
-    path(c, ASTRO[1], one ?? css('--print-paper'));
+    path(c, ASTRO[1], css('--print-paper'));
     c.restore();
   },
-  React: (c, one) => {
+  React: (c) => {
     c.save();
     c.translate(12, 12);
-    c.strokeStyle = c.fillStyle = one ?? css('--logo-react');
+    c.strokeStyle = c.fillStyle = css('--logo-react');
     c.lineWidth = 1.15;
     c.beginPath();
     c.arc(0, 0, 2.1, 0, 7);
@@ -61,18 +61,18 @@ const MARKS: Readonly<Record<string, Mark>> = {
     }
     c.restore();
   },
-  Python: (c, one) => PYTHON.forEach((d, i) => path(c, d, one ?? css(`--logo-python-${i + 1}`))),
-  'HTML and CSS': (c, one) => {
+  Python: (c) => PYTHON.forEach((d, i) => path(c, d, css(`--logo-python-${i + 1}`))),
+  'HTML and CSS': (c) => {
     for (const [d, ink, x] of [[HTML, '--logo-html', -0.6], [CSS, '--logo-css', 12.6]] as const) {
       c.save();
       c.translate(x, 6);
       c.scale(0.5, 0.5);
-      path(c, d, one ?? css(ink));
+      path(c, d, css(ink));
       c.restore();
     }
   },
-  JavaScript: (c, one) => path(c, JS, one ?? css('--logo-js')),
-  'C++': (c, one, ground) => {
+  JavaScript: (c) => path(c, JS, css('--logo-js')),
+  'C++': (c) => {
     // Six sides, their corners rounded, the lower right of it in the shade.
     const at = (i: number, r = 11.6): [number, number] => [12 + r * Math.sin((i * Math.PI) / 3), 12 - r * Math.cos((i * Math.PI) / 3)];
     c.lineJoin = 'round';
@@ -85,9 +85,9 @@ const MARKS: Readonly<Record<string, Mark>> = {
       c.fill();
       c.stroke();
     };
-    six([0, 1, 2, 3, 4, 5].map((i) => at(i, 10.6)), one ?? css('--logo-cpp-1'));
-    if (!one) six([[12, 12], at(2, 10.6), at(3, 10.6), at(4, 10.6)], css('--logo-cpp-2'));
-    c.strokeStyle = c.fillStyle = one ? ground : css('--print-paper');
+    six([0, 1, 2, 3, 4, 5].map((i) => at(i, 10.6)), css('--logo-cpp-1'));
+    six([[12, 12], at(2, 10.6), at(3, 10.6), at(4, 10.6)], css('--logo-cpp-2'));
+    c.strokeStyle = c.fillStyle = css('--print-paper');
     c.lineWidth = 2.9;
     c.beginPath();
     c.arc(11, 12, 5, -0.62, 0.62, true);
@@ -97,14 +97,14 @@ const MARKS: Readonly<Record<string, Mark>> = {
       c.fillRect(x - 0.45, 10.5, 0.9, 3);
     }
   },
-  Java: (c, one) => JAVA.forEach((d, i) => path(c, d, one ?? css(i ? '--logo-java-1' : '--logo-java-2'))),
+  Java: (c) => JAVA.forEach((d, i) => path(c, d, css(i ? '--logo-java-1' : '--logo-java-2'))),
 };
 export const marked = (name: string): boolean => name in MARKS;
 /** One of them, this large, its middle here. */
-export function logo(c: CanvasRenderingContext2D, name: string, x: number, y: number, size: number, one: string | null, ground: string): void {
+export function logo(c: CanvasRenderingContext2D, name: string, x: number, y: number, size: number): void {
   c.save();
   c.translate(x - size / 2, y - size / 2);
   c.scale(size / 24, size / 24);
-  MARKS[name]?.(c, one, ground);
+  MARKS[name]?.(c);
   c.restore();
 }
