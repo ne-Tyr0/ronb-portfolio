@@ -309,16 +309,21 @@ export function type(c: C, text: string, x: number, y: number, name: string, see
   for (const word of text.split(/(?<= )/)) {
     const at = x + c.measureText(done).width;
     const dy = (q() - 0.5) * 2.4;
-    c.fillStyle = css(name, 0.84 + q() * 0.16);
+    // Struck through a cloth ribbon: the letter, and round it what the cloth let go.
+    c.fillStyle = css(name, 0.86 + q() * 0.14);
+    c.strokeStyle = css(name, 0.35 + q() * 0.4);
+    c.lineWidth = bold ? 2.6 : 1.5;
+    c.lineJoin = 'round';
+    c.strokeText(word, at, y + dy);
     c.fillText(word, at, y + dy);
     if (bold) c.fillText(word, at + 2, y + dy + 0.6);
     done += word;
   }
 }
 /** A slip with something typed on it. */
-export function slip(c: C, text: string, x: number, y: number, px: number, turn: number, seed: number, name = '--b3-paint', ink = '--tape-ink'): void {
+export function slip(c: C, text: string, x: number, y: number, px: number, turn: number, seed: number, name = '--b3-paint', ink = '--tape-ink', wide = 0): void {
   c.font = typed(px);
-  const w = c.measureText(text).width + px * 1.3;
+  const w = wide || c.measureText(text).width + px * 1.3;
   const h = px * 1.75;
   laid(c, x, y, turn, () => outline(c, w, h, rng(seed), [0, 5, 0, 5]), css(name), () => {
     c.font = typed(px);
