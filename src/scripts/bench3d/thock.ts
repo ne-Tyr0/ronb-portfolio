@@ -73,6 +73,34 @@ function knock(rate: number, k: Knock, high: number, seed: number): Float32Array
   for (let i = 0; i < out.length; i++) out[i]! *= (k.peak / most) * Math.min(1, (out.length - 1 - i) / tail);
   return out;
 }
+/** One thing rubbing along another: noise between two heights (Hz), uneven, swelling and dying away. */
+interface Rub { low: number; high: number; long: number; peak: number; /** How many times a second it catches. */ grain: number }
+function rub(rate: number, k: Rub, seed: number): Float32Array<ArrayBuffer> {
+  const chance = dice(seed);
+  const out = new Float32Array(Math.ceil(k.long * rate));
+  const [top, floor] = [k.high, k.low].map((hz) => 1 - Math.exp((-2 * Math.PI * hz) / rate)) as [number, number];
+  const every = Math.round(rate / k.grain);
+  let [a, b, c, from, to] = [0, 0, 0, 0.6, 1];
+  for (let i = 0; i < out.length; i++) {
+    a += (chance() * 2 - 1 - a) * top;
+    b += (a - b) * top;
+    c += (b - c) * floor;
+    if (i % every === 0) [from, to] = [to, 0.35 + chance() * 0.65];
+    out[i] = (b - c) * Math.sin((Math.PI * i) / (out.length - 1)) ** 1.5 * (from + ((to - from) * (i % every)) / every);
+  }
+  const most = out.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  for (let i = 0; i < out.length; i++) out[i]! *= k.peak / most;
+  return out;
+}
+/** Some of these, each this much later than the first (seconds), heard as one. */
+function together(rate: number, all: readonly (readonly [at: number, s: Float32Array])[]): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(Math.max(...all.map(([at, s]) => Math.round(at * rate) + s.length)));
+  for (const [at, s] of all) {
+    const n = Math.round(at * rate);
+    for (let i = 0; i < s.length; i++) out[n + i]! += s[i]!;
+  }
+  return out;
+}
 
 /** How high each key is beside the others: its own, always the same, and not in the order of the keys. */
 const own = (i: number): number => 1 + (((i * 5) % 9) / 8 - 0.5) * 0.12;
@@ -81,9 +109,15 @@ export const lift = (rate: number, key: number, take: number): Float32Array<Arra
 export const stop = (rate: number, take: number): Float32Array<ArrayBuffer> => knock(rate, STOP, 1, take + 3001);
 export function slid(rate: number, take: number): Float32Array<ArrayBuffer> {
   const [off, home] = [knock(rate, { ...SLID, peak: 0.05 }, 1.3, take + 4001), knock(rate, SLID, 1, take + 5003)];
-  const late = Math.round(0.034 * rate);
-  const out = new Float32Array(late + home.length);
-  out.set(off.subarray(0, out.length));
-  home.forEach((v, i) => (out[late + i]! += v));
-  return out;
+  return together(rate, [[0, off], [0.034, home]]);
 }
+
+// The cube: a light magnetic one (the owner's word: a GAN). Hollow thin plastic, so high and dry with little body under it; a
+// layer glides, then its magnets pull it home, and its pieces land a few thousandths of a second apart.
+const SNAP: Knock = { tones: [[430, 0.008, 0.4], [1180, 0.0055, 0.8], [2080, 0.0038, 0.6], [3350, 0.0022, 0.28]], knock: [1.5, 0.0016, 4300], drop: 0, long: 0.06, soft: 7000, peak: 0.13 };
+export const snap = (rate: number, take: number): Float32Array<ArrayBuffer> => together(rate, [
+  [0, knock(rate, { ...SNAP, peak: 0.055 }, 1.17, take + 6007)],
+  [0.0045 + (take % 3) * 0.0011, knock(rate, SNAP, 1 + ((take * 3) % 8) * 0.008, take + 6101)],
+  [0.011 + (take % 4) * 0.0012, knock(rate, { ...SNAP, peak: 0.04 }, 1.31, take + 6203)],
+]);
+export const glide = (rate: number, take: number): Float32Array<ArrayBuffer> => rub(rate, { low: 1100, high: 4200, long: 0.15, peak: 0.032, grain: 95 }, take + 7001);

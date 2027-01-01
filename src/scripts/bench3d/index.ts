@@ -436,7 +436,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const next: Which = phone.matches || w / h < 0.92 ? 'tall' : 'wide';
     if (next !== which || !scene.children.includes(set)) {
       dress(next);
-      sound.near(false);
+      sound.near(null);
       focus = null;
       mine = null;
       say.focus(null);
@@ -535,7 +535,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     handset.over(null);
     keys.hold(-1);
     keys.set(-1);
-    sound.near(false);
+    sound.near(null);
     focus = null;
     say.focus(null);
     tell();
@@ -608,7 +608,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     mine ??= now3();
     const was = focus;
     focus = what;
-    sound.near(what === 'tools');
+    sound.near(what);
     if (what === 'laptop') browser.fit(across());
     tell();
     go(viewOf(what), what === 'laptop' ? 2.3 : 1.35);
@@ -697,6 +697,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   /** A layer partway. On the bench, a standing layer lifts the cube over its own corner as it goes. */
   const turnTo = (axis: number, side: number, angle: number): void => {
     cube.turning(axis, side, angle);
+    sound.layer(angle);
     const up = off.set(0, 0, 0).setComponent(axis, 1).transformDirection(cube.root.matrixWorld).y;
     const a = Math.abs(angle % (Math.PI / 2));
     cube.root.position.set(0, 0, 0);
