@@ -1,6 +1,6 @@
 // The bench (DESIGN.md "The bench"): one real place on dark felt, free to look round. The engine (Rust) moves what
 // swings, rolls and is solved; three.js draws it; this file is the pointer, the camera and who gets told what. Drawn only while something moves.
-import { ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, Fog, Group, LinearMipmapLinearFilter, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Spherical, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, BasicShadowMap, BoxGeometry, Fog, Group, LinearMipmapLinearFilter, type Material, Mesh, MeshBasicMaterial, type MeshStandardMaterial, type Object3D, PerspectiveCamera, Plane, Quaternion, Raycaster, Scene, Spherical, Texture, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { phone } from '../tokens';
 import { alone } from './cords';
@@ -84,13 +84,16 @@ const rad = (d: number): number => (d * Math.PI) / 180;
 /** Looking at a place: from how far, how steeply down, from which side; and how far up the picture it is moved, for the bar. */
 interface View { at: Vector3; d: number; down: number; side: number; shift: number }
 
+/** The letters drawn on things. Asked for by a letter, as a face without one is sent for in every alphabet it has. */
+const LETTERS = ["600 40px 'Space Grotesk Variable'", "700 40px 'Space Mono'", "400 40px 'Space Mono'", "500 40px 'Jost Variable'", "40px 'Special Elite'", "40px 'Reenie Beanie'"];
+
 export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, say: Say, first: { words: Words; drawing?: Drawing; names: Record<string, readonly [name: string, tag: string]> }): Promise<Bench3> {
   const still = document.documentElement.dataset.motion === 'still';
   const params = new URLSearchParams(location.search);
   const rec = params.has('rec');
-  const mark = (s: string): void => void (rec && performance.mark(`bench ${s}`));
+  const mark = (s: string): void => void performance.mark(`bench ${s}`);
   mark('start');
-  const [e] = await Promise.all([engine(), document.fonts.load("600 40px 'Space Grotesk Variable'"), document.fonts.load("700 40px 'Space Mono'"), document.fonts.load("400 40px 'Space Mono'"), document.fonts.load("500 40px 'Jost Variable'"), document.fonts.load("40px 'Special Elite'"), document.fonts.load("40px 'Reenie Beanie'")]);
+  const [e] = await Promise.all([engine(), ...LETTERS.map((f) => document.fonts.load(f, 'A'))]);
   mark('engine and fonts');
   // Nothing shows through it, so the browser need not look.
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
@@ -126,32 +129,6 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     dirty = true;
     if (open) raf ||= requestAnimationFrame(frame);
   };
-  const look: Look = { paint: stuff('--b3-paint', 0.44), black: stuff('--b3-black', 0.42, 0.55), steel: stuff('--b3-steel', 0.26, 1), rubber: stuff('--b3-black', 0.88) };
-  const folder = buildFolder(look, first.words.folder, still);
-  const lap = buildLaptop(look, wake);
-  const browser = buildDesktop(stage.querySelector<HTMLElement>('[data-pc]')!, () => back());
-  lap.lid.add(mount(browser.screen));
-  const handset = buildHandset(first.words.channels, wake);
-  const keys = buildKeys(first.words.tools);
-  const sound = buildSound(keys.names.length);
-  /** The key under the visitor's finger, or none (-1). */
-  let finger = -1;
-  const tools: Thing3 = { root: keys.root };
-  const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
-  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still, sound.make);
-  const cube = cube3(CUBE);
-  /** Where it lies: turned as a whole, it is this that turns. */
-  const seat = new Group();
-  seat.add(cube.root);
-  const pass = sling(look);
-  const jars = buildJars(e);
-  const keeps = buildKeeps(first.words.archive, still, sound.make);
-  const clock = buildClock(look, wake);
-  shades(clock.root, 0.05);
-  for (const t of Object.values(things)) shades(t.root, 0.04);
-  mark('things');
-  const hits = new MeshBasicMaterial({ visible: false });
-
   // One number for every surface: how far it falls back while something is held up.
   const dim = { value: 0 };
   const dimmed = (o: Object3D): void => {
@@ -167,6 +144,51 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     };
     all.customProgramCacheKey = () => `${key === String(was) ? 'plain' : key} dims`;
   };
+
+  /** The page gets a turn: what it is asked meanwhile, and the drawing at the front, do not wait for all of this. */
+  const breath = (): Promise<void> => new Promise((go) => setTimeout(go));
+  /** Its shaders are asked for as soon as it is made: the graphics driver makes them while the next thing is built. */
+  const early = (...all: Object3D[]): Promise<void> => {
+    for (const o of all) {
+      o.traverse(dimmed);
+      r.compile(o, camera, scene);
+    }
+    return breath();
+  };
+  await early(ground);
+  const look: Look = { paint: stuff('--b3-paint', 0.44), black: stuff('--b3-black', 0.42, 0.55), steel: stuff('--b3-steel', 0.26, 1), rubber: stuff('--b3-black', 0.88) };
+  const folder = buildFolder(look, first.words.folder, still);
+  await early(folder.root);
+  const lap = buildLaptop(look, wake);
+  const browser = buildDesktop(stage.querySelector<HTMLElement>('[data-pc]')!, () => back());
+  lap.lid.add(mount(browser.screen));
+  await early(lap.root);
+  const handset = buildHandset(first.words.channels, wake);
+  await early(handset.root);
+  const keys = buildKeys(first.words.tools);
+  await early(keys.root);
+  const sound = buildSound(keys.names.length);
+  /** The key under the visitor's finger, or none (-1). */
+  let finger = -1;
+  const tools: Thing3 = { root: keys.root };
+  const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
+  await early(...Object.values(things).map((t) => t.root));
+  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still, sound.make);
+  const cube = cube3(CUBE);
+  /** Where it lies: turned as a whole, it is this that turns. */
+  const seat = new Group();
+  seat.add(cube.root);
+  const pass = sling(look);
+  const jars = buildJars(e);
+  await early(cube.root, pass.root, jars.root);
+  const keeps = buildKeeps(first.words.archive, still, sound.make);
+  await early(...keeps.all.map((k) => k.root));
+  const clock = buildClock(look, wake);
+  shades(clock.root, 0.05);
+  await early(clock.root);
+  for (const t of Object.values(things)) shades(t.root, 0.04);
+  mark('things');
+  const hits = new MeshBasicMaterial({ visible: false });
 
   // ---- One shape of screen: its layout, everything where it lies in it.
   let which: Which = 'wide';
@@ -872,6 +894,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (moving || film || dirty || drawing || busy || twist || tugged) raf ||= requestAnimationFrame(frame);
     else {
       last = 0;
+      keeps.gather();
       if (ease < 1) clear = window.setTimeout(() => {
         calm = 99;
         sharp();
@@ -1164,6 +1187,40 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   }
   await Promise.all([r.compileAsync(scene, camera), surfaces(), ink?.ready(scene, camera)]);
   mark('shaders');
+  // The driver answers the first question about a shader only once it is through with it, and takes each picture when it is
+  // first used. Left to the first drawing that is one long stop of the whole page, so they are gone through one at a time.
+  /** All it was asked so far is done. */
+  const through = async (): Promise<void> => {
+    const done = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    context.flush();
+    for (const t = performance.now(); done && performance.now() - t < 6000; ) {
+      await new Promise((go) => setTimeout(go, 16));
+      if (context.getSyncParameter(done, context.SYNC_STATUS) === context.SIGNALED) break;
+    }
+    context.deleteSync(done);
+  };
+  let since = performance.now();
+  const rest = async (): Promise<void> => {
+    if (performance.now() - since < 12) return;
+    await breath();
+    since = performance.now();
+  };
+  for (const p of r.info.programs!) {
+    (p as unknown as { getUniforms(): unknown }).getUniforms();
+    await rest();
+  }
+  mark('shaders through');
+  const maps = new Set<Texture>();
+  scene.traverse((o) => {
+    const m = (o as Mesh).material as Material | undefined;
+    if (m?.visible) for (const v of Object.values(m)) if ((v as Texture | null)?.isTexture && (v as Texture).image && v !== scene.environment) maps.add(v as Texture);
+  });
+  for (const t of maps) {
+    r.initTexture(t);
+    await rest();
+  }
+  await through();
+  mark('pictures');
   // The graphics driver finishes a surface only when it is first drawn, and the page stands still while it does: so all of
   // it is drawn once now, also what is not in view, and the opening starts when that is through.
   const culled: Object3D[] = [];
@@ -1175,13 +1232,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   if (ink) ink.draw(scene, camera, 0, -1, true);
   else r.render(scene, camera);
   for (const o of culled) o.frustumCulled = true;
-  const done = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
-  context.flush();
-  for (const t = performance.now(); done && performance.now() - t < 6000; ) {
-    await new Promise((go) => setTimeout(go, 16));
-    if (context.getSyncParameter(done, context.SYNC_STATUS) === context.SIGNALED) break;
-  }
-  context.deleteSync(done);
+  await through();
   mark('drawn once');
   if (first.drawing) await goOn(first.drawing);
   // While it is being traced nothing on it stirs.

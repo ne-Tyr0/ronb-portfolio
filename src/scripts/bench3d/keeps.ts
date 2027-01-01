@@ -21,6 +21,8 @@ export interface Keep {
   lay(which: Which): void;
   /** A phone on its side: little height to read in, so its posts are set larger. */
   low?(on: boolean): void;
+  /** Its pictures are sent for, the ones not seen until it is opened. */
+  gather?(): void;
   want(open: boolean): void;
   /** The next post, or the one before. */
   turn(by: number): void;
@@ -42,6 +44,7 @@ export interface Keeps {
   dark(): Object3D;
   has(kind: string | null): boolean;
   low(on: boolean): void;
+  gather(): void;
   live(): boolean;
   want(kind: string | null): void;
   turn(kind: string, by: number): void;
@@ -201,6 +204,9 @@ export function buildKeeps(posts: readonly Post[], still: boolean, heard: (what:
       if (on === flat) return;
       flat = on;
       for (const k of all) k.low?.(on);
+    },
+    gather() {
+      for (const k of all) k.gather?.();
     },
     want(kind) {
       wanted = kind;

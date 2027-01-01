@@ -90,39 +90,52 @@ export const own = <T extends Object3D>(o: T): T => {
 export function weld(g: BufferGeometry): BufferGeometry {
   const from = Object.entries(g.attributes) as [string, BufferAttribute][];
   const n = g.getAttribute('position').count;
-  const parts = from.map(([, a]) => {
-    const v = Float32Array.from(a.array, (x) => x + 0);
-    return { size: a.itemSize, v, bits: new Uint32Array(v.buffer) };
-  });
+  // Every corner's numbers side by side in one row: a big thing has hundreds of thousands, and this is most of the work of
+  // building the bench.
+  const wide = from.reduce((sum, [, a]) => sum + a.itemSize, 0);
+  const rows = new Float32Array(n * wide);
+  let first = 0;
+  for (const [, { array, itemSize }] of from) {
+    for (let i = 0, r = first, k = 0; i < n; i++, r += wide) for (let q = 0; q < itemSize; q++) rows[r + q] = array[k++]! + 0;
+    first += itemSize;
+  }
+  const bits = new Uint32Array(rows.buffer);
   const room = 2 ** Math.ceil(Math.log2(n * 2 + 2));
   const [table, to, kept] = [new Int32Array(room).fill(-1), new Uint32Array(n), new Uint32Array(n)];
   let count = 0;
   for (let i = 0; i < n; i++) {
+    const r = i * wide;
     let h = 2166136261;
-    for (const { size, bits } of parts) for (let k = 0; k < size; k++) h = Math.imul(h ^ bits[i * size + k]!, 16777619) ^ (h >>> 13);
-    for (let at = (h >>> 0) & (room - 1); ; at = (at + 1) & (room - 1)) {
+    for (let k = 0; k < wide; k++) h = Math.imul(h ^ bits[r + k]!, 16777619) ^ (h >>> 13);
+    // Round numbers end in noughts: the top of it is stirred into the bottom, which is the part that is used.
+    h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+    h ^= h >>> 15;
+    for (let at = h & (room - 1); ; at = (at + 1) & (room - 1)) {
       const id = table[at]!;
       if (id < 0) {
         table[at] = to[i] = count;
-        kept[count++] = i;
+        kept[count++] = r;
         break;
       }
       const j = kept[id]!;
-      if (parts.every(({ size, bits }) => { for (let k = 0; k < size; k++) if (bits[i * size + k] !== bits[j * size + k]) return false; return true; })) {
+      let k = 0;
+      while (k < wide && bits[r + k] === bits[j + k]) k++;
+      if (k === wide) {
         to[i] = id;
         break;
       }
     }
   }
   const out = new BufferGeometry();
-  from.forEach(([name], a) => {
-    const { size, v } = parts[a]!;
-    const w = new Float32Array(count * size);
-    for (let id = 0; id < count; id++) for (let k = 0; k < size; k++) w[id * size + k] = v[kept[id]! * size + k]!;
-    out.setAttribute(name, new BufferAttribute(w, size));
-  });
+  first = 0;
+  for (const [name, { itemSize }] of from) {
+    const w = new Float32Array(count * itemSize);
+    for (let id = 0, k = 0; id < count; id++) for (let q = 0; q < itemSize; q++) w[k++] = rows[kept[id]! + first + q]!;
+    out.setAttribute(name, new BufferAttribute(w, itemSize));
+    first += itemSize;
+  }
   const ix = g.index;
-  out.setIndex(new BufferAttribute(ix ? Uint32Array.from(ix.array, (i) => to[i]!) : to, 1));
+  out.setIndex(new BufferAttribute(ix ? new Uint32Array(ix.array).map((i) => to[i]!) : to, 1));
   return out;
 }
 /** A plain surface written into its points, so parts of any plain colour can be one mesh. */

@@ -6,14 +6,22 @@ const pctx = probe.getContext('2d', { willReadFrequently: true });
 import { token } from './tokens';
 export { token };
 
+/** What each value came to: reading a pixel back is slow, and a drawing asks for the same few hundreds of times. */
+const known = new Map<string, readonly [number, number, number]>();
+
 export function rgb(name: string): [number, number, number] {
   if (!pctx) return [1, 1, 1];
+  const value = token(name);
+  const had = known.get(value);
+  if (had) return [...had];
   pctx.clearRect(0, 0, 1, 1);
   pctx.fillStyle = '#000';
-  pctx.fillStyle = token(name);
+  pctx.fillStyle = value;
   pctx.fillRect(0, 0, 1, 1);
   const d = pctx.getImageData(0, 0, 1, 1).data;
-  return [(d[0] ?? 0) / 255, (d[1] ?? 0) / 255, (d[2] ?? 0) / 255];
+  const is = [(d[0] ?? 0) / 255, (d[1] ?? 0) / 255, (d[2] ?? 0) / 255] as const;
+  known.set(value, is);
+  return [...is];
 }
 
 /** The same token as an rgba() string, for canvas strokes and gradients with alpha. */

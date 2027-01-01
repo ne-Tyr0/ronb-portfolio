@@ -530,18 +530,21 @@ export function buildJournal(posts: readonly Post[], heard: (what: Noise) => voi
   let jobs: (() => void)[] = [];
   /** The picture the visitor leans in to. */
   let close: Stuck | null = null;
-  // Its pictures come while the bench is looked at. One that is late is stuck in when it is there.
+  // Its pictures come once the bench is there to be looked at, or when it is opened. One that is late is stuck in when it is there.
   let [late, fresh, covered] = [0, false, false];
   const from = new Map([...posts.flatMap((p) => p.pics ?? []).map((q) => [q.file, source(q)] as const), ...posts.flatMap((p, n) => shown(p, n)).map((q) => [q.file, q.file] as const), [COVER, COVER]]);
-  for (const [name, src] of from) {
-    const img = Object.assign(new Image(), { fetchPriority: 'low', src });
-    late += 1;
-    img.decode().then(() => {
-      shots.set(name, img);
-      fresh = true;
-      if (name === COVER) covered = true;
-    }, () => {}).finally(() => (late -= 1));
-  }
+  const gather = (): void => {
+    for (const [name, src] of from) {
+      const img = Object.assign(new Image(), { fetchPriority: 'low', src });
+      late += 1;
+      img.decode().then(() => {
+        shots.set(name, img);
+        fresh = true;
+        if (name === COVER) covered = true;
+      }, () => {}).finally(() => (late -= 1));
+    }
+    from.clear();
+  };
   const set = (): Set => SET[low ? 'low' : which];
   const draw = (t: (typeof rights)[number], f: (c: C) => void): void => {
     f((t.image as HTMLCanvasElement).getContext('2d')!);
@@ -611,7 +614,9 @@ export function buildJournal(posts: readonly Post[], heard: (what: Noise) => voi
       lay();
       show();
     },
+    gather,
     want(on) {
+      if (on) gather();
       wanted = on;
       if (!on) close = null;
     },
