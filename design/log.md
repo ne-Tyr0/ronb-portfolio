@@ -2582,3 +2582,7 @@ as the macropad is to sound "thocky and creamy"; "ask the council and if yes hel
   hover, for the camera or in the opening. Three said on from the first touch, the one for accessibility said off; a switch in sight, remembered.
 - **The sound**: made in code, no file. A first try had three quarters of a key below 250 Hz, which small speakers cannot give; now about a fifth.
   A press starts on the way down, about a millisecond after the touch, and the key has its own sound on the way up. The card is let go of after 4 s.
+- **The owner's answers, the same day**: keys "Deeper, softer"; sound on at first; "the 3x3 should sound like magnetic GAN cubes"; the bead jars, the
+  journal and the laptop too; no push yet. The keys' middle went from about 470 Hz to 265, half of it still above 250 Hz for small speakers. The
+  cube's layer glides as it leaves its quarter and snaps within 8 degrees of one, however it is turned. The journal's rings do not
+  open, so they are silent: its elastic, cover, pages and stamp are heard.
