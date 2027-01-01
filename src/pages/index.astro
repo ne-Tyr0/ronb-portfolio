@@ -366,7 +366,7 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
   }
   .lede p {
     margin: 0;
-    color: var(--mono-muted);
+    color: var(--mono-text);
   }
   .stage:is([data-out], [data-with], [data-away]) .lede {
     transform: translateX(calc(100% + var(--margin) * 2));
@@ -710,7 +710,6 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
 </style>
 
 <script>
-  import { startBench } from '../scripts/bench3d';
   import type { Words } from '../scripts/bench3d/print';
 
   const stage = document.querySelector<HTMLElement>('[data-stage]')!;
@@ -741,7 +740,13 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
     await Promise.all(sheet.getAnimations({ subtree: true }).map((a) => a.finished));
     return true;
   };
-  startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
+  /** The words first: what draws the bench is large, and is only asked for once they are up. */
+  const first = async (): Promise<typeof import('../scripts/bench3d')> => {
+    await Promise.race([document.fonts.ready, new Promise((go) => setTimeout(go, 3000))]);
+    await new Promise((go) => requestAnimationFrame(() => setTimeout(go)));
+    return import('../scripts/bench3d');
+  };
+  first().then(({ startBench }) => startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
     ready() {
       stage.dataset.ready = '';
       near();
@@ -779,7 +784,7 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
       chip.hidden = !kind || matchMedia('(hover: none)').matches;
       if (kind) chip.textContent = names[kind]!;
     },
-  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, names: called }).then(
+  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, names: called })).then(
     (b) => {
       const heard = (on?: boolean): void => $('[data-sound]').setAttribute('aria-pressed', String(b.sound(on)));
       heard();
