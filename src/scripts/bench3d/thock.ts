@@ -13,10 +13,13 @@ interface Knock {
   long: number;
   /** The stem sliding in its switch before it lands, seconds. */
   slides?: number;
+  /** Little above this (Hz): what makes a key creamy and not clicky. */
+  soft?: number;
   peak: number;
 }
-const DOWN: Knock = { tones: [[148, 0.026, 0.62], [322, 0.02, 0.85], [556, 0.013, 0.6], [940, 0.007, 0.34]], knock: [3.2, 0.0045, 2100], drop: 0.3, long: 0.2, slides: 0.004, peak: 0.34 };
-const UP: Knock = { tones: [[236, 0.012, 0.5], [490, 0.011, 0.7], [860, 0.007, 0.45]], knock: [2.6, 0.003, 2700], drop: 0.12, long: 0.1, peak: 0.11 };
+// Deep, as the owner wants it; the second and third tones carry it where a laptop's speakers or a phone's lose the lowest.
+const DOWN: Knock = { tones: [[114, 0.034, 0.8], [240, 0.027, 1], [428, 0.016, 0.62], [690, 0.008, 0.2]], knock: [1.9, 0.005, 1400], drop: 0.34, long: 0.24, slides: 0.004, soft: 2400, peak: 0.38 };
+const UP: Knock = { tones: [[178, 0.016, 0.6], [352, 0.013, 0.7], [610, 0.008, 0.26]], knock: [1.5, 0.0035, 1700], drop: 0.14, long: 0.12, soft: 2400, peak: 0.1 };
 /** One stop of a knob; the slide switch leaving one end, and home at the other. */
 const STOP: Knock = { tones: [[260, 0.007, 0.5], [1180, 0.0035, 0.5], [2150, 0.002, 0.25]], knock: [0.6, 0.0015, 3400], drop: 0, long: 0.05, peak: 0.09 };
 const SLID: Knock = { tones: [[205, 0.012, 0.8], [690, 0.007, 0.5], [1420, 0.003, 0.25]], knock: [0.9, 0.0025, 3000], drop: 0.1, long: 0.08, peak: 0.16 };
@@ -32,9 +35,6 @@ const dice = (seed: number): (() => number) => {
   };
 };
 
-// Most of it between 250 and 1000 Hz: lower is lost on a laptop's speakers and a phone's.
-/** Little above this (Hz): what makes it creamy and not clicky. */
-const SOFT = 3600;
 function knock(rate: number, k: Knock, high: number, seed: number): Float32Array<ArrayBuffer> {
   const chance = dice(seed);
   const near = (by: number): number => 1 + (chance() * 2 - 1) * by;
@@ -42,7 +42,7 @@ function knock(rate: number, k: Knock, high: number, seed: number): Float32Array
   const tones = k.tones.map(([hz, dies, loud], i) => ({ hz: hz * high * near(i ? 0.025 : 0.008), dies: dies * near(0.1), loud: loud * near(0.16), at: 0 }));
   const [hiss, fades, bright] = k.knock;
   const pass = 1 - Math.exp((-2 * Math.PI * bright * near(0.12)) / rate);
-  const all = 1 - Math.exp((-2 * Math.PI * SOFT) / rate);
+  const all = 1 - Math.exp((-2 * Math.PI * (k.soft ?? 3600)) / rate);
   let [a, b, y] = [0, 0, 0];
   const lands = k.slides ?? 0;
   for (let i = 0; i < out.length; i++) {
