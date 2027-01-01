@@ -24,7 +24,7 @@ if (process.env.LIVE) await p.route(`${live}/**`, async (r) => {
 const bad = [];
 p.on('pageerror', (e) => bad.push(e.message));
 p.on('console', (m) => m.type() === 'error' && bad.push(m.text()));
-await p.goto(`${url.replace(/\/$/, '')}/drafts/bench/?rec${process.env.Q ? `&${process.env.Q}` : ''}`);
+await p.goto(`${url.replace(/\/$/, '')}/?rec${process.env.Q ? `&${process.env.Q}` : ''}`);
 await Promise.race([p.waitForFunction(() => window.__bench, null, { timeout: 80_000 }).catch(() => { console.log('it never got up:', ...bad); process.exit(1); }), p.waitForEvent('pageerror', { timeout: 0 }).then((e) => { console.log(e.stack.slice(0, 600)); process.exit(1); })]);
 await p.waitForTimeout(6500);
 const all = [];

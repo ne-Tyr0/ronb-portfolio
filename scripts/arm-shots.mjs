@@ -22,7 +22,7 @@ try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`${url}?rec&motion=still`);
+  await page.goto(`${url}2026/?rec&motion=still`);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => '__arm' in window);
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));

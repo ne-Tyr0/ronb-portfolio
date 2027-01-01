@@ -16,7 +16,7 @@ const one = async (s) => {
   // A browser each: they are large, and in one, one after another, a small computer runs out of memory.
   const b = await chromium.launch({ channel, args: ['--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: s.which === 'wide' ? { width: 1200, height: 800 } : { width: 600, height: 900 } });
-  await p.goto(`${url.replace(/\/$/, '')}/drafts/bench/?rec=ink`);
+  await p.goto(`${url.replace(/\/$/, '')}/?rec=ink`);
   await p.waitForFunction(() => window.__bench, null, { timeout: 100_000 });
   const png = Buffer.from((await p.evaluate((s) => window.__bench.trace(s), s)).split(',')[1], 'base64');
   await b.close();

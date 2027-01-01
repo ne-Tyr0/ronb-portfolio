@@ -79,6 +79,7 @@ const shareImage = Astro.site ? new URL(url('og.jpg'), Astro.site).href : undefi
         });
       }
     </script>
+    <slot name="head" />
   </head>
   <body>
     <a class="skip label" href="#main">Skip to content</a>

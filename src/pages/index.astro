@@ -1,158 +1,807 @@
 ---
-// The home page (DESIGN.md "Sections behind the door"): four views behind the blast door. Home is the hero and the
-// arm; Work, Lab and About are each a view of their own. Its header is the nav strip (DESIGN.md "Nav strip"): the arm
-// presses a switch, the door shuts over the view you are in, and it opens on the section (src/scripts/views.ts). Away
-// from home the bar that follows the page is the nav, and its switches go straight to the door. Kill, behind its
-// guard, asks first (KillAsk) and then crashes the site (Crash). The views are what is on a screen: scroll on Home, Work
-// or About and you back out of it, to the machine it is on, as its pixels turn to the message to write there (Desk); the
-// hero's Say hello stamp, and #contact in a CV, go straight to it. Projects and pieces open as windows (Windows). The marks: the TA logo in the header, the intro and the tab; the RON wordmark starts the name in the hero.
-// Work and the Lab each have an arm of their own, out of view, that comes out to
-// press the bar's switches there (src/scripts/reach); on About light does, by way of mirrors. The Lab is a bench you move about (src/scripts/bench).
+// The home page: the whole site as one bench in 3D, free to look round (DESIGN.md "The bench"). The portfolio it took over from
+// is at 2026/, in the bar and on the laptop; its sections' old addresses on this page go there.
+import '@fontsource-variable/jost/wght.css';
+import '@fontsource/special-elite/latin-400.css';
+import '@fontsource/reenie-beanie/latin-400.css';
 import Base from '../layouts/Base.astro';
-import StripBar from '../components/StripBar.astro';
-import Strip from '../components/Strip.astro';
-import Hero from '../components/Hero.astro';
-import Work from '../components/Work.astro';
-import Lab from '../components/Lab.astro';
-import About from '../components/About.astro';
-import Desk from '../components/Desk.astro';
-import Windows from '../components/Windows.astro';
-import Stamp from '../components/Stamp.astro';
-import Door from '../components/Door.astro';
-import Intro from '../components/Intro.astro';
-import KillAsk from '../components/KillAsk.astro';
-import Crash from '../components/Crash.astro';
-interface Props { title?: string; noindex?: boolean }
-const { title = 'Ron Araneta', noindex = false } = Astro.props;
+import Desktop from '../components/bench/Desktop.astro';
+import Mark from '../components/Mark.astro';
+import { url } from '../lib/url';
+import { missions } from '../data/missions';
+import { ronsole } from '../data/ronsole';
+import { sheet } from '../data/profile';
+import { archive, posts } from '../data/archive';
+import { channels } from '../data/transmit';
+import { HOLDS, STILLS } from '../scripts/bench3d/stills.js';
+
+const by = (id: string) => missions.find((m) => m.id === id)!;
+const facts = (id: string) => {
+  const m = by(id);
+  return [['Status', m.status], ['Role', m.role], ['Made with', m.stack], ['Result', m.outcome]] as [string, string][];
+};
+interface Card { kind: string; tag: string; name: string; line: string; facts?: [string, string][]; link?: { name: string; href: string }; hint: string }
+const AGAIN = 'Tap its screen for the film or the page.';
+const cards: Card[] = [
+  { kind: 'folder', tag: 'Portfolio', name: 'Portfolio', line: 'Four sheets: a personal file, projects, skills, and what Ron is learning.', hint: 'Scroll to spread the papers.' },
+  { kind: 'laptop', tag: 'Work', name: 'Work', line: 'Ronsole, ORBIT in a terminal, and Ron’s blog, Ron Archive, all running, and Abante Minds, taped up until its PC version is ready.', hint: 'It works. Play something.' },
+  { kind: 'phone', tag: 'Contact', name: 'Contact', line: 'Ways to reach Ron.', hint: 'Touch one to open it.' },
+  { kind: 'console', tag: 'Work', name: 'Ronsole', line: by('ronsole-site').line, facts: facts('ronsole-site'), link: { name: 'Open Ronsole', href: ronsole.href }, hint: AGAIN },
+  { kind: 'card', tag: 'About', name: 'Ron Araneta', line: 'A high-school student who builds software on the side: web games, creative experiments, and soon open-source Claude skills.', facts: sheet.map((s) => [s.label, s.value] as [string, string]), hint: 'From the bench, drag it to swing it.' },
+  { kind: 'beads2025', tag: 'On the bench', name: 'Beads, 2025', line: 'A small corked jar of beads in nine colours. Its label says 2025.', hint: 'Touch it again to rattle it.' },
+  { kind: 'beads2026', tag: 'On the bench', name: 'Beads, 2026', line: 'A small corked jar of beads in eight colours. Its label says 2026.', hint: 'Touch it again to rattle it.' },
+  { kind: 'journal', tag: 'Ron Archive', name: 'Journal', line: `Ron Archive, Ron’s blog, as a worn journal: a leaf for every post, and a rubber stamp for the kind of day it was.`, link: { name: 'Open Ron Archive', href: archive.href }, hint: 'Touch a page or a picture.' },
+  { kind: 'clock', tag: 'Maker lab', name: 'ESP32 clock', line: 'Ron’s first ESP32 project: a board run off the laptop, telling the time on a 0.96 inch screen. This one tells yours.', facts: [['Board', 'ESP32 dev kit'], ['Screen', '0.96 inch OLED, 128 by 64, on four wires'], ['Libraries', 'Wire, time, Adafruit GFX, Adafruit SSD1306'], ['From', 'ESP32 Basic Starter Kit']], hint: 'It runs on your time.' },
+  { kind: 'tools', tag: 'About', name: 'Tools', line: 'What Ron works with.', hint: 'Press a key and the clock says what it is.' },
+];
+/** What stands for the blog on the bench (scripts/bench3d/keeps.ts): it shows its newest posts. */
+const KEEPS = ['journal'];
+const all = [
+  ...cards,
+  { kind: 'cube', tag: 'On the bench', name: '3x3', line: 'Turn it by hand, or let it mix itself up and work its own way back.', hint: 'Drag a tile to turn its layer.' },
+] as Card[];
+/** What is set on the things themselves (scripts/bench3d/things.ts). */
+const paper = (kind: string) => { const c = cards.find((x) => x.kind === kind)!; return { name: c.name, line: c.line, facts: c.facts ?? [] }; };
+const about = cards.find((c) => c.kind === 'card')!.line;
+const value = (label: string) => sheet.find((s) => s.label === label)!.value;
+/** Where Ron is, by name: the last part of each address. */
+const LINKS = channels.filter((c) => c.href).map((c) => [c.name, c.href!.replace(/\/$/, '').split('/').pop()!] as [string, string]);
+const portfolio = {
+  role: 'BUILDER',
+  line: about,
+  facts: [['Education', value('Education')], ['Mission', value('Long mission')], ...LINKS] as [string, string][],
+  projects: [{ name: 'Abante Minds', line: by('abante-minds').line, facts: facts('abante-minds') }, paper('console')],
+  skills: ['Python', 'HTML and CSS', 'C++', 'Java'],
+  how: 'Still learning all of them. Projects are built with Claude Code.',
+  learning: [['NOW', value('Learning').split(', ').map((s) => s[0]!.toUpperCase() + s.slice(1))], ['SCHOOL', [value('Education')]]] as [string, string[]][],
+};
+/** The projects in words, the phone's notes, the tools' keys. */
+const sites = missions.map((m) => ({
+  id: m.id, name: m.name, status: m.status, line: m.line,
+  // On this page there is no toy to point at.
+  about: m.about.replace('The toy above is after Thwip, one of the games, where each web is a real pendulum.', 'In Thwip, one of the games, each web is a real pendulum.'),
+  facts: [['Role', m.role], ['Made with', m.stack], ['Result', m.outcome]] as [string, string][],
+}));
+const reach = [
+  ...channels.map((c) => ({ ...c, who: c.name === 'GitHub' ? 'ne-Tyr0' : c.name === 'Instagram' ? 'ne_tyr0' : 'Ron Araneta', line: c.name === 'GitHub' ? 'The code behind my projects' : c.name === 'Instagram' ? 'Creative posts' : 'Connect with me' })),
+  { name: 'Say hello', who: 'Message form', line: 'Write to me from this site', href: url('2026/#contact') },
+];
+const tools: [string, string[]][] = [['BUILT WITH', ['Claude Code', 'Astro', 'React']], ['LANGUAGES', ['Python', 'HTML and CSS', 'JavaScript', 'C++', 'Java']], ['NEXT', ['Pygame']]];
+// The ink drawing, there from the first moment: which picture for which shape of screen, and how large a unit of the bench is on
+// it, as fit() in index.ts places the camera.
+const files = import.meta.glob<string>('../assets/bench/ink-*.webp', { query: '?url', import: 'default', eager: true });
+const UPRIGHT = '(width < 35rem), (width < 48rem) and (height >= 32rem), (max-aspect-ratio: 23/25)';
+const drawings = STILLS.map((s) => ({ ...s, src: files[`../assets/bench/ink-${s.name}.webp`]! }));
+const [phone_, tablet, square, squarish, wide] = ['phone', 'tablet', 'square', 'squarish', 'wide'].map((n) => drawings.find((s) => s.name === n)!) as [Drawn, Drawn, Drawn, Drawn, Drawn];
+type Drawn = (typeof drawings)[number];
+const ratio = (n: number) => `${Math.round(n * 100)}/100`;
+const shapes: [string, Drawn][] = [[`(max-aspect-ratio: ${ratio(tablet.from)})`, phone_], [UPRIGHT, tablet], [`(max-aspect-ratio: ${ratio(squarish.from)})`, square], [`(max-aspect-ratio: ${ratio(wide.from)})`, squarish]];
+const unit = (w: 'wide' | 'tall') => { const [a, b] = HOLDS[w] as [number, number]; return `min(100cqw / ${a * 2}, 100cqh / ${b * 2})`; };
+const place = (s: Drawn) => `.drawing img { inline-size: calc(${unit(s.which)} * ${s.reach[0] * 2}); aspect-ratio: ${s.reach.join(' / ')}; }`;
+// Later rules win, so the first that fits goes last.
+const placed = [place(wide), ...[...shapes].reverse().map(([q, s]) => `@media ${q} { ${place(s)} }`)].join('\n');
+/** The pen's edge, not quite straight, from the top left down: across and down, in hundredths of the sheet that is drawn off. */
+const edge = Array.from({ length: 41 }, (_, i) => `${(22.9 * (1 - i / 40) + Math.sin(i * 2.4) * 0.8 + Math.sin(i * 5.1) * 0.5 + 1.3).toFixed(2)}% ${(i * 2.5).toFixed(1)}%`).join(', ');
+// What each is; at most 21 letters, for the clock's screen.
+const is: Record<string, string> = {
+  'Claude Code': 'AI coding agent',
+  Astro: 'Web framework',
+  React: 'UI library',
+  Python: 'Language',
+  'HTML and CSS': 'Page markup and style',
+  JavaScript: 'Language',
+  'C++': 'Language',
+  Java: 'Language',
+  Pygame: 'Game library',
+};
+const words = { channels: reach, tools, is, console: paper('console'), card: paper('card'), folder: portfolio, archive: posts };
 ---
 
-<Base
-  title={title}
-  noindex={noindex}
-  description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools."
-  intro
->
-  <StripBar hw />
-  <Desk>
-    <main id="main" tabindex="-1">
-      <!-- Away from home the hero, and its h1, is out of reach: the page's name for screen readers there. -->
-      <h1 class="sr-only" data-page-name hidden>Ron Araneta</h1>
-      <Hero>
-        <Strip slot="top" />
-        <Stamp slot="call" />
-      </Hero>
-      <Work />
-      <Lab />
-      <About />
-    </main>
-    <Windows />
-  </Desk>
-  <svg class="reach" data-reach aria-hidden="true" focusable="false"></svg>
-  <Door />
-  <Intro />
-  <KillAsk />
-  <Crash />
+<Base title="Ron Araneta" description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools.">
+  <script is:inline slot="head" define:vars={{ old: url('2026/') }}>
+    // Without this, or without 3D, the page is its words (below, "In words").
+    document.documentElement.dataset.js = '';
+    // Links from before the bench, the one in the CV among them, named a section of the old portfolio.
+    if (/^#(top|work|lab|about|contact)$/.test(location.hash) || /[?&]kill\b/.test(location.search)) location.replace(old + location.search + location.hash);
+  </script>
+  <main id="main" class="stage" data-stage>
+    <div class="drawing" data-drawing aria-hidden="true">
+      <picture>
+        {shapes.map(([media, s]) => <source media={media} srcset={s.src} />)}
+        <img src={wide.src} alt="" fetchpriority="high" onload="this.closest('[data-drawing]').dataset.drawing='on'" />
+      </picture>
+      <i style={`clip-path: polygon(${edge}, 100% 100%, 100% 0%)`}></i>
+    </div>
+    <style is:inline set:html={placed}></style>
+    <canvas data-canvas aria-hidden="true"></canvas>
+    <Desktop ronsole={ronsole.href} archive={archive.href} old={url('2026/')} abante={by('abante-minds')} />
+    <header>
+      <a class="home" href={url('')} aria-label="Ron Araneta, home"><Mark /></a>
+      <a class="old" href={url('2026/')}>Old portfolio</a>
+      <p class="label read" data-read aria-live="polite">Setting up the bench</p>
+      <button type="button" class="again" data-again>Play the opening</button>
+      <button type="button" class="sound" data-sound aria-pressed="true">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="horn" d="M3 7.5h3L10.5 4v12L6 12.5H3z" /><path class="heard" d="M13 7.5a3.6 3.6 0 0 1 0 5M15.3 5a7 7 0 0 1 0 10" /><path class="mute" d="M13 8l4 4M17 8l-4 4" /></svg>Sound
+      </button>
+    </header>
+    <div class="lede" data-lede>
+      <h1>Ron Araneta is a high-school builder making software for space science.</h1>
+      <p class="label">Drag to look round. Click things to open them.</p>
+    </div>
+    <p class="label by-hand" aria-hidden="true">Drag to look. Tap to open.</p>
+    <p class="label chip" data-chip hidden></p>
+
+    {/* What is written on the things, as text: for whoever cannot see the picture. */}
+    <div class="said" aria-live="polite">
+      {all.map((c) => (
+        <section data-card={c.kind} aria-label={c.name} hidden>
+          <p>{c.tag}</p>
+          <h2>{c.name}</h2>
+          <p>{c.line}</p>
+          {c.kind === 'folder' && (
+            <>
+              <h3>Personal file</h3>
+              <p>{portfolio.line}</p>
+              <dl>{portfolio.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+              <h3>Projects</h3>
+              {portfolio.projects.map((q) => <><h4>{q.name}</h4><p>{q.line}</p><dl>{q.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>)}
+              <h3>Skills</h3>
+              <ul>{portfolio.skills.map((s) => <li>{s}</li>)}</ul>
+              <p>{portfolio.how}</p>
+              <h3>Learning</h3>
+              <dl>{portfolio.learning.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}</dd>)}</div>)}</dl>
+            </>
+          )}
+          {c.kind === 'laptop' && sites.map((s) => <><h3>{s.name}</h3><p>{s.line} {s.about}</p><dl><div><dt>Status</dt><dd>{s.status}</dd></div>{s.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></>)}
+          {c.kind === 'tools' && <dl>{tools.map(([k, v]) => <div><dt>{k}</dt>{v.map((x) => <dd>{x}: {is[x]!.toLowerCase().replace(/^(ai|ui)\b/, (s) => s.toUpperCase())}</dd>)}</div>)}</dl>}
+          {KEEPS.includes(c.kind) && posts.map((p) => (
+            <article>
+              <h3><a href={p.href}>{p.title || `${p.kind[0]!.toUpperCase()}${p.kind.slice(1)}, ${p.day}`}</a></h3>
+              <p>{p.title && `${p.kind}, ${p.day}, `}{p.by === 'Cael' ? 'by Cael, Ron’s Claude' : `by ${p.by}`}</p>
+              {p.text.map((x) => <p>{x}</p>)}
+              {p.pics && <p>{p.pics.map((x) => (x.alt ? `Picture: ${x.alt}. ` : 'A picture, on the blog. '))}</p>}
+            </article>
+          ))}
+          {c.facts && <dl>{c.facts.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+        </section>
+      ))}
+    </div>
+
+    <div class="acts" data-acts>
+      <button type="button" class="act" data-back><i aria-hidden="true"></i>Back to the bench</button>
+      {cards.filter((c) => c.link).map((c) => <a class="act full" href={c.link!.href} data-for={c.kind} hidden>{c.link!.name}</a>)}
+      <button type="button" class="act full" data-turn data-for="folder" hidden>Spread them</button>
+      <button type="button" class="act" data-scramble data-for="cube" hidden>Scramble</button>
+      <button type="button" class="act full" data-solve data-for="cube" hidden>Solve</button>
+      <button type="button" class="act" data-next data-for={KEEPS.join(' ')} hidden>Next post</button>
+      <button type="button" class="act" data-next-key data-for="tools" hidden>Next key</button>
+      <button type="button" class="act" data-flip data-for="tools" hidden>Show names</button>
+      <p class="hint"><b data-name></b><span data-hint></span></p>
+    </div>
+
+    <nav class="list" aria-label="On the bench">
+      {cards.map((c) => <button type="button" data-pick={c.kind}>{c.name}</button>)}
+      <button type="button" data-pick="cube">3x3</button>
+    </nav>
+
+    {/* What is on the lit screens, for the keyboard and screen readers. */}
+    <nav class="list" aria-label="Ways to reach Ron" data-for="phone" hidden>
+      {reach.map((c) => <a href={c.href} target="_blank" rel="noopener">{c.name}</a>)}
+    </nav>
+
+    <button type="button" class="home-view" data-home hidden>Reset view</button>
+
+    <script type="application/json" data-words is:inline set:html={JSON.stringify({ words, hints: Object.fromEntries(all.map((c) => [c.kind, [c.name, c.hint, c.tag]])) }).replace(/</g, '\\u003c')} />
+  </main>
 </Base>
 
-<script>
-  import { startViews } from '../scripts/views';
-  import { sections } from '../data/sections';
-  startViews(sections);
-  import '../scripts/strip/index';
-  import { startDesk } from '../scripts/world/desk';
-  import { startWindows } from '../scripts/world/windows';
-  import { startPhone } from '../scripts/world/phone';
-  import { startQuiz } from '../scripts/world/quiz';
-  import { startWork } from '../scripts/world/work';
-  import { startBits } from '../scripts/world/bits';
-  import { startAntenna } from '../scripts/world/antenna';
-  startWindows();
-  startPhone(document.querySelector<HTMLElement>('[data-phone]')!.closest<HTMLElement>('[data-win]')!);
-  startQuiz(document.querySelector<HTMLElement>('[data-quiz]')!);
-  startWork(document.querySelector<HTMLElement>('[data-work]')!);
-  const about = document.querySelector<HTMLElement>('[data-about]')!;
-  startBits(about);
-  startAntenna(about);
-  startDesk(document.querySelector<HTMLElement>('[data-desk]')!);
-
-  // Work's and the Lab's arms, and the Lab's bench: loaded while the page is idle, or at once on the way to either.
-  const root = document.documentElement;
-  const layer = document.querySelector<SVGSVGElement>('[data-reach]');
-  const bench = document.querySelector<HTMLElement>('[data-bench]');
-  let loading: Promise<void> | null = null;
-  const load = (): Promise<void> =>
-    (loading ??= Promise.all([import('../scripts/reach/index'), import('../scripts/bench/index')]).then(([reach, b]) => {
-      if (layer) reach.startReach(layer);
-      if (bench) b.startBench(bench);
-    }));
-  const wanted = (): boolean => !!root.dataset.view && root.dataset.view !== 'top';
-  if (wanted()) void load();
-  else {
-    new MutationObserver((_, o) => {
-      if (!wanted()) return;
-      o.disconnect();
-      void load();
-    }).observe(root, { attributes: true, attributeFilter: ['data-view'] });
-    const idle = (): void => void load();
-    if ('requestIdleCallback' in window) requestIdleCallback(idle, { timeout: 4000 });
-    else setTimeout(idle, 2000);
-  }
-</script>
-
-<style>
-  main {
-    position: relative;
-    outline: 0;
-  }
-  /* One view at a time. The home view, hidden, keeps its size out of sight (the arm keeps its measure); the
-     sections leave the page. Each section fills at least the screen the door opens on; the Lab, what is
-     under the bar (Lab.astro). */
-  :global(html[data-view] [data-off]) {
-    display: none;
-  }
-  :global(html[data-view] [data-run][data-off]) {
-    display: block;
-    position: absolute;
-    inset: 0 0 auto;
-    block-size: 100svh;
-    visibility: hidden;
-  }
-  :global(html[data-view] :is(#work, #about)) {
+<style is:global>
+  /* In words: no 3D here, or no scripts. What is written on the things is the page. */
+  .stage[data-plain],
+  html:not([data-js]) .stage {
+    position: static;
     min-block-size: 100svh;
-  }
-  /* Work and the Lab: the bar stays put, and its hardware hangs from it for the view's own arm, which works over the
-     page and under the bar. On About nothing hangs from it until a switch is pressed, by the dish; the page stands
-     still while it does. */
-  :global(html[data-pressing]) {
-    overflow: hidden;
-  }
-  :global(html:not([data-view='work'], [data-view='lab']) [data-strip='bar'] .ink),
-  :global(html[data-view='top'] .reach) {
-    display: none;
-  }
-  :global(html:is([data-view='work'], [data-view='lab']) .dbar[data-hidden]) {
-    translate: none;
-    visibility: visible;
-  }
-  /* The Lab is the screen under the bar: the page itself never scrolls there. */
-  :global(html[data-view='lab']) {
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-  .reach {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-reach);
-    inline-size: 100%;
-    block-size: 100%;
     overflow: visible;
-    pointer-events: none;
+    padding: var(--bar-h) var(--margin) var(--space-10);
+    touch-action: auto;
+    user-select: text;
+
+    :is(.drawing, canvas, .pc, .acts, .chip, .by-hand, .again, .sound, .home-view, .read:empty, .lede .label, .list:not([data-for])) {
+      display: none;
+    }
+    .lede {
+      position: static;
+    }
+    .said {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+      max-inline-size: 60ch;
+    }
+    .said section {
+      display: block;
+      margin-block-start: var(--space-8);
+    }
+    .list[data-for='phone'] {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      margin-block-start: var(--space-8);
+      clip-path: none;
+    }
   }
-  /* About's signal: the dial's reading, and the waves. */
-  .reach :global(.full) {
-    fill: var(--crash-blue);
-  }
-  .reach :global(.ring) {
-    fill: var(--c-text);
+  /* Heavier than the tokens' own rule: once built, this comes before it. */
+  html:root {
+    --screen-lines: 0.025;
   }
 </style>
+<style>
+  .stage {
+    /* The things have their own surfaces here, so the old screen's lines are only a hint. */
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--b3-air);
+    color: var(--mono-text);
+    touch-action: none;
+    user-select: none;
+  }
+  /* The bench in ink, while it is being built: the pen goes on whatever the page is busy with, as nothing but the sheet moves. */
+  .drawing {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    container-type: size;
+    background: var(--mono-ground);
+  }
+  .drawing :global(img) {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    max-inline-size: none;
+    block-size: auto;
+    translate: -50% -50%;
+  }
+  .drawing i {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 170%;
+    background: var(--mono-ground);
+    transform: translateX(-25%);
+  }
+  .drawing[data-drawing='on'] i {
+    animation: pen 1.5s linear 120ms forwards;
+  }
+  @keyframes pen {
+    to {
+      transform: translateX(60%);
+    }
+  }
+  :global([data-motion='still']) .drawing[data-drawing='on'] i {
+    display: none;
+  }
+  .stage[data-ready] .drawing {
+    display: none;
+  }
+  [data-canvas] {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+  }
+  /* The bench draws the old screen itself (pane.ts): one picture for the browser to show, not two to lay together. */
+  :global(body:has(.stage[data-ready]) .screen) {
+    display: none;
+  }
+  .stage[data-ready] [data-canvas] {
+    opacity: 1;
+  }
+  header {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    inset-inline: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    block-size: var(--bar-h);
+    padding-inline: var(--margin);
+    pointer-events: none;
+  }
+  .home {
+    display: grid;
+    place-items: center start;
+    min-inline-size: var(--touch);
+    min-block-size: var(--touch);
+    color: var(--mono-text);
+    pointer-events: auto;
+  }
+  .old {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-block-size: var(--touch);
+    color: var(--mono-text);
+    font: 500 0.875rem/1 var(--font-sans);
+    text-underline-offset: var(--underline-offset);
+    white-space: nowrap;
+    pointer-events: auto;
+    transition: transform 620ms var(--ease-in-out);
+  }
+  .stage:is([data-out], [data-with]) .old {
+    transform: translateY(calc(var(--bar-h) * -1));
+  }
+  .read {
+    margin: 0;
+    margin-inline-start: auto;
+    padding: var(--space-1) var(--space-2);
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+  }
+  .read:empty {
+    background: none;
+  }
+  /* What this is, in the dark over the bench. */
+  .lede {
+    position: absolute;
+    inset-block-start: var(--bar-h);
+    inset-inline-end: var(--margin);
+    max-inline-size: calc(100% - var(--margin) * 2);
+    pointer-events: none;
+    transition: transform var(--dur-slow, 500ms) var(--ease-in-out);
+  }
+  .lede h1 {
+    max-inline-size: 17em;
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-sans);
+    font-size: clamp(1.25rem, 0.85rem + 0.85vw, 2rem);
+    font-weight: var(--weight-display);
+    line-height: var(--lh-head);
+    letter-spacing: var(--track-head);
+    color: var(--mono-text);
+  }
+  .lede p {
+    margin: 0;
+    color: var(--mono-muted);
+  }
+  .stage:is([data-out], [data-with], [data-away]) .lede {
+    transform: translateX(calc(100% + var(--margin) * 2));
+  }
+  /* By the thumb, how to look round; with a mouse it is under the headline. */
+  .by-hand {
+    display: none;
+    position: absolute;
+    inset-block-start: var(--bar-h);
+    inset-inline-start: var(--margin);
+    max-inline-size: clamp(9rem, 14vw, 13.5rem);
+    margin: 0;
+    color: var(--mono-muted);
+    pointer-events: none;
+    transition: transform 620ms var(--ease-in-out);
+  }
+  .stage:is([data-out], [data-with]) .by-hand {
+    transform: translateX(calc(-100% - var(--margin) * 2));
+  }
+  .chip {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    padding: var(--space-1) var(--space-2);
+    background: var(--mono-text);
+    color: var(--mono-ground);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  /* Read out, not shown: it is on the things. */
+  .said {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .acts {
+    position: absolute;
+    inset-inline: var(--margin);
+    inset-block-end: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    transform: translateY(calc(100% + var(--space-3) * 2));
+    visibility: hidden;
+    transition: transform 620ms var(--ease-in-out), visibility 0s 620ms;
+  }
+  .stage[data-with] .acts {
+    transform: none;
+    visibility: visible;
+    transition: transform 620ms var(--ease-out) 420ms, visibility 0s;
+  }
+  .act {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.6em;
+    min-block-size: var(--touch);
+    padding-inline: var(--space-5);
+    border: var(--border-strong);
+    border-radius: 99rem;
+    background: var(--mono-ground);
+    color: var(--mono-text);
+    font: 600 1rem/1 var(--font-sans);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-base) linear, color var(--dur-base) linear;
+  }
+  .act[hidden] {
+    display: none;
+  }
+  .act i {
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    rotate: 45deg;
+  }
+  .act.full {
+    background: var(--mono-text);
+    color: var(--mono-ground);
+  }
+  @media (hover: hover) {
+    .act:hover {
+      background: var(--mono-text);
+      color: var(--mono-ground);
+    }
+    .act.full:hover {
+      background: var(--mono-ground);
+      color: var(--mono-text);
+    }
+  }
+  .act:active {
+    transform: translateY(1px);
+  }
+  .act:disabled {
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+    pointer-events: none;
+  }
+  .hint {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7em;
+    margin: 0;
+    margin-inline-start: auto;
+    padding: 0.8rem var(--space-5);
+    border-radius: 99rem;
+    background: var(--mono-ground);
+    color: var(--mono-muted);
+    font: 500 0.9375rem/1.2 var(--font-sans);
+    white-space: nowrap;
+  }
+  .hint b {
+    font-weight: 600;
+    color: var(--mono-text);
+  }
+  /* Everything on the bench by name, for the keyboard and screen readers. */
+  .list {
+    position: absolute;
+    inset-block-start: var(--bar-h);
+    inset-inline-start: var(--margin);
+    display: flex;
+    gap: var(--space-2);
+    clip-path: inset(50%);
+  }
+  .list[hidden] {
+    display: none;
+  }
+  .list :is(a, button) {
+    min-block-size: var(--touch);
+    padding: 0.8rem var(--space-3);
+    color: var(--mono-text);
+  }
+  .list:focus-within {
+    clip-path: none;
+    background: var(--mono-ground);
+  }
+  .stage:is([data-out], [data-with]) .home-view {
+    transform: translateY(calc(100% + var(--space-6) * 3));
+  }
+  .home-view {
+    position: absolute;
+    inset-block-end: var(--space-4);
+    inset-inline-end: var(--margin);
+    min-block-size: var(--touch);
+    padding-inline: var(--space-4);
+    border: var(--border-strong);
+    background: var(--mono-ground);
+    color: var(--mono-text);
+    font: 600 0.9375rem/1 var(--font-sans);
+    cursor: pointer;
+    border-radius: 99rem;
+    animation: up 420ms var(--ease-out) both;
+  }
+  .home-view:hover {
+    background: var(--mono-text);
+    color: var(--mono-ground);
+  }
+  @keyframes up {
+    from { clip-path: inset(0 0 100% 0); translate: 0 100%; }
+  }
+  .again {
+    min-block-size: var(--touch);
+    border: 0;
+    background: none;
+    color: var(--mono-muted);
+    font: 500 0.875rem/1 var(--font-sans);
+    pointer-events: auto;
+    text-decoration: underline;
+    text-underline-offset: var(--underline-offset);
+    cursor: pointer;
+    transition: transform 620ms var(--ease-in-out);
+  }
+  .stage:is([data-out], [data-with]) .again {
+    transform: translateY(calc(var(--bar-h) * -1));
+  }
+  .again:hover {
+    color: var(--mono-text);
+  }
+  /* On or off, in the same corner whatever is open. Only what is touched makes any (scripts/bench3d/sound.ts). */
+  .sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-block-size: var(--touch);
+    margin-inline-end: calc(var(--space-2) * -1);
+    padding-inline: var(--space-2);
+    border: 0;
+    background: var(--mono-ground);
+    color: var(--mono-text);
+    font: 500 0.875rem/1 var(--font-sans);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .stage:not([data-ready]) .sound {
+    visibility: hidden;
+  }
+  .sound svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sound .horn {
+    fill: currentColor;
+  }
+  .sound[aria-pressed='false'] {
+    color: var(--mono-muted);
+  }
+  .sound[aria-pressed='true'] .mute,
+  .sound[aria-pressed='false'] .heard {
+    display: none;
+  }
+  .sound:hover {
+    color: var(--mono-text);
+  }
+  @media (width < 48rem) and (height >= 32rem), (width < 35rem), (max-aspect-ratio: 23/25) {
+    /* One row for all of it: no sound before there is a bench, and the name of an open thing where the link was. */
+    header {
+      gap: var(--space-2);
+    }
+    .stage:not([data-ready]) .sound {
+      display: none;
+    }
+    .old {
+      position: absolute;
+      inset-inline-start: calc(var(--margin) + var(--touch) + var(--space-2));
+    }
+    /* In the dark over the bench; how to look round is by the thumb. */
+    .lede {
+      max-inline-size: 11rem;
+    }
+    .lede h1 {
+      margin: 0;
+      font-size: 1.0625rem;
+    }
+    .lede p {
+      display: none;
+    }
+    .by-hand {
+      display: block;
+      inset-block: auto var(--space-4);
+      max-inline-size: 17rem;
+      padding: var(--space-1) var(--space-2);
+      background: var(--mono-ground);
+    }
+    .acts {
+      flex-wrap: wrap;
+      padding-block-end: env(safe-area-inset-bottom);
+    }
+    .hint {
+      order: -1;
+      flex: 0 0 100%;
+      justify-content: center;
+      margin: 0;
+      padding: 0;
+      background: none;
+    }
+    .hint span {
+      padding: 0.6rem var(--space-4);
+      border-radius: 99rem;
+      background: var(--mono-ground);
+      font-size: 0.8125rem;
+    }
+    .hint b {
+      display: none;
+    }
+    .act {
+      flex: 1;
+      justify-content: center;
+      padding-inline: var(--space-3);
+    }
+    .again {
+      display: none;
+    }
+  }
+  /* A phone on its side: the thing, its name and its line. */
+  @media (height < 32rem) and (min-aspect-ratio: 23/25) {
+    .lede {
+      inset-block-start: var(--bar-h);
+      max-inline-size: 9.5rem;
+    }
+    .lede h1 {
+      margin: 0;
+      font-size: 0.9375rem;
+    }
+    .by-hand {
+      display: block;
+      max-inline-size: 12rem;
+    }
+    .lede p,
+    .again,
+    .hint span {
+      display: none;
+    }
+  }
+  /* A small one: the headline is in the top row, beside the button; how it is loading, under that. */
+  @media (height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25) {
+    .lede {
+      inset-block-start: 0;
+      inset-inline: calc(var(--margin) + var(--touch)) auto;
+      display: grid;
+      align-content: center;
+      block-size: var(--bar-h);
+      max-inline-size: 13rem;
+    }
+    .old {
+      margin-inline-start: auto;
+    }
+    .read {
+      margin-inline-start: 0;
+    }
+    .stage:is([data-out], [data-with]) .read {
+      position: absolute;
+      inset-inline-start: calc(var(--margin) + var(--touch));
+    }
+    .stage:is([data-out], [data-with], [data-away]) .lede {
+      transform: translateY(calc(-100% - var(--space-2)));
+    }
+    .stage:not([data-ready]) .read {
+      position: absolute;
+      inset-block-start: var(--bar-h);
+      inset-inline-end: var(--margin);
+    }
+    .lede h1 {
+      font-size: 0.8125rem;
+    }
+    .by-hand {
+      max-inline-size: 7rem;
+    }
+    .hint {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { startBench } from '../scripts/bench3d';
+  import type { Words } from '../scripts/bench3d/print';
+
+  const stage = document.querySelector<HTMLElement>('[data-stage]')!;
+  const $ = <T extends HTMLElement>(q: string): T => stage.querySelector<T>(q)!;
+  const [read, chip] = [$('[data-read]'), $('[data-chip]')];
+  const { words, hints } = JSON.parse($('[data-words]').textContent!) as { words: Words; hints: Record<string, [string, string, string]> };
+  const called: Record<string, [string, string]> = Object.fromEntries(Object.entries(hints).map(([k, [name, , tag]]) => [k, [name, tag]]));
+  const names: Record<string, string> = Object.fromEntries(Object.entries(hints).map(([k, [name]]) => [k, name]));
+  const card = (kind: string | null): void => {
+    for (const c of stage.querySelectorAll<HTMLElement>('[data-card]')) c.hidden = c.dataset.card !== kind;
+    stage.toggleAttribute('data-with', !!kind);
+    if (!kind) return;
+    for (const c of stage.querySelectorAll<HTMLElement>('[data-for]')) c.hidden = !c.dataset.for!.split(' ').includes(kind);
+    const [name, hint] = hints[kind]!;
+    [$('[data-name]').textContent, $('[data-hint]').textContent] = [name, hint];
+  };
+  // What the visitor has gone up to.
+  let by: string | null = null;
+  // On a small phone on its side, the name alone: more would lie over what is being read.
+  const small = matchMedia('(height < 32rem) and (width < 48rem) and (min-aspect-ratio: 23/25)');
+  const near = (): void => void (read.textContent = by ? `${small.matches ? '' : 'Close up: '}${names[by]}` : '');
+  addEventListener('pointermove', (e) => (chip.style.transform = `translate(${e.clientX + 16}px, ${e.clientY + 18}px)`));
+  // The light waits for the pen: once the picture is here and drawn. One that has not come by the time the bench is ready is let be.
+  const sheet = $('[data-drawing]');
+  const penned = async (): Promise<boolean> => {
+    const img = sheet.querySelector('img')!;
+    if (!img.complete || !img.naturalWidth) return false;
+    await Promise.all(sheet.getAnimations({ subtree: true }).map((a) => a.finished));
+    return true;
+  };
+  startBench(stage, $<HTMLCanvasElement>('[data-canvas]') as unknown as HTMLCanvasElement, {
+    ready() {
+      stage.dataset.ready = '';
+      near();
+    },
+    focus(kind) {
+      card(kind);
+      by = kind;
+      near();
+      chip.hidden = true;
+      stage.toggleAttribute('data-out', kind === 'console');
+      if (kind) $('[data-home]').hidden = true;
+    },
+    away(on) {
+      $('[data-home]').hidden = !on;
+      stage.toggleAttribute('data-away', on);
+    },
+    folder(i, of) {
+      $('[data-turn]').textContent = i >= of - 1 ? 'Stack them again' : i ? 'Next papers' : 'Spread them';
+      $('[data-hint]').textContent = i >= of - 1 ? 'That is all of them.' : matchMedia('(hover: none)').matches ? 'Swipe up to spread the papers.' : 'Scroll to spread the papers.';
+    },
+    cube(c) {
+      const busy = c.mode !== 'yours';
+      if (stage.querySelector<HTMLElement>('[data-card=cube]')!.hidden) return;
+      $('[data-hint]').textContent = c.mode === 'yours' && c.solved ? 'Solved.' : c.mode === 'yours' ? 'Drag a tile to turn its layer.' : c.mode === 'thinking' ? 'Working out the way back' : busy ? `${c.mode === 'solving' ? 'Solving' : 'Mixing it up'}, turn ${c.step} of ${c.total}` : '';
+      $<HTMLButtonElement>('[data-scramble]').disabled = busy;
+      $<HTMLButtonElement>('[data-solve]').disabled = busy || c.solved;
+    },
+    tool(name) {
+      $('[data-hint]').textContent = name ? `${name}: ${words.is[name]}.` : hints.tools![1];
+    },
+    caps(names) {
+      $('[data-flip]').textContent = names ? 'Show logos' : 'Show names';
+    },
+    over(kind) {
+      chip.hidden = !kind || matchMedia('(hover: none)').matches;
+      if (kind) chip.textContent = names[kind]!;
+    },
+  }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, names: called }).then(
+    (b) => {
+      const heard = (on?: boolean): void => $('[data-sound]').setAttribute('aria-pressed', String(b.sound(on)));
+      heard();
+      stage.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('[data-sound]')) return heard(!b.sound());
+        if (t.closest('[data-back]')) b.back();
+        else if (t.closest('[data-again]')) b.opening();
+        else if (t.closest('[data-home]')) b.home();
+        else if (t.closest('[data-turn]')) b.turn(1);
+        else if (t.closest('[data-next], [data-next-key]')) b.next(1);
+        else if (t.closest('[data-flip]')) b.flip();
+        else if (t.closest('[data-scramble]')) b.scramble();
+        else if (t.closest('[data-solve]')) b.solve();
+        const p = t.closest<HTMLElement>('[data-pick]');
+        if (p) b.pick(p.dataset.pick!);
+      });
+    },
+    (err) => {
+      read.textContent = 'This browser cannot draw the bench, so here it is in words';
+      stage.dataset.plain = '';
+      console.error(err);
+    },
+  );
+</script>

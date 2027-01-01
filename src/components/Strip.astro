@@ -7,7 +7,7 @@
 // guard plate: a click has the arm swing the guard aside, the next has it press the button (and the page asks first,
 // components/KillAsk.astro); a click on the open guard has the arm let it swing back. In the hero's header;
 // with `bar`, the same strip without the hardware, for the bar that follows the page. With `away`, the bar of a page
-// without the arm (the 404, the specimen): its links go to the home page, Kill takes you to the arm there (?kill, and
+// without the arm (the 404, the specimen): its links go to the old portfolio, Kill takes you to the arm there (?kill, and
 // the arm swings the guard aside), and with no arm to reach up to them the sections sit a little right of the middle
 // at every width. The way home is the logo. With `hw`, the home page's bar hangs the hardware too, shown only on the views that have an arm of their
 // own to press it, out of view until a switch is clicked (Work's and the Lab's, src/scripts/reach).
@@ -23,8 +23,8 @@ interface Props {
 }
 const { away = false, hw = false } = Astro.props;
 const bar = Astro.props.bar || away;
-// On the home page a bare hash keeps the trip inside the page.
-const href = (hash: string) => (away ? url(hash) : hash);
+// On the old portfolio itself a bare hash keeps the trip inside the page.
+const href = (hash: string) => (away ? url(`2026/${hash}`) : hash);
 const id = bar ? 'sb' : 'sh';
 // The open guard's target: over the plate, swung aside, and no further right than the button's nut.
 const open = plateBox(GUARD.open);
@@ -65,7 +65,7 @@ const coverAt = `--units: ${BUTTON.half * 2}; --cover-x0: ${open.x0.toFixed(1)};
   {
     away ? (
       <div class="kill">
-        <a class="sw kbtn" href={url('?kill')} aria-label="Kill switch: open its cover, on the home page">
+        <a class="sw kbtn" href={url('2026/?kill')} aria-label="Kill switch: open its cover, on the old portfolio">
           <span class="klamp" aria-hidden="true" />
           <span class="name" aria-hidden="true">Kill</span>
         </a>
