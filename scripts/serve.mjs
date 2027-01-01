@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -23,6 +24,9 @@ const types = {
   '.xml': 'application/xml',
   '.ico': 'image/x-icon',
 };
+
+/** What GitHub Pages sends compressed, so that what is measured here is what a visitor gets. */
+const PACKED = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.wasm', '.txt', '.xml']);
 
 /** Serve `dir` at http://localhost:port{base}. Resolves to { url, close }. */
 export async function serve({ dir = fileURLToPath(new URL('../dist/', import.meta.url)), base = '/', port = 0 } = {}) {
@@ -49,8 +53,12 @@ export async function serve({ dir = fileURLToPath(new URL('../dist/', import.met
       res.writeHead(404).end('Not found');
       return;
     }
-    res.writeHead(hit ? 200 : 404, { 'content-type': types[extname(found.full)] ?? 'application/octet-stream' });
-    res.end(found.body);
+    const packed = PACKED.has(extname(found.full)) && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+    res.writeHead(hit ? 200 : 404, {
+      'content-type': types[extname(found.full)] ?? 'application/octet-stream',
+      ...(packed ? { 'content-encoding': 'gzip' } : {}),
+    });
+    res.end(packed ? gzipSync(found.body) : found.body);
   });
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
   const url = `http://localhost:${server.address().port}${prefix}`;

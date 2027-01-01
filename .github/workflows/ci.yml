@@ -38,13 +38,13 @@ jobs:
       - run: npm run perf
 
   # The audit is by far the longest check, so its pages are shared out over machines that run side by side. Every page in
-  # scripts/audit.mjs must be named in one of them (it looks, and fails if not); the keyboard pass goes with home.
+  # scripts/audit.mjs must be named in one of them (it looks, and fails if not); a page's keyboard pass goes with it.
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       matrix:
-        pages: ['home', 'work', 'about', 'lab,specimen,404']
+        pages: ['home', 'old', 'work', 'about', 'lab,specimen,404']
     env:
       BROWSER_CHANNEL: chrome
     steps:

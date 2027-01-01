@@ -12,7 +12,7 @@ import { freemem, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const LIVE = 'https://ne-tyr0.github.io/ronb-portfolio/';
-const PAGES = ['', '#work', '#lab', 'drafts/bench/'];
+const PAGES = ['', '2026/', '2026/#work', '2026/#lab'];
 const WHO = { name: 'ne-Tyr0', email: '259559367+ne-Tyr0@users.noreply.github.com' };
 const LOGS = join(tmpdir(), 'ship');
 const LATE = 25 * 60_000;
@@ -116,7 +116,7 @@ process.on('exit', () => rmSync(copy, { recursive: true, force: true }));
 console.log('      from here on the files may be changed again');
 const built = { AUDIT_DIST: copy, PERF_DIST: copy };
 // In two halves beside one another, where there is memory for two browsers.
-if (freemem() > 2.5e9) await all(run('audit, first half', 'npm run audit', { ...built, AUDIT_ONLY: 'home,work' }), run('audit, second half', 'npm run audit', { ...built, AUDIT_ONLY: 'lab,about,specimen,404' }));
+if (freemem() > 2.5e9) await all(run('audit, first half', 'npm run audit', { ...built, AUDIT_ONLY: 'home,work,404' }), run('audit, second half', 'npm run audit', { ...built, AUDIT_ONLY: 'old,lab,about,specimen' }));
 else await all(run('audit', 'npm run audit', built));
 await all(run('speed', 'npm run perf', { ...built, CI: 'true' }));
 

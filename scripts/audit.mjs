@@ -1,5 +1,5 @@
 // Accessibility audit of the built site: axe-core (WCAG 2.2 A and AA, plus best practice) on every page at 1440
-// and 390, then a keyboard pass on the home page: the skip link comes first and lands in
+// and 390, then a keyboard pass on the home page and the old portfolio: the skip link comes first and lands in
 // main, every Tab stop is visible and shows a focus ring, and focus never gets stuck.
 // Usage: npm run build && npm run audit        Exits 1 on any violation, so CI can run it.
 import { readFile } from 'node:fs/promises';
@@ -14,15 +14,16 @@ const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-prac
 const SETTLE_MS = 2600; // the logo intro plays on a first visit; audit the page it leaves behind
 const every = [
   { name: 'home', path: '' },
-  { name: 'work', path: '#work' },
-  { name: 'lab', path: '#lab' },
-  { name: 'about', path: '#about' },
+  { name: 'old', path: '2026/' },
+  { name: 'work', path: '2026/#work' },
+  { name: 'lab', path: '2026/#lab' },
+  { name: 'about', path: '2026/#about' },
   { name: 'specimen', path: 'specimen/' },
   { name: '404', path: 'no-such-page/', needs: 'dist/404.html' },
 ];
 const pages = every
   .filter((p) => !p.needs || existsSync(new URL(`../${p.needs}`, import.meta.url)))
-  // AUDIT_ONLY=work,about: these pages only; the keyboard pass goes with home.
+  // AUDIT_ONLY=work,about: these pages only; a page's keyboard pass goes with it.
   .filter((p) => !process.env.AUDIT_ONLY || process.env.AUDIT_ONLY.split(',').includes(p.name));
 
 // A page left out of every part would pass unseen.
@@ -40,18 +41,31 @@ if (unknown.length) {
 
 // AUDIT_DIST=<folder>: another build than dist/.
 const site = await serve({ base: process.env.BASE ?? '/', ...(process.env.AUDIT_DIST ? { dir: resolve(process.env.AUDIT_DIST) + '/' } : {}) });
-const browser = await chromium.launch({ channel });
 let problems = 0;
 const fail = (msg) => {
   problems++;
   console.log(`  FAIL ${msg}`);
 };
 
+/** The bench is set up, or has given up and says it in words; a machine without graphics gets a while, and is read as it is. */
+const up = async (page) => {
+  if (await page.$('[data-stage]')) await page.waitForSelector('[data-stage]:is([data-ready], [data-plain])', { timeout: 30_000 }).catch(() => console.log('  the bench was still being set up'));
+  await page.waitForTimeout(SETTLE_MS);
+};
+const opened = new Set();
+const shut = async (page) => {
+  const browser = page.context().browser();
+  opened.delete(browser);
+  await browser.close();
+};
 const open = async (path, width) => {
+  // A browser to itself: the bench is large, and several in one run out of memory.
+  const browser = await chromium.launch({ channel });
+  opened.add(browser);
   const page = await browser.newPage({ viewport: { width, height: width < 768 ? 844 : 900 } });
   await page.goto(`${site.url}${path}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(SETTLE_MS);
+  await up(page);
   return page;
 };
 
@@ -185,15 +199,15 @@ try {
         for (const m of measured.filter((m) => m.ratio < m.min)) {
           fail(`contrast ${m.sel}: ${m.ratio.toFixed(2)}:1 over its background (needs ${m.min}:1)`);
         }
-        await page.close();
+        await shut(page);
       }
     }
   }
 
-  // Keyboard pass, home page, both widths.
-  for (const width of pages.some((p) => p.name === 'home') ? [1440, 390] : []) {
-    const page = await open('', width);
-    console.log(`keyboard home ${width}`);
+  // Keyboard pass, both widths.
+  for (const [{ name, path }, width] of pages.filter((p) => ['home', 'old'].includes(p.name)).flatMap((p) => [[p, 1440], [p, 390]])) {
+    const page = await open(path, width);
+    console.log(`keyboard ${name} ${width}`);
     const stop = () =>
       page.evaluate(() => {
         const el = document.activeElement;
@@ -224,8 +238,8 @@ try {
     if (!after?.inMain) fail(`after the skip link, focus went to ${after?.id ?? 'nothing'}, outside main`);
 
     // Walk every stop from the top until focus wraps.
-    await page.goto(site.url, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(SETTLE_MS);
+    await page.goto(`${site.url}${path}`, { waitUntil: 'networkidle' });
+    await up(page);
     const seen = [];
     for (let i = 0; i < 120; i++) {
       await page.keyboard.press('Tab');
@@ -236,10 +250,10 @@ try {
       if (!s.ring) fail(`stop ${seen.length} ${s.id} "${s.text}" has no focus ring`);
     }
     console.log(`  ${seen.length} stops: ${seen.map((s) => s.text || s.id).join(' / ')}`);
-    await page.close();
+    await shut(page);
   }
 } finally {
-  await browser.close();
+  for (const browser of opened) await browser.close();
   await site.close();
 }
 console.log(problems ? `\n${problems} accessibility problem(s)` : '\nNo accessibility problems found.');
