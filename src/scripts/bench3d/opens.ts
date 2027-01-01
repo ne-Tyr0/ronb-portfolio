@@ -6,6 +6,7 @@ import type { Folder } from './folder';
 import type { Handset } from './handset';
 import type { Laptop } from './laptop';
 import { handheld, lid, phone, slid, tools } from './moves.js';
+import { type Noise, past } from './sound';
 import type { Which } from './room';
 import type { Thing3 } from './things';
 
@@ -40,7 +41,7 @@ export interface Desk {
   lay(which: Which): void;
   tick(dt: number): boolean;
 }
-export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D; console: Thing3 }, still: boolean): Desk {
+export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; handset: Handset; tools: Object3D; console: Thing3 }, still: boolean, heard: (what: Noise) => void): Desk {
   const [slip, cover, up, keys, game] = [new Part(0.95), new Part(1.25), new Part(0.85), new Part(0.85), new Part(1)];
   const all = [slip, cover, up, keys, game];
   let played = false;
@@ -84,7 +85,9 @@ export function desks(on: { laptop: Laptop; browser: Desktop; folder: Folder; ha
         if (yes ? p.to(1, dt, still) : back && p.to(0, dt, still)) moved = true;
       };
       go(slip, (want === 'laptop' || want === 'folder') && (slip.at > 0 || others), cover.at === 0 && folded);
+      const from = cover.at;
       go(cover, want === 'laptop' && slip.at > 0.86 && folded);
+      if (past(from, cover.at, 0.06)) heard(cover.at > from ? 'ajar' : 'shut');
       go(up, want === 'phone' && (up.at > 0 || (cover.at === 0 && keys.at === 0 && game.at === 0)));
       go(keys, want === 'tools' && (keys.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && game.at === 0)));
       go(game, want === 'console' && (game.at > 0 || (cover.at === 0 && slip.at === 0 && up.at === 0 && keys.at === 0)));

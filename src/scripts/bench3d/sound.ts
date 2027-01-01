@@ -1,12 +1,12 @@
 // The bench's sound: only what a visitor does makes any, nothing plays by itself, and there is no music. What each thing sounds
 // like is in thock.ts. Nothing is made, and the sound card is not asked for, before the first thing that has a sound is
 // taken up; it is given back a few seconds after the last. On or off is the visitor's, and is remembered.
-import { band, board, glide, leaf, lift, press, rattle, slid, snap, stamp, stop } from './thock';
+import { ajar, band, board, glide, leaf, lift, press, rattle, shut, slid, snap, stamp, stop } from './thock';
 
 /** What is played with for as long as it is in front of the visitor. */
 const SOUNDS: readonly string[] = ['tools', 'cube', 'journal'];
 /** What a thing does by itself once it was asked for. */
-const NOISES = { band, board, leaf, stamp };
+const NOISES = { ajar, band, board, leaf, shut, stamp };
 export type Noise = keyof typeof NOISES;
 /** From here past there, either way. */
 export const past = (was: number, now: number, mark: number): boolean => was < mark !== now < mark;

@@ -138,7 +138,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   let finger = -1;
   const tools: Thing3 = { root: keys.root };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
-  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
+  const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still, sound.make);
   const cube = cube3(CUBE);
   /** Where it lies: turned as a whole, it is this that turns. */
   const seat = new Group();

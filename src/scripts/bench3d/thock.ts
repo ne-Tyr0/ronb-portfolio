@@ -158,3 +158,8 @@ export const leaf = (rate: number, take: number): Float32Array<ArrayBuffer> => t
   [0, rub(rate, { low: 900, high: 3800, long: 0.34, peak: 0.03, grain: 60 }, take + 9301)],
   [0.3, rub(rate, { low: 500, high: 2600, long: 0.42, peak: 0.045, grain: 38 }, take + 9401)],
 ]);
+
+// The laptop's lid: off the rubber it lay on, and shut on it again.
+const LID: Knock = { tones: [[122, 0.022, 0.8], [285, 0.014, 0.8], [540, 0.008, 0.35]], knock: [1.5, 0.005, 1300], drop: 0.2, long: 0.16, soft: 2800, peak: 0.16 };
+export const shut = (rate: number, take: number): Float32Array<ArrayBuffer> => knock(rate, LID, 1, take + 9501);
+export const ajar = (rate: number, take: number): Float32Array<ArrayBuffer> => knock(rate, { ...LID, peak: 0.05 }, 1.7, take + 9601);
