@@ -1,7 +1,7 @@
 // The bench's sound: only what a visitor does makes any, nothing plays by itself, and there is no music. What each thing sounds
 // like is in thock.ts. Nothing is made, and the sound card is not asked for, before the first thing that has a sound is
 // taken up; it is given back a few seconds after the last. On or off is the visitor's, and is remembered.
-import { glide, lift, press, slid, snap, stop } from './thock';
+import { glide, lift, press, rattle, slid, snap, stop } from './thock';
 
 /** What is played with for as long as it is in front of the visitor. */
 const SOUNDS: readonly string[] = ['tools', 'cube'];
@@ -14,6 +14,8 @@ export interface Sound {
   key(i: number, down: boolean, late?: number): void;
   knob(): void;
   slide(): void;
+  /** A jar of beads, touched: again before it is quiet, it starts over. */
+  jar(): void;
   /** A layer of the cube, this far round from where it was taken (radians): in place it says so, and as it leaves. */
   layer(angle: number): void;
 }
@@ -39,6 +41,8 @@ export function buildSound(keys: number): Sound {
     clearTimeout(rest);
     if (!by) rest = window.setTimeout(() => void card?.suspend().catch(() => {}), IDLE * 1000);
   };
+  /** The jar that is still heard. */
+  let jar: GainNode | null = null;
   /** The cube's layer lies in one of its quarters, held by its magnets. */
   let home = true;
   const awake = (): AudioContext => {
@@ -59,7 +63,7 @@ export function buildSound(keys: number): Sound {
     }
     return b;
   };
-  const play = (name: string, make: (rate: number, n: number) => Made, late = 0): void => {
+  const play = (name: string, make: (rate: number, n: number) => Made, late = 0, then?: (loud: GainNode) => void): void => {
     if (!on) return;
     const c = awake();
     const n = turn.get(name) ?? 0;
@@ -73,6 +77,7 @@ export function buildSound(keys: number): Sound {
       loud.gain.value = 0.84 + Math.random() * 0.32;
       s.connect(loud).connect(c.destination);
       s.start(late ? c.currentTime + late : 0);
+      then?.(loud);
     };
     if (c.state === 'running') return start();
     // Still waking: a moment late is well, later than that it would belong to nothing.
@@ -115,6 +120,10 @@ export function buildSound(keys: number): Sound {
     key: (i, d, late) => (d ? play(`down ${i}`, down(i), late) : play(`up ${i}`, up(i), late)),
     knob: () => play('knob', stop),
     slide: () => play('slide', slid),
+    jar: () => play('jar', rattle, 0, (loud) => {
+      jar?.gain.setTargetAtTime(0, loud.context.currentTime, 0.02);
+      jar = loud;
+    }),
     layer(angle) {
       const off = Math.abs(angle - Math.round(angle / QUARTER) * QUARTER);
       // Let go later than it is caught: a hand held still at the edge does not rattle it.

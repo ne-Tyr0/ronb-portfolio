@@ -597,6 +597,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     if (play >= 0) rate = 4;
     if (jars.has(what)) {
       jars.rattle(what);
+      sound.jar();
       wake();
     }
     // Touched again: its next post.

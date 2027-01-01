@@ -121,3 +121,26 @@ export const snap = (rate: number, take: number): Float32Array<ArrayBuffer> => t
   [0.011 + (take % 4) * 0.0012, knock(rate, { ...SNAP, peak: 0.04 }, 1.31, take + 6203)],
 ]);
 export const glide = (rate: number, take: number): Float32Array<ArrayBuffer> => rub(rate, { low: 1100, high: 4200, long: 0.15, peak: 0.032, grain: 95 }, take + 7001);
+
+// A jar of beads, touched: it rocks on its foot as the engine has it (engine/src/beads.rs: how often, how soon over), and each
+// time it comes down the beads go over to the other side and knock on the glass and on one another.
+const [OFTEN, FADE, ROCKS] = [3.3, 2.1, 10];
+const FOOT: Knock = { tones: [[190, 0.014, 0.8], [1460, 0.01, 0.3], [3900, 0.012, 0.1]], knock: [1.2, 0.003, 1500], drop: 0.1, long: 0.07, soft: 5000, peak: 0.05 };
+const BEAD: Knock = { tones: [[1750, 0.0028, 0.7], [3100, 0.0022, 0.6], [5200, 0.003, 0.22]], knock: [0.8, 0.0008, 5000], drop: 0, long: 0.016, soft: 7500, peak: 1 };
+export function rattle(rate: number, take: number): Float32Array<ArrayBuffer> {
+  const chance = dice(take + 8101);
+  // A few beads, each heard many times.
+  const beads = Array.from({ length: 8 }, (_, i) => knock(rate, BEAD, 0.8 + chance() * 0.5, take * 20 + i + 8200));
+  const all: [number, Float32Array][] = [];
+  for (let n = 0; n < ROCKS; n++) {
+    const at = n / (OFTEN * 2);
+    const loud = Math.exp(-FADE * at) * (n ? 1 : 0.55);
+    if (n) all.push([at, knock(rate, { ...FOOT, peak: FOOT.peak * loud }, 1, take * 20 + n + 8500)]);
+    for (let i = Math.round(26 * loud); i; i--) {
+      const hard = loud * (0.02 + 0.062 * chance() ** 2);
+      // Most of them soon after it tips, the last ones late.
+      all.push([at + 0.02 + 0.13 * chance() ** 1.6, beads[Math.floor(chance() * beads.length)]!.map((v) => v * hard)]);
+    }
+  }
+  return together(rate, all);
+}
