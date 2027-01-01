@@ -22,10 +22,13 @@ import Door from '../components/Door.astro';
 import Intro from '../components/Intro.astro';
 import KillAsk from '../components/KillAsk.astro';
 import Crash from '../components/Crash.astro';
+interface Props { title?: string; noindex?: boolean }
+const { title = 'Ron Araneta', noindex = false } = Astro.props;
 ---
 
 <Base
-  title="Ron Araneta"
+  title={title}
+  noindex={noindex}
   description="Ron Araneta is a high-school builder making software for space science: web games, creative experiments and tools."
   intro
 >

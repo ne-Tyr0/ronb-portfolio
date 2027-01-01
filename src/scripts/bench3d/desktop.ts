@@ -10,9 +10,9 @@ import { orbit, type Terminal } from './orbit';
 export const HUSH = `#include <lights_fragment_end>
 reflectedLight.directSpecular *= 0.12;
 reflectedLight.indirectSpecular *= 0.12;`;
-type App = 'ronsole' | 'orbit' | 'abante' | 'archive';
+type App = 'ronsole' | 'orbit' | 'abante' | 'archive' | 'old';
 type Win = 'web' | 'term';
-type Tab = 'ronsole' | 'abante' | 'archive' | 'new';
+type Tab = 'ronsole' | 'abante' | 'archive' | 'old' | 'new';
 export interface Desktop {
   screen: Mesh;
   /** Laid out for a screen this many of the page's dots across. */
@@ -111,6 +111,10 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
   // ---- The browser's tabs. A site is asked for when it is first looked at, and let go of when the laptop is shut.
   let tab: Tab = 'ronsole';
   const live = (): HTMLIFrameElement | undefined => frames.find((f) => f.closest<HTMLElement>('[data-page]')!.dataset.page === tab);
+  const drop = (f: HTMLIFrameElement): void => {
+    f.removeAttribute('src');
+    delete f.dataset.here;
+  };
   const load = (): void => {
     const frame = live();
     if (!running || !frame || frame.src) return;
@@ -122,9 +126,8 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     try {
       const seen = frame.contentWindow!;
       // The blog's own way to the portfolio: it is this one, so the laptop is laid back instead of holding a second bench.
-      if (new URL(frame.dataset.src!).origin !== seen.location.origin) {
-        frame.removeAttribute('src');
-        delete frame.dataset.here;
+      if (new URL(frame.dataset.src!, location.href).origin !== seen.location.origin) {
+        drop(frame);
         home();
         return back();
       }
@@ -137,6 +140,8 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
     frame.dataset.here = '';
   });
   const turn = (to: Tab): void => {
+    // The old portfolio draws all the time it is there: it is there only while it is looked at.
+    for (const f of frames) if (to !== tab && f === live() && 'alone' in f.dataset) drop(f);
     tab = to;
     const mine = $(`[data-tab=${to}]`);
     mine.hidden = false;
@@ -399,10 +404,7 @@ export function buildDesktop(pc: HTMLElement, back: () => void): Desktop {
         setTimeout(() => running && (small || load()), still ? 0 : 1300);
       } else {
         menu(false);
-        for (const f of frames) {
-          f.removeAttribute('src');
-          delete f.dataset.here;
-        }
+        frames.forEach(drop);
       }
     },
     place(camera, w, h) {
