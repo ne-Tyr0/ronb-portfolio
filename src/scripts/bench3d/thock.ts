@@ -144,3 +144,17 @@ export function rattle(rate: number, take: number): Float32Array<ArrayBuffer> {
   }
   return together(rate, all);
 }
+
+// The journal: its elastic let go or put back, its stiff clear cover down on the cloth or shut on the pages, a page turned over,
+// and the rubber stamp.
+const BAND: Knock = { tones: [[310, 0.011, 0.7], [820, 0.006, 0.5], [1500, 0.003, 0.25]], knock: [1.6, 0.0022, 2600], drop: 0.5, long: 0.08, peak: 0.07 };
+const BOARD: Knock = { tones: [[135, 0.024, 0.7], [330, 0.016, 0.8], [760, 0.008, 0.35]], knock: [2.6, 0.009, 1800], drop: 0.15, long: 0.18, peak: 0.13 };
+const STAMP: Knock = { tones: [[150, 0.02, 0.9], [345, 0.013, 0.7], [610, 0.007, 0.3]], knock: [2, 0.005, 1300], drop: 0.25, long: 0.14, peak: 0.15 };
+export const band = (rate: number, take: number): Float32Array<ArrayBuffer> => knock(rate, BAND, 1, take + 9001);
+export const board = (rate: number, take: number): Float32Array<ArrayBuffer> => knock(rate, BOARD, 1, take + 9101);
+export const stamp = (rate: number, take: number): Float32Array<ArrayBuffer> => knock(rate, STAMP, 1, take + 9201);
+/** Lifted, over, and laid down flat. */
+export const leaf = (rate: number, take: number): Float32Array<ArrayBuffer> => together(rate, [
+  [0, rub(rate, { low: 900, high: 3800, long: 0.34, peak: 0.03, grain: 60 }, take + 9301)],
+  [0.3, rub(rate, { low: 500, high: 2600, long: 0.42, peak: 0.045, grain: 38 }, take + 9401)],
+]);

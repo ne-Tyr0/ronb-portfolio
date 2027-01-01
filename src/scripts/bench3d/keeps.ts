@@ -8,6 +8,7 @@ import { buildJournal } from './journal';
 import { KEEPS, LAYOUTS, under } from './layout.js';
 import { css, own, rng } from './make';
 import { contacts, type Which } from './room';
+import type { Noise } from './sound';
 
 /** What a close look must hold: its middle in the thing's own place, half as high and half as wide as that, how steeply. */
 export interface Seen { at: [number, number, number]; tall: number; wide: number; down: number }
@@ -183,8 +184,8 @@ export const pose = (o: Object3D, at: { p: number[]; q: number[] }): void => {
 };
 
 // ---- All of them.
-export function buildKeeps(posts: readonly Post[], still: boolean): Keeps {
-  const all: Keep[] = [buildJournal(posts)];
+export function buildKeeps(posts: readonly Post[], still: boolean, heard: (what: Noise) => void): Keeps {
+  const all: Keep[] = [buildJournal(posts, heard)];
   const by = (kind: string | null): Keep | undefined => all.find((k) => k.kind === kind);
   for (const k of all) own(k.root);
   let which: Which = 'wide';

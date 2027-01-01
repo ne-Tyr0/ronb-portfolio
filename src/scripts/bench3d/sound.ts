@@ -1,10 +1,15 @@
 // The bench's sound: only what a visitor does makes any, nothing plays by itself, and there is no music. What each thing sounds
 // like is in thock.ts. Nothing is made, and the sound card is not asked for, before the first thing that has a sound is
 // taken up; it is given back a few seconds after the last. On or off is the visitor's, and is remembered.
-import { glide, lift, press, rattle, slid, snap, stop } from './thock';
+import { band, board, glide, leaf, lift, press, rattle, slid, snap, stamp, stop } from './thock';
 
 /** What is played with for as long as it is in front of the visitor. */
-const SOUNDS: readonly string[] = ['tools', 'cube'];
+const SOUNDS: readonly string[] = ['tools', 'cube', 'journal'];
+/** What a thing does by itself once it was asked for. */
+const NOISES = { band, board, leaf, stamp };
+export type Noise = keyof typeof NOISES;
+/** From here past there, either way. */
+export const past = (was: number, now: number, mark: number): boolean => was < mark !== now < mark;
 export interface Sound {
   readonly on: boolean;
   want(on: boolean): void;
@@ -14,6 +19,7 @@ export interface Sound {
   key(i: number, down: boolean, late?: number): void;
   knob(): void;
   slide(): void;
+  make(what: Noise): void;
   /** A jar of beads, touched: again before it is quiet, it starts over. */
   jar(): void;
   /** A layer of the cube, this far round from where it was taken (radians): in place it says so, and as it leaves. */
@@ -120,6 +126,7 @@ export function buildSound(keys: number): Sound {
     key: (i, d, late) => (d ? play(`down ${i}`, down(i), late) : play(`up ${i}`, up(i), late)),
     knob: () => play('knob', stop),
     slide: () => play('slide', slid),
+    make: (what) => play(what, NOISES[what]),
     jar: () => play('jar', rattle, 0, (loud) => {
       jar?.gain.setTargetAtTime(0, loud.context.currentTime, 0.02);
       jar = loud;

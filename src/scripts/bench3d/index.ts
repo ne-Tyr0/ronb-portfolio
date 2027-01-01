@@ -145,7 +145,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   seat.add(cube.root);
   const pass = sling(look);
   const jars = buildJars(e);
-  const keeps = buildKeeps(first.words.archive, still);
+  const keeps = buildKeeps(first.words.archive, still, sound.make);
   const clock = buildClock(look, wake);
   shades(clock.root, 0.05);
   for (const t of Object.values(things)) shades(t.root, 0.04);

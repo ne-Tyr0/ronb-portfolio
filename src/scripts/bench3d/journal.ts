@@ -11,6 +11,7 @@ import { box, css, fuse, grain, own, picture, plate, put, relief, rng, slab, stu
 import { bound, JOURNAL, opened, press, stretched } from './moves.js';
 
 import { Part } from './opens';
+import { type Noise, past } from './sound';
 import { hand, sans, typed } from './print';
 import type { Which } from './room';
 import { acetate, card, clip, COVER, cutout, loops, paper, pen, photo, sewn, shown, slip, squared, star, swatch, tooth, torn, type as strike, vellum, washi } from './scraps';
@@ -413,7 +414,7 @@ function bend(gs: readonly BufferGeometry[], turned: number, over: number): void
   });
 }
 
-export function buildJournal(posts: readonly Post[]): Keep {
+export function buildJournal(posts: readonly Post[], heard: (what: Noise) => void): Keep {
   const root = own(new Group());
   const r = rng(31);
   const book = own(new Group());
@@ -557,6 +558,7 @@ export function buildJournal(posts: readonly Post[]): Keep {
     up.visible = under.visible = false;
   };
   const start = (): void => {
+    heard('leaf');
     const other = 1 - lie;
     const on = way > 0;
     turn.at = on ? 0 : 1;
@@ -681,12 +683,17 @@ export function buildJournal(posts: readonly Post[]): Keep {
         moving = ink.to(due || was >= JOURNAL.hit ? 1 : 0, dt, still) || moving;
         if (was < JOURNAL.hit && ink.at >= JOURNAL.hit) {
           done.add(p.n);
+          heard('stamp');
           const s = set();
           draw((s.both ? lefts : rights)[lie]!, (c) => print(c, p, s));
         }
         if (ink.at === 1) ink.at = 0;
       }
+      const from = open.at;
       moving = open.to(wanted || going || ink.at > 0 ? 1 : 0, dt, still) || moving;
+      // The elastic lets go of the cover, or takes hold of it; the cover comes down on the cloth, or on the pages.
+      if (past(from, open.at, 0.06)) heard('band');
+      if (open.at > from ? past(from, open.at, 0.95) : past(from, open.at, 0.46)) heard('board');
       if (moving) show();
       return moving;
     },
