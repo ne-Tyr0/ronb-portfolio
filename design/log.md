@@ -2570,3 +2570,15 @@ and used". The panel, and what was not picked, are out of the code.
   board and each other. Hung once as the page loads, about a tenth of a second, then still until the pointer passes; at rest in about two seconds.
 - **On a phone** the gap behind the board is too tight for the long arch, and the wires fell over the screen's face. They are shorter there and
   go straight across.
+
+## Bench: the old portfolio in a tab, and sound (2027-01-02)
+
+Owner: "is there a way we can display the old look into this new one? maybe a new tab", without costing speed; would background music fit,
+as the macropad is to sound "thocky and creamy"; "ask the council and if yes help me make".
+- **The old site**: /2026/, in the laptop's browser. Nothing is fetched before its tab is opened (656 KB then), 61 pictures a second with it
+  open, as with Ronsole. Its arm draws all the time, so the frame is emptied when the tab is left. Kill works inside it and leaves the bench alone.
+- **The council** (five AI reviewers, judgement and not research): key sounds 5 of 5 yes, background music 5 of 5 no: it plays over
+  the projects and the visitor's own music, in offices and over screen readers. A few other things quietly (cube, beads, binder, lid), never on
+  hover, for the camera or in the opening. Three said on from the first touch, the one for accessibility said off; a switch in sight, remembered.
+- **The sound**: made in code, no file. A first try had three quarters of a key below 250 Hz, which small speakers cannot give; now about a fifth.
+  A press starts on the way down, about a millisecond after the touch, and the key has its own sound on the way up. The card is let go of after 4 s.
