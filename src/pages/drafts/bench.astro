@@ -113,6 +113,9 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
       <a class="home" href={url('')} aria-label="Ron Araneta, the site as it is now"><Mark /></a>
       <p class="label read" data-read aria-live="polite">Setting up the bench</p>
       <button type="button" class="again" data-again>Play the opening</button>
+      <button type="button" class="sound" data-sound aria-pressed="true">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path class="horn" d="M3 7.5h3L10.5 4v12L6 12.5H3z" /><path class="heard" d="M13 7.5a3.6 3.6 0 0 1 0 5M15.3 5a7 7 0 0 1 0 10" /><path class="mute" d="M13 8l4 4M17 8l-4 4" /></svg>Sound
+      </button>
     </header>
     <div class="lede" data-lede>
       <h1>Ron Araneta is a high-school builder making software for space science.</h1>
@@ -488,6 +491,46 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
   .again:hover {
     color: var(--mono-text);
   }
+  /* On or off, in the same corner whatever is open. Only what is touched makes any (scripts/bench3d/sound.ts). */
+  .sound {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
+    min-block-size: var(--touch);
+    margin-inline-end: calc(var(--space-2) * -1);
+    padding-inline: var(--space-2);
+    border: 0;
+    background: var(--mono-ground);
+    color: var(--mono-text);
+    font: 500 0.875rem/1 var(--font-sans);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .stage:not([data-ready]) .sound {
+    visibility: hidden;
+  }
+  .sound svg {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .sound .horn {
+    fill: currentColor;
+  }
+  .sound[aria-pressed='false'] {
+    color: var(--mono-muted);
+  }
+  .sound[aria-pressed='true'] .mute,
+  .sound[aria-pressed='false'] .heard {
+    display: none;
+  }
+  .sound:hover {
+    color: var(--mono-text);
+  }
   @media (width < 48rem) and (height >= 32rem), (width < 35rem), (max-aspect-ratio: 23/25) {
     /* In the dark over the bench; how to look round is by the thumb. */
     .lede {
@@ -659,8 +702,11 @@ const words = { channels: reach, tools, is, console: paper('console'), card: pap
     },
   }, { words, drawing: { img: sheet.querySelector('img')!, drawn: penned }, names: called }).then(
     (b) => {
+      const heard = (on?: boolean): void => $('[data-sound]').setAttribute('aria-pressed', String(b.sound(on)));
+      heard();
       stage.addEventListener('click', (e) => {
         const t = e.target as HTMLElement;
+        if (t.closest('[data-sound]')) return heard(!b.sound());
         if (t.closest('[data-back]')) b.back();
         else if (t.closest('[data-again]')) b.opening();
         else if (t.closest('[data-home]')) b.home();

@@ -26,6 +26,7 @@ import { engine, LOOP } from './engine';
 import { type Blots, contacts, ground as felt, lay, light, surfaces, type Which } from './room';
 import { only, shades } from './shade';
 import { sling } from './sling';
+import { buildSound } from './sound';
 import { buildKeys } from './keys';
 import { buildThings, extras, type Thing3, type Words } from './things';
 
@@ -72,6 +73,8 @@ export interface Bench3 {
   opening(): void;
   /** The switch on the tools' pad: names on the caps, or marks, the other than it was. */
   flip(): void;
+  /** Sound on or off, if said; whether it is on. */
+  sound(on?: boolean): boolean;
 }
 const FOV = 24;
 const T = Math.tan((FOV * Math.PI) / 360);
@@ -130,6 +133,9 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   lap.lid.add(mount(browser.screen));
   const handset = buildHandset(first.words.channels, wake);
   const keys = buildKeys(first.words.tools);
+  const sound = buildSound(keys.names.length);
+  /** The key under the visitor's finger, or none (-1). */
+  let finger = -1;
   const tools: Thing3 = { root: keys.root };
   const things: Record<Kind, Thing3> = { ...buildThings(look, wake, first.words), folder, laptop: lap, phone: handset, tools };
   const desk3 = desks({ laptop: lap, browser, folder, handset, tools: tools.root, console: things.console }, still);
@@ -430,6 +436,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const next: Which = phone.matches || w / h < 0.92 ? 'tall' : 'wide';
     if (next !== which || !scene.children.includes(set)) {
       dress(next);
+      sound.near(false);
       focus = null;
       mine = null;
       say.focus(null);
@@ -528,6 +535,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     handset.over(null);
     keys.hold(-1);
     keys.set(-1);
+    sound.near(false);
     focus = null;
     say.focus(null);
     tell();
@@ -555,7 +563,11 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const k = typing();
     if (!k) return;
     const act = k.touch[i]?.act;
-    if (act) return act === 'flip' ? flip() : next(act === 'next' ? 1 : -1);
+    if (act === 'flip') return flip();
+    if (act) {
+      sound.knob();
+      return next(act === 'next' ? 1 : -1);
+    }
     k.set(i === k.at() ? -1 : i);
     tell();
     say.tool(k.names[k.at()] ?? null);
@@ -563,12 +575,19 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
   };
   const flip = (): void => {
     say.caps(keys.flip());
+    sound.slide();
     shade = true;
     wake();
   };
   const next = (by: number): void => {
     const k = typing();
-    if (k) return type(k.at() < 0 ? (by > 0 ? 0 : k.names.length - 1) : (k.at() + by + k.names.length) % k.names.length);
+    if (k) {
+      // No finger on it: it goes down and comes up by itself.
+      const i = k.at() < 0 ? (by > 0 ? 0 : k.names.length - 1) : (k.at() + by + k.names.length) % k.names.length;
+      sound.key(i, true);
+      sound.key(i, false, 0.11);
+      return type(i);
+    }
     if (!focus || !keeps.has(focus)) return;
     lean(null);
     keeps.turn(focus, by);
@@ -589,6 +608,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     mine ??= now3();
     const was = focus;
     focus = what;
+    sound.near(what === 'tools');
     if (what === 'laptop') browser.fit(across());
     tell();
     go(viewOf(what), what === 'laptop' ? 2.3 : 1.35);
@@ -951,6 +971,7 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       const i = under()?.o.userData.key as number | undefined;
       if (i !== undefined) {
         keys.hold(i);
+        if (i < keys.names.length) sound.key((finger = i), true);
         wake();
       }
     }
@@ -1030,6 +1051,8 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
     const p = press;
     press = null;
     keys.hold(-1);
+    if (finger >= 0) sound.key(finger, false);
+    finger = -1;
     if (slide) {
       const s = slide;
       slide = null;
@@ -1208,6 +1231,10 @@ export async function startBench(stage: HTMLElement, canvas: HTMLCanvasElement, 
       opening();
     },
     flip,
+    sound(on) {
+      if (on !== undefined) sound.want(on);
+      return sound.on;
+    },
   };
   if (rec) Object.assign(window, { __bench: { trace: (s: (typeof STILLS)[number]): string => {
     // The bench as it first stands, seen from where fit() stands for that shape of screen, with more of it round the edge.
