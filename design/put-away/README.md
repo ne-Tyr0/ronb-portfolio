@@ -1,6 +1,6 @@
 # Put away
 
-What the owner had taken off the bench draft (/drafts/bench/), kept so any of it can come back.
+What the owner had taken off the bench (the home page; a draft at /drafts/bench/ until 2027-01-02), kept so any of it can come back.
 
 ## 2026-12-25
 

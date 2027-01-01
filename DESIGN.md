@@ -17,7 +17,8 @@ what was decided and why, what was checked, what is open. Change this file only 
 - Every page fits every screen, from 360 to 3440 across and on a phone's side.
 - A reference gives its mechanics, never its code, pictures or words.
 
-## The live site
+## The old portfolio (/2026/)
+The home page until 2027-01-02, kept whole. Out of search engines; a link leads back to the bench, except inside the laptop.
 - **Look.** One dark mode in a near-black (#161616) and a near-white (#e9e9e9); blue only on the Lab's mat and the big blocks. Space Grotesk and Space Mono. Everything is drawn in one ink hand. The old-screen texture is a still picture.
 - **Views.** Home, Work, Lab and About behind a blast door. An arm presses every switch, each view its own; About's is a signal from a satellite dish. A trip takes its whole time, about 6 s.
 - **Home.** The ink arm on a full-screen stage, behind ARANETA, where the parts of it that touch the name glitch. RON is solid; its letters come off and are a puzzle in the Lab.
@@ -25,7 +26,9 @@ what was decided and why, what was checked, what is open. Change this file only 
 - **Ending.** The page turns into SAY HELLO, with the message form.
 - **Kill** asks first, then crashes the site into a game. Still mode serves reduced motion and Save-Data.
 
-## The bench draft (/drafts/bench/, live but not linked)
+## The bench (the home page since 2027-01-02)
+- **Ways to the old portfolio**: "Old portfolio" in the header, the laptop's tab, and /2026/. Old links to the home page's views (#work, #lab, #about, #contact, ?kill) are sent on to it.
+- **Words first.** The headline, the links and the ink drawing are up before the 3D code is asked for. Budget 280 KB of JavaScript (three.js is most of it); the old portfolio keeps 170.
 - The whole site as one real place: endless dark felt in warm window light, a blue cloth mat, no table. Low and close at first, then free to look round.
 - No robots for now: the arm and Cael are put away for later, as they could be read as things the owner has built. Things lie close together on the mat; Ronsole comes up by itself and the 3x3 turns itself.
 - The owner's first ESP32 project: a real 30-pin DevKit V1 wired to a 0.96 inch screen with the visitor's own time, plugged into the laptop, beside its closed box. The jumper wires push on to its pins from below (`clock.ts`); they hang by weight, rest on what is under them, and sway when the pointer passes (`wires.ts`). Still under reduced motion.

@@ -4,41 +4,42 @@ The personal site of Ron Araneta, a high-school builder making software for spac
 
 Live: [ne-tyr0.github.io/ronb-portfolio](https://ne-tyr0.github.io/ronb-portfolio/)
 
-Status: rebuilt as one dark, monochrome page (2026-12-15). The Work and About sections are plain versions
-on the current content until their own designs land; project content is still marked `[PLACEHOLDER]`.
+The portfolio before this one is kept whole at [/2026/](https://ne-tyr0.github.io/ronb-portfolio/2026/).
 
 ## The idea
 
-One page, one dark mode, monochrome: a near-black (#161616) and a near-white (#e9e9e9), neither at the
-extreme, and the greys between them. No accent colour.
+The whole site is one workbench in 3D: a blue mat on dark felt, in warm window light, with the things that say who
+Ron is lying on it. Look round it, and pick things up.
 
-- **Hero.** A robot arm bolted to the left wall, drawn live in ink from the owner's sketch. It follows the
-  pointer joint by joint, grips on a click, picks up the SIM card on its bench, and reaches for the links in
-  the header. Arrow keys and Space drive it too. Save-Data or reduced motion get the arm
-  drawn once, at rest.
-- **Work, About, and the footer** with the message form.
+- **Laptop.** The work, in a working browser: Ronsole live, ORBIT playable, the blog, and the old portfolio in a tab.
+- **Folder, phone, pass.** The portfolio's sheets, the ways to get in touch, and who Ron is.
+- **And the rest.** Ronsole's handheld, a journal with the blog's posts, an ESP32 clock that tells the visitor's own
+  time, a macropad of tools, two jars of beads, and a 3x3 that turns.
+
+It opens as an ink drawing that turns real. Where a browser cannot draw it, the same content is plain text.
 
 ## Built with
 
 - [Astro](https://astro.build) 7, static output, TypeScript strict
+- [three.js](https://threejs.org) for the drawing, Rust (WebAssembly) for the motion
+- Sound made in code, only from what a visitor touches
 - Plain CSS: every colour, size, space, radius and duration comes from `src/styles/tokens.css`
-- The arm on one 2D canvas, drawn only while something moves
-- Self-hosted fonts from Fontsource: Archivo and Fragment Mono
-- No UI framework and no third-party JavaScript in the page; no paid services
+- Self-hosted fonts from Fontsource, mainly Space Grotesk and Space Mono
+- No UI framework, no paid services
 
 ## Measured
 
 `npm run perf` on the built site, phone profile throttled like Lighthouse mobile (4x CPU, 150 ms RTT,
 1.6 Mbps):
 
-| Metric | Result | Budget |
-| --- | --- | --- |
-| Largest Contentful Paint | 1.4 s | 2.5 s |
-| Cumulative Layout Shift | 0 | 0.1 |
-| A tap on the arm, to next paint | 160 ms | 200 ms |
-| JavaScript on the landing page, gzipped | 16.1 KB | 170 KB |
+| Metric | The bench | The old portfolio | Budget |
+| --- | --- | --- | --- |
+| Largest Contentful Paint | 0.9 s | 1.4 s | 2.5 s |
+| Cumulative Layout Shift | 0 | 0 | 0.1 |
+| JavaScript, gzipped | 256 KB | 83 KB | 280 and 170 KB |
+| A tap on the arm, to next paint | | 168 ms | 200 ms |
 
-On a desktop at 1440 x 900 the arm follows the pointer at 59 fps.
+The bench's words and drawing are up first; the 3D code comes after them.
 
 `npm run audit`: axe-core finds no WCAG 2.2 AA violations on any page at 1440 and 390 px. Text under the
 arm's drawing is measured pixel by pixel (axe cannot see through the canvas). A keyboard pass checks the
@@ -70,11 +71,12 @@ elsewhere. Set `BROWSER_CHANNEL` to choose.
 
 ```
 src/
-  pages/          index (the one-page site), 404, specimen (the design system, unlisted)
-  components/     one file per part: Hero, Work, About, Footer, Nav (the bar that follows the page), Intro
+  pages/          index (the bench), 2026 (the old portfolio), 404, specimen (the design system, unlisted)
+  components/     the old portfolio, one file per part; bench/ for what is shown on the bench
   data/           the content, kept apart from the layout
   styles/         tokens.css (every design value), base.css
-  scripts/arm/    the robot arm: its rig, its ink, its SIM card
+  scripts/        bench3d/ draws the bench; arm/ and the rest belong to the old portfolio
+engine/           the bench's motion, in Rust
 scripts/          audit, performance, screenshots, contrast, share image
 ```
 

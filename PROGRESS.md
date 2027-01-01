@@ -6,14 +6,13 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 ## Now
 - **The old portfolio on the laptop, and sound** (2027-01-02, pushed): the old site at /2026/ in a tab of its own; the macropad, the cube, the bead jars, the journal and the laptop's lid sound, made in code, on from the first touch. Owner: "They sound right". The opening's sketch was traced again the same day. Open: the old tab's name.
 - **Picked by the owner, 2026-12-31**: idea Both, a glass on a coaster, the sling, the folder, the tall pad with a window, names and logos on a switch with the logos in their own colours, screens dark until used. The Compare panel is gone. Waiting for their verdict on how it came out: the caps' roll from logo to name, what the clock types for a tool, the real ESP32 board and its wires. Why each: design/log.md, "Bench: the picks, and the clock wired for real".
-- The bench draft is live at https://ne-tyr0.github.io/ronb-portfolio/drafts/bench/, without the robots, with the journal as a ring binder, the tools on a macropad and the ESP32 clock.
+- **The bench is the home page** (2027-01-02, owner: "my new official portfolio"): https://ne-tyr0.github.io/ronb-portfolio/. The site before it is whole at /2026/, by a link in the header and a tab on the laptop; each links to the other. /drafts/bench/ leads home.
 - **Waiting for the owner's pictures.** design/templates has one template for each of 36 things, sheets for their handwriting, the words, and what is on each thing now. Nothing loads by itself: when one comes (in `design/templates/filled/` under its number, or pasted in the chat), flatten a photographed sheet by its four black corners, take the light blue out, put it in src/assets/bench, draw it where the table's last column says, look at it, and commit each by itself. The handwriting becomes a font file.
 - The tools are nine keys (owner: "Keys", 2026-12-31), now on a macropad. The list, the pinout chart and the tool roll are put away in design/put-away/tools.
 - Paused on the owner's "Not yet": the council's larger headline (`.lede h1` clamp(1.25rem, min(2.7vw, 4.3vh), 3rem); on an upright phone clamp(1.0625rem, min(6.2vw, 2.9vh), 2.25rem) and `.lede` inset-inline var(--margin)). Good at 1280x800, 390x844, 360x640, 768x1024; the other sizes are not checked.
-- The live site itself is unchanged since a1bbe82 (2026-12-25), and the owner is content with it.
 
 ## Next
-1. The rest of the site on the bench: the bar, the blast door, Kill, the message form, the letters' secret, the logbook, and what a browser without WebGL gets.
+1. What only the old portfolio has: the message form, Kill, the letters' secret, the logbook. Which of them come to the bench, and where.
 
 ## Open, for the owner
 - Which robots they plan to build, for a line marked as planned.
@@ -29,4 +28,3 @@ Where things stand. Keep this file under about 60 lines: when something is done,
 ## Small things left
 - The journal shows the blog as it was at the last `npm run archive`: run it after new posts. The laptop always shows the real one.
 - Roofed! and Chismis are on Ronsole's site, but not in src/data/ronsole.ts (the Lab's shelf and the handheld's film).
-- README.md still describes the site as it was on 2026-12-15.

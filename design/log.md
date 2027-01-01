@@ -2586,3 +2586,17 @@ as the macropad is to sound "thocky and creamy"; "ask the council and if yes hel
   journal and the laptop too; no push yet. The keys' middle went from about 470 Hz to 265, half of it still above 250 Hz for small speakers. The
   cube's layer glides as it leaves its quarter and snaps within 8 degrees of one, however it is turned. The journal's rings do not
   open, so they are silent: its elastic, cover, pages and stamp are heard.
+
+## The bench is the home page (2027-01-02)
+
+Owner: "I want this 3d bench to be my new official portfolio and the old portfolio to sit in a old portfolio tab accessible in my new
+site and directly navigating, optimize the site, commit and push".
+- **The swap**: `/` is the bench, `/2026/` the old portfolio, whole, out of search engines. Three ways to it: a link in the header, the
+  laptop's tab, its address. It has a link back, hidden in the laptop. Old links to its views are sent on; /drafts/bench/ leads home.
+- **Starting faster**: the same edges found about three times quicker (`weld`), each thing's shaders asked for as soon as it is made, and
+  the page given a turn between things, so that the drawing and the pointer go on. Here the longest freeze went from 3.3 to 7.1 s down to
+  0.6 to 0.8, the first picture from 7 to 18 s to about 6.6. The journal's pictures (1.2 MB) come once the bench is at rest.
+- **Words first**: the 3D code is asked for after the first paint.
+- **Measured like the host**: the checks' server now compresses as GitHub Pages does; without it the phone numbers were too slow.
+- **The budget**: 280 KB of JavaScript for the bench against 170 before: three.js cannot fit in 170. The old portfolio keeps 170.
+- **Open**: the message form, Kill, the letters and the logbook are only on the old portfolio. Contact on the bench is the phone.
